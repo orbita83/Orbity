@@ -29,6 +29,20 @@ Inspeção estática da `development` em `17c0c30ed488e88baef2045755446f84f93f9b
 
 Não foram realizados build, instalação Android, inspeção do AAB, captura de tráfego, teste de restauração ou acesso ao Play Console. Não foi presumida coleta zero. A política é conteúdo preparado para revisão, não certificação integral da LGPD ou de Segurança dos dados. Revisores devem confirmar a identificação jurídica aplicável ao responsável pelo tratamento, o enquadramento das bases legais e do público-alvo e os fatos ainda dependentes do artefato antes de usá-la na loja. Não foram inventados razão social, CNPJ, endereço, encarregado ou faixa etária.
 
+## Sincronização com o inventário integrado
+
+Em **29/11/2026**, a branch da #176 foi atualizada com `development` em `fe87b21`, que contém a integração do inventário pelo #245 (`8556e07`) e a correção de contraste do #285. Os conflitos do índice e da abertura da auditoria foram resolvidos preservando as duas entregas. As alterações de código recebidas desde `17c0c30` limitam-se ao contraste de controles de rotina e não mudam as práticas de dados descritas na política.
+
+| Referência | Uso e diferenças |
+| --- | --- |
+| Inventário #245, `8de4d221` | Recorte histórico: perfil de fixture em memória; lembretes de tarefas; não inventaria sessões de foco posteriores |
+| Implementação analisada pela #176, `17c0c30` | Perfil real persistido (migração v8), sessões de foco (v7) e avisos de fim de ciclo/pausa com título da atividade; fatos incorporados ao HTML |
+| Base sincronizada, `fe87b21` | Integra o inventário e corrige contraste de botões de rotina; mantém os modelos, a persistência, os serviços e o lockfile analisados pela #176 |
+
+Os documentos têm referências temporais diferentes, identificadas explicitamente. As tabelas históricas do inventário não foram reinterpretadas como comportamento atual nem substituem a inspeção do artefato de produção. GP17/GP18 e a #79 permanecem pendentes nos termos já registrados.
+
+**Validação da sincronização em 29/11/2026:** lint, typecheck, Storybook, arquitetura (274 arquivos), ODS, geração/verificação do HTML, links dos quatro documentos e `git diff --check` aprovados. A suíte completa, executada em cópia limpa pela limitação local da #291, aprovou **84 suítes e 688 testes**, sem alterar a configuração nem excluir testes. As 26 resoluções de dependências diretas do inventário continuam iguais na base sincronizada. As dependências já instaladas foram reutilizadas; publicação, navegação externa e revisão humana continuam pendentes.
+
 ## Arquivos e acesso no app
 
 - Texto público: [`site/privacidade/index.html`](../../site/privacidade/index.html), HTML sem autenticação, formulário ou scripts.
