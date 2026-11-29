@@ -1,6 +1,6 @@
 /**
  * Casos de uso globais das notificações locais, acionados na raiz do app
- * (`AppLifecycle` → `useAppLifecycleViewModel`, ADR-0003).
+ * (`AppLifecycle` → `useAppLifecycleViewModel`, ADR-0003) e no formulário de tarefa.
  */
 export interface INotificationUseCases {
   /**
@@ -14,4 +14,18 @@ export interface INotificationUseCases {
    * Devolve a função que encerra a escuta.
    */
   onTaskReminderPress(onPress: (taskId?: string) => void): () => void;
+  /**
+   * Indica se vale convidar o estudante a permitir alarmes exatos (#293): as notificações estão permitidas,
+   * mas o sistema pode adiar os lembretes por alguns minutos. Nunca lança; numa falha, responde `false`.
+   */
+  shouldAskForExactReminders(): Promise<boolean>;
+  /** Abre a tela do sistema em que o estudante permite alarmes exatos ao Orbity. Nunca lança. */
+  openExactReminderSettings(): Promise<void>;
+  /**
+   * Reagenda os lembretes futuros quando a permissão de alarmes exatos pode ter mudado (#293):
+   * na primeira chamada da execução e, depois, sempre que o estado da permissão mudar.
+   * Ao ganhar a permissão, os lembretes passam a ser exatos; ao perdê-la, o sistema apaga os alarmes
+   * exatos do app, e o reagendamento os recupera como aproximados. Nunca lança.
+   */
+  refreshExactReminders(): Promise<void>;
 }

@@ -1,9 +1,17 @@
 import { TASK_REMINDER_ROUTE } from "@/model/entities/task";
-import type { INotificationService } from "@/model/services/iNotificationService";
+import type { IClockService } from "@/model/services/iClockService";
+import type { ExactSchedulingStatus, INotificationService } from "@/model/services/iNotificationService";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
 
 export class NotificationUseCases implements INotificationUseCases {
-  constructor(private readonly notificationService?: INotificationService) {}
+  /** Último estado conhecido da permissão de alarmes exatos nesta execução do app. */
+  private lastExactStatus: ExactSchedulingStatus | undefined;
+  private refreshInFlight: Promise<void> | undefined;
+
+  constructor(
+    private readonly notificationService?: INotificationService,
+    private readonly clock?: IClockService,
+  ) {}
 
   startForegroundPresentation(): void {
     try {
@@ -25,5 +33,80 @@ export class NotificationUseCases implements INotificationUseCases {
       onPress(data.taskId);
       return true;
     });
+  }
+
+  async shouldAskForExactReminders(): Promise<boolean> {
+    const service = this.notificationService;
+    if (!service?.getExactSchedulingStatus) {
+      return false;
+    }
+    try {
+      // Sem notificações permitidas, não há lembrete para chegar na hora: o convite não faria sentido.
+      if ((await service.getPermissionStatus()) !== "granted") {
+        return false;
+      }
+      return (await service.getExactSchedulingStatus()) === "denied";
+    } catch {
+      return false;
+    }
+  }
+
+  async openExactReminderSettings(): Promise<void> {
+    try {
+      await this.notificationService?.openExactSchedulingSettings?.();
+    } catch {
+      // Sem a tela do sistema, o lembrete continua chegando no horário aproximado.
+    }
+  }
+
+  refreshExactReminders(): Promise<void> {
+    // Voltar ao primeiro plano várias vezes seguidas não reagenda em paralelo.
+    this.refreshInFlight ??= this.refreshExactRemindersOnce().finally(() => {
+      this.refreshInFlight = undefined;
+    });
+    return this.refreshInFlight;
+  }
+
+  private async refreshExactRemindersOnce(): Promise<void> {
+    const service = this.notificationService;
+    if (!service?.getExactSchedulingStatus || !this.clock) {
+      return;
+    }
+    try {
+      const status = await service.getExactSchedulingStatus();
+      const previous = this.lastExactStatus;
+      this.lastExactStatus = status;
+      if (status === "not-required" || previous === status) {
+        return;
+      }
+      // Na primeira chamada (`previous` indefinido) o estado anterior é desconhecido: revogar a permissão
+      // encerra o app e apaga os alarmes exatos, então os lembretes futuros são sempre reagendados.
+      await this.rescheduleFutureReminders(service, this.clock);
+    } catch {
+      // Uma falha aqui só mantém os lembretes como estavam; nada a mostrar ao estudante.
+    }
+  }
+
+  private async rescheduleFutureReminders(service: INotificationService, clock: IClockService): Promise<void> {
+    const nowMs = Date.parse(clock.now());
+    const scheduled = await service.listScheduled();
+    for (const item of scheduled) {
+      const triggerMs = Date.parse(item.triggerAt);
+      if (Number.isNaN(triggerMs) || triggerMs <= nowMs) {
+        continue;
+      }
+      try {
+        // Agendar com o mesmo `id` substitui o alarme, que passa a usar a permissão atual.
+        await service.schedule({
+          id: item.id,
+          title: item.title,
+          body: item.body,
+          triggerAt: item.triggerAt,
+          ...(item.data ? { data: item.data } : {}),
+        });
+      } catch {
+        // Um lembrete que falhar não impede reagendar os demais.
+      }
+    }
   }
 }

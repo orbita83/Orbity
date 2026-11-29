@@ -83,4 +83,115 @@ describe("NotificationUseCases", () => {
 
     expect(() => unsubscribe()).not.toThrow();
   });
+
+  describe("alarmes exatos (#293)", () => {
+    const NOW = "2026-11-29T09:00:00-03:00";
+    const clock = { now: () => NOW, todayLocal: jest.fn() };
+
+    const scheduleReminder = (notifications: FakeNotificationService, id: string, triggerAt: string) =>
+      notifications.schedule({ id, title: "Hora de estudar", body: "Revisar SOLID", triggerAt, data: { route: "/tasks" } });
+
+    it("convida a permitir alarmes exatos só com notificações permitidas e alarmes exatos negados", async () => {
+      const notifications = new FakeNotificationService("granted");
+      const useCases = new NotificationUseCases(notifications, clock);
+
+      notifications.exactSchedulingStatus = "denied";
+      expect(await useCases.shouldAskForExactReminders()).toBe(true);
+
+      notifications.exactSchedulingStatus = "granted";
+      expect(await useCases.shouldAskForExactReminders()).toBe(false);
+
+      notifications.exactSchedulingStatus = "not-required";
+      expect(await useCases.shouldAskForExactReminders()).toBe(false);
+
+      notifications.exactSchedulingStatus = "denied";
+      notifications.setPermissionStatus("denied");
+      expect(await useCases.shouldAskForExactReminders()).toBe(false);
+    });
+
+    it("não convida nem propaga falha quando o serviço falha ou não informa a permissão", async () => {
+      const notifications = new FakeNotificationService("granted");
+      const failing: INotificationService = Object.assign(Object.create(notifications), {
+        getExactSchedulingStatus: async () => {
+          throw new NotificationServiceError("falha nativa");
+        },
+        openExactSchedulingSettings: async () => {
+          throw new NotificationServiceError("falha nativa");
+        },
+      });
+
+      await expect(new NotificationUseCases(failing, clock).shouldAskForExactReminders()).resolves.toBe(false);
+      await expect(new NotificationUseCases(failing, clock).openExactReminderSettings()).resolves.toBeUndefined();
+      await expect(new NotificationUseCases().shouldAskForExactReminders()).resolves.toBe(false);
+      await expect(new NotificationUseCases(failing, clock).refreshExactReminders()).resolves.toBeUndefined();
+    });
+
+    it("abre a tela de alarmes e lembretes do sistema", async () => {
+      const notifications = new FakeNotificationService();
+      await new NotificationUseCases(notifications, clock).openExactReminderSettings();
+
+      expect(notifications.exactSchedulingSettingsOpened).toBe(1);
+    });
+
+    it("reagenda na primeira conferência só os lembretes futuros, preservando os dados", async () => {
+      const notifications = new FakeNotificationService();
+      notifications.exactSchedulingStatus = "denied";
+      await scheduleReminder(notifications, "task-reminder:futura", "2026-11-29T10:00:00-03:00");
+      await scheduleReminder(notifications, "task-reminder:passada", "2026-11-29T08:00:00-03:00");
+      await notifications.schedule({ id: "focus-cycle-end", title: "Ciclo", body: "Fim", triggerAt: "2026-11-29T09:05:00-03:00" });
+      notifications.scheduleCalls = 0;
+
+      await new NotificationUseCases(notifications, clock).refreshExactReminders();
+
+      expect(notifications.scheduleCalls).toBe(2);
+      expect(await notifications.listScheduled()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: "task-reminder:futura", data: { route: "/tasks" } }),
+          expect.objectContaining({ id: "focus-cycle-end" }),
+        ]),
+      );
+    });
+
+    it("só reagenda de novo quando a permissão muda", async () => {
+      const notifications = new FakeNotificationService();
+      notifications.exactSchedulingStatus = "denied";
+      await scheduleReminder(notifications, "task-reminder:futura", "2026-11-29T10:00:00-03:00");
+      const useCases = new NotificationUseCases(notifications, clock);
+      await useCases.refreshExactReminders();
+      notifications.scheduleCalls = 0;
+
+      await useCases.refreshExactReminders();
+      expect(notifications.scheduleCalls).toBe(0);
+
+      notifications.exactSchedulingStatus = "granted";
+      await useCases.refreshExactReminders();
+      expect(notifications.scheduleCalls).toBe(1);
+
+      notifications.exactSchedulingStatus = "denied";
+      await useCases.refreshExactReminders();
+      expect(notifications.scheduleCalls).toBe(2);
+    });
+
+    it("não reagenda quando a plataforma não exige a permissão", async () => {
+      const notifications = new FakeNotificationService();
+      await scheduleReminder(notifications, "task-reminder:futura", "2026-11-29T10:00:00-03:00");
+      notifications.scheduleCalls = 0;
+
+      await new NotificationUseCases(notifications, clock).refreshExactReminders();
+
+      expect(notifications.scheduleCalls).toBe(0);
+    });
+
+    it("não reagenda em paralelo quando o app volta ao primeiro plano várias vezes seguidas", async () => {
+      const notifications = new FakeNotificationService();
+      notifications.exactSchedulingStatus = "denied";
+      await scheduleReminder(notifications, "task-reminder:futura", "2026-11-29T10:00:00-03:00");
+      notifications.scheduleCalls = 0;
+      const useCases = new NotificationUseCases(notifications, clock);
+
+      await Promise.all([useCases.refreshExactReminders(), useCases.refreshExactReminders()]);
+
+      expect(notifications.scheduleCalls).toBe(1);
+    });
+  });
 });
