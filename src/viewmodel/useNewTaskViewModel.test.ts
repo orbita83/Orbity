@@ -7,6 +7,7 @@ import { LocalDate } from "@/model/entities/localDate";
 import { DataSourceError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
+import { NotificationUseCases } from "@/usecase/notificationUseCases";
 import { TaskUseCases } from "@/usecase/taskUseCases";
 import { formatDisplayDateInput, formatDisplayTimeInput, useNewTaskViewModel } from "@/viewmodel/useNewTaskViewModel";
 import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
@@ -257,6 +258,74 @@ describe("useNewTaskViewModel", () => {
     expect(result.current[0].reminderPermissionNotice).toBe(
       "Tarefa salva! Para receber lembretes no horário agendado, ative as notificações nas configurações do aparelho.",
     );
+  });
+
+  describe("issue #293: convite para alarmes exatos", () => {
+    const createWithExactStatus = (exactStatus: "granted" | "denied" | "not-required") => {
+      const notifications = new FakeNotificationService("granted");
+      notifications.exactSchedulingStatus = exactStatus;
+      const useCases = new TaskUseCases(
+        new MemoryTaskDataSource(),
+        new MemoryDailyActivityDataSource(),
+        fixedClock,
+        () => "t-exact",
+        undefined,
+        undefined,
+        notifications,
+      );
+      return { notifications, useCases, notificationUseCases: new NotificationUseCases(notifications, fixedClock) };
+    };
+
+    const fillAndSubmit = async (
+      actions: () => ReturnType<typeof useNewTaskViewModel>[1],
+      withTime: boolean,
+    ) => {
+      await act(async () => actions().setField("title", "Revisar Física"));
+      if (withTime) {
+        await act(async () => actions().setField("startDate", "16/11/2026"));
+        await act(async () => actions().setField("startTime", "14:00"));
+      }
+      await act(async () => actions().submit());
+    };
+
+    it("convida na confirmação quando o lembrete pode atrasar e abre a tela do sistema ao aceitar", async () => {
+      const { notifications, useCases, notificationUseCases } = createWithExactStatus("denied");
+      mockNavigate.mockClear();
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases, notificationUseCases));
+
+      await fillAndSubmit(() => result.current[1], true);
+
+      await waitFor(() => expect(result.current[0].created).toBe(true));
+      expect(result.current[0].exactReminderPrompt).toBe(true);
+      expect(result.current[0].reminderPermissionNotice).toBeNull();
+
+      await act(async () => result.current[1].allowExactReminders());
+      expect(notifications.exactSchedulingSettingsOpened).toBe(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/tasks");
+      expect(result.current[0].exactReminderPrompt).toBe(false);
+    });
+
+    it("não convida quando os alarmes exatos já estão permitidos ou não são exigidos", async () => {
+      for (const status of ["granted", "not-required"] as const) {
+        const { useCases, notificationUseCases } = createWithExactStatus(status);
+        const { result } = await renderHook(() => useNewTaskViewModel(useCases, notificationUseCases));
+
+        await fillAndSubmit(() => result.current[1], true);
+
+        await waitFor(() => expect(result.current[0].created).toBe(true));
+        expect(result.current[0].exactReminderPrompt).toBe(false);
+      }
+    });
+
+    it("não convida numa tarefa sem horário, que não tem lembrete", async () => {
+      const { useCases, notificationUseCases } = createWithExactStatus("denied");
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases, notificationUseCases));
+
+      await fillAndSubmit(() => result.current[1], false);
+
+      await waitFor(() => expect(result.current[0].created).toBe(true));
+      expect(result.current[0].exactReminderPrompt).toBe(false);
+    });
   });
 
   it("issue #213: carrega as categorias do DataSource, permite selecionar uma criada pelo estudante e recarrega ao ganhar foco", async () => {
