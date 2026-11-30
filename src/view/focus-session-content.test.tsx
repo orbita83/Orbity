@@ -117,6 +117,11 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(screen.getByText("Estudar Cálculo II")).toBeTruthy();
     expect(screen.getByTestId("planet-focus-aura")).toBeTruthy();
     expect(screen.getByTestId("planet-focus-stage-3")).toBeTruthy();
+    expect(screen.queryByText("Ciclo de foco · 1 de 4")).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["status.running"])).toBeNull();
+    expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
+      "Ciclo de foco · 1 de 4, Em andamento",
+    );
 
     const timerNode = screen.getByTestId("focus-timer-display");
     expect(timerNode).toHaveTextContent("11:24");
@@ -175,6 +180,11 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(screen.queryByRole("button", { name: FOCUS_COPY["controls.pause"] })).toBeNull();
     expect(screen.queryByText(FOCUS_COPY["controls.resume"])).toBeNull();
     expect(screen.queryByText(FOCUS_COPY["controls.end"])).toBeNull();
+    expect(screen.queryByText("Ciclo de foco · 1 de 4")).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["status.paused"])).toBeNull();
+    expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
+      "Ciclo de foco · 1 de 4, Pausado",
+    );
 
     const toggleBtn = screen.getByTestId("focus-toggle-button");
     const endBtn = screen.getByTestId("focus-end-button");
@@ -255,10 +265,41 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     );
 
     expect(screen.getByText(FOCUS_COPY["notice.permission"])).toBeTruthy();
+    expect(screen.queryByText("Ciclo de foco · 4 de 4")).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["status.completed"])).toBeNull();
+    expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
+      "Ciclo de foco · 4 de 4, Ciclo concluído",
+    );
     await fireEvent.press(
       screen.getByRole("button", { name: FOCUS_COPY["controls.nextLongBreak"] }),
     );
     expect(advanceCycle).toHaveBeenCalledTimes(1);
+  });
+
+  it("fase de pausa longa omite badges visuais acima da tarefa e preserva resumo acessível", async () => {
+    const active = createFocusSessionFixture({
+      targetTitle: "Estudar Cálculo II",
+      phase: "long-break",
+      status: "running",
+      completedFocusCycles: 4,
+      cycleDurationMs: 15 * 60_000,
+    });
+
+    await renderScreen(
+      propsWith({
+        activeSession: active,
+        timerLabel: "14:10",
+        phaseProgress: 0.06,
+        planetFocusStage: 1,
+        currentCycleInSet: 4,
+      }),
+    );
+
+    expect(screen.queryByText("Pausa longa · 15 min")).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["status.running"])).toBeNull();
+    expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
+      "Pausa longa · 15 min, Em andamento",
+    );
   });
 
   it("EC-0007 e RNF-0002: diálogo de encerramento antecipado não contém nenhum termo punitivo", async () => {
