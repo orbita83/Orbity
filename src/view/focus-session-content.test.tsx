@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createFocusSessionFixture } from "@/model/__fixtures__/focusSession.fixture";
@@ -7,6 +8,7 @@ import {
   FocusSessionScreenContent,
   type FocusSessionScreenContentProps,
 } from "@/view/focus-session-content";
+import { themes } from "@/view/theme/tokens";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -120,10 +122,50 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(timerNode).toHaveTextContent("11:24");
     expect(timerNode.props.accessibilityLiveRegion).toBeUndefined();
 
+    expect(screen.queryByRole("button", { name: /Avançar ciclo/i })).toBeNull();
+
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.pause"] }));
     expect(pause).toHaveBeenCalledTimes(1);
 
+    const endBtn = screen.getByTestId("focus-end-button");
+    expect(endBtn.props.accessibilityLabel).toBe(FOCUS_COPY["controls.end"]);
+    const flattenedEndStyle = StyleSheet.flatten(endBtn.props.style);
+    expect(flattenedEndStyle.width).toBe(themes.cosmic.target.minSize);
+    expect(flattenedEndStyle.height).toBe(themes.cosmic.target.minSize);
+
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.end"] }));
+    expect(requestEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("sessão pausada (issue #298): exibe apenas Retomar e o botão quadrado Encerrar foco, sem Avançar ciclo", async () => {
+    const resume = jest.fn().mockResolvedValue(undefined);
+    const requestEnd = jest.fn();
+    const active = createFocusSessionFixture({
+      targetTitle: "Rotina Matinal",
+      targetKind: "routine",
+      phase: "focus",
+      status: "paused",
+    });
+
+    await renderScreen(
+      propsWith({
+        activeSession: active,
+        timerLabel: "06:00",
+        cycleCompleted: false,
+        phaseProgress: 0.6,
+        planetFocusStage: 3,
+        resume,
+        requestEnd,
+      }),
+    );
+
+    expect(screen.queryByRole("button", { name: /Avançar ciclo/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: FOCUS_COPY["controls.pause"] })).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.resume"] }));
+    expect(resume).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByTestId("focus-end-button"));
     expect(requestEnd).toHaveBeenCalledTimes(1);
   });
 
