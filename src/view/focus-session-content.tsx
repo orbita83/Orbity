@@ -167,6 +167,7 @@ export const FocusSessionScreenContent = ({
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const [toggleButtonFocused, setToggleButtonFocused] = useState(false);
   const [endButtonFocused, setEndButtonFocused] = useState(false);
 
   const width = frame.width || window.width;
@@ -410,9 +411,14 @@ export const FocusSessionScreenContent = ({
               </View>
             ) : null}
 
-            <View style={styles.controlsRow}>
-              <View style={styles.primaryControlSlot}>
-                {cycleCompleted ? (
+            <View
+              style={[
+                styles.controlsRow,
+                !cycleCompleted && styles.controlsRowCentered,
+              ]}
+            >
+              {cycleCompleted ? (
+                <View style={styles.primaryControlSlot}>
                   <PrimaryButton
                     theme={theme}
                     label={nextPhaseCtaLabel(
@@ -431,38 +437,53 @@ export const FocusSessionScreenContent = ({
                     disabled={submitting}
                     onPress={() => void advanceCycle()}
                   />
-                ) : activeSession.status === "running" ? (
-                  <PrimaryButton
-                    theme={theme}
-                    label={FOCUS_COPY["controls.pause"]}
-                    icon={
-                      <MaterialSymbol
-                        name="pause"
-                        filled
-                        color={theme.button.label}
-                        size={theme.navbar.iconSize}
-                      />
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.toggleButtonFocusContainer,
+                    toggleButtonFocused &&
+                      styles.toggleButtonFocusContainerFocused,
+                  ]}
+                >
+                  <Pressable
+                    testID="focus-toggle-button"
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      activeSession.status === "running"
+                        ? FOCUS_COPY["controls.pause"]
+                        : FOCUS_COPY["controls.resume"]
                     }
+                    accessibilityState={{ disabled: submitting }}
                     disabled={submitting}
-                    onPress={() => void pause()}
-                  />
-                ) : (
-                  <PrimaryButton
-                    theme={theme}
-                    label={FOCUS_COPY["controls.resume"]}
-                    icon={
-                      <MaterialSymbol
-                        name="play_arrow"
-                        filled
-                        color={theme.button.label}
-                        size={theme.navbar.iconSize}
-                      />
+                    onPress={() =>
+                      void (
+                        activeSession.status === "running"
+                          ? pause()
+                          : resume()
+                      )
                     }
-                    disabled={submitting}
-                    onPress={() => void resume()}
-                  />
-                )}
-              </View>
+                    onFocus={() => setToggleButtonFocused(true)}
+                    onBlur={() => setToggleButtonFocused(false)}
+                    style={({ pressed }) => [
+                      styles.primarySquareButton,
+                      pressed && styles.pressedOpacity,
+                      pressed && !reduceMotion && styles.pressedScale,
+                    ]}
+                  >
+                    <MaterialSymbol
+                      name={
+                        activeSession.status === "running"
+                          ? "pause"
+                          : "play_arrow"
+                      }
+                      filled
+                      color={theme.button.label}
+                      size={theme.navbar.iconSize}
+                    />
+                  </Pressable>
+                </View>
+              )}
 
               <View
                 style={[
@@ -481,7 +502,6 @@ export const FocusSessionScreenContent = ({
                   onBlur={() => setEndButtonFocused(false)}
                   style={({ pressed }) => [
                     styles.endSquareButton,
-                    submitting && styles.endSquareButtonDisabled,
                     pressed && styles.pressedOpacity,
                     pressed && !reduceMotion && styles.pressedScale,
                   ]}
@@ -489,11 +509,7 @@ export const FocusSessionScreenContent = ({
                   <MaterialSymbol
                     name="stop"
                     filled
-                    color={
-                      submitting
-                        ? theme.button.labelDisabled
-                        : theme.color["on-surface"]
-                    }
+                    color={theme.color["on-surface"]}
                     size={theme.navbar.iconSize}
                   />
                 </Pressable>
@@ -872,8 +888,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.space.sm,
   },
+  controlsRowCentered: {
+    justifyContent: "center",
+  },
   primaryControlSlot: {
     flex: 1,
+  },
+  toggleButtonFocusContainer: {
+    borderColor: theme.button.focusColor,
+    borderRadius:
+      theme.radius.md + theme.button.focusOffset + theme.button.focusWidth,
+    borderWidth: 0,
+    padding: theme.button.focusOffset + theme.button.focusWidth,
+  },
+  toggleButtonFocusContainerFocused: {
+    borderWidth: theme.button.focusWidth,
+    padding: theme.button.focusOffset,
+  },
+  primarySquareButton: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.button.bg,
+    boxShadow: theme.button.shadow,
   },
   endButtonFocusContainer: {
     borderColor: theme.color.focus,
@@ -895,9 +934,6 @@ const styles = StyleSheet.create({
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.sheet,
     backgroundColor: cosmicColors.sheet,
-  },
-  endSquareButtonDisabled: {
-    backgroundColor: theme.button.bgDisabled,
   },
   secondaryButton: {
     flexDirection: "row",
