@@ -59,6 +59,7 @@ O inventário abaixo foi consolidado a partir dos fluxos descritos em [05-padroe
 | [06-acessibilidade.md](06-acessibilidade.md) | Centraliza requisitos e verificações de contraste, alvos de toque, foco, leitores de tela, texto ampliado e redução de movimento.          |
 | [07-teste-com-ia.md](07-teste-com-ia.md)     | Reserva o registro das rodadas de validação do ODS com assistentes de IA e das correções decorrentes.                                      |
 | [08-home-cosmica.md](08-home-cosmica.md)     | Registro histórico do protótipo da Tela Inicial cósmica, com valores alinhados aos tokens da 1.2.                                         |
+| [09-fundamentos-ihc.md](09-fundamentos-ihc.md) | Registra os fundamentos de IHC (Norman, Shneiderman, Nielsen, estilos de interação, usabilidade e acessibilidade mobile) com IDs verificáveis, ligados ao ODS e aos critérios da WCAG 2.2 AA. Base das skills `ods-ux-check` e `ods-a11y-check`. |
 | [CHANGELOG.md](CHANGELOG.md)                 | Mantém o histórico de versões, responsáveis e mudanças do ODS.                                                                             |
 
 ## 5. Etiquetas de origem
@@ -130,7 +131,7 @@ Para escolher as cores, aplique o mesmo tema selecionado pelo estudante em todas
 > [!WARNING]
 > Ao gerar, revisar ou alterar uma interface do Orbity:
 
-1. Leia, antes de agir, [01-principios.md](01-principios.md), [02-tokens.md](02-tokens.md), [03-fundamentos.md](03-fundamentos.md), os arquivos aplicáveis em [04-componentes/](04-componentes/), [05-padroes.md](05-padroes.md) e [06-acessibilidade.md](06-acessibilidade.md).
+1. Leia, antes de agir, [01-principios.md](01-principios.md), [02-tokens.md](02-tokens.md), [03-fundamentos.md](03-fundamentos.md), os arquivos aplicáveis em [04-componentes/](04-componentes/), [05-padroes.md](05-padroes.md), [06-acessibilidade.md](06-acessibilidade.md) e [09-fundamentos-ihc.md](09-fundamentos-ihc.md).
 2. Verifique no inventário e no código se a tela ou o componente está implementado, parcial ou apenas planejado. Não apresente documentação planejada como funcionalidade concluída.
 3. Use exclusivamente os tokens documentados. Não escreva valores literais de cor, espaçamento, tipografia ou raio no código e não crie aliases implícitos.
 4. Preserve a anatomia, as variantes e todos os estados documentados do componente, incluindo padrão, hover quando aplicável, pressionado, foco e desabilitado.
@@ -139,3 +140,4 @@ Para escolher as cores, aplique o mesmo tema selecionado pelo estudante em todas
 7. Mantenha a experiência acolhedora, preserve o controle do estudante e não introduza mensagens ou mecânicas punitivas.
 8. Ao entregar uma interface, liste os tokens, componentes e padrões utilizados e informe quais validações foram realmente executadas.
 9. Crie destaque com superfície, borda e cor sólida. Não adicione brilho colorido em volta de componentes; o único brilho permitido é `shadow.glow-planet`, na ilustração do planeta (1.2).
+10. Antes de entregar, verifique a tela com as skills `ods-ux-check` (fundamentos de IHC) e `ods-a11y-check` (WCAG 2.2 AA) e cite nos achados os IDs de [09-fundamentos-ihc.md](09-fundamentos-ihc.md) (ex.: `NIE-9`, `ACE-6`). As skills leem o código; o teste rápido manual da Seção 8.1 do 09 continua necessário (1.3).
