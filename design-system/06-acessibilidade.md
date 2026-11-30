@@ -1,6 +1,6 @@
 # Acessibilidade
 
-A acessibilidade no Orbity é projetada como um fundamento estrutural, e não como uma adaptação posterior. As diretrizes aqui definidas combinam as recomendações do **Material Design 3 (Assistive Technology & Foundations)** com os critérios de sucesso das **Diretrizes de Acessibilidade para Conteúdo Web (WCAG 2.1 e 2.2)** nos níveis A e AA, garantindo uma experiência inclusiva, equitativa e autônoma para todos os estudantes.
+A acessibilidade no Orbity é projetada como um fundamento estrutural, e não como uma adaptação posterior. As diretrizes aqui definidas combinam as recomendações do **Material Design 3 (Assistive Technology & Foundations)** com os critérios de sucesso das **Diretrizes de Acessibilidade para Conteúdo Web (WCAG 2.2)** nos níveis A e AA, garantindo uma experiência inclusiva, equitativa e autônoma para todos os estudantes.
 
 ---
 

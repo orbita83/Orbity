@@ -24,9 +24,9 @@ A fonte das regras são os documentos, não esta skill. Se divergirem, vale o do
 4. **Rode o teste de contraste** se a tela usa algum par de cor novo ou se `src/view/theme/tokens.ts` mudou na branch:
    `node tests/ods-theme.test.cjs`
 5. **Avalie cada critério da tabela da Seção 9 do 09** que se aplica ao alvo, pelo ID do ODS indicado nela: **Aprova**, **Reprova**, **N/A** ou **Manual** (só dá para confirmar no aparelho). Toda reprovação tem evidência em `arquivo:linha`, no teste ou no print.
-6. **Atribua a severidade.** Reprovação em critério A ou AA vale no mínimo **3** (Seção 1 do 09). Critérios marcados com *(2.2)* são relatados, mas não bloqueiam a integração enquanto a #312 estiver aberta: diga isso no achado.
+6. **Atribua a severidade.** Reprovação em critério A ou AA vale no mínimo **3** (Seção 1 do 09).
 7. **Escreva o relatório** no formato abaixo e inclua sempre o teste rápido manual da Seção 8.1 do 09 como pendência, a não ser que o operador informe que já o fez.
-8. **Classifique o que for fora do escopo** pela Seção 3 do `AGENTS.md` (desvios). Antes de sugerir issue, procure duplicatas: o 09 já cita issues abertas (ex.: #310, #311, #312).
+8. **Classifique o que for fora do escopo** pela Seção 3 do `AGENTS.md` (desvios). Antes de sugerir issue, procure duplicatas: o 09 já cita issues abertas (ex.: #310, #311).
 
 ## Buscas rápidas
 
@@ -95,7 +95,7 @@ Mensagens de status anunciadas sem mover o foco (`ACE-15`, WCAG 4.1.3):
 git grep -nE "accessibilityLiveRegion|announceForAccessibility|Snackbar|SuccessDialog" -- ALVO
 ```
 
-Conteúdo escondido atrás de barras fixas e do teclado (`ACE-8`, WCAG 2.4.11 *(2.2)*). Veja se a lista rola até o fim acima do rodapé e se os campos usam `SafeInputArea`:
+Conteúdo escondido atrás de barras fixas e do teclado (`ACE-8`, WCAG 2.4.11). Veja se a lista rola até o fim acima do rodapé e se os campos usam `SafeInputArea`:
 
 ```bash
 git grep -nE "position: \"absolute\"|SafeInputArea|KeyboardAvoidingView|contentContainerStyle" -- ALVO
@@ -111,7 +111,7 @@ Responda em português (pt-BR), neste formato:
 - **Arquivos lidos:** <lista>
 - **Base:** `06-acessibilidade.md` e `09-fundamentos-ihc.md` · WCAG 2.2 AA · commit `<git rev-parse --short HEAD>`
 - **Testes executados:** `node tests/ods-theme.test.cjs` <passou | falhou | não executado: motivo>
-- **Resumo:** <N> reprovações (A: <n> · AA: <n> · só 2.2: <n>) · <N> para verificação manual
+- **Resumo:** <N> reprovações (A: <n> · AA: <n>) · <N> para verificação manual
 
 ### Reprovações
 

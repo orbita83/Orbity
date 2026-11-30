@@ -1,6 +1,6 @@
 # Barra de navegação inferior (NavBar)
 
-Origem no sistema base: Material 3, Navigation Bar. Situação: Adaptado. Motivo da adaptação: aplicar a paleta semântica do Orbity, padronizar cinco destinos fixos com ícones do Material Symbols e rótulos simultâneos, incorporar regras estritas de acessibilidade (WCAG 2.1 AA) e integrar o comportamento dinâmico de ocultação nos fluxos de Modo Foco e Seleção Múltipla.
+Origem no sistema base: Material 3, Navigation Bar. Situação: Adaptado. Motivo da adaptação: aplicar a paleta semântica do Orbity, padronizar cinco destinos fixos com ícones do Material Symbols e rótulos simultâneos, incorporar regras estritas de acessibilidade (WCAG 2.2 AA) e integrar o comportamento dinâmico de ocultação nos fluxos de Modo Foco e Seleção Múltipla.
 
 Referências locais: [05-padroes.md](../05-padroes.md) (Fluxos F1 de Navegação, F2 de Modo Foco e F6 de Seleção Múltipla), [01-principios.md](../01-principios.md) (Princípios 1, 2 e 3) e [06-acessibilidade.md](../06-acessibilidade.md). O componente materializa a navegação primária de primeiro nível do estudante entre os módulos centrais do aplicativo.
 
