@@ -137,8 +137,13 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.opacity-pressed` | `0.8`                        | Opacidade aplicada junto da escala ao toque     | Novo (1.2) |
 | `motion.planet.rotation` | 24 s, linear, contínua       | Volta das crateras do planeta | Novo (1.2) |
 | `motion.planet.pulse`    | 4 s, `ease-in-out`, alternada | Pulso do brilho do planeta   | Novo (1.2) |
+| `motion.planet.ring-orbit` | 9 s, linear, contínua      | Volta dos aglomerados de poeira do anel do planeta procedural (#221) | Novo (1.4, proposta) |
+| `motion.ambient.star-cell` | 36 dp                      | Célula da grade do céu animado: no máximo uma estrela por célula (#286) | Novo (1.4, proposta) |
+| `motion.ambient.twinkle-min` / `twinkle-max` | 2,6 s a 7 s | Ritmo do cintilar de cada estrela, sorteado por estrela | Novo (1.4, proposta) |
+| `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
+| `motion.ambient.shooting-duration` | 1,1 s              | Tempo de uma estrela cadente atravessar a tela | Novo (1.4, proposta) |
 
-O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback.
+O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
 
 ### Variante cósmica
 
@@ -269,7 +274,7 @@ Esta matriz registra os temas legados `themes.light` e `themes.dark` de 1.0. Par
 | `color.on-surface` | `neutral-900` (`#1B1B1F`) | `neutral-0` (`#FFFFFF`) | **17,17:1** em ambos os modos sobre `color.surface`. Destinado a títulos de tela (`font.title`), textos corridos (`font.body`) e ícones principais. |
 | `color.on-surface-variant` | `neutral-600` (`#5F6673`) | `neutral-200` (`#E5E7EB`) | **5,78:1** no claro sobre `color.surface` (`#FFFFFF`), **5,25:1** sobre `color.surface-variant` (`#F3F4F6`) e **13,46:1** no escuro (sobre `#1B1B1F`). Corrigido na 1.2: o valor anterior, `neutral-500` (`#6B7280`), dava 4,83:1 sobre branco, mas só 4,39:1 sobre `#F3F4F6` e reprovava o WCAG 1.4.3 dentro de cards e campos. |
 | `color.border` | `neutral-200` (`#E5E7EB`) | `neutral-500` (`#6B7280`) | Bordas divisórias de cards e separadores de listas. Delimita áreas sem criar ruído visual. |
-| `color.focus` | `blue-600` (`#4F46E5`) | `purple-400` (`#C084FC`) | **6,29:1** no claro e **6,50:1** no escuro sobre o fundo adjacente. Supera o mínimo de 3,0:1 exigido pela WCAG 2.4.11 para anéis de foco visíveis. |
+| `color.focus` | `blue-600` (`#4F46E5`) | `purple-400` (`#C084FC`) | **6,29:1** no claro e **6,50:1** no escuro sobre o fundo adjacente. Supera o mínimo de 3,0:1 exigido pela WCAG 1.4.11 (contraste não textual) para anéis de foco visíveis. |
 | `color.error` | `error-500` (`#EF4444`) | `error-500` (`#EF4444`) | Sinalização de falhas e erros de validação. No modo claro (3,76:1), deve sempre acompanhar ícone de alerta e mensagem textual em `color.on-surface`. No modo escuro (4,56:1), atinge conformidade total. |
 | `color.success` | `success-700` (`#15803D`) | `success-500` (`#22C55E`) | Celebração de metas, conclusão de hábitos e feedback positivo. Aplicado a ícones e badges, sempre acompanhado de texto em `color.on-surface`. |
 | `color.warning` | `warning-700` (`#B45309`) | `warning-500` (`#F59E0B`) | Avisos de pendência e prazos próximos. Sempre associado a ícones semânticos de alerta. |

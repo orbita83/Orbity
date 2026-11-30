@@ -21,6 +21,7 @@ import {
   weekdayShort,
 } from "./routinesCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
 const WEEK = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -92,6 +93,7 @@ export const NewRoutineScreenContent = ({
   };
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <CosmicSky />
       <ScreenHeader
         title={editing ? ROUTINES_COPY["form.editTitle"] : ROUTINES_COPY["form.title"]}
         backLabel={editing ? ROUTINES_COPY["form.editBack"] : ROUTINES_COPY["form.back"]}
@@ -230,7 +232,7 @@ export const NewRoutineScreenContent = ({
                     onPress={addTask}
                     style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
                   >
-                    <MaterialSymbol name="add" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
+                    <MaterialSymbol name="add" color={theme.color["on-action"]} size={theme.navbar.iconSize} />
                   </Pressable>
                 </View>
               </View>
@@ -351,9 +353,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: theme.color.action,
-    backgroundColor: theme.color["action-subtle"],
+    // Botão de ícone preenchido (#284): o fundo `action` separa o botão com ≥ 3:1 do fundo, do card e do `navbar.bg`.
+    backgroundColor: theme.color.action,
   },
   footer: {
     gap: theme.space.sm,

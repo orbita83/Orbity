@@ -53,8 +53,9 @@ example
 /ios
 /android
 
-# Agents
-.agents
+# Agents (as skills do repositório em .agents/skills/ são versionadas; ver AGENTS.md, Seção 6)
+.agents/*
+!.agents/skills/
 .claude/worktrees/
 
 # Documentos de revisao local

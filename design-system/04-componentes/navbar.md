@@ -1,6 +1,6 @@
 # Barra de navegação inferior (NavBar)
 
-Origem no sistema base: Material 3, Navigation Bar. Situação: Adaptado. Motivo da adaptação: aplicar a paleta semântica do Orbity, padronizar cinco destinos fixos com ícones do Material Symbols e rótulos simultâneos, incorporar regras estritas de acessibilidade (WCAG 2.1 AA) e integrar o comportamento dinâmico de ocultação nos fluxos de Modo Foco e Seleção Múltipla.
+Origem no sistema base: Material 3, Navigation Bar. Situação: Adaptado. Motivo da adaptação: aplicar a paleta semântica do Orbity, padronizar cinco destinos fixos com ícones do Material Symbols e rótulos simultâneos, incorporar regras estritas de acessibilidade (WCAG 2.2 AA) e integrar o comportamento dinâmico de ocultação nos fluxos de Modo Foco e Seleção Múltipla.
 
 Referências locais: [05-padroes.md](../05-padroes.md) (Fluxos F1 de Navegação, F2 de Modo Foco e F6 de Seleção Múltipla), [01-principios.md](../01-principios.md) (Princípios 1, 2 e 3) e [06-acessibilidade.md](../06-acessibilidade.md). O componente materializa a navegação primária de primeiro nível do estudante entre os módulos centrais do aplicativo.
 
@@ -66,7 +66,7 @@ As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica
 - **Contraste de pares semânticos:**
   - Item inativo: `color.on-surface` sobre `color.surface` atinge **17,17:1** tanto no tema claro quanto no escuro (muito acima do limiar de 4,5:1).
   - Item ativo: `color.action` sobre `color.surface` atinge **6,29:1** no tema claro e **6,50:1** no escuro, superando a exigência de 4,5:1 para texto normal e 3,0:1 para elementos de interface.
-  - Indicador de foco: `color.focus` sobre `color.surface` atinge **6,29:1** (claro) e **6,50:1** (escuro), acima dos 3,0:1 exigidos pela WCAG 2.4.11.
+  - Indicador de foco: `color.focus` sobre `color.surface` atinge **6,29:1** (claro) e **6,50:1** (escuro), acima dos 3,0:1 exigidos pela WCAG 1.4.11 (contraste não textual).
 - **Leitor de tela (TalkBack e VoiceOver):**
   - O container da barra declara `accessibilityRole="tablist"`.
   - Cada item declara `accessibilityRole="tab"`.
