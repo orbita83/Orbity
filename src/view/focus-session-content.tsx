@@ -202,6 +202,10 @@ export const FocusSessionScreenContent = ({
         : FOCUS_COPY["status.running"]
     : "";
 
+  const sessionStateSummary = activeSession
+    ? `${phaseLabel}, ${statusLabel}`
+    : "";
+
   const progressPercent = Math.round(phaseProgress * 100);
   const startDisabled = targets.length === 0 || !selectedTarget || submitting;
 
@@ -313,23 +317,12 @@ export const FocusSessionScreenContent = ({
                 to={cosmicGradients.card[1]}
               />
 
-              <View style={styles.badgesRow}>
-                <View style={styles.phaseBadge}>
-                  <MaterialSymbol
-                    name={activeSession.phase === "focus" ? "timer" : "light_mode"}
-                    color={cosmicColors.focus}
-                    size={theme.space.md}
-                  />
-                  <Text allowFontScaling style={styles.badgeText}>
-                    {phaseLabel}
-                  </Text>
-                </View>
-                <View style={styles.statusBadge}>
-                  <Text allowFontScaling style={styles.badgeText}>
-                    {statusLabel}
-                  </Text>
-                </View>
-              </View>
+              <View
+                testID="focus-session-status-a11y"
+                accessible
+                accessibilityLabel={sessionStateSummary}
+                style={styles.srOnly}
+              />
 
               <View style={styles.linkedTargetBox}>
                 <MaterialSymbol
@@ -813,36 +806,6 @@ const styles = StyleSheet.create({
     backgroundColor: cosmicColors.track,
   },
   durationLabel: {
-    ...theme.font.label,
-    color: theme.color["on-surface"],
-  },
-  badgesRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.space.sm,
-  },
-  phaseBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.primitive["space-4"],
-    paddingVertical: theme.primitive["space-4"],
-    paddingHorizontal: theme.space.sm,
-    borderRadius: theme.radius.md,
-    backgroundColor: cosmicColors.track,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicColors.action,
-  },
-  statusBadge: {
-    paddingVertical: theme.primitive["space-4"],
-    paddingHorizontal: theme.space.sm,
-    borderRadius: theme.radius.md,
-    backgroundColor: cosmicColors.sheet,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-  },
-  badgeText: {
     ...theme.font.label,
     color: theme.color["on-surface"],
   },
