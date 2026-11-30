@@ -23,6 +23,17 @@ module.exports = defineConfig([
     ignores: ["dist/*", "storybook-static/**", ".claude/**"],
   },
   {
+    // Testes em .js sob tests/ rodam no Node via Jest (#321).
+    files: ["tests/**/*.js"],
+    languageOptions: {
+      globals: {
+        __dirname: "readonly",
+        __filename: "readonly",
+        Buffer: "readonly",
+      },
+    },
+  },
+  {
     // ADR-0001 e ADR-0002: drivers nativos ficam restritos aos seus adaptadores na infraestrutura.
     files: ["src/**"],
     ignores: [sqliteExecutor, notificationService],
