@@ -8,7 +8,7 @@ import {
   FocusSessionScreenContent,
   type FocusSessionScreenContentProps,
 } from "@/view/focus-session-content";
-import { themes } from "@/view/theme/tokens";
+import { cosmicColors, themes } from "@/view/theme/tokens";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -123,21 +123,33 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(timerNode.props.accessibilityLiveRegion).toBeUndefined();
 
     expect(screen.queryByRole("button", { name: /Avançar ciclo/i })).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["controls.pause"])).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["controls.end"])).toBeNull();
 
-    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.pause"] }));
-    expect(pause).toHaveBeenCalledTimes(1);
+    const toggleBtn = screen.getByTestId("focus-toggle-button");
+    expect(toggleBtn.props.accessibilityLabel).toBe(FOCUS_COPY["controls.pause"]);
+    const flattenedToggleStyle = StyleSheet.flatten(toggleBtn.props.style);
+    expect(flattenedToggleStyle.width).toBe(themes.cosmic.target.minSize);
+    expect(flattenedToggleStyle.height).toBe(themes.cosmic.target.minSize);
 
     const endBtn = screen.getByTestId("focus-end-button");
     expect(endBtn.props.accessibilityLabel).toBe(FOCUS_COPY["controls.end"]);
     const flattenedEndStyle = StyleSheet.flatten(endBtn.props.style);
     expect(flattenedEndStyle.width).toBe(themes.cosmic.target.minSize);
     expect(flattenedEndStyle.height).toBe(themes.cosmic.target.minSize);
+    expect(flattenedToggleStyle.width).toBe(flattenedEndStyle.width);
+    expect(flattenedToggleStyle.height).toBe(flattenedEndStyle.height);
+
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.pause"] }));
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(requestEnd).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.end"] }));
     expect(requestEnd).toHaveBeenCalledTimes(1);
+    expect(pause).toHaveBeenCalledTimes(1);
   });
 
-  it("sessão pausada (issue #298): exibe apenas Retomar e o botão quadrado Encerrar foco, sem Avançar ciclo", async () => {
+  it("sessão pausada (issues #298 e #304): exibe Retomar e Encerrar foco como controles quadrados apenas com ícone e feedback isolado", async () => {
     const resume = jest.fn().mockResolvedValue(undefined);
     const requestEnd = jest.fn();
     const active = createFocusSessionFixture({
@@ -147,7 +159,7 @@ describe("FocusSessionScreenContent (issue #217)", () => {
       status: "paused",
     });
 
-    await renderScreen(
+    const { rerender } = await renderScreen(
       propsWith({
         activeSession: active,
         timerLabel: "06:00",
@@ -161,12 +173,64 @@ describe("FocusSessionScreenContent (issue #217)", () => {
 
     expect(screen.queryByRole("button", { name: /Avançar ciclo/i })).toBeNull();
     expect(screen.queryByRole("button", { name: FOCUS_COPY["controls.pause"] })).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["controls.resume"])).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["controls.end"])).toBeNull();
+
+    const toggleBtn = screen.getByTestId("focus-toggle-button");
+    const endBtn = screen.getByTestId("focus-end-button");
+    expect(toggleBtn.props.accessibilityLabel).toBe(FOCUS_COPY["controls.resume"]);
+    expect(StyleSheet.flatten(toggleBtn.props.style).width).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(toggleBtn.props.style).height).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(endBtn.props.style).width).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(endBtn.props.style).height).toBe(themes.cosmic.target.minSize);
 
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.resume"] }));
     expect(resume).toHaveBeenCalledTimes(1);
+    expect(requestEnd).not.toHaveBeenCalled();
+
+    // Durante processamento assíncrono (submitting=true), o botão vizinho Encerrar foco não muda de aparência.
+    await rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FocusSessionScreenContent
+          {...propsWith({
+            activeSession: active,
+            submitting: true,
+            timerLabel: "06:00",
+            cycleCompleted: false,
+            phaseProgress: 0.6,
+            planetFocusStage: 3,
+            resume,
+            requestEnd,
+          })}
+        />
+      </SafeAreaProvider>,
+    );
+
+    const endBtnWhileSubmitting = screen.getByTestId("focus-end-button");
+    expect(StyleSheet.flatten(endBtnWhileSubmitting.props.style).backgroundColor).toBe(
+      cosmicColors.sheet,
+    );
+
+    await rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FocusSessionScreenContent
+          {...propsWith({
+            activeSession: active,
+            submitting: false,
+            timerLabel: "06:00",
+            cycleCompleted: false,
+            phaseProgress: 0.6,
+            planetFocusStage: 3,
+            resume,
+            requestEnd,
+          })}
+        />
+      </SafeAreaProvider>,
+    );
 
     await fireEvent.press(screen.getByTestId("focus-end-button"));
     expect(requestEnd).toHaveBeenCalledTimes(1);
+    expect(resume).toHaveBeenCalledTimes(1);
   });
 
   it("ciclo concluído no 4º ciclo oferece Iniciar pausa longa e permissão negada mostra aviso não bloqueante", async () => {
