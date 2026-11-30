@@ -12,6 +12,7 @@ import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { resolveCategoryDisplay } from "./categoryCopy";
 import { TASKS_COPY, formatTasksCopy } from "./tasksCopy";
+import { CosmicSky } from "./components/CosmicSky";
 import { themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
@@ -84,6 +85,7 @@ export const TasksScreenContent = ({
 
   return (
     <View style={styles.screen}>
+      <CosmicSky />
       {selectionMode ? (
         <ContextualHeader
           countLabel={selectedCount === 1 ? TASKS_COPY["selection.one"] : formatTasksCopy("selection.other", { n: selectedCount })}

@@ -22,6 +22,7 @@ import {
   taskCountLabel,
 } from "./routinesCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { CosmicSky } from "./components/CosmicSky";
 import { GradientSurface } from "./components/GradientSurface";
 import { useHoldFill } from "./useHoldFill";
 
@@ -201,6 +202,7 @@ export const RoutinesScreenContent = ({
 
   return (
     <View style={styles.screen}>
+      <CosmicSky />
       {selectionMode ? (
         <ContextualHeader
           countLabel={selectedCount === 1 ? ROUTINES_COPY["selection.one"] : formatRoutinesCopy("selection.other", { n: selectedCount })}
