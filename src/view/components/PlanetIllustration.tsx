@@ -18,6 +18,90 @@ export type PlanetIllustrationProps = {
   focusStage?: PlanetFocusStage;
 };
 
+export type PlanetFocusOverlayProps = {
+  /** Estágio progressivo de evolução visual durante a sessão ativa (RN-0006 CA-01, CA-02). */
+  focusStage: PlanetFocusStage;
+};
+
+const FocusAuraGroup = ({ focusStage }: { focusStage: PlanetFocusStage }) => {
+  const { cx, cy } = PLANET_SPHERE;
+  return (
+    <G testID="planet-focus-aura">
+      <Circle
+        cx={cx}
+        cy={cy}
+        r={122}
+        fill="none"
+        stroke={planetColors.ringHighlight}
+        strokeWidth={2}
+        strokeDasharray="6 6"
+        opacity={0.75}
+      />
+      {focusStage >= 2 ? (
+        <Path
+          d={`M${cx - 110} ${cy - 54}a122 122 0 0 1 220 0`}
+          fill="none"
+          stroke={cosmicColors.unlocked}
+          strokeWidth={2.5}
+          opacity={0.85}
+        />
+      ) : null}
+      {focusStage >= 3 ? (
+        <Path
+          d={`M${cx - 110} ${cy + 54}a122 122 0 0 0 220 0`}
+          fill="none"
+          stroke={cosmicColors.unlocked}
+          strokeWidth={2.5}
+          opacity={0.85}
+        />
+      ) : null}
+    </G>
+  );
+};
+
+const FocusStarsGroup = ({ focusStage }: { focusStage: PlanetFocusStage }) => (
+  <G testID={`planet-focus-stage-${focusStage}`}>
+    {focusStage >= 1 ? (
+      <G>
+        <Circle cx={68} cy={44} r={7} fill={planetColors.ringHighlight} opacity={0.35} />
+        <Path d="M68 36L70 42L76 44L70 46L68 52L66 46L60 44L66 42Z" fill={cosmicColors.streakFlameCore} />
+      </G>
+    ) : null}
+    {focusStage >= 2 ? (
+      <G>
+        <Circle cx={212} cy={48} r={7} fill={planetColors.ringHighlight} opacity={0.35} />
+        <Path d="M212 40L214 46L220 48L214 50L212 56L210 50L204 48L210 46Z" fill={cosmicColors.streakFlameCore} />
+      </G>
+    ) : null}
+    {focusStage >= 3 ? (
+      <G>
+        <Circle cx={58} cy={226} r={7} fill={planetColors.ringHighlight} opacity={0.35} />
+        <Path d="M58 218L60 224L66 226L60 228L58 234L56 228L50 226L56 224Z" fill={cosmicColors.streakFlameCore} />
+      </G>
+    ) : null}
+    {focusStage >= 4 ? (
+      <G>
+        <Circle cx={216} cy={232} r={8} fill={cosmicColors.streakFlame} opacity={0.4} />
+        <Path d="M216 223L218.5 229.5L225 232L218.5 234.5L216 241L213.5 234.5L207 232L213.5 229.5Z" fill={cosmicColors.streakFlameCore} />
+      </G>
+    ) : null}
+  </G>
+);
+
+/**
+ * Camada vetorial transparente com a aura orbital e as estrelas progressivas do Modo Foco (RN-0006),
+ * desenhada na mesma grade 280 × 280 para sobrepor o `ProceduralPlanet` sem substituir o planeta.
+ */
+export const PlanetFocusOverlay = ({ focusStage }: PlanetFocusOverlayProps) => {
+  if (focusStage <= 0) return null;
+  return (
+    <Svg width="100%" height="100%" viewBox={`0 0 ${PLANET_ARTBOARD} ${PLANET_ARTBOARD}`} accessible={false}>
+      <FocusAuraGroup focusStage={focusStage} />
+      <FocusStarsGroup focusStage={focusStage} />
+    </Svg>
+  );
+};
+
 // Camadas do protótipo do Claude Design: brilho, anel de trás, esfera com crateras,
 // metade da frente do anel, lua e dois asteroides. Tudo vetorial, sem imagem.
 export const PlanetIllustration = ({ focusActive = false, focusStage = 0 }: PlanetIllustrationProps = {}) => {
@@ -69,38 +153,7 @@ export const PlanetIllustration = ({ focusActive = false, focusStage = 0 }: Plan
       {/* O brilho termina dentro da grade de 280: passar dela recortaria um quadrado visível. */}
       <Circle cx={cx} cy={cy} r={140} fill={paint("glow")} />
 
-      {showFocusEvolution ? (
-        <G testID="planet-focus-aura">
-          <Circle
-            cx={cx}
-            cy={cy}
-            r={122}
-            fill="none"
-            stroke={color.ringHighlight}
-            strokeWidth={2}
-            strokeDasharray="6 6"
-            opacity={0.75}
-          />
-          {focusStage >= 2 ? (
-            <Path
-              d={`M${cx - 110} ${cy - 54}a122 122 0 0 1 220 0`}
-              fill="none"
-              stroke={cosmicColors.unlocked}
-              strokeWidth={2.5}
-              opacity={0.85}
-            />
-          ) : null}
-          {focusStage >= 3 ? (
-            <Path
-              d={`M${cx - 110} ${cy + 54}a122 122 0 0 0 220 0`}
-              fill="none"
-              stroke={cosmicColors.unlocked}
-              strokeWidth={2.5}
-              opacity={0.85}
-            />
-          ) : null}
-        </G>
-      ) : null}
+      {showFocusEvolution ? <FocusAuraGroup focusStage={focusStage} /> : null}
 
       <Ellipse cx={ring.cx} cy={ring.cy} rx={ring.rx} ry={ring.ry} transform={ringTransform} fill="none" stroke={color.ring} strokeWidth={9} opacity={0.85} />
 
@@ -125,34 +178,7 @@ export const PlanetIllustration = ({ focusActive = false, focusStage = 0 }: Plan
       <Ellipse cx={237} cy={37} rx={9} ry={7} fill={paint("rock")} />
 
       {/* Atributos orbitais progressivos exclusivos de sessão ativa (RN-0006 CA-02). */}
-      {showFocusEvolution ? (
-        <G testID={`planet-focus-stage-${focusStage}`}>
-          {focusStage >= 1 ? (
-            <G>
-              <Circle cx={68} cy={44} r={7} fill={color.ringHighlight} opacity={0.35} />
-              <Path d="M68 36L70 42L76 44L70 46L68 52L66 46L60 44L66 42Z" fill={cosmicColors.streakFlameCore} />
-            </G>
-          ) : null}
-          {focusStage >= 2 ? (
-            <G>
-              <Circle cx={212} cy={48} r={7} fill={color.ringHighlight} opacity={0.35} />
-              <Path d="M212 40L214 46L220 48L214 50L212 56L210 50L204 48L210 46Z" fill={cosmicColors.streakFlameCore} />
-            </G>
-          ) : null}
-          {focusStage >= 3 ? (
-            <G>
-              <Circle cx={58} cy={226} r={7} fill={color.ringHighlight} opacity={0.35} />
-              <Path d="M58 218L60 224L66 226L60 228L58 234L56 228L50 226L56 224Z" fill={cosmicColors.streakFlameCore} />
-            </G>
-          ) : null}
-          {focusStage >= 4 ? (
-            <G>
-              <Circle cx={216} cy={232} r={8} fill={cosmicColors.streakFlame} opacity={0.4} />
-              <Path d="M216 223L218.5 229.5L225 232L218.5 234.5L216 241L213.5 234.5L207 232L213.5 229.5Z" fill={cosmicColors.streakFlameCore} />
-            </G>
-          ) : null}
-        </G>
-      ) : null}
+      {showFocusEvolution ? <FocusStarsGroup focusStage={focusStage} /> : null}
     </Svg>
   );
 };

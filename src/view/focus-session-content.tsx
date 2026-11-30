@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
   planetContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: theme.space.sm,
+    paddingVertical: theme.space.md,
   },
   card: {
     backgroundColor: cosmicColors.card,

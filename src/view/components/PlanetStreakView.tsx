@@ -4,7 +4,7 @@ import type { PlanetFocusStage } from "../../viewmodel/useFocusSessionViewModel"
 import { HOME_COPY, formatCopy, streakUnit } from "../homeCopy";
 import { planetColors, themes } from "../theme/tokens";
 import { PLANET_SPHERE_RATIO } from "../proceduralPlanetShader";
-import { PLANET_ARTBOARD, PLANET_SPHERE, PlanetIllustration } from "./PlanetIllustration";
+import { PLANET_ARTBOARD, PLANET_SPHERE, PlanetFocusOverlay } from "./PlanetIllustration";
 import { ProceduralPlanet } from "./ProceduralPlanet";
 
 const theme = themes.cosmic;
@@ -87,15 +87,14 @@ export const PlanetStreakView = ({
           },
         ]}
       >
+        <View pointerEvents="none" testID="planet-procedural-layer" style={styles.procedural}>
+          <ProceduralPlanet size={proceduralSide} still={reduceMotion} />
+        </View>
         {activeStage > 0 ? (
-          // A evolução do Modo Foco (RN-0006) ainda só existe no SVG.
-          <PlanetIllustration focusActive={focusActive} focusStage={activeStage} />
-        ) : (
-          // Teste da #221: planeta procedural em shader no lugar do SVG, com a esfera do mesmo tamanho.
-          <View pointerEvents="none" style={styles.procedural}>
-            <ProceduralPlanet size={proceduralSide} still={reduceMotion} />
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <PlanetFocusOverlay focusStage={activeStage} />
           </View>
-        )}
+        ) : null}
         <View pointerEvents="none" style={styles.sequence}>
           <Text allowFontScaling style={styles.count}>
             {days}
