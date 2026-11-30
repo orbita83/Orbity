@@ -2,10 +2,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TaskDetailsActions, TaskDetailsState } from "../viewmodel/useTaskDetailsViewModel";
 import { CategoryTag } from "./components/CategoryTag";
+import { CosmicSky } from "./components/CosmicSky";
 import { GradientSurface } from "./components/GradientSurface";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { ScreenHeader } from "./components/ScreenHeader";
+import { SkeletonCards } from "./components/SkeletonCards";
 import { resolveCategoryDisplay } from "./categoryCopy";
 import { TASKS_COPY } from "./tasksCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
@@ -13,7 +15,8 @@ import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/to
 const theme = themes.cosmic;
 
 export type TaskDetailsScreenContentProps = TaskDetailsState &
-  Pick<TaskDetailsActions, "toggleCompleted"> & {
+  Pick<TaskDetailsActions, "toggleCompleted"> &
+  Partial<Pick<TaskDetailsActions, "reload">> & {
     onBack: () => void;
     onEdit: () => void;
   };
@@ -25,6 +28,7 @@ export const TaskDetailsScreenContent = ({
   loading,
   errorKey,
   toggleCompleted,
+  reload,
   onBack,
   onEdit,
 }: TaskDetailsScreenContentProps) => {
@@ -33,8 +37,25 @@ export const TaskDetailsScreenContent = ({
   if (!task) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <CosmicSky />
         <ScreenHeader title={TASKS_COPY["details.title"]} backLabel={TASKS_COPY["details.back"]} onBack={onBack} />
-        {loading ? null : (
+        {loading ? (
+          <View style={styles.content}>
+            <SkeletonCards count={2} accessibilityLabel={TASKS_COPY["details.loading"]} />
+          </View>
+        ) : errorKey ? (
+          <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.missing}>
+            <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+            <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
+              {TASKS_COPY[errorKey]}
+            </Text>
+            {reload ? (
+              <View style={styles.retryAction}>
+                <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
+              </View>
+            ) : null}
+          </View>
+        ) : (
           <View accessible accessibilityRole="alert" style={styles.missing}>
             <Text allowFontScaling style={styles.cardTitle}>
               {TASKS_COPY["details.missing.title"]}
@@ -52,6 +73,7 @@ export const TaskDetailsScreenContent = ({
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <CosmicSky />
       <ScreenHeader title={TASKS_COPY["details.title"]} backLabel={TASKS_COPY["details.back"]} onBack={onBack} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.summary}>
@@ -156,6 +178,7 @@ const styles = StyleSheet.create({
   centered: { textAlign: "center" },
   done: { textDecorationLine: "line-through" },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: theme.primitive["space-4"], padding: theme.space.lg },
+  retryAction: { alignSelf: "stretch", marginTop: theme.space.sm },
   summary: {
     padding: theme.space.md,
     borderRadius: theme.radius.lg,

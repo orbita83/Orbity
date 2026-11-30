@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { cosmicBorders, themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
@@ -32,6 +33,7 @@ export type OptionsMenuProps = {
 /** Menu de opções ancorado ao "•••" (menu-opcoes.md, adaptado do Menu do Material 3). */
 export const OptionsMenu = ({ visible, anchor, accessibilityLabel, items, onClose }: OptionsMenuProps) => {
   const window = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
   const regular = items.filter((item) => !item.destructive);
   const destructive = items.filter((item) => item.destructive);
   const itemsHeight = items.length * theme.target.minSize + theme.space.md * 2;
@@ -67,9 +69,15 @@ export const OptionsMenu = ({ visible, anchor, accessibilityLabel, items, onClos
   );
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={onClose} statusBarTranslucent>
       <Pressable accessibilityRole="button" accessibilityLabel="Fechar menu" onPress={onClose} style={StyleSheet.absoluteFill} />
-      <View accessibilityRole="menu" accessibilityLabel={accessibilityLabel} style={[styles.menu, { top, right }]}>
+      <View
+        accessibilityViewIsModal
+        aria-modal
+        accessibilityRole="menu"
+        accessibilityLabel={accessibilityLabel}
+        style={[styles.menu, { top, right }]}
+      >
         {regular.map(renderItem)}
         {regular.length > 0 && destructive.length > 0 ? <View style={styles.divider} /> : null}
         {destructive.map(renderItem)}

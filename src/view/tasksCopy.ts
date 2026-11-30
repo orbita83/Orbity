@@ -27,6 +27,7 @@ export const TASKS_COPY = {
   "action.unpin": "Desafixar",
   "menu.delete": "Excluir",
   "details.title": "Tarefa",
+  "details.loading": "Carregando a tarefa…",
   "details.back": "Voltar para Tarefas",
   "details.edit": "Editar",
   "details.when": "Quando",

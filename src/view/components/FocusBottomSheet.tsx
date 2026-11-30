@@ -212,7 +212,7 @@ export const FocusBottomSheet = ({
                 {/* ODS 1.3: porcentagem no meio da barra (branco passa sobre a trilha e o preenchimento). RN-0007: sem atividades, sem porcentagem. */}
                 {percent !== null ? (
                   <View pointerEvents="none" style={styles.progressPercent}>
-                    <Text allowFontScaling maxFontSizeMultiplier={1.2} style={styles.progressPercentLabel}>
+                    <Text allowFontScaling style={styles.progressPercentLabel}>
                       {formatCopy("progress.percent", { percent })}
                     </Text>
                   </View>
@@ -337,14 +337,15 @@ const styles = StyleSheet.create({
   },
   badgeLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   progressTrack: {
-    height: theme.progress.height,
+    minHeight: theme.progress.height,
+    justifyContent: "center",
     borderRadius: theme.progress.height / 2,
     backgroundColor: theme.progress.track,
     overflow: "hidden",
   },
-  progressFill: { height: "100%", borderRadius: theme.progress.height / 2, overflow: "hidden" },
+  progressFill: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: theme.progress.height / 2, overflow: "hidden" },
   progressCounter: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  progressPercent: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
+  progressPercent: { alignItems: "center", justifyContent: "center", paddingHorizontal: theme.space.sm },
   progressPercentLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   badges: { flexDirection: "row", gap: theme.space.sm },
   badgeSlot: { flex: 1, alignItems: "center", paddingVertical: theme.primitive["space-4"] },

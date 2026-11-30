@@ -170,7 +170,7 @@ export const RoutineDetailsScreenContent = ({
             ) : null}
             {percentLabel !== null ? (
               <View pointerEvents="none" style={styles.percent}>
-                <Text allowFontScaling maxFontSizeMultiplier={1.2} style={styles.percentLabel}>
+                <Text allowFontScaling style={styles.percentLabel}>
                   {formatRoutinesCopy("details.progress.percent", { percent: percentLabel })}
                 </Text>
               </View>
@@ -369,12 +369,18 @@ const styles = StyleSheet.create({
     paddingVertical: theme.primitive["space-4"],
     paddingHorizontal: theme.space.sm,
   },
-  percent: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
+  percent: { alignItems: "center", justifyContent: "center", paddingHorizontal: theme.space.sm },
   percentLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   sectionTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   counter: { ...theme.font.label, color: theme.color["on-surface"] },
-  track: { height: theme.progress.height, borderRadius: theme.progress.height / 2, backgroundColor: theme.progress.track, overflow: "hidden" },
-  fill: { height: "100%", borderRadius: theme.progress.height / 2, overflow: "hidden" },
+  track: {
+    minHeight: theme.progress.height,
+    justifyContent: "center",
+    borderRadius: theme.progress.height / 2,
+    backgroundColor: theme.progress.track,
+    overflow: "hidden",
+  },
+  fill: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: theme.progress.height / 2, overflow: "hidden" },
   task: {
     flexDirection: "row",
     alignItems: "center",

@@ -23,6 +23,7 @@ const baseArgs: TaskDetailsScreenContentProps = {
   loading: false,
   errorKey: null,
   toggleCompleted: fn(),
+  reload: fn(),
   onBack: fn(),
   onEdit: fn(),
 };

@@ -1,5 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import type { Task, TaskCategoryId } from "@/model/entities/task";
@@ -103,11 +104,21 @@ export const useTaskDetailsViewModel = (
     }
   }, [isPrototypeMode, taskId, useCases]);
 
-  // Recarrega ao ganhar foco, para refletir o que mudou na edição.
+  const handleBack = useCallback(() => {
+    router.navigate("/tasks");
+  }, []);
+
+  // Recarrega ao ganhar foco (para refletir edições) e trata o voltar do Android enquanto a tela está em foco.
   useFocusEffect(
     useCallback(() => {
       void reload();
-    }, [reload]),
+      if (Platform.OS !== "android") return;
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        handleBack();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [handleBack, reload]),
   );
 
   const toggleCompleted = useCallback(() => {
@@ -126,10 +137,6 @@ export const useTaskDetailsViewModel = (
       }
     })();
   }, [isPrototypeMode, task, useCases]);
-
-  const handleBack = useCallback(() => {
-    router.navigate("/tasks");
-  }, []);
 
   const handleEdit = useCallback(() => {
     if (taskId) router.navigate({ pathname: "/new-task", params: { id: taskId } });
