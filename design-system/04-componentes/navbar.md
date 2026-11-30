@@ -66,7 +66,7 @@ As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica
 - **Contraste de pares semânticos:**
   - Item inativo: `color.on-surface` sobre `color.surface` atinge **17,17:1** tanto no tema claro quanto no escuro (muito acima do limiar de 4,5:1).
   - Item ativo: `color.action` sobre `color.surface` atinge **6,29:1** no tema claro e **6,50:1** no escuro, superando a exigência de 4,5:1 para texto normal e 3,0:1 para elementos de interface.
-  - Indicador de foco: `color.focus` sobre `color.surface` atinge **6,29:1** (claro) e **6,50:1** (escuro), acima dos 3,0:1 exigidos pela WCAG 2.4.11.
+  - Indicador de foco: `color.focus` sobre `color.surface` atinge **6,29:1** (claro) e **6,50:1** (escuro), acima dos 3,0:1 exigidos pela WCAG 1.4.11 (contraste não textual).
 - **Leitor de tela (TalkBack e VoiceOver):**
   - O container da barra declara `accessibilityRole="tablist"`.
   - Cada item declara `accessibilityRole="tab"`.
