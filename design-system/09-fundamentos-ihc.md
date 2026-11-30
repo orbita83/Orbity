@@ -166,7 +166,7 @@ Usabilidade é a eficácia, a eficiência e a satisfação com que o estudante c
 
 Acessibilidade é o uso por **todas** as pessoas, sem barreiras, com autonomia. Não é um extra: é um direito previsto na Lei Brasileira de Inclusão (Lei 13.146/2015). No Brasil, 14,4 milhões de pessoas (7,3% da população, IBGE, Censo 2022) têm alguma deficiência, e as limitações podem ser **permanentes** (surdez), **temporárias** (braço engessado) ou **situacionais** (bebê no colo, lugar barulhento, sol forte na tela). O que serve a uma pessoa com deficiência serve a todos (efeito rampa).
 
-**Meta do projeto:** nível **AA**, pelo [RNF-0003](../docs/02-requirements/non-functional/RNF-0003.md), que hoje cita a WCAG 2.1. Este documento verifica pela **WCAG 2.2**, que mantém todos os critérios A e AA da 2.1 (exceto o 4.1.1, removido) e acrescenta os marcados com *(2.2)* na [Seção 9](#9-critérios-wcag-22-aplicáveis-ao-orbity). Até a equipe decidir se a meta passa para a 2.2 ([#312](https://github.com/orbita83/Orbity/issues/312)), uma reprovação num critério *(2.2)* é registrada, mas não bloqueia a integração. Os critérios se organizam pelos quatro princípios POUR: **P**erceptível, **O**perável, **C**ompreensível (*Understandable*) e **R**obusto. As regras técnicas detalhadas estão em [06-acessibilidade.md](06-acessibilidade.md); as regras abaixo resumem o que verificar e preenchem o que o 06 ainda não cobria.
+**Meta do projeto:** **WCAG 2.2 nível AA**, definida no [RNF-0003](../docs/02-requirements/non-functional/RNF-0003.md). Os critérios aplicáveis estão na [Seção 9](#9-critérios-wcag-22-aplicáveis-ao-orbity) e organizam-se pelos quatro princípios POUR: **P**erceptível, **O**perável, **C**ompreensível (*Understandable*) e **R**obusto. As regras técnicas detalhadas estão em [06-acessibilidade.md](06-acessibilidade.md); as regras abaixo resumem o que verificar e preenchem o que o 06 ainda não cobria.
 
 | ID | Princípio | Regra | Onde o ODS atende | Como verificar |
 | :--- | :--- | :--- | :--- | :--- |
@@ -201,7 +201,7 @@ Ferramentas de apoio: Accessibility Scanner (Android), TalkBack e o teste de con
 
 ## 9. Critérios WCAG 2.2 aplicáveis ao Orbity
 
-Critérios de nível A e AA que se aplicam a um app Android nativo sem áudio, vídeo ou login. Os marcados com *(2.2)* não existem na WCAG 2.1, citada no RNF-0003 (ver a [Seção 8](#8-acessibilidade-mobile)). **Coberto:** o ODS tem regra e verificação. **Parcial:** há regra, mas falta verificação ou parte do critério. **Lacuna:** o ODS ainda não trata. **N/A:** não se aplica ao app hoje (reavaliar se a condição mudar).
+Critérios de nível A e AA da WCAG 2.2 que se aplicam a um app Android nativo sem áudio, vídeo ou login. **Coberto:** o ODS tem regra e verificação. **Parcial:** há regra, mas falta verificação ou parte do critério. **Lacuna:** o ODS ainda não trata. **N/A:** não se aplica ao app hoje (reavaliar se a condição mudar).
 
 | Critério | Nível | Situação | Onde no ODS | Regra |
 | :--- | :---: | :--- | :--- | :--- |
@@ -232,25 +232,25 @@ Critérios de nível A e AA que se aplicam a um app Android nativo sem áudio, v
 | 2.4.4 Finalidade do link (no contexto) | A | Coberto | [06, Rótulos](06-acessibilidade.md#diretrizes-de-rótulo-e-conteúdo-accessibilitylabel) | `ACE-5` |
 | 2.4.6 Cabeçalhos e rótulos | AA | Coberto | [06, Rótulos](06-acessibilidade.md#diretrizes-de-rótulo-e-conteúdo-accessibilitylabel) | `ACE-5`, `MOB-9` |
 | 2.4.7 Foco visível | AA | Coberto | [06, Aparência do foco](06-acessibilidade.md#aparência-do-foco-visível-wcag-247) | — |
-| 2.4.11 Foco não obscurecido (mínimo) *(2.2)* | AA | Lacuna | Este documento | `ACE-8` |
+| 2.4.11 Foco não obscurecido (mínimo) | AA | Lacuna | Este documento | `ACE-8` |
 | 2.5.1 Gestos de acionamento | A | Coberto | [`MOB-6`](#73-gestos) | `ACE-9` |
 | 2.5.2 Cancelamento do acionamento | A | Coberto | `onPress` do `Pressable` | `ACE-10` |
 | 2.5.3 Rótulo no nome | A | Lacuna | Este documento | `ACE-6` |
 | 2.5.4 Atuação por movimento | A | N/A | Não há ação por sacudir ou inclinar. | — |
-| 2.5.7 Movimentos de arrastar *(2.2)* | AA | Coberto, com ressalva | Alternativas por toque no painel, na reordenação e no grafo; sinalização em [#311](https://github.com/orbita83/Orbity/issues/311). | `ACE-9` |
-| 2.5.8 Tamanho do alvo (mínimo) *(2.2)* | AA | Coberto | `target.min-size` (48 dp, acima dos 24 px do critério); estrelas do grafo com 28 e 40 dp. | `MOB-2` |
+| 2.5.7 Movimentos de arrastar | AA | Coberto, com ressalva | Alternativas por toque no painel, na reordenação e no grafo; sinalização em [#311](https://github.com/orbita83/Orbity/issues/311). | `ACE-9` |
+| 2.5.8 Tamanho do alvo (mínimo) | AA | Coberto | `target.min-size` (48 dp, acima dos 24 px do critério); estrelas do grafo com 28 e 40 dp. | `MOB-2` |
 | 3.1.1 Idioma da página | A | Parcial | Textos em pt-BR; o leitor de tela usa o idioma do aparelho. | — |
 | 3.2.1 Em foco | A | Lacuna | Este documento | `ACE-12` |
 | 3.2.2 Em entrada | A | Lacuna | Este documento | `ACE-12` |
 | 3.2.3 Navegação consistente | AA | Coberto | `NavBar` fixa (F1) | `MOB-3` |
 | 3.2.4 Identificação consistente | AA | Coberto | Componentes do ODS | `SHN-1` |
-| 3.2.6 Ajuda consistente *(2.2)* | A | Parcial | "Como funciona?" só no painel da Tela Inicial | `NIE-10` |
+| 3.2.6 Ajuda consistente | A | Parcial | "Como funciona?" só no painel da Tela Inicial | `NIE-10` |
 | 3.3.1 Identificação do erro | A | Coberto | [06, Uso de cor e erros](06-acessibilidade.md#regras-de-uso-de-cor-e-estados-de-erro) | `NIE-9` |
 | 3.3.2 Rótulos ou instruções | A | Coberto | [campos-formulario.md](04-componentes/campos-formulario.md) | `MOB-9` |
 | 3.3.3 Sugestão de erro | AA | Parcial | Erros com texto; sem regra sobre sugerir a correção | `NIE-9` |
 | 3.3.4 Prevenção de erros (dados) | AA | Coberto | `ConfirmDialog` e `Snackbar` com "Desfazer" | `SHN-5`, `SHN-6` |
-| 3.3.7 Entrada redundante *(2.2)* | A | Lacuna | Este documento | `ACE-13` |
-| 3.3.8 Autenticação acessível (mínimo) *(2.2)* | AA | N/A | O app não tem login. | — |
+| 3.3.7 Entrada redundante | A | Lacuna | Este documento | `ACE-13` |
+| 3.3.8 Autenticação acessível (mínimo) | AA | N/A | O app não tem login. | — |
 | 4.1.2 Nome, função, valor | A | Coberto | [06, Leitor de tela](06-acessibilidade.md#leitor-de-tela) | `ACE-5` |
 | 4.1.3 Mensagens de status | AA | Coberto | [06, Anúncios](06-acessibilidade.md#dicas-de-interação-e-anúncios-em-tempo-real) | `ACE-15` |
 
