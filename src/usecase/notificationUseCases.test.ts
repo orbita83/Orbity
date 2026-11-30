@@ -1,5 +1,5 @@
 import { NotificationServiceError } from "@/model/errors";
-import type { INotificationService } from "@/model/services/iNotificationService";
+import type { INotificationService, ScheduleNotificationInput } from "@/model/services/iNotificationService";
 import { NotificationUseCases } from "@/usecase/notificationUseCases";
 import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
 
@@ -170,6 +170,34 @@ describe("NotificationUseCases", () => {
       notifications.exactSchedulingStatus = "denied";
       await useCases.refreshExactReminders();
       expect(notifications.scheduleCalls).toBe(2);
+    });
+
+    it("tenta de novo na próxima volta ao app se a conferência falhar ao listar os lembretes", async () => {
+      const notifications = new FakeNotificationService();
+      notifications.exactSchedulingStatus = "denied";
+      await scheduleReminder(notifications, "task-reminder:futura", "2026-11-29T10:00:00-03:00");
+      let rescheduled = 0;
+      let failListing = true;
+      const flaky: INotificationService = Object.assign(Object.create(notifications), {
+        schedule: async (input: ScheduleNotificationInput) => {
+          rescheduled += 1;
+          return notifications.schedule(input);
+        },
+        listScheduled: async () => {
+          if (failListing) {
+            throw new NotificationServiceError("falha nativa");
+          }
+          return notifications.listScheduled();
+        },
+      });
+      const useCases = new NotificationUseCases(flaky, clock);
+
+      await useCases.refreshExactReminders();
+      expect(rescheduled).toBe(0);
+
+      failListing = false;
+      await useCases.refreshExactReminders();
+      expect(rescheduled).toBe(1);
     });
 
     it("não reagenda quando a plataforma não exige a permissão", async () => {

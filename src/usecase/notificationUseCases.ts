@@ -74,14 +74,18 @@ export class NotificationUseCases implements INotificationUseCases {
     }
     try {
       const status = await service.getExactSchedulingStatus();
-      const previous = this.lastExactStatus;
-      this.lastExactStatus = status;
-      if (status === "not-required" || previous === status) {
+      if (status === "not-required") {
+        this.lastExactStatus = status;
         return;
       }
-      // Na primeira chamada (`previous` indefinido) o estado anterior é desconhecido: revogar a permissão
+      if (this.lastExactStatus === status) {
+        return;
+      }
+      // Na primeira chamada (`lastExactStatus` indefinido) o estado anterior é desconhecido: revogar a permissão
       // encerra o app e apaga os alarmes exatos, então os lembretes futuros são sempre reagendados.
       await this.rescheduleFutureReminders(service, this.clock);
+      // Só registra o estado depois de reagendar: se `listScheduled()` falhar, a próxima volta ao primeiro plano tenta de novo.
+      this.lastExactStatus = status;
     } catch {
       // Uma falha aqui só mantém os lembretes como estavam; nada a mostrar ao estudante.
     }
