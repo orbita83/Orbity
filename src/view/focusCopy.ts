@@ -41,7 +41,6 @@ export const FOCUS_COPY = {
   "session.focusedSoFar": "{minutes} min focados nesta sessão",
   "controls.pause": "Pausar",
   "controls.resume": "Retomar",
-  "controls.advance": "Avançar ciclo",
   "controls.nextShortBreak": "Iniciar pausa curta",
   "controls.nextLongBreak": "Iniciar pausa longa",
   "controls.nextFocus": "Iniciar próximo foco",

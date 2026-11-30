@@ -167,6 +167,7 @@ export const FocusSessionScreenContent = ({
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const [endButtonFocused, setEndButtonFocused] = useState(false);
 
   const width = frame.width || window.width;
   const planetSize = Math.min(width * PLANET_WIDTH_RATIO, PLANET_MAX_SIZE);
@@ -409,99 +410,94 @@ export const FocusSessionScreenContent = ({
               </View>
             ) : null}
 
-            <View style={styles.controlsGroup}>
-              {cycleCompleted ? (
-                <PrimaryButton
-                  theme={theme}
-                  label={nextPhaseCtaLabel(
-                    activeSession.phase,
-                    activeSession.completedFocusCycles,
-                    CYCLES_BEFORE_LONG_BREAK,
-                  )}
-                  icon={
-                    <MaterialSymbol
-                      name="skip_next"
-                      filled
-                      color={theme.button.label}
-                      size={theme.navbar.iconSize}
-                    />
-                  }
-                  disabled={submitting}
-                  onPress={() => void advanceCycle()}
-                />
-              ) : activeSession.status === "running" ? (
-                <PrimaryButton
-                  theme={theme}
-                  label={FOCUS_COPY["controls.pause"]}
-                  icon={
-                    <MaterialSymbol
-                      name="pause"
-                      filled
-                      color={theme.button.label}
-                      size={theme.navbar.iconSize}
-                    />
-                  }
-                  disabled={submitting}
-                  onPress={() => void pause()}
-                />
-              ) : (
-                <PrimaryButton
-                  theme={theme}
-                  label={FOCUS_COPY["controls.resume"]}
-                  icon={
-                    <MaterialSymbol
-                      name="play_arrow"
-                      filled
-                      color={theme.button.label}
-                      size={theme.navbar.iconSize}
-                    />
-                  }
-                  disabled={submitting}
-                  onPress={() => void resume()}
-                />
-              )}
+            <View style={styles.controlsRow}>
+              <View style={styles.primaryControlSlot}>
+                {cycleCompleted ? (
+                  <PrimaryButton
+                    theme={theme}
+                    label={nextPhaseCtaLabel(
+                      activeSession.phase,
+                      activeSession.completedFocusCycles,
+                      CYCLES_BEFORE_LONG_BREAK,
+                    )}
+                    icon={
+                      <MaterialSymbol
+                        name="skip_next"
+                        filled
+                        color={theme.button.label}
+                        size={theme.navbar.iconSize}
+                      />
+                    }
+                    disabled={submitting}
+                    onPress={() => void advanceCycle()}
+                  />
+                ) : activeSession.status === "running" ? (
+                  <PrimaryButton
+                    theme={theme}
+                    label={FOCUS_COPY["controls.pause"]}
+                    icon={
+                      <MaterialSymbol
+                        name="pause"
+                        filled
+                        color={theme.button.label}
+                        size={theme.navbar.iconSize}
+                      />
+                    }
+                    disabled={submitting}
+                    onPress={() => void pause()}
+                  />
+                ) : (
+                  <PrimaryButton
+                    theme={theme}
+                    label={FOCUS_COPY["controls.resume"]}
+                    icon={
+                      <MaterialSymbol
+                        name="play_arrow"
+                        filled
+                        color={theme.button.label}
+                        size={theme.navbar.iconSize}
+                      />
+                    }
+                    disabled={submitting}
+                    onPress={() => void resume()}
+                  />
+                )}
+              </View>
 
-              {!cycleCompleted ? (
+              <View
+                style={[
+                  styles.endButtonFocusContainer,
+                  endButtonFocused && styles.endButtonFocusContainerFocused,
+                ]}
+              >
                 <Pressable
+                  testID="focus-end-button"
                   accessibilityRole="button"
-                  accessibilityLabel={FOCUS_COPY["controls.advance"]}
+                  accessibilityLabel={FOCUS_COPY["controls.end"]}
+                  accessibilityState={{ disabled: submitting }}
                   disabled={submitting}
-                  onPress={() => void advanceCycle()}
+                  onPress={requestEnd}
+                  onFocus={() => setEndButtonFocused(true)}
+                  onBlur={() => setEndButtonFocused(false)}
                   style={({ pressed }) => [
-                    styles.secondaryButton,
-                    pressed && styles.pressed,
+                    styles.endSquareButton,
+                    submitting && styles.endSquareButtonDisabled,
+                    pressed && styles.pressedOpacity,
+                    pressed && !reduceMotion && styles.pressedScale,
                   ]}
                 >
                   <MaterialSymbol
-                    name="skip_next"
-                    color={theme.color["on-surface"]}
+                    name="stop"
+                    filled
+                    color={
+                      submitting
+                        ? theme.button.labelDisabled
+                        : theme.color["on-surface"]
+                    }
                     size={theme.navbar.iconSize}
                   />
-                  <Text allowFontScaling style={styles.secondaryButtonLabel}>
-                    {FOCUS_COPY["controls.advance"]}
-                  </Text>
                 </Pressable>
-              ) : null}
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={FOCUS_COPY["controls.end"]}
-                disabled={submitting}
-                onPress={requestEnd}
-                style={({ pressed }) => [
-                  styles.secondaryButton,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <MaterialSymbol
-                  name="stop"
-                  color={theme.color["on-surface"]}
-                  size={theme.navbar.iconSize}
-                />
-                <Text allowFontScaling style={styles.secondaryButtonLabel}>
-                  {FOCUS_COPY["controls.end"]}
-                </Text>
-              </Pressable>
+              </View>
             </View>
           </>
         ) : (
@@ -871,8 +867,37 @@ const styles = StyleSheet.create({
     color: theme.color["on-surface-variant"],
     textAlign: "center",
   },
-  controlsGroup: {
+  controlsRow: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: theme.space.sm,
+  },
+  primaryControlSlot: {
+    flex: 1,
+  },
+  endButtonFocusContainer: {
+    borderColor: theme.color.focus,
+    borderRadius:
+      theme.radius.md + theme.focus.ringOffset + theme.focus.ringWidth,
+    borderWidth: 0,
+    padding: theme.focus.ringOffset + theme.focus.ringWidth,
+  },
+  endButtonFocusContainerFocused: {
+    borderWidth: theme.focus.ringWidth,
+    padding: theme.focus.ringOffset,
+  },
+  endSquareButton: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.sheet,
+    backgroundColor: cosmicColors.sheet,
+  },
+  endSquareButtonDisabled: {
+    backgroundColor: theme.button.bgDisabled,
   },
   secondaryButton: {
     flexDirection: "row",
@@ -918,6 +943,12 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: theme.motion.opacityPressed,
+    transform: [{ scale: theme.motion.scalePressed }],
+  },
+  pressedOpacity: {
+    opacity: theme.motion.opacityPressed,
+  },
+  pressedScale: {
     transform: [{ scale: theme.motion.scalePressed }],
   },
 });
