@@ -47,7 +47,7 @@ O seletor entre as duas usa o padrão de [chips-filtro.md](chips-filtro.md) (gru
 | Arrastando fundo | O grafo inteiro se move | Toque sem arrasto limpa a seleção | — |
 | Hover (web) | Anel de `focus.ring-width` em `color.focus` ao redor do ponto | — | — |
 | Foco | Anel de foco padrão (`focus.ring-width`, `focus.ring-offset`, `color.focus`) | Enter ou espaço seleciona | Ordem de foco segue a ordem das estrelas |
-| Vazio | Uma única estrela, a do primeiro dia de sequência, e a dica inicial | — | Mesmo rótulo da área |
+| Vazio | Sem nenhuma estrela ainda: mensagem acolhedora no lugar do grafo ("Sua primeira estrela chega com o primeiro dia de estudo."), sem estrela inventada (RF-0018) | — | A mensagem é lida como texto |
 
 ## Comportamento
 
@@ -84,8 +84,11 @@ O seletor entre as duas usa o padrão de [chips-filtro.md](chips-filtro.md) (gru
 
 - **Regra das estrelas:** como cada estrela é gerada e nomeada (lista de nomes, ordem, curiosidades) depende da decisão de produto sobre a lógica das estrelas, ainda em estudo pelo operador.
 - **Cor da estrela de conquista:** o protótipo usa `#D4A3FF`, o mesmo valor de `color.focus`. Avaliar trocar por `cosmicColors.unlocked` (`#C47EFF`), que já é a cor das conquistas desbloqueadas, para não misturar com o anel de foco.
-- **Implementação:** o componente ainda não existe em `src/`; os tokens `constellation.*` também ainda não estão em `tokens.ts`.
+- **Regra das estrelas (implementação):** enquanto a decisão de produto não sai, o nome e a curiosidade de cada estrela vêm de um catálogo de 24 estrelas reais, atribuído pela ordem em que a estrela foi ganha e repetido com numeral romano depois da 24ª ("Sirius II"). Estrelas de conquista aparecem no grafo quando existirem, mas hoje só há estrelas de sequência.
 
 ## Código
 
-Ainda não implementado. Referência visual: protótipo do Claude Design, tela 4 · Cosmos (constelação).
+- Grafo e física: `src/view/cosmosGraph.ts` (puro) e `src/view/useCosmosGraphMotion.ts`.
+- Componentes: `src/view/components/CosmosGraph.tsx`, `CosmosStarDetail.tsx` e `CosmosStarList.tsx`; tela em `src/view/cosmos-content.tsx`.
+- Medidas e opacidades: `constellationTokens` em `src/view/theme/tokens.ts`.
+- Story: `Telas/Cosmos`. Referência visual: protótipo do Claude Design, tela 4 · Cosmos (constelação).

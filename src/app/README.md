@@ -12,7 +12,7 @@ Camada de roteamento do Orbity baseada em Expo Router (o `package.json` declara 
 | `index.tsx` | `HomeScreen` | `../view/index` | `index` — título "Início" |
 | `tasks.tsx` | `TasksScreen` | `../view/tasks` | `tasks` — título "Tarefas" |
 | `routines.tsx` | `RoutinesScreen` | `../view/routines` | `routines` — título "Rotinas" |
-| `cosmos.tsx` | `CosmosScreen` | `../view/cosmos` | `cosmos` — título "Cosmos" |
+| `cosmos.tsx` | `CosmosScreen` | `../view/cosmos` | `cosmos` — constelação de estrelas |
 | `profile.tsx` | `ProfileScreen` | `../view/profile` | `profile` — título "Perfil" |
 
 - `RootLayout` (`_layout.tsx`): renderiza `StatusBar` (`expo-status-bar`, `style="light"`) e `Tabs` com `initialRouteName="index"`, `backBehavior="firstRoute"`, `screenOptions={{ headerShown: false }}` e `tabBar={(props) => <MainTabBar {...props} />}`.

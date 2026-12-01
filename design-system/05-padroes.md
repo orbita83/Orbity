@@ -215,7 +215,7 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
 | **Carregando** | Área do grafo vazia, sem estrelas falsas | `constellation.bg` |
-| **Vazio** | Uma única estrela (o primeiro dia de sequência) e a dica "Toque numa estrela · arraste para explorar" | `constellation.node-streak`, `font.caption` |
+| **Vazio** | Mensagem acolhedora ("Sua primeira estrela chega com o primeiro dia de estudo.") e a dica de como ganhar a primeira; sem estrela inventada | `font.card-title`, `font.body-sm` |
 | **Sucesso** | Constelação completa; com uma estrela selecionada, vizinhas destacadas e detalhe aberto | `constellation.*`, `font.card-title`, `font.body-sm` |
 
 - **Faça:** diferencie sequência e conquista pela forma, pela legenda e pelo texto, além da cor; mantenha a Lista como alternativa acessível.
@@ -259,7 +259,7 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 - **F6 (Seleção Múltipla):** Long-press na tarefa → 2.3 Barra contextual (Fixar, Marcar todas, Excluir).
 - **F7 (Criar Rotina):** [Rotinas] → [Nova Rotina] (nome, dias, tarefas reordenáveis por botão `arrow_upward`).
 - **F8 (Executar Rotina):** [Detalhe Rotina] → marcar itens ou "Marcar como concluída" → reverter via "Desmarcar todos".
-- **F9 (Cosmos):** [Cosmos] → toque na estrela → modal [Detalhe da Estrela].
+- **F9 (Cosmos):** [Cosmos] → toque na estrela → detalhe no rodapé da constelação.
 - **F10 (Perfil):** [Meu Perfil] (sequência, conquistas, horas) → atalhos para Conquistas, Categorias e Ajustes.
 
 ---

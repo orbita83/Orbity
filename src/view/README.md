@@ -16,7 +16,7 @@ Camada de apresentação do Orbity. Contém os componentes de tela exportados co
   - `new-routine.tsx` -> `NewRoutineScreen`; liga `useNewRoutineViewModel` a `NewRoutineScreenContent`; importado por `src/app/new-routine.tsx`.
   - `routine-details.tsx` -> `RoutineDetailsScreen`; lê o `id` da rota e liga `useRoutineDetailsViewModel` a `RoutineDetailsScreenContent` (detalhe, conclusão e confirmação de exclusão); importado por `src/app/routine-details.tsx`.
   - Textos e formatação de dias das telas de Rotinas em `routinesCopy.ts`; rotinas de exemplo só para histórias e testes em `__fixtures__/routines.fixture.ts`.
-  - `cosmos.tsx` -> `CosmosScreen` (título "Cosmos"); importado por `src/app/cosmos.tsx`.
+  - `cosmos.tsx` -> `CosmosScreen` (constelação em grafo e lista das estrelas conquistadas; apresentação em `cosmos-content.tsx`); importado por `src/app/cosmos.tsx`.
   - `profile.tsx` -> `ProfileScreen` (título "Perfil"); importado por `src/app/profile.tsx`.
 - Subdiretórios:
   - [components](./components/README.md): componentes nomeados `MainTabBar`, `PlaceholderScreen`, `TaskCard`, `FilterChips`, `FilterChipItem`, `MaterialSymbol`, `NavBar`, `PrimaryButton` e tipos/constantes associados (`NavTabId`, `DEFAULT_NAV_TABS`, `TaskFilter`, `DEFAULT_TASK_FILTERS`, `MaterialSymbolName`, ...). `MainTabBar` é usado em `src/app/_layout.tsx`.
