@@ -220,4 +220,16 @@ FROM daily_activity`,
       },
     ],
   },
+  {
+    // Onboarding (F0): estado do app guardado em chave e valor; hoje só a chave `onboarding_completed`.
+    version: 10,
+    statements: [
+      {
+        sql: `CREATE TABLE app_state (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+)`,
+      },
+    ],
+  },
 ];
