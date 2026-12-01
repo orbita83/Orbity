@@ -4,6 +4,7 @@ import { MemoryAchievementDataSource } from "@/infra/datasources/memoryAchieveme
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryFocusSessionDataSource } from "@/infra/datasources/memoryFocusSessionDataSource";
+import { MemoryOnboardingDataSource } from "@/infra/datasources/memoryOnboardingDataSource";
 import { MemoryProfileDataSource } from "@/infra/datasources/memoryProfileDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
 import { MemoryStarDataSource } from "@/infra/datasources/memoryStarDataSource";
@@ -31,6 +32,7 @@ const memoryDataSources = () => {
     activities: new TaskActivityDataSource(tasks, routines),
     profile: new MemoryProfileDataSource(),
     achievements: new MemoryAchievementDataSource(),
+    onboarding: new MemoryOnboardingDataSource(),
   };
 };
 
