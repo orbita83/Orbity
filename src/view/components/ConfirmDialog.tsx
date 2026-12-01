@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { cosmicBorders, themes } from "../theme/tokens";
+import { themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
 
@@ -42,47 +43,50 @@ export const ConfirmDialog = ({
   onCancel,
   onConfirm,
   children,
-}: ConfirmDialogProps) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
-    <View style={styles.scrim}>
-      <View accessibilityViewIsModal accessibilityRole="alert" aria-modal style={styles.surface}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Fechar"
-          onPress={onCancel}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
-        >
-          <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
-        </Pressable>
-        <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.icon}>
-          <MaterialSymbol name={icon} color={theme.color.error} size={theme.size.dialogIcon / 2} />
-        </View>
-        <View style={styles.texts}>
-          <Text accessibilityRole="header" allowFontScaling style={styles.title}>
-            {title}
-          </Text>
-          <Text allowFontScaling style={styles.message}>
-            {message}
-          </Text>
-        </View>
-        {children}
-        <View style={styles.actions}>
-          <PrimaryButton theme={theme} label={confirmLabel} onPress={onConfirm} />
+}: ConfirmDialogProps) => {
+  const reduceMotion = useReduceMotion();
+  return (
+    <Modal visible={visible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={onCancel} statusBarTranslucent>
+      <View style={styles.scrim}>
+        <View accessibilityViewIsModal accessibilityRole="alert" aria-modal style={styles.surface}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={cancelLabel}
+            accessibilityLabel="Fechar"
             onPress={onCancel}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.close, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
           >
-            <Text allowFontScaling style={styles.secondaryLabel}>
-              {cancelLabel}
-            </Text>
+            <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
           </Pressable>
+          <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.icon}>
+            <MaterialSymbol name={icon} color={theme.color.error} size={theme.size.dialogIcon / 2} />
+          </View>
+          <View style={styles.texts}>
+            <Text accessibilityRole="header" allowFontScaling style={styles.title}>
+              {title}
+            </Text>
+            <Text allowFontScaling style={styles.message}>
+              {message}
+            </Text>
+          </View>
+          {children}
+          <View style={styles.actions}>
+            <PrimaryButton theme={theme} label={confirmLabel} onPress={onConfirm} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={cancelLabel}
+              onPress={onCancel}
+              style={({ pressed }) => [styles.secondary, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
+            >
+              <Text allowFontScaling style={styles.secondaryLabel}>
+                {cancelLabel}
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </View>
-    </View>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 const styles = StyleSheet.create({
   scrim: {
@@ -135,8 +139,9 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space.sm,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"] },
-  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
 });

@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { cosmicBorders, themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 
 const theme = themes.cosmic;
 
@@ -14,25 +15,28 @@ export type SnackbarProps = {
  * Aviso curto depois de uma ação (snackbar.md), anunciado de forma educada pelo leitor de tela.
  * Quem usa decide onde posicionar e quando esconder; o tempo de exibição fica na ViewModel.
  */
-export const Snackbar = ({ message, actionLabel, onAction }: SnackbarProps) => (
-  <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.bar}>
-    <Text allowFontScaling style={styles.message}>
-      {message}
-    </Text>
-    {actionLabel && onAction ? (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={actionLabel}
-        onPress={onAction}
-        style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-      >
-        <Text allowFontScaling style={styles.actionLabel}>
-          {actionLabel}
-        </Text>
-      </Pressable>
-    ) : null}
-  </View>
-);
+export const Snackbar = ({ message, actionLabel, onAction }: SnackbarProps) => {
+  const reduceMotion = useReduceMotion();
+  return (
+    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.bar}>
+      <Text allowFontScaling style={styles.message}>
+        {message}
+      </Text>
+      {actionLabel && onAction ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          onPress={onAction}
+          style={({ pressed }) => [styles.action, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
+        >
+          <Text allowFontScaling style={styles.actionLabel}>
+            {actionLabel}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   bar: {
@@ -59,5 +63,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
   },
   actionLabel: { ...theme.font.label, color: theme.color.focus },
-  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
 });
