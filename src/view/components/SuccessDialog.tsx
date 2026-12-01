@@ -1,9 +1,10 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { themes } from "../theme/tokens";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { cosmicBorders, themes } from "../theme/tokens";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
 
 const theme = themes.cosmic;
+const DIALOG_MAX_WIDTH = theme.size.dialogIcon * 5;
 
 export type SuccessDialogProps = {
   visible: boolean;
@@ -12,13 +13,41 @@ export type SuccessDialogProps = {
   actionLabel: string;
   /** Chamado pela ação principal, pelo ✕ e pelo voltar do sistema. */
   onClose: () => void;
+  /**
+   * Ação secundária opcional, abaixo da principal e com o estilo secundário do Modal (ex.: "Permitir alarmes e
+   * lembretes", #293). Aparece só quando `secondaryActionLabel` e `onSecondaryAction` são informados.
+   */
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
 };
 
 /** Variante de sucesso do Modal do ODS (ex.: "Tarefa criada!", protótipo 2.2). */
-export const SuccessDialog = ({ visible, title, message, actionLabel, onClose }: SuccessDialogProps) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+export const SuccessDialog = ({
+  visible,
+  title,
+  message,
+  actionLabel,
+  onClose,
+  secondaryActionLabel,
+  onSecondaryAction,
+}: SuccessDialogProps) => (
+  <Modal
+    visible={visible}
+    transparent
+    animationType="fade"
+    supportedOrientations={["portrait", "landscape"]}
+    onRequestClose={onClose}
+    statusBarTranslucent
+  >
     <View style={styles.scrim}>
-      <View accessibilityViewIsModal aria-modal style={styles.surface}>
+      <ScrollView
+        style={styles.scrimScroll}
+        contentContainerStyle={styles.scrimContent}
+        bounces={false}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View accessibilityViewIsModal aria-modal style={styles.surface}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Fechar"
@@ -38,16 +67,34 @@ export const SuccessDialog = ({ visible, title, message, actionLabel, onClose }:
             {message}
           </Text>
         </View>
-        <PrimaryButton theme={theme} label={actionLabel} onPress={onClose} />
-      </View>
+        <View style={styles.actions}>
+          <PrimaryButton theme={theme} label={actionLabel} onPress={onClose} />
+          {secondaryActionLabel && onSecondaryAction ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={secondaryActionLabel}
+              onPress={onSecondaryAction}
+              style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+            >
+              <Text allowFontScaling style={styles.secondaryLabel}>
+                {secondaryActionLabel}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+        </View>
+      </ScrollView>
     </View>
   </Modal>
 );
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: theme.color.scrim, justifyContent: "center", padding: theme.space.lg },
+  scrim: { flex: 1, backgroundColor: theme.color.scrim },
+  scrimScroll: { flex: 1 },
+  scrimContent: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: theme.space.lg },
   surface: {
     width: "100%",
+    maxWidth: DIALOG_MAX_WIDTH,
     gap: theme.space.md,
     padding: theme.space.lg,
     paddingTop: theme.space.sm,
@@ -80,5 +127,17 @@ const styles = StyleSheet.create({
   texts: { gap: theme.primitive["space-4"] },
   title: { ...theme.font.title, color: theme.color["on-surface"], textAlign: "center" },
   message: { ...theme.font.body, color: theme.color["on-surface-variant"], textAlign: "center" },
+  actions: { gap: theme.space.sm },
+  secondary: {
+    minHeight: theme.target.minSize,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.sm,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.sheet,
+  },
+  secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },
   pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
 });

@@ -1,6 +1,7 @@
 import { calculateStreak } from "@/model/entities/streak";
 import type { StudentIdentity, StudentProfile } from "@/model/entities/studentProfile";
 import { ValidationError } from "@/model/errors";
+import type { IAchievementDataSource } from "@/model/datasources/iAchievementDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
 import type { IClockService } from "@/model/services/iClockService";
@@ -11,7 +12,8 @@ import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
  *
  * As métricas são calculadas a cada consulta, nunca guardadas no perfil:
  * - a sequência vem do registro diário, com a mesma regra da Tela Inicial (`calculateStreak`);
- * - conquistas e horas de estudo ficam em 0 até existirem as fontes reais (#216 e #217).
+ * - conquistas vêm do registro de conquistas alcançadas (#216);
+ * - horas de estudo ficam em 0 até existir a fonte real (#217).
  *
  * Depende direto dos contratos do domínio, não de outros casos de uso (ARCHITECTURE.md §3.1).
  */
@@ -22,6 +24,7 @@ export class ProfileUseCases implements IProfileUseCases {
     private readonly profileDataSource: IProfileDataSource,
     private readonly dailyActivity: IDailyActivityDataSource,
     private readonly clock: IClockService,
+    private readonly achievements?: IAchievementDataSource,
   ) { }
 
   async getProfile(): Promise<StudentProfile> {
@@ -48,7 +51,7 @@ export class ProfileUseCases implements IProfileUseCases {
       id,
       name,
       streakDays: streak.currentDays,
-      achievementsCount: 0,
+      achievementsCount: (await this.achievements?.listUnlocked())?.length ?? 0,
       studyHours: 0,
     };
   }

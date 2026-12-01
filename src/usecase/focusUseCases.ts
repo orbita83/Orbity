@@ -22,6 +22,7 @@ import type {
   NotificationPermissionStatus,
   ScheduleNotificationInput,
 } from "@/model/services/iNotificationService";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 
 const defaultGenerateId = (): string => {
@@ -62,6 +63,7 @@ function buildCycleNotification(
  * Orquestração dos ciclos pomodoro do Modo Foco (RF-0019, RN-0001, EC-0007, EC-0008, issue #217).
  * Todo o cálculo de tempo usa `IClockService`, sem depender de timers em memória.
  */
+
 export class FocusUseCases implements IFocusUseCases {
   constructor(
     private readonly focusSessions: IFocusSessionDataSource,
@@ -70,6 +72,7 @@ export class FocusUseCases implements IFocusUseCases {
     private readonly notificationService?: INotificationService,
     private readonly generateId: () => string = defaultGenerateId,
     private readonly dailyActivity?: IDailyActivityDataSource,
+    private readonly achievements?: IAchievementUseCases,
   ) {}
 
   now(): string {
@@ -192,6 +195,7 @@ export class FocusUseCases implements IFocusUseCases {
     const ended = endFocusSession(active, this.clock.now());
     await this.focusSessions.save(ended);
     await this.cancelCycleNotification();
+    await this.achievements?.checkAfterAction({ kind: "focus", at: ended.updatedAt });
     return ended;
   }
 

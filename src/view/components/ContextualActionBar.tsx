@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
@@ -14,13 +15,23 @@ export type ContextualHeaderProps = {
 /** Cabeçalho da seleção múltipla (barra-acoes-contextuais.md): ✕ e contador anunciado. */
 export const ContextualHeader = ({ countLabel, onCancel }: ContextualHeaderProps) => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   return (
-    <View style={[styles.header, { paddingTop: insets.top }]}>
+    <View
+      style={[
+        styles.header,
+        {
+          paddingTop: insets.top,
+          paddingLeft: theme.space.sm + insets.left,
+          paddingRight: theme.space.sm + insets.right,
+        },
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Cancelar seleção"
         onPress={onCancel}
-        style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.iconButton, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
       >
         <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
       </Pressable>
@@ -47,8 +58,19 @@ export type ContextualActionBarProps = {
 /** Barra inferior da seleção múltipla: ocupa o lugar da navbar, com ícone e rótulo em cada ação. */
 export const ContextualActionBar = ({ actions }: ContextualActionBarProps) => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   return (
-    <View accessibilityRole="toolbar" style={[styles.bar, { paddingBottom: insets.bottom + theme.space.sm }]}>
+    <View
+      accessibilityRole="toolbar"
+      style={[
+        styles.bar,
+        {
+          paddingBottom: insets.bottom + theme.space.sm,
+          paddingLeft: theme.space.md + insets.left,
+          paddingRight: theme.space.md + insets.right,
+        },
+      ]}
+    >
       {actions.map((action) => (
         <Pressable
           key={action.id}
@@ -57,11 +79,17 @@ export const ContextualActionBar = ({ actions }: ContextualActionBarProps) => {
           accessibilityState={{ disabled: Boolean(action.disabled) }}
           disabled={action.disabled}
           onPress={action.onPress}
-          style={({ pressed }) => [styles.action, action.disabled && styles.disabled, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.action,
+            action.disabled && styles.disabled,
+            pressed && styles.pressed,
+            pressed && !reduceMotion && styles.pressedScale,
+          ]}
         >
           <MaterialSymbol
             name={action.icon}
-            color={action.destructive ? theme.color.error : theme.color.focus}
+            // ODS 1.3: só Excluir tem cor de destaque; os demais ícones ficam em on-surface-variant (9,4:1).
+            color={action.destructive ? theme.color.error : theme.color["on-surface-variant"]}
             size={theme.navbar.iconSize}
           />
           <Text allowFontScaling style={styles.actionLabel}>
@@ -92,7 +120,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
   },
-  count: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
+  // ODS 1.3: o contador é o título da tela durante a seleção (font.title, 24/32).
+  count: { ...theme.font.title, color: theme.color["on-surface"], flex: 1 },
   bar: {
     flexDirection: "row",
     gap: theme.space.sm,
@@ -114,5 +143,6 @@ const styles = StyleSheet.create({
   },
   actionLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },
   disabled: { opacity: theme.button.opacityDisabled },
-  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
 });

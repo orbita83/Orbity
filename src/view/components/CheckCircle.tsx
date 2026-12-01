@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
@@ -13,21 +14,29 @@ export type CheckCircleProps = {
 };
 
 /** Círculo de concluir das listas de Tarefas e Rotinas: 24 dp visíveis dentro de um alvo de 48 dp. */
-export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = false }: CheckCircleProps) => (
-  <Pressable
-    accessibilityRole="checkbox"
-    accessibilityLabel={accessibilityLabel}
-    accessibilityState={{ checked, disabled }}
-    aria-checked={checked}
-    disabled={disabled}
-    onPress={onToggle}
-    style={({ pressed }) => [styles.target, pressed && styles.pressed]}
-  >
-    <View style={[styles.circle, checked && styles.checked]}>
-      {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
-    </View>
-  </Pressable>
-);
+export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = false }: CheckCircleProps) => {
+  const reduceMotion = useReduceMotion();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked, disabled }}
+      aria-checked={checked}
+      disabled={disabled}
+      onPress={onToggle}
+      style={({ pressed }) => [
+        styles.target,
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+        pressed && !reduceMotion && styles.pressedScale,
+      ]}
+    >
+      <View style={[styles.circle, checked && styles.checked]}>
+        {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
+      </View>
+    </Pressable>
+  );
+};
 
 const styles = StyleSheet.create({
   target: {
@@ -37,7 +46,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
   },
-  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  disabled: { opacity: theme.button.opacityDisabled },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
   circle: {
     width: theme.navbar.iconSize,
     height: theme.navbar.iconSize,

@@ -34,6 +34,7 @@ View  -->  ViewModel  -->  Use Cases  -->  Domínio (Model)  <--  Infraestrutura
 ## 3. Estrutura de Pastas Materializada
 
 ```
+├── modules/              # Módulos nativos locais do Expo, ligados pelo autolinking (ex.: exact-alarm, ADR-0004)
 └── src/
     ├── app/                  # Rotas finas e layouts do Expo Router
     │   ├── _layout.tsx
@@ -86,6 +87,7 @@ src/app/_layout.tsx → <AppLifecycle /> (src/view/components/AppLifecycle.tsx, 
 - Uma tela não repete um efeito que já é da raiz. Se repetir, o mesmo evento é tratado duas vezes (ex.: o toque no lembrete saiu do `useTasksViewModel` na #270).
 - A `useAppLifecycleViewModel` segue as regras de qualquer ViewModel (tupla `[state, actions]`, só `container.useCases`, navegação na ViewModel) e executa os efeitos na montagem.
 - Os efeitos globais devem ser idempotentes e não podem lançar na inicialização: o caso de uso absorve a falha técnica que não precisa chegar ao estudante.
+- A raiz também reagenda os lembretes futuros quando a permissão de alarmes exatos muda (#293, [ADR-0004](docs/05-architecture/decisions/ADR-0004.md)): na montagem e a cada volta ao primeiro plano.
 - Um efeito ligado a uma tela continua na ViewModel dessa tela. Só vai para a raiz o que precisa existir antes de qualquer tela montar ou independe da aba aberta.
 
 ---

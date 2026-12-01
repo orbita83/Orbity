@@ -4,6 +4,7 @@ import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
 const LIST_MAX_HEIGHT = theme.target.minSize * 6 + theme.space.sm * 5;
+const DIALOG_MAX_WIDTH = theme.size.dialogIcon * 5;
 
 export type TaskPickerModalOption = {
   readonly id: string;
@@ -33,7 +34,14 @@ export const TaskPickerModal = ({
   onSelect,
   onClose,
 }: TaskPickerModalProps) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+  <Modal
+    visible={visible}
+    transparent
+    animationType="fade"
+    supportedOrientations={["portrait", "landscape"]}
+    onRequestClose={onClose}
+    statusBarTranslucent
+  >
     <View style={styles.scrim}>
       <View accessibilityViewIsModal aria-modal style={styles.surface}>
         <View style={styles.header}>
@@ -110,6 +118,9 @@ const styles = StyleSheet.create({
   surface: {
     // Mesma superfície do Modal do ODS (modal.md), como ConfirmDialog e SuccessDialog.
     width: "100%",
+    maxWidth: DIALOG_MAX_WIDTH,
+    maxHeight: "100%",
+    flexShrink: 1,
     gap: theme.space.sm,
     padding: theme.space.lg,
     borderRadius: theme.sheet.radius,
@@ -138,6 +149,7 @@ const styles = StyleSheet.create({
   },
   list: {
     maxHeight: LIST_MAX_HEIGHT,
+    flexShrink: 1,
   },
   listContent: {
     paddingVertical: theme.primitive["space-4"],

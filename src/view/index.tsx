@@ -14,6 +14,7 @@ const HomeScreen = () => {
       summary={state.summary}
       progressLabel={state.progressLabel}
       sheetStage={state.sheetStage}
+      panelAchievements={state.panelAchievements}
       reduceMotion={reduceMotion}
       onRetry={() => void actions.retry()}
       onCycleSheetStage={actions.handleCycleSheetStage}
@@ -22,6 +23,8 @@ const HomeScreen = () => {
       onReduceSheet={actions.handleReduceSheet}
       onSetSheetStage={actions.handleSetSheetStage}
       onStartFocus={actions.handleOpenFocus}
+      onOpenSettings={actions.handleOpenSettings}
+      onOpenAchievements={actions.handleOpenAchievements}
     />
   );
 };

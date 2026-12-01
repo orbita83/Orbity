@@ -15,6 +15,8 @@ O ambiente técnico do Orbity foi estabelecido na tarefa **T0004** e integrado a
 
 A configuração central encontra-se no arquivo [`jest.config.js`](../../jest.config.js) na raiz do repositório, com `clearMocks: true` habilitado por padrão para garantir isolamento entre os testes.
 
+As pastas locais `.claude/` e `.dev/` ficam fora da coleta de testes, da indexação de módulos e do monitoramento do Jest. Elas podem conter worktrees de outras atividades com outro `package.json` e cópias das suítes. Execute os testes na raiz do checkout que deseja validar; a exclusão dessas pastas preserva os testes do checkout ativo.
+
 ---
 
 ## 2. Comandos Disponíveis

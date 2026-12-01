@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { themes } from "@/view/theme/tokens";
+import { AchievementToastHost } from "@/view/components/AchievementToastHost";
 import { AppLifecycle } from "@/view/components/AppLifecycle";
 import { MainTabBar } from "@/view/components/MainTabBar";
 
@@ -30,6 +31,7 @@ const RootLayout = () => (
       <Tabs.Screen name="new-task" options={{ title: "Nova tarefa", href: null }} />
       <Tabs.Screen name="new-routine" options={{ title: "Nova rotina", href: null }} />
       <Tabs.Screen name="routine-details" options={{ title: "Rotina", href: null }} />
+      <Tabs.Screen name="task-details" options={{ title: "Tarefa", href: null }} />
       <Tabs.Screen name="focus-session" options={{ title: "Modo Foco", href: null }} />
     </Tabs>
     {/*
@@ -37,6 +39,8 @@ const RootLayout = () => (
       Fica depois das abas para que o navegador já exista quando o toque do início a frio navegar (#270).
     */}
     <AppLifecycle />
+    {/* Toast global de conquista desbloqueada, sobre todas as telas (#216, conquistas.md D5). */}
+    <AchievementToastHost />
   </>
 );
 

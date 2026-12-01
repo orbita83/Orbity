@@ -495,8 +495,9 @@ export const useFocusSessionViewModel = (
   }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
 
   const requestEnd = useCallback(() => {
+    if (submitting) return;
     setConfirmEndVisible(true);
-  }, []);
+  }, [submitting]);
 
   const cancelEnd = useCallback(() => {
     setConfirmEndVisible(false);

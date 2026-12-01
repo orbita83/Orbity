@@ -94,6 +94,9 @@
 | `size.progress-height` | 20 dp | Altura da barra de progresso        | Novo (1.2) |
 | `size.handle-width` / `size.handle-height` | 40 × 4 dp | Alça do painel deslizante (1.2; antes 40 × 5, fora da grade) | Novo (1.2) |
 | `size.achievement-badge` | 60 dp | Caixa da conquista no painel      | Novo (1.2) |
+| `size.achievement-badge-list` | 56 dp | Caixa da conquista na lista da tela Conquistas (#216) | Novo (1.4, proposta) |
+| `size.achievement-medal` | 120 dp | Medalha da conquista no toast ampliado e no detalhe (#216, #333) | Novo (1.4, proposta) |
+| `size.achievement-progress-height` | 8 dp | Barra de progresso da meta de uma conquista (#216) | Novo (1.4, proposta) |
 | `size.header-height` | 64 dp | Altura do cabeçalho da Tela Inicial | Novo (1.2) |
 | `size.icon-lg` | 32 dp | Ícones grandes dos cards e da conquista no painel | Novo (1.2) |
 | `size.dialog-icon` | 96 dp | Ícone central dos diálogos de confirmação e de sucesso, em círculo | Novo (1.2) |
@@ -142,6 +145,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.ambient.twinkle-min` / `twinkle-max` | 2,6 s a 7 s | Ritmo do cintilar de cada estrela, sorteado por estrela | Novo (1.4, proposta) |
 | `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
 | `motion.ambient.shooting-duration` | 1,1 s              | Tempo de uma estrela cadente atravessar a tela | Novo (1.4, proposta) |
+| `motion.toast.visible` | 4 s                            | Tempo visível de cada toast de conquista na fila (#216); a entrada e a saída usam `motion.duration.medium` | Novo (1.4, proposta) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
 
@@ -242,6 +246,8 @@ No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore
 | `achievement.unlocked-bg` | `color.action-subtle` (1.2)                  | Novo     |
 | `achievement.unlocked-border` | cósmico `cosmicColors.unlocked`; legados `color.action` (1.2) | Novo |
 | `achievement.locked-border` | `color.border-subtle` (1.2)                | Novo     |
+| `achievement.list-size` / `achievement.medal-size` | `size.achievement-badge-list` / `size.achievement-medal` (#216) | Novo (1.4, proposta) |
+| `achievement.progress-height` | `size.achievement-progress-height`, trilha `progress.track` e preenchimento `progress.fill` (#216) | Novo (1.4, proposta) |
 | `constellation.bg`        | `color.surface` (cósmico `#030417`, 1.3)     | Novo     |
 | `constellation.node-streak` | `color.on-surface-variant` (cósmico `#BBB6E3`, 10,56:1, 1.3) | Novo |
 | `constellation.node-achievement` | cósmico `#D4A3FF` (mesmo valor de `color.focus`, 10,14:1, 1.3) | Novo |
@@ -274,7 +280,7 @@ Esta matriz registra os temas legados `themes.light` e `themes.dark` de 1.0. Par
 | `color.on-surface` | `neutral-900` (`#1B1B1F`) | `neutral-0` (`#FFFFFF`) | **17,17:1** em ambos os modos sobre `color.surface`. Destinado a títulos de tela (`font.title`), textos corridos (`font.body`) e ícones principais. |
 | `color.on-surface-variant` | `neutral-600` (`#5F6673`) | `neutral-200` (`#E5E7EB`) | **5,78:1** no claro sobre `color.surface` (`#FFFFFF`), **5,25:1** sobre `color.surface-variant` (`#F3F4F6`) e **13,46:1** no escuro (sobre `#1B1B1F`). Corrigido na 1.2: o valor anterior, `neutral-500` (`#6B7280`), dava 4,83:1 sobre branco, mas só 4,39:1 sobre `#F3F4F6` e reprovava o WCAG 1.4.3 dentro de cards e campos. |
 | `color.border` | `neutral-200` (`#E5E7EB`) | `neutral-500` (`#6B7280`) | Bordas divisórias de cards e separadores de listas. Delimita áreas sem criar ruído visual. |
-| `color.focus` | `blue-600` (`#4F46E5`) | `purple-400` (`#C084FC`) | **6,29:1** no claro e **6,50:1** no escuro sobre o fundo adjacente. Supera o mínimo de 3,0:1 exigido pela WCAG 2.4.11 para anéis de foco visíveis. |
+| `color.focus` | `blue-600` (`#4F46E5`) | `purple-400` (`#C084FC`) | **6,29:1** no claro e **6,50:1** no escuro sobre o fundo adjacente. Supera o mínimo de 3,0:1 exigido pela WCAG 1.4.11 (contraste não textual) para anéis de foco visíveis. |
 | `color.error` | `error-500` (`#EF4444`) | `error-500` (`#EF4444`) | Sinalização de falhas e erros de validação. No modo claro (3,76:1), deve sempre acompanhar ícone de alerta e mensagem textual em `color.on-surface`. No modo escuro (4,56:1), atinge conformidade total. |
 | `color.success` | `success-700` (`#15803D`) | `success-500` (`#22C55E`) | Celebração de metas, conclusão de hábitos e feedback positivo. Aplicado a ícones e badges, sempre acompanhado de texto em `color.on-surface`. |
 | `color.warning` | `warning-700` (`#B45309`) | `warning-500` (`#F59E0B`) | Avisos de pendência e prazos próximos. Sempre associado a ícones semânticos de alerta. |

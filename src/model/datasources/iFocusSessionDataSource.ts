@@ -1,11 +1,21 @@
 import type { FocusSession, FocusTargetKind } from "@/model/entities/focusSession";
 
+export type FocusCompletionStats = {
+  readonly completedSessions: number;
+  readonly maxFocusCycles: number;
+};
+
 /** Persistência da sessão ativa e do histórico recente do Modo Foco (issue #217). */
 export interface IFocusSessionDataSource {
   /** Retorna a sessão atualmente ativa (`running` ou `paused`), ou `null` se não houver. */
   getActive(): Promise<FocusSession | null>;
   /** Retorna a sessão encerrada mais recente para o card Última sessão da Tela Inicial. */
   getLatestEnded(): Promise<FocusSession | null>;
+  /**
+   * Sessões encerradas com pelo menos um ciclo de foco inteiro e o maior número de ciclos numa
+   * mesma sessão (conquistas.md D11 e D14).
+   */
+  getCompletionStats(): Promise<FocusCompletionStats>;
   /** Insere ou atualiza o estado de uma sessão de foco. */
   save(session: FocusSession): Promise<void>;
   /**

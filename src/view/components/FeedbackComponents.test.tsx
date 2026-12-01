@@ -3,9 +3,18 @@ import { StyleSheet } from "react-native";
 import { ConfirmDialog } from "@/view/components/ConfirmDialog";
 import { ContextualActionBar, ContextualHeader } from "@/view/components/ContextualActionBar";
 import { Snackbar } from "@/view/components/Snackbar";
+import { SuccessDialog } from "@/view/components/SuccessDialog";
 import { ROUTINES_COPY, formatRoutinesCopy } from "@/view/routinesCopy";
 import { TASKS_COPY, formatTasksCopy } from "@/view/tasksCopy";
-import { cosmicBorders, themes } from "@/view/theme/tokens";
+import { themes } from "@/view/theme/tokens";
+
+type JsonNode = { type?: string; props?: Record<string, unknown>; children?: JsonNode[] | null };
+
+const hasNodeType = (node: JsonNode | null | undefined, types: readonly string[]): boolean => {
+  if (!node || typeof node !== "object") return false;
+  if (node.type && types.includes(node.type)) return true;
+  return Array.isArray(node.children) && node.children.some((child) => hasNodeType(child, types));
+};
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -84,7 +93,7 @@ describe("ConfirmDialog", () => {
 
     expect(confirmStyle.backgroundColor).toBe(themes.cosmic.button.bg);
     expect(cancelStyle.backgroundColor).toBeUndefined();
-    expect(cancelStyle.borderColor).toBe(cosmicBorders.sheet);
+    expect(cancelStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(cancelStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
 
     const buttons = screen.getAllByRole("button");
@@ -94,6 +103,30 @@ describe("ConfirmDialog", () => {
   it("fechado, não mostra nada", async () => {
     await render(<ConfirmDialog {...dialogProps} visible={false} onCancel={jest.fn()} onConfirm={jest.fn()} />);
     expect(screen.queryByText(dialogProps.title)).toBeNull();
+  });
+
+  it("suporta orientação retrato e paisagem com rolagem interna", async () => {
+    await render(<ConfirmDialog {...dialogProps} onCancel={jest.fn()} onConfirm={jest.fn()} />);
+    const tree = screen.toJSON() as JsonNode;
+    expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
+    expect(hasNodeType(tree, ["RCTScrollView", "ScrollView"])).toBe(true);
+  });
+});
+
+describe("SuccessDialog", () => {
+  it("suporta orientação retrato e paisagem com rolagem interna", async () => {
+    await render(
+      <SuccessDialog
+        visible
+        title="Tarefa criada!"
+        message="Ela já está na sua lista."
+        actionLabel="Ver minhas tarefas"
+        onClose={jest.fn()}
+      />,
+    );
+    const tree = screen.toJSON() as JsonNode;
+    expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
+    expect(hasNodeType(tree, ["RCTScrollView", "ScrollView"])).toBe(true);
   });
 });
 

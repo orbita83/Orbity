@@ -18,7 +18,9 @@ Este arquivo é o seu **roteador operacional**. Mantenha o contexto limpo e **n�
 | **Encontrar bug, inconsistência ou outro desvio durante a tarefa** | `CONTRIBUTING.md` (Seção 2.6) e a Seção 3 deste arquivo ("Desvios encontrados durante a tarefa") |
 | **Criar/alterar arquitetura, camadas, rotas ou estado** | `ARCHITECTURE.md` |
 | **Escrever ou refatorar código TS/React Native** | `RULES.md` |
-| **Criar/editar telas, UI, estilos ou componentes** | `design-system/README.md` (Seção 9), `01-principios.md`, `02-tokens.md`, `03-fundamentos.md`, `04-componentes/`, `05-padroes.md` e `06-acessibilidade.md` |
+| **Criar/editar telas, UI, estilos ou componentes** | `design-system/README.md` (Seção 9), `01-principios.md`, `02-tokens.md`, `03-fundamentos.md`, `04-componentes/`, `05-padroes.md`, `06-acessibilidade.md` e `09-fundamentos-ihc.md` |
+| **Revisar ou auditar uma tela ou componente (UI/UX ou acessibilidade)** | `design-system/09-fundamentos-ihc.md`, `design-system/06-acessibilidade.md` e as skills `ods-ux-check` e `ods-a11y-check` (Seção 6) |
+| **Criar ou alterar uma skill do repositório** | A Seção 6 deste arquivo |
 | **Criar testes ou validar qualidade/CI/hooks** | `CONTRIBUTING.md` (Seções 2.4 e 3), `docs/06-quality/guia-testes.md`, `.github/workflows/ci.yml` e `scripts/verify-local-hooks.mjs` |
 | **Escrever, revisar ou implementar um design técnico (skills `/egm:*`)** | `docs/designs/README.md` e o design da funcionalidade em `docs/designs/` |
 | **Configurar identidade, build, assinatura ou distribuição Android** | `CONTRIBUTING.md` (Seção 4), `docs/08-distribution/README.md`, `docs/08-distribution/identidade-e-propriedade.md` e `docs/08-distribution/versionamento-do-app.md` |
@@ -77,3 +79,18 @@ Sempre que modificar código, tipos ou configurações, execute:
 5. `node tests/ods-theme.test.cjs` — obrigatório caso altere `src/view/theme/tokens.ts` (não é coletado pelo Jest).
 6. `npm run lint:architecture` — deve terminar sem violações (roda no CI e no `pre-commit` quando o commit inclui arquivos de `src/`).
 7. `node scripts/verify-local-hooks.mjs` — obrigatório caso altere `.husky/`, `scripts/` ou `commitlint.config.cjs`.
+
+Ao concluir uma tela ou componente, rode também as skills `ods-ux-check` e `ods-a11y-check` (Seção 6) e o teste rápido manual de `design-system/09-fundamentos-ihc.md` (Seção 8.1). Liste no PR os IDs reprovados e o que foi feito com cada um.
+
+## 6. Skills do Repositório
+
+As skills versionadas ficam em duas pastas com **conteúdo idêntico**: `.claude/skills/` (Claude Code) e `.agents/skills/` (Antigravity e outros agentes que seguem o padrão de Agent Skills). Altere as duas no mesmo commit; `tests/agent-skills-sync.test.js` falha se divergirem.
+
+| Skill | Quando usar | Base |
+| :--- | :--- | :--- |
+| `ods-ux-check` | Verificar se uma tela ou componente segue os fundamentos de IHC: Norman, Shneiderman, Nielsen, estilos de interação e usabilidade mobile. | `design-system/09-fundamentos-ihc.md` (Seções 2 a 7) |
+| `ods-a11y-check` | Verificar se uma tela ou componente está alinhado à WCAG 2.2 AA. | `design-system/06-acessibilidade.md` e `design-system/09-fundamentos-ihc.md` (Seções 8 e 9) |
+
+- As skills **só leem e relatam**: não alteram código. Cada achado cita o ID da regra (ex.: `NIE-9`, `ACE-6`), a evidência em `arquivo:linha` e a correção pelo ODS.
+- Achados fora do escopo da tarefa seguem a Seção 3 ("Desvios encontrados durante a tarefa").
+- A fonte de verdade das regras são os documentos do `design-system/`. Se uma skill e um documento divergirem, vale o documento; corrija a skill no mesmo PR.

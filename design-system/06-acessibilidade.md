@@ -1,6 +1,6 @@
 # Acessibilidade
 
-A acessibilidade no Orbity é projetada como um fundamento estrutural, e não como uma adaptação posterior. As diretrizes aqui definidas combinam as recomendações do **Material Design 3 (Assistive Technology & Foundations)** com os critérios de sucesso das **Diretrizes de Acessibilidade para Conteúdo Web (WCAG 2.1 e 2.2)** nos níveis A e AA, garantindo uma experiência inclusiva, equitativa e autônoma para todos os estudantes.
+A acessibilidade no Orbity é projetada como um fundamento estrutural, e não como uma adaptação posterior. As diretrizes aqui definidas combinam as recomendações do **Material Design 3 (Assistive Technology & Foundations)** com os critérios de sucesso das **Diretrizes de Acessibilidade para Conteúdo Web (WCAG 2.2)** nos níveis A e AA, garantindo uma experiência inclusiva, equitativa e autônoma para todos os estudantes.
 
 ---
 
@@ -154,13 +154,14 @@ A geometria do foco também foi formalizada em `02-tokens.md`: `focus.ring-width
 
 A indicação e a ordem de foco asseguram a navegabilidade completa por teclado físico, switches de acessibilidade, D-Pads ou leitores de tela acoplados.
 
-### Aparência do foco visível (WCAG 2.4.7 e 2.4.11)
+### Aparência do foco visível (WCAG 2.4.7)
 
 - **Token de foco:** Utilizar `color.focus` (`blue-600` no modo claro; `purple-400` no modo escuro). (Adaptado)
 - **Geometria do anel de foco:**
   - Espessura de **2 dp** em linha sólida.
   - Afastamento (*outline offset*) de **2 dp** em relação à borda do componente, prevenindo sobreposição com o fundo ou a borda nativa do componente.
   - A curvatura do anel acompanha o raio do elemento correspondente (`radius.md` para botões e campos, `radius.lg` para cards).
+- **Contraste do anel:** o mínimo de 3:1 do anel de foco vem da WCAG 1.4.11 (contraste não textual, AA). Na WCAG 2.2, o critério 2.4.11 é **Foco não obscurecido (mínimo)**: o elemento focado não pode ficar escondido atrás de navbar, rodapé fixo ou painel ([`ACE-8`](09-fundamentos-ihc.md#8-acessibilidade-mobile)). A geometria de 2 dp segue a ideia do 2.4.13 (Aparência do foco, AAA), adotado voluntariamente. (Correção, 1.3)
 - **Sem ocultação de foco:** É proibido suprimir o indicador visual de foco ou o realce nativo sem fornecer uma alternativa com contraste superior a 3:1. (Herdado)
 
 ### Ordem e gestão do foco (WCAG 2.4.3 e 2.1.2)
@@ -234,3 +235,10 @@ A interface do Orbity é flexível e se adapta às necessidades sensoriais e cog
 - **Conteúdo em movimento automático (WCAG 2.2.2):** se o carrossel de conquistas girar sozinho, ofereça pausa visível; até a decisão aberta da 1.2, use rolagem pelo dedo. (Novo, 1.2)
 - **Modais (1.2):** confine o foco no modal, feche por "✕", `Escape` e gesto de voltar, anuncie o título e devolva o foco ao elemento de origem. (Novo)
 - **Prevenção de convulsões e reações vestibulares (WCAG 2.3.1):** É expressamente proibido qualquer componente com efeitos visuais que pisquem ou oscilem mais de 3 vezes por segundo (limiar de convulsões fotossensíveis). (Herdado)
+
+### Orientação (WCAG 1.3.4)
+
+- **Suporte a retrato e paisagem (`app.json`):** O Orbity mantém `"orientation": "default"` em `app.json`, sem travar a interface em retrato nem exigir rotação específica (WCAG 2.2 **1.3.4 Orientação — Nível AA**, regra `ACE-11`).
+- **Área segura horizontal:** Telas, cabeçalhos (`ScreenHeader`, `ContextualHeader`), rodapés, barra de abas (`MainTabBar`) e avisos flutuantes (`Snackbar`) aplicam `insets.left` e `insets.right` para manter textos e alvos de toque fora de recortes de câmera e barras laterais do sistema em paisagem, preservando o fundo cósmico em tela cheia.
+- **Modais e diálogos roláveis:** Todos os diálogos e modais (`ConfirmDialog`, `SuccessDialog`, `EditProfileNameModal`, `TaskPickerModal`, `OptionsMenu` e o modal de categorias) declaram `supportedOrientations={["portrait", "landscape"]}`, usam largura máxima proporcional aos tokens e envolvem o conteúdo em `ScrollView` para manter campos e ações acessíveis mesmo em altura reduzida ou com o teclado aberto.
+- **Geometria adaptativa do planeta e do painel:** A Tela Inicial e o Modo Foco recalculam o tamanho e o posicionamento do planeta e das marcas de parada pela altura útil da cena (`computeHomeHeroLayout`), evitando sobreposição entre o cabeçalho, o planeta e o convite inferior em paisagem.

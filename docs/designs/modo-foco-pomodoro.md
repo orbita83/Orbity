@@ -17,7 +17,7 @@ Em `tela-inicial-base.md`, o motor da sessão de foco foi adiado porque Tarefas,
 - **G1:** Máquina de estados pura de sessão pomodoro no domínio (`FocusSession`), cobrindo foco, pausa curta, pausa longa, pausar, retomar, avançar fase e encerrar, 100% testável com `IClockService`.
 - **G2:** Contagem de tempo baseada em carimbo de término (`cycleEndsAt`) salvo no SQLite (migração v7), imune a congelamento de timers em segundo plano ou reinício do processo.
 - **G3:** Vínculo obrigatório com tarefa avulsa ou rotina ativa ([RN-0001](../02-requirements/business-rules/RN-0001.md)) e encerramento automático caso a atividade vinculada seja excluída ([EC-0008](../04-specifications/edge-cases/EC-0008-alteracao-tarefa-ou-rotina-vinculada-ao-modo-foco.md)).
-- **G4:** Aviso de fim de ciclo via `INotificationService` (`id: "focus-cycle-end"`), sem bloquear o foco se a permissão for negada.
+- **G4:** Aviso de fim de ciclo via `INotificationService` (`id: "focus-cycle-end"`), sem bloquear o foco se a permissão for negada. No Android 12+, o aviso só chega no instante exato com a permissão de alarmes exatos; sem ela, chega no horário aproximado, e os avisos futuros são reagendados quando a permissão muda (#293, D7 de [`notificacoes-tarefas.md`](notificacoes-tarefas.md)).
 - **G5:** Evolução progressiva do `PlanetStreakView` durante a sessão ativa ([RN-0006](../02-requirements/business-rules/RN-0006.md)), respeitando `useReduceMotion`, e atualização do card **Última sessão** na Tela Inicial sem linguagem punitiva ([EC-0007](../04-specifications/edge-cases/EC-0007-interrupcao-sessao-modo-foco-em-andamento.md)).
 
 ## Non-Goals
@@ -86,6 +86,7 @@ Descartada: contraria expressamente `RF-0019 CA-04` e `RN-0002`.
 | :---- | :-------- |
 | Leitor de tela repetir a contagem a cada segundo | Visor `MM:SS` sem `accessibilityLiveRegion`; anúncios restritos a transições e marcos discretos (D6). |
 | Sessão ficar ativa após exclusão da tarefa/rotina | Limpeza em `deleteTasks` e `deleteRoutine` via `endActiveByTarget` + validação ao carregar a sessão (EC-0008). |
+| Aviso de fim de ciclo atrasado por alarme inexato no Android 12+ (#293) | O `focus-cycle-end` é reagendado como exato quando o estudante permite alarmes e lembretes (D7 de [`notificacoes-tarefas.md`](notificacoes-tarefas.md)). Com o app aberto, o cronômetro marca o fim do ciclo pelo `cycleEndsAt`, sem depender do aviso. |
 | Permissão de notificação negada no Android | Falha/negativa tratada de forma silenciosa e acolhedora, mantendo o cronômetro funcional (RF-0019 CA-06). |
 
 ## Verification Plan

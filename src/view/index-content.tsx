@@ -10,6 +10,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { AchievementProgress } from "../model/entities/achievement";
 import type { HomeSummary } from "../model/entities/homeSummary";
 import type { FocusSheetStage, HomeState } from "../viewmodel/useHomeViewModel";
 import { CosmicSky } from "./components/CosmicSky";
@@ -17,23 +18,16 @@ import { FocusBottomSheet } from "./components/FocusBottomSheet";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PlanetStreakView } from "./components/PlanetStreakView";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { SkeletonCards } from "./components/SkeletonCards";
 import { HOME_COPY } from "./homeCopy";
-import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
+import { cosmicColors, themes } from "./theme/tokens";
+import { computeHomeHeroLayout } from "./focusSheetGeometry";
 import { useFocusSheetMotion } from "./useFocusSheetMotion";
 
 const theme = themes.cosmic;
 
-// Constantes de layout do protótipo do Claude Design (cena de 390 × 756 dp, sem a barra de abas).
-/** Centro vertical do planeta recolhido, como fração da altura da cena (356 / 756). */
-const PLANET_CENTER_RATIO = 0.471;
-/** Lado do planeta recolhido, como fração da largura (320 / 390). */
-const PLANET_WIDTH_RATIO = 0.82;
-/** Limite do lado do planeta em telas baixas, como fração da altura da cena. */
-const PLANET_MAX_HEIGHT_RATIO = 0.42;
 /** Arraste mínimo (dp) no cenário para abrir ou reduzir o painel. */
 const HERO_SWIPE_DISTANCE = theme.space.lg;
-/** Altura do cabeçalho: respiro de cima, botão de Configurações e respiro até o painel aberto. */
-const HEADER_HEIGHT = theme.space.lg + theme.target.minSize + theme.space.sm;
 
 export type HomeScreenContentProps = {
   status: HomeState["status"];
@@ -41,6 +35,8 @@ export type HomeScreenContentProps = {
   summary: HomeSummary | null;
   progressLabel: string;
   sheetStage: FocusSheetStage;
+  /** Medalhas da faixa de Conquistas do painel (#216). */
+  panelAchievements?: readonly AchievementProgress[];
   reduceMotion: boolean;
   onRetry: () => void;
   onCycleSheetStage: () => void;
@@ -49,6 +45,8 @@ export type HomeScreenContentProps = {
   onReduceSheet: () => void;
   onSetSheetStage: (stage: FocusSheetStage) => void;
   onStartFocus?: () => void;
+  onOpenSettings?: () => void;
+  onOpenAchievements?: () => void;
 };
 
 /** Tela Início só de apresentação: estado e ações chegam por props (testes e histórias). */
@@ -58,6 +56,7 @@ export const HomeScreenContent = ({
   summary,
   progressLabel,
   sheetStage,
+  panelAchievements = [],
   reduceMotion,
   onRetry,
   onCycleSheetStage,
@@ -66,6 +65,8 @@ export const HomeScreenContent = ({
   onReduceSheet,
   onSetSheetStage,
   onStartFocus,
+  onOpenSettings,
+  onOpenAchievements,
 }: HomeScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -73,11 +74,19 @@ export const HomeScreenContent = ({
   // Até o primeiro onLayout, usa a janela como estimativa.
   const width = frame.width || window.width;
   const sceneHeight = frame.height || window.height;
-  const expandedTop = insets.top + HEADER_HEIGHT;
+  const heroLayout = computeHomeHeroLayout({
+    width,
+    sceneHeight,
+    insetTop: insets.top,
+    spaceSm: theme.space.sm,
+    spaceLg: theme.space.lg,
+    targetMinSize: theme.target.minSize,
+    isLandscape: window.width > window.height || width > sceneHeight,
+  });
 
   const sheetMotion = useFocusSheetMotion({
     stage: sheetStage,
-    geometry: { sceneHeight, expandedTop, collapsedHeight: 0 },
+    geometry: { sceneHeight, expandedTop: heroLayout.expandedTop, collapsedHeight: 0 },
     reduceMotion,
     timing: { duration: theme.motion.durationMedium, easing: theme.motion.easingStandard },
     onStageChange: onSetSheetStage,
@@ -106,8 +115,11 @@ export const HomeScreenContent = ({
   };
 
   const ready = status === "ready" && summary !== null;
-  const planetSize = Math.min(width * PLANET_WIDTH_RATIO, sceneHeight * PLANET_MAX_HEIGHT_RATIO);
-  const planetTop = sceneHeight * PLANET_CENTER_RATIO - planetSize / 2;
+  const { planetSize, planetTop } = heroLayout;
+  const centerInsetsStyle = {
+    paddingLeft: theme.space.lg + insets.left,
+    paddingRight: theme.space.lg + insets.right,
+  };
 
   return (
     <View style={styles.screen} onLayout={onLayout}>
@@ -135,32 +147,53 @@ export const HomeScreenContent = ({
         </View>
       ) : null}
 
-      <View style={[styles.header, { top: insets.top }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            top: insets.top,
+            paddingTop: heroLayout.headerPaddingTop,
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+        ]}
+      >
         <Text accessibilityRole="header" allowFontScaling style={styles.brand}>
           {HOME_COPY.brand}
         </Text>
-        {/* A tela de Configurações ainda não existe: o botão aparece, mas não navega. */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={HOME_COPY.settings}
-          accessibilityState={{ disabled: true }}
-          disabled
-          style={styles.settings}
+          accessibilityState={{ disabled: !onOpenSettings }}
+          disabled={!onOpenSettings}
+          onPress={onOpenSettings}
+          style={({ pressed }) => [
+            styles.settings,
+            !onOpenSettings && styles.settingsDisabled,
+            pressed && styles.pressed,
+          ]}
         >
           <MaterialSymbol name="settings" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
         </Pressable>
       </View>
 
       {status === "loading" ? (
-        <View accessible accessibilityLabel={HOME_COPY.loading} style={styles.center} />
+        <View style={[styles.center, centerInsetsStyle]}>
+          <View style={styles.loadingCard}>
+            <SkeletonCards count={2} accessibilityLabel={HOME_COPY.loading} />
+          </View>
+        </View>
       ) : null}
 
       {status === "error" && error ? (
-        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.center}>
+        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.center, centerInsetsStyle]}>
           <View style={styles.errorCard}>
-            <Text allowFontScaling style={styles.errorText}>
-              {HOME_COPY[error.messageKey]}
-            </Text>
+            <View style={styles.errorHeader}>
+              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+              <Text allowFontScaling style={styles.errorText}>
+                {HOME_COPY[error.messageKey]}
+              </Text>
+            </View>
             {error.retryable ? <PrimaryButton theme={theme} label={HOME_COPY["error.retry"]} onPress={onRetry} /> : null}
           </View>
         </View>
@@ -169,9 +202,9 @@ export const HomeScreenContent = ({
       {ready && sheetStage === "collapsed" ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={HOME_COPY["sheet.open"]}
+          accessibilityLabel={`${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}`}
           onPress={onExpandSheet}
-          style={({ pressed }) => [styles.invite, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.invite, { bottom: heroLayout.inviteBottom }, pressed && styles.pressed]}
         >
           <MaterialSymbol name="expand_less" color={theme.color["on-surface-variant"]} size={theme.navbar.iconSize} />
           <Text allowFontScaling style={styles.inviteLabel}>
@@ -195,6 +228,8 @@ export const HomeScreenContent = ({
             progressCompleted={summary.progress.completed}
             progressTotal={summary.progress.total}
             starEarnedToday={summary.stars?.earnedToday ?? false}
+            achievements={panelAchievements}
+            onOpenAchievements={onOpenAchievements}
             focus={summary.focus}
             onStartFocus={onStartFocus}
             onToggleStage={onCycleSheetStage}
@@ -202,6 +237,8 @@ export const HomeScreenContent = ({
             dragging={sheetMotion.dragging}
             onScrollOffsetChange={sheetMotion.onScrollOffsetChange}
             onHandleTouchStart={sheetMotion.onHandleTouchStart}
+            insetLeft={insets.left}
+            insetRight={insets.right}
           />
         </Animated.View>
       ) : null}
@@ -230,10 +267,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: cosmicColors.sheet,
   },
+  settingsDisabled: { opacity: theme.button.opacityDisabled },
   center: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", padding: theme.space.lg },
+  loadingCard: { alignSelf: "stretch" },
   errorCard: {
     alignSelf: "stretch",
     gap: theme.space.md,
@@ -243,7 +282,8 @@ const styles = StyleSheet.create({
     borderColor: theme.color["border-subtle"],
     backgroundColor: theme.color["surface-variant"],
   },
-  errorText: { ...theme.font.body, color: theme.color["on-surface"], textAlign: "center" },
+  errorHeader: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: theme.space.sm },
+  errorText: { ...theme.font.body, color: theme.color["on-surface"], textAlign: "center", flexShrink: 1 },
   invite: {
     position: "absolute",
     bottom: theme.space.lg,
