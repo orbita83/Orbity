@@ -96,9 +96,18 @@ export const NewRoutineScreenContent = ({
         title={editing ? ROUTINES_COPY["form.editTitle"] : ROUTINES_COPY["form.title"]}
         backLabel={editing ? ROUTINES_COPY["form.editBack"] : ROUTINES_COPY["form.back"]}
         onBack={leave}
+        insetLeft={insets.left}
+        insetRight={insets.right}
       />
       <SafeInputArea>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.form,
+            { paddingLeft: theme.space.md + insets.left, paddingRight: theme.space.md + insets.right },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           {/* F8, Carregando: esqueleto enquanto a rotina a editar chega. */}
           {loading ? (
             <SkeletonCards accessibilityLabel={ROUTINES_COPY["details.loading"]} />
@@ -241,7 +250,16 @@ export const NewRoutineScreenContent = ({
             </>
           )}
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + theme.space.md }]}>
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingBottom: insets.bottom + theme.space.md,
+              paddingLeft: theme.space.md + insets.left,
+              paddingRight: theme.space.md + insets.right,
+            },
+          ]}
+        >
           {/* Falha ao salvar: texto e ícone, e o formulário continua preenchido (05-padroes.md, F7). */}
           {formError ? <FieldError message={formError} /> : null}
           <PrimaryButton

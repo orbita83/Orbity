@@ -1,9 +1,10 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { cosmicBorders, themes } from "../theme/tokens";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
 
 const theme = themes.cosmic;
+const DIALOG_MAX_WIDTH = theme.size.dialogIcon * 5;
 
 export type SuccessDialogProps = {
   visible: boolean;
@@ -30,9 +31,23 @@ export const SuccessDialog = ({
   secondaryActionLabel,
   onSecondaryAction,
 }: SuccessDialogProps) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+  <Modal
+    visible={visible}
+    transparent
+    animationType="fade"
+    supportedOrientations={["portrait", "landscape"]}
+    onRequestClose={onClose}
+    statusBarTranslucent
+  >
     <View style={styles.scrim}>
-      <View accessibilityViewIsModal aria-modal style={styles.surface}>
+      <ScrollView
+        style={styles.scrimScroll}
+        contentContainerStyle={styles.scrimContent}
+        bounces={false}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View accessibilityViewIsModal aria-modal style={styles.surface}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Fechar"
@@ -67,15 +82,19 @@ export const SuccessDialog = ({
             </Pressable>
           ) : null}
         </View>
-      </View>
+        </View>
+      </ScrollView>
     </View>
   </Modal>
 );
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: theme.color.scrim, justifyContent: "center", padding: theme.space.lg },
+  scrim: { flex: 1, backgroundColor: theme.color.scrim },
+  scrimScroll: { flex: 1 },
+  scrimContent: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: theme.space.lg },
   surface: {
     width: "100%",
+    maxWidth: DIALOG_MAX_WIDTH,
     gap: theme.space.md,
     padding: theme.space.lg,
     paddingTop: theme.space.sm,

@@ -17,7 +17,16 @@ export const ContextualHeader = ({ countLabel, onCancel }: ContextualHeaderProps
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   return (
-    <View style={[styles.header, { paddingTop: insets.top }]}>
+    <View
+      style={[
+        styles.header,
+        {
+          paddingTop: insets.top,
+          paddingLeft: theme.space.sm + insets.left,
+          paddingRight: theme.space.sm + insets.right,
+        },
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Cancelar seleção"
@@ -51,7 +60,17 @@ export const ContextualActionBar = ({ actions }: ContextualActionBarProps) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   return (
-    <View accessibilityRole="toolbar" style={[styles.bar, { paddingBottom: insets.bottom + theme.space.sm }]}>
+    <View
+      accessibilityRole="toolbar"
+      style={[
+        styles.bar,
+        {
+          paddingBottom: insets.bottom + theme.space.sm,
+          paddingLeft: theme.space.md + insets.left,
+          paddingRight: theme.space.md + insets.right,
+        },
+      ]}
+    >
       {actions.map((action) => (
         <Pressable
           key={action.id}

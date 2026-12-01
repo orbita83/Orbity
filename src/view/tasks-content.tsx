@@ -101,7 +101,14 @@ export const TasksScreenContent = ({
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.content, !selectionMode && { paddingTop: insets.top + theme.primitive["space-32"] }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+          !selectionMode && { paddingTop: insets.top + theme.primitive["space-32"] },
+        ]}
       >
         {selectionMode ? (
           <Text allowFontScaling style={styles.summary}>
@@ -240,7 +247,16 @@ export const TasksScreenContent = ({
       />
 
       {deletedTasksNotice && undoDelete ? (
-        <View style={[styles.snackbar, { bottom: insets.bottom + theme.space.md }]}>
+        <View
+          style={[
+            styles.snackbar,
+            {
+              bottom: insets.bottom + theme.space.md,
+              left: theme.space.md + insets.left,
+              right: theme.space.md + insets.right,
+            },
+          ]}
+        >
           <Snackbar
             message={
               deletedTasksNotice.count === 1 && deletedTasksNotice.title

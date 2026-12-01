@@ -164,9 +164,18 @@ export const NewTaskScreenContent = ({
         variant="close"
         backLabel={editing ? TASKS_COPY["form.editClose"] : TASKS_COPY["form.close"]}
         onBack={onClose}
+        insetLeft={insets.left}
+        insetRight={insets.right}
       />
       <SafeInputArea>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.form,
+            { paddingLeft: theme.space.md + insets.left, paddingRight: theme.space.md + insets.right },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           <TextField
             label={TASKS_COPY["form.name"]}
             requirement="required"
@@ -244,7 +253,16 @@ export const NewTaskScreenContent = ({
             </View>
           ) : null}
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + theme.space.md }]}>
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingBottom: insets.bottom + theme.space.md,
+              paddingLeft: theme.space.md + insets.left,
+              paddingRight: theme.space.md + insets.right,
+            },
+          ]}
+        >
           <PrimaryButton
             theme={theme}
             label={editing ? TASKS_COPY["form.editSubmit"] : TASKS_COPY["form.submit"]}

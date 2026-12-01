@@ -67,6 +67,78 @@ export const createSheetSnapPoints = ({
   };
 };
 
+/** Centro vertical do planeta recolhido, como fração da altura da cena (356 / 756). */
+export const PLANET_CENTER_RATIO = 0.471;
+/** Lado do planeta recolhido, como fração da largura (320 / 390). */
+export const PLANET_WIDTH_RATIO = 0.82;
+/** Limite do lado do planeta em telas baixas no retrato, como fração da altura da cena. */
+export const PLANET_MAX_HEIGHT_RATIO = 0.42;
+/** Limite do lado do planeta em paisagem, aproveitando melhor o vão entre cabeçalho e convite. */
+export const PLANET_LANDSCAPE_MAX_HEIGHT_RATIO = 0.55;
+
+export type HomeHeroLayoutConfig = {
+  width: number;
+  sceneHeight: number;
+  insetTop: number;
+  spaceSm: number;
+  spaceLg: number;
+  targetMinSize: number;
+  isLandscape?: boolean;
+};
+
+export type HomeHeroLayout = {
+  headerPaddingTop: number;
+  headerHeight: number;
+  expandedTop: number;
+  inviteBottom: number;
+  inviteTop: number;
+  planetSize: number;
+  planetTop: number;
+};
+
+/** Calcula posicionamento do cabeçalho, convite e planeta em retrato e paisagem sem sobreposição. */
+export const computeHomeHeroLayout = ({
+  width,
+  sceneHeight,
+  insetTop,
+  spaceSm,
+  spaceLg,
+  targetMinSize,
+  isLandscape = width > sceneHeight,
+}: HomeHeroLayoutConfig): HomeHeroLayout => {
+  const headerPaddingTop = isLandscape ? spaceSm : spaceLg;
+  const headerHeight = headerPaddingTop + targetMinSize + spaceSm;
+  const expandedTop = insetTop + headerHeight;
+  const inviteBottom = isLandscape ? spaceSm : spaceLg;
+  const inviteTop = Math.max(
+    expandedTop,
+    sceneHeight - inviteBottom - targetMinSize - (isLandscape ? spaceSm : 0),
+  );
+  const availablePlanetHeight = Math.max(0, inviteTop - expandedTop);
+  const maxHeightRatio = isLandscape ? PLANET_LANDSCAPE_MAX_HEIGHT_RATIO : PLANET_MAX_HEIGHT_RATIO;
+  const naturalPlanetSize = Math.min(width * PLANET_WIDTH_RATIO, sceneHeight * maxHeightRatio);
+  const planetSize = Math.min(naturalPlanetSize, availablePlanetHeight);
+  const planetTop = isLandscape
+    ? expandedTop + (availablePlanetHeight - planetSize) / 2
+    : Math.max(
+        expandedTop,
+        Math.min(
+          Math.max(expandedTop, inviteTop - planetSize),
+          sceneHeight * PLANET_CENTER_RATIO - planetSize / 2,
+        ),
+      );
+
+  return {
+    headerPaddingTop,
+    headerHeight,
+    expandedTop,
+    inviteBottom,
+    inviteTop,
+    planetSize,
+    planetTop,
+  };
+};
+
 export const clampSheetTop = (top: number, snaps: ActivitySheetSnapPoints): number =>
   Math.max(snaps.stage1_2, Math.min(snaps.collapsed, top));
 

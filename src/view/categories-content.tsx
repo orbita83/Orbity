@@ -28,6 +28,7 @@ import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/to
 import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
+const DIALOG_MAX_WIDTH = theme.size.dialogIcon * 5;
 
 export type CategoriesScreenContentProps = CategoriesState &
   Omit<CategoriesActions, "handleReturnToProfile"> & {
@@ -120,11 +121,20 @@ export const CategoriesScreenContent = ({
         title={CATEGORIES_COPY.title}
         backLabel={CATEGORIES_COPY.backLabel}
         onBack={onReturn}
+        insetLeft={insets.left}
+        insetRight={insets.right}
       />
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.space.lg }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingBottom: insets.bottom + theme.space.lg,
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <Text allowFontScaling style={styles.subtitle}>
@@ -180,10 +190,26 @@ export const CategoriesScreenContent = ({
         visible={formVisible}
         transparent
         animationType="fade"
+        supportedOrientations={["portrait", "landscape"]}
         onRequestClose={submitting ? () => undefined : closeForm}
         statusBarTranslucent
       >
         <SafeInputArea style={styles.scrim}>
+          <ScrollView
+            style={styles.scrimScroll}
+            contentContainerStyle={[
+              styles.scrimContent,
+              {
+                paddingTop: theme.space.lg + insets.top,
+                paddingBottom: theme.space.lg + insets.bottom,
+                paddingLeft: theme.space.lg + insets.left,
+                paddingRight: theme.space.lg + insets.right,
+              },
+            ]}
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
           <View accessibilityViewIsModal aria-modal style={styles.modalSurface}>
             <View style={styles.modalHeader}>
               <Text accessibilityRole="header" allowFontScaling style={styles.modalTitle}>
@@ -276,6 +302,7 @@ export const CategoriesScreenContent = ({
               </Pressable>
             </View>
           </View>
+          </ScrollView>
         </SafeInputArea>
       </Modal>
 
@@ -369,11 +396,19 @@ const styles = StyleSheet.create({
   scrim: {
     flex: 1,
     backgroundColor: theme.color.scrim,
+  },
+  scrimScroll: {
+    flex: 1,
+  },
+  scrimContent: {
+    flexGrow: 1,
     justifyContent: "center",
+    alignItems: "center",
     padding: theme.space.lg,
   },
   modalSurface: {
     width: "100%",
+    maxWidth: DIALOG_MAX_WIDTH,
     gap: theme.space.md,
     padding: theme.space.lg,
     paddingTop: theme.space.sm,
