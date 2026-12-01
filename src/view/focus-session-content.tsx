@@ -170,7 +170,7 @@ export const FocusSessionScreenContent = ({
 
   const width = frame.width || window.width;
   const height = frame.height || window.height;
-  const planetSize = Math.min(width * PLANET_WIDTH_RATIO, PLANET_MAX_SIZE);
+  const planetSize = Math.min(width * PLANET_WIDTH_RATIO, height * 0.45, PLANET_MAX_SIZE);
   const announcementText = formatFocusAnnouncement(announcement);
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -236,6 +236,8 @@ export const FocusSessionScreenContent = ({
         title={FOCUS_COPY.title}
         backLabel={FOCUS_COPY.back}
         onBack={onBack}
+        insetLeft={insets.left}
+        insetRight={insets.right}
       />
 
       {showingActiveStage ? (
@@ -264,7 +266,13 @@ export const FocusSessionScreenContent = ({
       ) : (
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingLeft: theme.space.md + insets.left,
+              paddingRight: theme.space.md + insets.right,
+            },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >

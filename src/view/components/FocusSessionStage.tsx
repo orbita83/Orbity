@@ -88,12 +88,16 @@ export const FocusSessionStage = ({
   const isRunning = activeSession.status === "running";
   const isPaused = !cycleCompleted && activeSession.status === "paused";
   const dockBottomPadding = Math.max(insets.bottom, theme.space.md);
+  const horizontalInsetStyle = {
+    paddingLeft: theme.space.md + insets.left,
+    paddingRight: theme.space.md + insets.right,
+  };
 
   return (
     <View style={styles.root}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.stageContent}
+        contentContainerStyle={[styles.stageContent, horizontalInsetStyle]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -258,7 +262,11 @@ export const FocusSessionStage = ({
 
       <View
         testID="focus-controls-dock"
-        style={[styles.controlsDock, { paddingBottom: dockBottomPadding }]}
+        style={[
+          styles.controlsDock,
+          horizontalInsetStyle,
+          { paddingBottom: dockBottomPadding },
+        ]}
       >
         <GradientSurface
           from={cosmicGradients.sheet[0]}

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
 
 const theme = themes.cosmic;
+const DIALOG_MAX_WIDTH = theme.size.dialogIcon * 5;
 
 export type ConfirmDialogProps = {
   /** Controla se o diálogo está aberto. */
@@ -46,9 +47,23 @@ export const ConfirmDialog = ({
 }: ConfirmDialogProps) => {
   const reduceMotion = useReduceMotion();
   return (
-    <Modal visible={visible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={onCancel} statusBarTranslucent>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? "none" : "fade"}
+      supportedOrientations={["portrait", "landscape"]}
+      onRequestClose={onCancel}
+      statusBarTranslucent
+    >
       <View style={styles.scrim}>
-        <View accessibilityViewIsModal accessibilityRole="alert" aria-modal style={styles.surface}>
+        <ScrollView
+          style={styles.scrimScroll}
+          contentContainerStyle={styles.scrimContent}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View accessibilityViewIsModal accessibilityRole="alert" aria-modal style={styles.surface}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Fechar"
@@ -82,7 +97,8 @@ export const ConfirmDialog = ({
               </Text>
             </Pressable>
           </View>
-        </View>
+          </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -92,12 +108,20 @@ const styles = StyleSheet.create({
   scrim: {
     flex: 1,
     backgroundColor: theme.color.scrim,
+  },
+  scrimScroll: {
+    flex: 1,
+  },
+  scrimContent: {
+    flexGrow: 1,
     justifyContent: "center",
+    alignItems: "center",
     padding: theme.space.lg,
   },
   surface: {
-    // Ocupa a largura disponível entre as margens do véu.
+    // Ocupa a largura disponível entre as margens do véu, com limite em paisagem.
     width: "100%",
+    maxWidth: DIALOG_MAX_WIDTH,
     gap: theme.space.md,
     padding: theme.space.lg,
     paddingTop: theme.space.sm,

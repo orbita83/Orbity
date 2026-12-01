@@ -347,6 +347,30 @@ describe("NewTaskScreenContent", () => {
     expect(screen.getAllByText(TASKS_COPY["reminder.permissionNotice"]).length).toBeGreaterThanOrEqual(1);
   });
 
+  it("issue #293: convida a permitir alarmes exatos na confirmação, sem tirar a ação principal", async () => {
+    const allowExactReminders = jest.fn();
+    const onFinish = jest.fn();
+    await renderInSafeArea(
+      <NewTaskScreenContent
+        {...formProps({ created: true, exactReminderPrompt: true, allowExactReminders, onFinish })}
+      />,
+    );
+
+    expect(screen.getByText(TASKS_COPY["reminder.exactNotice"])).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY["reminder.exactAction"] }));
+    expect(allowExactReminders).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY["created.action"] }));
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it("issue #293: sem convite, a confirmação mostra só a ação principal", async () => {
+    await renderInSafeArea(<NewTaskScreenContent {...formProps({ created: true, allowExactReminders: jest.fn() })} />);
+
+    expect(screen.getByText(TASKS_COPY["created.message"])).toBeTruthy();
+    expect(screen.queryByRole("button", { name: TASKS_COPY["reminder.exactAction"] })).toBeNull();
+  });
+
   it("issue #213: lista no seletor as categorias salvas no DataSource, inclusive criadas e renomeadas", async () => {
     const categories = [
       createCategoryFixture({ id: "music", name: "Violão", icon: "star", isDefault: true }),

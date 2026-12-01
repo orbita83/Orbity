@@ -26,7 +26,7 @@ Referências locais: [05-padroes.md](../05-padroes.md#6-conquistas-f3), [cartao-
 | Variante | Uso | Tokens |
 | --- | --- | --- |
 | Detalhe | Conquista | Anatomia acima |
-| Sucesso | Confirmação de criação ("Tarefa criada!") | Mesmos tokens; ícone `check` de `size.dialog-icon` em círculo com borda `color.success`; uma ação principal (`SuccessDialog.tsx`) |
+| Sucesso | Confirmação de criação ("Tarefa criada!") | Mesmos tokens; ícone `check` de `size.dialog-icon` em círculo com borda `color.success`; uma ação principal e, opcionalmente, uma ação secundária abaixo dela, no estilo secundário da variante Confirmação (ex.: "Permitir alarmes e lembretes", #293) (`SuccessDialog.tsx`) |
 | Seleção | Escolher data, horário ou categoria | Mesmos tokens; lista de opções em `radiogroup` ([seletor-opcoes.md](seletor-opcoes.md), `TaskPickerModal.tsx`) |
 | Confirmação | Ação destrutiva (excluir tarefa individual ou em lote, excluir rotina) e confirmações reutilizáveis | Mesmos tokens; ícone central de `size.dialog-icon` (96 dp) em círculo com borda `color.error`; título e texto centralizados; ações empilhadas: a confirmação recebe destaque primário (`PrimaryButton`) e o cancelamento usa o estilo secundário com borda `cosmicBorders.sheet` e texto `color.on-surface` |
 

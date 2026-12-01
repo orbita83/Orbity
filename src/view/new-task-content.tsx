@@ -21,7 +21,9 @@ import { cosmicColors, themes } from "./theme/tokens";
 const theme = themes.cosmic;
 
 export type NewTaskScreenContentProps = NewTaskState &
-  Omit<NewTaskActions, "handleClose"> & {
+  Omit<NewTaskActions, "handleClose" | "allowExactReminders"> & {
+    /** Abre a permissão de alarmes exatos a partir da confirmação (#293). */
+    allowExactReminders?: () => void;
     /** Fecha o formulário sem criar e volta para Tarefas. */
     onClose: () => void;
     /** Depois do sucesso: limpa o formulário e volta para a lista. */
@@ -90,6 +92,7 @@ export const NewTaskScreenContent = ({
   titleError,
   formError,
   reminderPermissionNotice,
+  exactReminderPrompt = false,
   activePicker,
   dateOptions,
   timeOptions,
@@ -103,6 +106,7 @@ export const NewTaskScreenContent = ({
   openPicker,
   closePicker,
   submit,
+  allowExactReminders,
   onClose,
   onFinish,
 }: NewTaskScreenContentProps) => {
@@ -160,9 +164,18 @@ export const NewTaskScreenContent = ({
         variant="close"
         backLabel={editing ? TASKS_COPY["form.editClose"] : TASKS_COPY["form.close"]}
         onBack={onClose}
+        insetLeft={insets.left}
+        insetRight={insets.right}
       />
       <SafeInputArea>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.form,
+            { paddingLeft: theme.space.md + insets.left, paddingRight: theme.space.md + insets.right },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           <TextField
             label={TASKS_COPY["form.name"]}
             requirement="required"
@@ -240,7 +253,16 @@ export const NewTaskScreenContent = ({
             </View>
           ) : null}
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + theme.space.md }]}>
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingBottom: insets.bottom + theme.space.md,
+              paddingLeft: theme.space.md + insets.left,
+              paddingRight: theme.space.md + insets.right,
+            },
+          ]}
+        >
           <PrimaryButton
             theme={theme}
             label={editing ? TASKS_COPY["form.editSubmit"] : TASKS_COPY["form.submit"]}
@@ -263,10 +285,16 @@ export const NewTaskScreenContent = ({
         title={editing ? TASKS_COPY["updated.title"] : TASKS_COPY["created.title"]}
         message={
           reminderPermissionNotice ??
-          (editing ? TASKS_COPY["updated.message"] : TASKS_COPY["created.message"])
+          (exactReminderPrompt
+            ? TASKS_COPY["reminder.exactNotice"]
+            : editing
+              ? TASKS_COPY["updated.message"]
+              : TASKS_COPY["created.message"])
         }
         actionLabel={editing ? TASKS_COPY["updated.action"] : TASKS_COPY["created.action"]}
         onClose={onFinish}
+        secondaryActionLabel={exactReminderPrompt ? TASKS_COPY["reminder.exactAction"] : undefined}
+        onSecondaryAction={exactReminderPrompt ? allowExactReminders : undefined}
       />
     </View>
   );

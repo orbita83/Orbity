@@ -5,6 +5,7 @@ import { createDefaultCategories, type Category } from "@/model/entities/categor
 import type { LocalDate } from "@/model/entities/localDate";
 import { type TaskCategoryId } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
+import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
 
 export type NewTaskPickerField = "startDate" | "startTime" | "endDate" | "endTime" | "category";
@@ -36,6 +37,11 @@ export type NewTaskState = {
   formError: string | null;
   /** Aviso acolhedor e não bloqueante quando a permissão de notificações não está concedida (RF-0021 CA-05). */
   reminderPermissionNotice?: string | null;
+  /**
+   * Convida a permitir alarmes exatos depois de salvar uma tarefa com horário, quando o sistema pode atrasar
+   * o lembrete (#293). O convite fica na confirmação, sem bloquear nada.
+   */
+  exactReminderPrompt?: boolean;
   activePicker: NewTaskPickerField | null;
   dateOptions: readonly TaskPickerOption[];
   timeOptions: readonly TaskPickerOption[];
@@ -58,6 +64,8 @@ export type NewTaskActions = {
   reset: () => void;
   /** Limpa o formulário e volta para a lista de Tarefas (fechar ou depois de salvar). */
   handleClose: () => void;
+  /** Abre a tela do sistema para permitir alarmes exatos e volta para a lista de Tarefas (#293). */
+  allowExactReminders: () => void;
 };
 
 const EMPTY_FIELDS: NewTaskFields = {
@@ -177,8 +185,16 @@ export function formatDisplayTimeInput(value: string): string {
  * Estado e ações do formulário de Nova tarefa conectado ao domínio e à persistência.
  * As regras (título obrigatório, datas válidas) ficam no Use Case; a ViewModel só mostra o erro.
  */
-export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState, NewTaskActions] => {
+export const useNewTaskViewModel = (
+  taskUseCases?: ITaskUseCases,
+  notificationUseCases?: INotificationUseCases,
+): [NewTaskState, NewTaskActions] => {
   const useCases = resolveUseCase(taskUseCases, container.useCases.tasks);
+  // Com só as tarefas injetadas (testes), o convite de alarmes exatos fica desligado, como na Home.
+  const notifications =
+    taskUseCases && !notificationUseCases
+      ? undefined
+      : resolveUseCase(notificationUseCases, container.useCases.notifications);
   // O `id` vem da rota (`/new-task?id=...`).
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const routeTaskId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -190,6 +206,7 @@ export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState
   const [titleError, setTitleError] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [reminderPermissionNotice, setReminderPermissionNotice] = useState<string | null>(null);
+  const [exactReminderPrompt, setExactReminderPrompt] = useState(false);
   const [activePicker, setActivePicker] = useState<NewTaskPickerField | null>(null);
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [submitting, setSubmitting] = useState(false);
@@ -202,6 +219,7 @@ export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState
     setTitleError(false);
     setFormError(null);
     setReminderPermissionNotice(null);
+    setExactReminderPrompt(false);
     setActivePicker(null);
     setSubmitting(false);
     setCreated(false);
@@ -316,6 +334,7 @@ export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState
     setTitleError(false);
     setFormError(null);
     setReminderPermissionNotice(null);
+    setExactReminderPrompt(false);
     setSubmitting(true);
 
     void (async () => {
@@ -340,6 +359,10 @@ export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState
             setReminderPermissionNotice(
               "Tarefa salva! Para receber lembretes no horário agendado, ative as notificações nas configurações do aparelho.",
             );
+          } else if (status === "granted" && (await notifications?.shouldAskForExactReminders())) {
+            if (mountedRef.current) {
+              setExactReminderPrompt(true);
+            }
           }
         }
         if (mountedRef.current) {
@@ -363,13 +386,14 @@ export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState
         }
       }
     })();
-  }, [fields, normalizedTaskId, submitting, useCases]);
+  }, [fields, normalizedTaskId, notifications, submitting, useCases]);
 
   const reset = useCallback(() => {
     setFields(EMPTY_FIELDS);
     setTitleError(false);
     setFormError(null);
     setReminderPermissionNotice(null);
+    setExactReminderPrompt(false);
     setActivePicker(null);
     setSubmitting(false);
     setCreated(false);
@@ -381,6 +405,11 @@ export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState
     router.navigate("/tasks");
   }, [reset]);
 
+  const allowExactReminders = useCallback(() => {
+    void notifications?.openExactReminderSettings();
+    handleClose();
+  }, [handleClose, notifications]);
+
   const categoryOptions = useMemo(() => categories.map((item) => item.id), [categories]);
 
   return [
@@ -389,6 +418,7 @@ export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState
       titleError,
       formError,
       reminderPermissionNotice,
+      exactReminderPrompt,
       activePicker,
       dateOptions,
       timeOptions: TIME_PICKER_OPTIONS,
@@ -406,6 +436,7 @@ export const useNewTaskViewModel = (taskUseCases?: ITaskUseCases): [NewTaskState
       submit,
       reset,
       handleClose,
+      allowExactReminders,
     },
   ];
 };

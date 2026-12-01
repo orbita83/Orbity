@@ -3,7 +3,7 @@
     "name": "Orbity",
     "slug": "orbity",
     "version": "0.1.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/app/icon/icon.png",
     "scheme": "orbity",
     "userInterfaceStyle": "dark",

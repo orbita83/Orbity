@@ -1,4 +1,4 @@
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { cosmicBorders, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
@@ -37,14 +37,20 @@ export const OptionsMenu = ({ visible, anchor, accessibilityLabel, items, onClos
   const regular = items.filter((item) => !item.destructive);
   const destructive = items.filter((item) => item.destructive);
   const itemsHeight = items.length * theme.target.minSize + theme.space.md * 2;
+  const maxMenuHeight = Math.max(theme.target.minSize, window.height - theme.space.md * 2);
+  const effectiveHeight = Math.min(itemsHeight, maxMenuHeight);
   const below = anchor ? anchor.y + anchor.height : 0;
-  // Abre abaixo do "•••"; se não couber, abre acima.
-  const top = anchor
-    ? below + itemsHeight > window.height
-      ? Math.max(theme.space.md, anchor.y - itemsHeight)
+  // Abre abaixo do "•••"; se não couber, abre acima e nunca ultrapassa os limites da janela.
+  const rawTop = anchor
+    ? below + effectiveHeight > window.height
+      ? anchor.y - effectiveHeight
       : below
     : theme.size.headerHeight * 2;
-  const right = anchor ? Math.max(theme.space.md, window.width - (anchor.x + anchor.width)) : theme.space.md;
+  const maxTop = Math.max(theme.space.md, window.height - effectiveHeight - theme.space.md);
+  const top = Math.max(theme.space.md, Math.min(rawTop, maxTop));
+  const maxRight = Math.max(theme.space.md, window.width - MENU_WIDTH - theme.space.md);
+  const rawRight = anchor ? window.width - (anchor.x + anchor.width) : theme.space.md;
+  const right = Math.max(theme.space.md, Math.min(rawRight, maxRight));
 
   const renderItem = (item: OptionsMenuItem) => (
     <Pressable
@@ -69,18 +75,27 @@ export const OptionsMenu = ({ visible, anchor, accessibilityLabel, items, onClos
   );
 
   return (
-    <Modal visible={visible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reduceMotion ? "none" : "fade"}
+      supportedOrientations={["portrait", "landscape"]}
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
       <Pressable accessibilityRole="button" accessibilityLabel="Fechar menu" onPress={onClose} style={StyleSheet.absoluteFill} />
       <View
         accessibilityViewIsModal
         aria-modal
         accessibilityRole="menu"
         accessibilityLabel={accessibilityLabel}
-        style={[styles.menu, { top, right }]}
+        style={[styles.menu, { top, right, maxHeight: maxMenuHeight }]}
       >
-        {regular.map(renderItem)}
-        {regular.length > 0 && destructive.length > 0 ? <View style={styles.divider} /> : null}
-        {destructive.map(renderItem)}
+        <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+          {regular.map(renderItem)}
+          {regular.length > 0 && destructive.length > 0 ? <View style={styles.divider} /> : null}
+          {destructive.map(renderItem)}
+        </ScrollView>
       </View>
     </Modal>
   );

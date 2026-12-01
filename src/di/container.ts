@@ -380,8 +380,9 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
         { categories: dataSources.categories, clock: services.clock },
       ),
       notifications: composeUseCase(
-        (deps: { notifications: INotificationService }) => new NotificationUseCases(deps.notifications),
-        { notifications: services.notifications },
+        (deps: { notifications: INotificationService; clock: IClockService }) =>
+          new NotificationUseCases(deps.notifications, deps.clock),
+        { notifications: services.notifications, clock: services.clock },
       ),
     }),
   });

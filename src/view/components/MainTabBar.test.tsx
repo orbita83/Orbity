@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { MainTabBar, type MainTabBarProps } from "./MainTabBar";
 
+const mockInsets = { top: 0, right: 0, bottom: 24, left: 0 };
+
 jest.mock("react-native-safe-area-context", () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 24, left: 0 }),
+  useSafeAreaInsets: () => mockInsets,
 }));
 
 const routes = ["index", "tasks", "routines", "cosmos", "profile", "new-routine"].map(
@@ -76,6 +79,23 @@ describe("MainTabBar", () => {
     await render(<MainTabBar {...props} state={{ ...props.state, routes: hiddenRoutes, index: hiddenRoutes.length - 1 }} />);
     expect(screen.getAllByRole("tab")).toHaveLength(5);
     expect(screen.getByRole("tab", { name: /Aba Perfil/ }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it("respeita insets horizontais de área segura em paisagem", async () => {
+    mockInsets.left = 44;
+    mockInsets.right = 44;
+    try {
+      const { props } = createProps(0);
+      await render(<MainTabBar {...props} />);
+      const root = screen.toJSON() as { props?: { style?: StyleProp<ViewStyle> } };
+      const containerStyle = StyleSheet.flatten(root.props?.style) ?? {};
+      expect(containerStyle.paddingLeft).toBe(44);
+      expect(containerStyle.paddingRight).toBe(44);
+      expect(containerStyle.paddingBottom).toBe(24);
+    } finally {
+      mockInsets.left = 0;
+      mockInsets.right = 0;
+    }
   });
 
 });

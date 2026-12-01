@@ -93,6 +93,9 @@ export const TASKS_COPY = {
   "updated.action": "Ver minhas tarefas",
   "reminder.permissionNotice":
     "Tarefa salva! Para receber lembretes no horário agendado, ative as notificações nas configurações do aparelho.",
+  "reminder.exactNotice":
+    "Sua tarefa foi salva. Para o lembrete chegar no horário exato, permita alarmes e lembretes para o Orbity.",
+  "reminder.exactAction": "Permitir alarmes e lembretes",
 } as const;
 
 export type TasksCopyKey = keyof typeof TASKS_COPY;

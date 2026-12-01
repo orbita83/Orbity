@@ -31,6 +31,9 @@ export type FocusBottomSheetProps = {
   dragging: boolean;
   onScrollOffsetChange: (offset: number) => void;
   onHandleTouchStart: () => void;
+  /** Respiro horizontal para recortes de tela em paisagem. */
+  insetLeft?: number;
+  insetRight?: number;
 };
 
 const Card = ({ children }: { children: ReactNode }) => (
@@ -87,6 +90,8 @@ export const FocusBottomSheet = ({
   dragging,
   onScrollOffsetChange,
   onHandleTouchStart,
+  insetLeft = 0,
+  insetRight = 0,
 }: FocusBottomSheetProps) => {
   const [handleFocused, setHandleFocused] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
@@ -132,7 +137,10 @@ export const FocusBottomSheet = ({
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingLeft: theme.space.md + insetLeft, paddingRight: theme.space.md + insetRight },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         scrollEnabled={!dragging}
