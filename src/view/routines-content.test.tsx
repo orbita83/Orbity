@@ -8,7 +8,7 @@ import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "@/vi
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
 import { ROUTINES_COPY, formatRoutineReturn } from "@/view/routinesCopy";
 import { RoutinesScreenContent, type RoutinesScreenContentProps } from "@/view/routines-content";
-import { cosmicBorders, themes } from "@/view/theme/tokens";
+import { themes } from "@/view/theme/tokens";
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
 const inSafeArea = (node: React.ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{node}</SafeAreaProvider>);
@@ -467,7 +467,7 @@ describe("RoutineDetailsScreenContent", () => {
 
     expect(StyleSheet.flatten(dialogConfirm.props.style).backgroundColor).toBe(themes.cosmic.button.bg);
     expect(StyleSheet.flatten(dialogCancel.props.style).backgroundColor).toBeUndefined();
-    expect(StyleSheet.flatten(dialogCancel.props.style).borderColor).toBe(cosmicBorders.sheet);
+    expect(StyleSheet.flatten(dialogCancel.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 
     await fireEvent.press(dialogCancel);
     expect(props.cancelDelete).toHaveBeenCalledTimes(1);
@@ -483,5 +483,23 @@ describe("RoutineDetailsScreenContent", () => {
     expect(screen.getByText(ROUTINES_COPY["details.missing.title"])).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.back"] }));
     expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("com erro ao carregar rotina, oferece Tentar novamente e aciona reload", async () => {
+    const props = detailsProps({ routine: null, errorKey: "error.load" });
+    await inSafeArea(<RoutineDetailsScreenContent {...props} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["error.retry"] }));
+    expect(props.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("com Desmarcar todos fora do dia da rotina, aplica opacidade desabilitada", async () => {
+    const props = detailsProps({
+      doneToday: true,
+      routine: { ...PROTOTYPE_ROUTINE_DETAILS, activeToday: false, doneToday: true },
+    });
+    await inSafeArea(<RoutineDetailsScreenContent {...props} />);
+    const undoBtn = screen.getByRole("button", { name: ROUTINES_COPY["details.undoAll"] });
+    expect(StyleSheet.flatten(undoBtn.props.style).opacity).toBe(themes.cosmic.button.opacityDisabled);
   });
 });

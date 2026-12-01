@@ -17,8 +17,9 @@ import { FocusBottomSheet } from "./components/FocusBottomSheet";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PlanetStreakView } from "./components/PlanetStreakView";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { SkeletonCards } from "./components/SkeletonCards";
 import { HOME_COPY } from "./homeCopy";
-import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
+import { cosmicColors, themes } from "./theme/tokens";
 import { useFocusSheetMotion } from "./useFocusSheetMotion";
 
 const theme = themes.cosmic;
@@ -49,6 +50,7 @@ export type HomeScreenContentProps = {
   onReduceSheet: () => void;
   onSetSheetStage: (stage: FocusSheetStage) => void;
   onStartFocus?: () => void;
+  onOpenSettings?: () => void;
 };
 
 /** Tela Início só de apresentação: estado e ações chegam por props (testes e histórias). */
@@ -66,6 +68,7 @@ export const HomeScreenContent = ({
   onReduceSheet,
   onSetSheetStage,
   onStartFocus,
+  onOpenSettings,
 }: HomeScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -139,28 +142,39 @@ export const HomeScreenContent = ({
         <Text accessibilityRole="header" allowFontScaling style={styles.brand}>
           {HOME_COPY.brand}
         </Text>
-        {/* A tela de Configurações ainda não existe: o botão aparece, mas não navega. */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={HOME_COPY.settings}
-          accessibilityState={{ disabled: true }}
-          disabled
-          style={styles.settings}
+          accessibilityState={{ disabled: !onOpenSettings }}
+          disabled={!onOpenSettings}
+          onPress={onOpenSettings}
+          style={({ pressed }) => [
+            styles.settings,
+            !onOpenSettings && styles.settingsDisabled,
+            pressed && styles.pressed,
+          ]}
         >
           <MaterialSymbol name="settings" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
         </Pressable>
       </View>
 
       {status === "loading" ? (
-        <View accessible accessibilityLabel={HOME_COPY.loading} style={styles.center} />
+        <View style={styles.center}>
+          <View style={styles.loadingCard}>
+            <SkeletonCards count={2} accessibilityLabel={HOME_COPY.loading} />
+          </View>
+        </View>
       ) : null}
 
       {status === "error" && error ? (
         <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.center}>
           <View style={styles.errorCard}>
-            <Text allowFontScaling style={styles.errorText}>
-              {HOME_COPY[error.messageKey]}
-            </Text>
+            <View style={styles.errorHeader}>
+              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+              <Text allowFontScaling style={styles.errorText}>
+                {HOME_COPY[error.messageKey]}
+              </Text>
+            </View>
             {error.retryable ? <PrimaryButton theme={theme} label={HOME_COPY["error.retry"]} onPress={onRetry} /> : null}
           </View>
         </View>
@@ -169,7 +183,7 @@ export const HomeScreenContent = ({
       {ready && sheetStage === "collapsed" ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={HOME_COPY["sheet.open"]}
+          accessibilityLabel={`${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}`}
           onPress={onExpandSheet}
           style={({ pressed }) => [styles.invite, pressed && styles.pressed]}
         >
@@ -230,10 +244,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: cosmicColors.sheet,
   },
+  settingsDisabled: { opacity: theme.button.opacityDisabled },
   center: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", padding: theme.space.lg },
+  loadingCard: { alignSelf: "stretch" },
   errorCard: {
     alignSelf: "stretch",
     gap: theme.space.md,
@@ -243,7 +259,8 @@ const styles = StyleSheet.create({
     borderColor: theme.color["border-subtle"],
     backgroundColor: theme.color["surface-variant"],
   },
-  errorText: { ...theme.font.body, color: theme.color["on-surface"], textAlign: "center" },
+  errorHeader: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: theme.space.sm },
+  errorText: { ...theme.font.body, color: theme.color["on-surface"], textAlign: "center", flexShrink: 1 },
   invite: {
     position: "absolute",
     bottom: theme.space.lg,

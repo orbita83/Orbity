@@ -22,6 +22,7 @@ const HomeScreen = () => {
       onReduceSheet={actions.handleReduceSheet}
       onSetSheetStage={actions.handleSetSheetStage}
       onStartFocus={actions.handleOpenFocus}
+      onOpenSettings={actions.handleOpenSettings}
     />
   );
 };
