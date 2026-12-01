@@ -1,5 +1,6 @@
 import { ValidationError } from "@/model/errors";
 import type {
+  ExactSchedulingStatus,
   INotificationService,
   NotificationPermissionStatus,
   ScheduleNotificationInput,
@@ -44,6 +45,7 @@ export class FakeNotificationService implements INotificationService {
   }
 
   async schedule(input: ScheduleNotificationInput): Promise<void> {
+    this.scheduleCalls += 1;
     const id = input.id.trim();
     if (!id) {
       throw new ValidationError("O identificador da notificação é obrigatório.");
@@ -98,5 +100,20 @@ export class FakeNotificationService implements INotificationService {
     for (const listener of [...this.responseListeners]) {
       listener(frozen);
     }
+  }
+
+  /** Estado da permissão de alarmes exatos (#293); `not-required` por padrão, como fora do Android 12+. */
+  exactSchedulingStatus: ExactSchedulingStatus = "not-required";
+  /** Quantas vezes a tela de alarmes exatos foi aberta. */
+  exactSchedulingSettingsOpened = 0;
+  /** Quantas vezes `schedule` foi chamado, para verificar reagendamentos. */
+  scheduleCalls = 0;
+
+  async getExactSchedulingStatus(): Promise<ExactSchedulingStatus> {
+    return this.exactSchedulingStatus;
+  }
+
+  async openExactSchedulingSettings(): Promise<void> {
+    this.exactSchedulingSettingsOpened += 1;
   }
 }

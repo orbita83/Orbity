@@ -1,5 +1,13 @@
 export type NotificationPermissionStatus = "granted" | "denied" | "undetermined";
 
+/**
+ * Se o sistema deixa os lembretes dispararem no horário exato (RN-0011, ADR-0004).
+ * - `granted`: o estudante permitiu alarmes exatos;
+ * - `denied`: o sistema pode adiar o lembrete por alguns minutos;
+ * - `not-required`: a plataforma não exige permissão (ex.: Android anterior ao 12) ou não informa.
+ */
+export type ExactSchedulingStatus = "granted" | "denied" | "not-required";
+
 export type ScheduleNotificationInput = {
   /** Identificador lógico determinístico do lembrete (ex.: "task-reminder:123" ou "focus-cycle-end"). */
   readonly id: string;
@@ -46,4 +54,11 @@ export interface INotificationService {
    * a que abriu o app, ou uma que chegou antes de o seu ouvinte assinar), ela é oferecida a cada novo ouvinte registrado.
    */
   onNotificationResponse?(listener: (data: Readonly<Record<string, string>>) => boolean | void): () => void;
+  /** Consulta, sem abrir nada, se os lembretes podem disparar no horário exato. */
+  getExactSchedulingStatus?(): Promise<ExactSchedulingStatus>;
+  /**
+   * Abre a tela do sistema em que o estudante permite alarmes exatos ao Orbity.
+   * A escolha é percebida depois, quando o app volta ao primeiro plano.
+   */
+  openExactSchedulingSettings?(): Promise<void>;
 }

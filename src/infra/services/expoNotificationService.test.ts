@@ -17,6 +17,11 @@ const mockAddNotificationResponseReceivedListener = jest.fn();
 const mockSetNotificationHandler = jest.fn();
 const mockGetLastNotificationResponse = jest.fn();
 const mockClearLastNotificationResponse = jest.fn();
+const mockRequireOptionalNativeModule = jest.fn();
+
+jest.mock("expo", () => ({
+  requireOptionalNativeModule: (...args: unknown[]) => mockRequireOptionalNativeModule(...args),
+}));
 
 jest.mock("expo-notifications", () => ({
   PermissionStatus: {
@@ -424,5 +429,60 @@ describe("ExpoNotificationService — respostas ao toque na raiz do app (#270)",
     native.emit?.(buildResponse("task-reminder:4", { route: "/tasks", taskId: "4" }));
 
     expect(healthy).toHaveBeenCalledWith({ route: "/tasks", taskId: "4" });
+  });
+});
+
+describe("ExpoNotificationService — alarmes exatos (#293)", () => {
+  const exactAlarm = (overrides: Partial<Record<"isPermissionRequired" | "canScheduleExactAlarms" | "openExactAlarmSettings", jest.Mock>> = {}) => ({
+    isPermissionRequired: jest.fn(() => true),
+    canScheduleExactAlarms: jest.fn(() => false),
+    openExactAlarmSettings: jest.fn(() => true),
+    ...overrides,
+  });
+
+  it("procura o módulo nativo local pelo nome", async () => {
+    mockRequireOptionalNativeModule.mockReturnValue(null);
+    await new ExpoNotificationService().getExactSchedulingStatus();
+
+    expect(mockRequireOptionalNativeModule).toHaveBeenCalledWith("OrbityExactAlarm");
+  });
+
+  it("informa a permissão de alarmes exatos a partir do módulo nativo", async () => {
+    const module = exactAlarm();
+    mockRequireOptionalNativeModule.mockReturnValue(module);
+    const service = new ExpoNotificationService();
+
+    expect(await service.getExactSchedulingStatus()).toBe("denied");
+    module.canScheduleExactAlarms.mockReturnValue(true);
+    expect(await service.getExactSchedulingStatus()).toBe("granted");
+  });
+
+  it("responde not-required sem o módulo nativo ou quando o Android não exige a permissão", async () => {
+    mockRequireOptionalNativeModule.mockReturnValue(null);
+    expect(await new ExpoNotificationService().getExactSchedulingStatus()).toBe("not-required");
+
+    mockRequireOptionalNativeModule.mockReturnValue(exactAlarm({ isPermissionRequired: jest.fn(() => false) }));
+    expect(await new ExpoNotificationService().getExactSchedulingStatus()).toBe("not-required");
+  });
+
+  it("abre a tela de alarmes e lembretes e não falha sem o módulo", async () => {
+    const module = exactAlarm();
+    mockRequireOptionalNativeModule.mockReturnValue(module);
+    await new ExpoNotificationService().openExactSchedulingSettings();
+    expect(module.openExactAlarmSettings).toHaveBeenCalledTimes(1);
+
+    mockRequireOptionalNativeModule.mockReturnValue(null);
+    await expect(new ExpoNotificationService().openExactSchedulingSettings()).resolves.toBeUndefined();
+  });
+
+  it("converte falhas nativas em NotificationServiceError", async () => {
+    const boom = jest.fn(() => {
+      throw new Error("nativo");
+    });
+    mockRequireOptionalNativeModule.mockReturnValue(exactAlarm({ canScheduleExactAlarms: boom, openExactAlarmSettings: boom }));
+    const service = new ExpoNotificationService();
+
+    await expect(service.getExactSchedulingStatus()).rejects.toBeInstanceOf(NotificationServiceError);
+    await expect(service.openExactSchedulingSettings()).rejects.toBeInstanceOf(NotificationServiceError);
   });
 });

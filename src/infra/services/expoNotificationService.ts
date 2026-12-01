@@ -1,6 +1,7 @@
 import type * as Notifications from "expo-notifications";
 import { DomainError, NotificationServiceError, ValidationError } from "@/model/errors";
 import type {
+  ExactSchedulingStatus,
   INotificationService,
   NotificationPermissionStatus,
   ScheduleNotificationInput,
@@ -22,7 +23,21 @@ const loadNotificationsModule = (): ExpoNotificationsModule => {
   return require("expo-notifications") as ExpoNotificationsModule;
 };
 
-const toNotificationServiceError = (error: unknown, fallbackMessage?: string): DomainError => {
+/** Módulo nativo local de alarmes exatos (`modules/exact-alarm`, ADR-0004). */
+type ExactAlarmModule = {
+  isPermissionRequired(): boolean;
+  canScheduleExactAlarms(): boolean;
+  openExactAlarmSettings(): boolean;
+};
+
+const loadExactAlarmModule = (): ExactAlarmModule | null => {
+  // Opcional: não existe fora do Android (web, Storybook, testes), e o app segue com o horário aproximado.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { requireOptionalNativeModule } = require("expo") as typeof import("expo");
+  return requireOptionalNativeModule<ExactAlarmModule>("OrbityExactAlarm");
+};
+
+const toNotificationServiceError =(error: unknown, fallbackMessage?: string): DomainError => {
   if (error instanceof DomainError) {
     return error;
   }
@@ -246,6 +261,26 @@ export class ExpoNotificationService implements INotificationService {
       };
     } catch {
       return () => undefined;
+    }
+  }
+
+  async getExactSchedulingStatus(): Promise<ExactSchedulingStatus> {
+    try {
+      const exactAlarm = loadExactAlarmModule();
+      if (!exactAlarm || !exactAlarm.isPermissionRequired()) {
+        return "not-required";
+      }
+      return exactAlarm.canScheduleExactAlarms() ? "granted" : "denied";
+    } catch (error) {
+      throw toNotificationServiceError(error, "Não foi possível consultar a permissão de alarmes exatos.");
+    }
+  }
+
+  async openExactSchedulingSettings(): Promise<void> {
+    try {
+      loadExactAlarmModule()?.openExactAlarmSettings();
+    } catch (error) {
+      throw toNotificationServiceError(error, "Não foi possível abrir a configuração de alarmes e lembretes.");
     }
   }
 
