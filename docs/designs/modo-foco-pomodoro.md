@@ -1,6 +1,7 @@
 # Modo Foco: cronômetro pomodoro, persistência e evolução visual
 
 > **Status:** Implemented (PR #257; sem `/egm:egm-review`) · **Autor:** AlissonSena7 · **Data:** 2026-11-25 · **Issue:** #217
+> **Complemento #335:** Proposed · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01. Tela acesa ainda não implementada; revisão `/egm:egm-review` pendente, sem dispensa do operador. A condição histórica da #217 não dispensa a revisão deste complemento.
 >
 > Continua `tela-inicial-base.md` (D2, D5, D10, D11, D19 e D23) e reutiliza o serviço de notificações locais do [ADR-0002](../05-architecture/decisions/ADR-0002.md) (#209). A revisão `/egm:egm-review` é opcional (`AGENTS.md`, Seção 4).
 
@@ -92,3 +93,49 @@ Descartada: contraria expressamente `RF-0019 CA-04` e `RN-0002`.
 ## Verification Plan
 
 Testes unitários de domínio (`focusSession.test.ts`), contrato SQLite/memória e migração v6 → v7, casos de uso com relógio falso e `FakeNotificationService`, ViewModels (`renderHook`) e telas (`@testing-library/react-native`), seguidos de `npm run lint`, `npm run typecheck`, `npm test`, `npm run build-storybook`, `node tests/ods-theme.test.cjs` e `npm run lint:architecture`.
+
+## Complemento proposto — tela acesa no estudo ativo (#335)
+
+Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005](../05-architecture/decisions/ADR-0005.md), em estado `Proposed`. Não altera o status histórico do pomodoro entregue. Antes de implementar o complemento, concluir a revisão EGM e a revisão humana aplicáveis, ou registrar dispensa explícita do operador para a revisão EGM conforme AGENTS.md, Seção 4.
+
+### Comportamento e limites
+
+| Situação observada | Intenção para a tela |
+| --- | --- |
+| App ativo, rota Modo Foco visível, sessão em execução, fase de estudo e tempo restante positivo | Manter acesa |
+| Seleção inicial, carregamento ou erro que impeça confirmar a sessão atual | Liberar |
+| Sessão pausada, encerrada ou ciclo concluído, mesmo aguardando ação do estudante | Liberar |
+| Pausa curta ou longa do pomodoro | Liberar |
+| Rota perdeu foco, app não está ativo ou consumidor desmontou | Liberar |
+| Retorno à tela/app ou retomada do estudo | Reconciliar sessão e relógio; ativar somente se elegível |
+
+Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsAt` ao retornar. O recurso não acorda a tela nem mantém CPU em execução em segundo plano. Não há preferência global persistida, mudança de banco, alteração de durações ou concessão de progresso. O consumo adicional de bateria fica restrito ao estudo ativo visível.
+
+### Plano por camada
+
+- **Model:** contrato `IKeepAwakeService.setActive(ownerId, active)` e `KeepAwakeServiceError`, sem tipos nativos. Reutilizar `computeRemainingMs` e os tipos de sessão; não duplicar regras do pomodoro.
+- **Infra:** `ExpoKeepAwakeService` com carregamento sob demanda de `expo-keep-awake`, tag própria por consumidor, estado desejado e reconciliação serializada. Operações repetidas com a mesma intenção não repetem aquisições já confirmadas. Registrar sucesso real somente após a promessa nativa resolver.
+- **Use Case:** `IFocusScreenUseCases` / `FocusScreenUseCases`, injetados com serviço e relógio. Uma sincronização recebe sessão, contexto de visibilidade e identificador do consumidor; decide a elegibilidade e devolve resultado puro de disponibilidade. A liberação de limpeza é incondicional e tem tratamento de falha sem rejeição não observada. Não depende da classe concreta de `FocusUseCases`.
+- **DI:** registrar serviço e caso de uso no container, sem efeito nativo no construtor/importação. Declarar diretamente a dependência compatível com SDK 57 e manter o lockfile sincronizado na implementação.
+- **ViewModel:** `useFocusSessionViewModel` resolve o novo contrato, com substituição por parâmetro para testes. Mantém um identificador por montagem e acompanha foco da rota, `AppState`, sessão e elegibilidade. Ao perder visibilidade, invalida pedidos de carregamento capazes de reativar a tela e solicita liberação. No retorno, aguarda a reconciliação do snapshot antes de ativar. A troca de callbacks/listeners não deve criar consumidores ou ativações extras.
+- **View:** continua consumindo estado e ações. Se a integração estiver indisponível e a tela visível, um aviso discreto informa que o cronômetro continua funcionando; definir a redação final conforme ODS na implementação, sem modal bloqueante ou anúncio contínuo. Sem novo controle de configuração neste corte.
+
+### Concorrência e tratamento de falhas
+
+1. Uma chamada atualiza imediatamente a intenção do consumidor. As operações nativas desse consumidor são serializadas; consumidores diferentes têm tags próprias.
+2. Se a ativação ainda estiver pendente quando chegar uma liberação, a conclusão tardia deve ser seguida da liberação da mesma tag. Uma intenção antiga não reativa a tela após a intenção atual de liberar.
+3. Na sobreposição de montagem/limpeza, a liberação do consumidor antigo não altera a tag do novo. Chamadas de limpeza repetidas são idempotentes.
+4. Falhas nativas viram `KeepAwakeServiceError` no adapter e indisponibilidade no caso de uso. Não modificar a sessão, gravar progresso ou bloquear seus controles em resposta à falha.
+5. Falha de liberação deixa o estado nativo incerto; conservar informação suficiente para reconciliar em uma transição posterior. Não prometer suspensão imediata se a API rejeitar e não criar loop infinito de tentativas.
+6. O tick visual pode mudar a elegibilidade ao atingir zero, mas não dispara uma chamada nativa a cada segundo. Modo protótipo e Storybook não acionam o SDK.
+
+### Jornadas e verificação do complemento
+
+- **Estudo visível:** iniciar foco e aguardar além do tempo de suspensão configurado; a tela permanece acesa. Pausar ou concluir o ciclo permite a suspensão normal.
+- **Saída e retorno:** sair da rota ou ir para segundo plano libera o recurso; retornar recarrega a sessão e ativa somente se ainda houver estudo em execução e tempo restante.
+- **Bloqueio manual:** bloquear e desbloquear o aparelho não altera o tempo persistido; retorno após expiração não reativa o recurso.
+- **Falha e corrida:** simular ativação pendente, saída e conclusão tardia; confirmar liberação final. Simular falhas de ativação/liberação e consumidor novo sobreposto, preservando contagem e tags independentes.
+
+Testar adapter com SDK controlado por dublê, Use Case com relógio falso e ViewModel com foco/AppState simulados. Cobrir todas as linhas da tabela, limpeza/desmontagem, rejeições, nova montagem e retorno com sessão expirada. A sequência mínima de validação segue AGENTS.md: lint, typecheck, Jest e arquitetura; Storybook e skills ODS se houver alteração de tela/componente, além dos demais checks condicionais.
+
+A verificação manual ocorre em Android com versão/commit e configuração de suspensão identificados. Usar caso de controle sem foco e distinguir keep-awake do cliente de desenvolvimento antes de atribuir resultado ao recurso. Não enviar builds à Play, iniciar testes distribuídos ou publicar para validar esta tarefa.
