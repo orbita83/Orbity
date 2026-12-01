@@ -115,6 +115,8 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     );
 
     expect(screen.getByText("Estudar Cálculo II")).toBeTruthy();
+    expect(screen.getByTestId("focus-linked-target-pill")).toBeTruthy();
+    expect(screen.getByTestId("focus-controls-dock")).toBeTruthy();
     expect(screen.getByTestId("planet-focus-aura")).toBeTruthy();
     expect(screen.getByTestId("planet-focus-stage-3")).toBeTruthy();
     expect(screen.queryByText("Ciclo de foco · 1 de 4")).toBeNull();
@@ -126,6 +128,7 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     const timerNode = screen.getByTestId("focus-timer-display");
     expect(timerNode).toHaveTextContent("11:24");
     expect(timerNode.props.accessibilityLiveRegion).toBeUndefined();
+    expect(StyleSheet.flatten(timerNode.props.style).fontVariant).toEqual(["tabular-nums"]);
 
     expect(screen.queryByRole("button", { name: /Avançar ciclo/i })).toBeNull();
     expect(screen.queryByText(FOCUS_COPY["controls.pause"])).toBeNull();
@@ -216,9 +219,12 @@ describe("FocusSessionScreenContent (issue #217)", () => {
       </SafeAreaProvider>,
     );
 
+    expect(screen.getByTestId("focus-paused-hint")).toBeTruthy();
+    expect(screen.getByText(FOCUS_COPY["session.pausedHint"])).toBeTruthy();
+
     const endBtnWhileSubmitting = screen.getByTestId("focus-end-button");
     expect(StyleSheet.flatten(endBtnWhileSubmitting.props.style).backgroundColor).toBe(
-      cosmicColors.sheet,
+      cosmicColors.card,
     );
 
     await rerender(
@@ -265,6 +271,8 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     );
 
     expect(screen.getByText(FOCUS_COPY["notice.permission"])).toBeTruthy();
+    expect(screen.getByTestId("focus-cycle-completed-banner")).toBeTruthy();
+    expect(screen.getByText(FOCUS_COPY["session.completedBanner"])).toBeTruthy();
     expect(screen.queryByText("Ciclo de foco · 4 de 4")).toBeNull();
     expect(screen.queryByText(FOCUS_COPY["status.completed"])).toBeNull();
     expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
