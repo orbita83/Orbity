@@ -92,6 +92,20 @@ export function runRoutineDataSourceContractTests(createHarness: () => Promise<R
       expect(await routines.listCompletedOn(MONDAY)).toEqual(["routine-1"]);
     });
 
+    it("#216: conta as ocorrências concluídas em todos os dias, sem duplicar e descontando as reabertas", async () => {
+      const { routines } = await createHarness();
+      await routines.create(createRoutineFixture(), routineTasks());
+      expect(await routines.countCompletedOccurrences()).toBe(0);
+
+      await routines.completeOccurrence("routine-1", MONDAY, ["t1"], AT);
+      await routines.completeOccurrence("routine-1", MONDAY, ["t1"], AT);
+      await routines.completeOccurrence("routine-1", TUESDAY, ["t1"], AT);
+      expect(await routines.countCompletedOccurrences()).toBe(2);
+
+      await routines.reopenOccurrence("routine-1", TUESDAY);
+      expect(await routines.countCompletedOccurrences()).toBe(1);
+    });
+
     it("R4: reabrir desfaz a ocorrência e as marcações só daquele dia", async () => {
       const { routines } = await createHarness();
       await routines.create(createRoutineFixture(), routineTasks());

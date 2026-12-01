@@ -28,6 +28,8 @@ export interface IRoutineDataSource {
   markDeleted(id: string, deletedAt: string): Promise<void>;
   restore(id: string): Promise<void>;
 
+  /** Total de ocorrências de rotina concluídas em todos os dias (conquistas.md D11). */
+  countCompletedOccurrences(): Promise<number>;
   /** Ids das rotinas com a ocorrência concluída nesta data. */
   listCompletedOn(date: LocalDate): Promise<string[]>;
   /** Conclui a ocorrência e marca as tarefas, sem duplicar o que já existe (RN-0004, EC-0005). */

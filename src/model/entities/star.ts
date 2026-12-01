@@ -21,6 +21,26 @@ export function streakStarEventKey(date: LocalDate): string {
   return `streak:${date.toString()}`;
 }
 
+export function achievementStarEventKey(achievementId: string): string {
+  return `achievement:${achievementId}`;
+}
+
+/** Estrela concedida por uma conquista desbloqueada (RF-0017 CA-02), idempotente por `achievement:<id>`. */
+export function createAchievementStar(
+  achievementId: string,
+  date: LocalDate,
+  createdAt: string,
+  id = `star-achievement-${achievementId}`,
+): Star {
+  return Object.freeze({
+    id,
+    sourceType: "achievement",
+    eventKey: achievementStarEventKey(achievementId),
+    earnedDate: date,
+    createdAt,
+  });
+}
+
 export function createStreakStar(date: LocalDate, createdAt: string, id = `star-streak-${date.toString()}`): Star {
   return Object.freeze({
     id,
