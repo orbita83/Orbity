@@ -1,7 +1,7 @@
 # Modo Foco: cronômetro pomodoro, persistência e evolução visual
 
 > **Status:** Implemented (PR #257; sem `/egm:egm-review`) · **Autor:** AlissonSena7 · **Data:** 2026-11-25 · **Issue:** #217
-> **Complemento #335:** Proposed · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01. Tela acesa ainda não implementada; revisão `/egm:egm-review` pendente, sem dispensa do operador. A condição histórica da #217 não dispensa a revisão deste complemento.
+> **Complemento #335:** Proposed · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01. Tela acesa ainda não implementada. A revisão `/egm:egm-review` deste complemento foi dispensada explicitamente pelo operador @Cassiosampaio2016 em 01/12/2026, após confirmar a ausência da skill EGM no ambiente. A dispensa não elimina validações nem revisão humana do PR de implementação.
 >
 > Continua `tela-inicial-base.md` (D2, D5, D10, D11, D19 e D23) e reutiliza o serviço de notificações locais do [ADR-0002](../05-architecture/decisions/ADR-0002.md) (#209). A revisão `/egm:egm-review` é opcional (`AGENTS.md`, Seção 4).
 
@@ -96,7 +96,7 @@ Testes unitários de domínio (`focusSession.test.ts`), contrato SQLite/memória
 
 ## Complemento proposto — tela acesa no estudo ativo (#335)
 
-Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005](../05-architecture/decisions/ADR-0005.md), em estado `Proposed`. Não altera o status histórico do pomodoro entregue. Antes de implementar o complemento, concluir a revisão EGM e a revisão humana aplicáveis, ou registrar dispensa explícita do operador para a revisão EGM conforme AGENTS.md, Seção 4.
+Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005](../05-architecture/decisions/ADR-0005.md), em estado `Proposed`. Não altera o status histórico do pomodoro entregue. O PR #337 integrou esta proposta à `development`. Em 01/12/2026, o operador @Cassiosampaio2016 dispensou explicitamente a revisão EGM deste complemento conforme AGENTS.md, Seção 4. A dispensa se limita à revisão EGM da #335; a implementação deve seguir este design, executar as validações aplicáveis e passar pela revisão humana do PR.
 
 ### Comportamento e limites
 
