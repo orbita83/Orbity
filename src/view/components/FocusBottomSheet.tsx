@@ -6,6 +6,7 @@ import type { FocusSheetStage } from "../../viewmodel/useHomeViewModel";
 import { ACHIEVEMENT_ICON_SYMBOLS } from "../achievementsCopy";
 import { HOME_COPY, formatCopy } from "../homeCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { AchievementBadge } from "./AchievementBadge";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
@@ -49,22 +50,29 @@ const Card = ({ children }: { children: ReactNode }) => (
 );
 
 /** Seta do card. Sem destino (`onPress`), o botão aparece, mas fica desabilitado. */
-const ChevronButton = ({ label, onPress }: { label: string; onPress?: () => void }) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={label}
-    accessibilityState={{ disabled: !onPress }}
-    disabled={!onPress}
-    onPress={onPress}
-    style={({ pressed }) => [styles.chevron, pressed && styles.chevronPressed]}
-  >
-    <MaterialSymbol
-      name="chevron_right"
-      color={onPress ? theme.color["on-surface"] : cosmicColors.inactive}
-      size={theme.navbar.iconSize}
-    />
-  </Pressable>
-);
+const ChevronButton = ({ label, onPress }: { label: string; onPress?: () => void }) => {
+  const reduceMotion = useReduceMotion();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !onPress }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chevron,
+        pressed && styles.chevronPressed,
+        pressed && !reduceMotion && styles.chevronPressedScale,
+      ]}
+    >
+      <MaterialSymbol
+        name="chevron_right"
+        color={onPress ? theme.color["on-surface"] : cosmicColors.inactive}
+        size={theme.navbar.iconSize}
+      />
+    </Pressable>
+  );
+};
 
 type CardHeadingProps = {
   icon?: MaterialSymbolName;
@@ -353,7 +361,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
   },
-  chevronPressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  chevronPressed: { opacity: theme.motion.opacityPressed },
+  chevronPressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
   focused: { borderColor: theme.color.focus },
   progressBadge: {
     borderWidth: theme.border.widthThin,

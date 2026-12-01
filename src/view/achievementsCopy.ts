@@ -25,7 +25,7 @@ export const ACHIEVEMENTS_COPY = {
   "toast.secretTitle": "Conquista secreta descoberta!",
   "toast.reward": "+1 estrela",
   "toast.queue": "+{count} na fila",
-  "toast.label": "{heading} {title}. Mais uma estrela na sua constelação. Toque para ver suas conquistas.",
+  "toast.label": "{heading} {title}. {reward}. Toque para ver suas conquistas.",
 } as const;
 
 export type AchievementsCopyKey = keyof typeof ACHIEVEMENTS_COPY;

@@ -48,16 +48,20 @@ export const AchievementToast = ({ achievement, queued, leaving, reduceMotion, o
       <Pressable
         accessibilityRole="button"
         accessibilityLiveRegion="polite"
-        accessibilityLabel={formatAchievementsCopy("toast.label", { heading, title: achievement.title })}
+        accessibilityLabel={formatAchievementsCopy("toast.label", {
+          heading,
+          title: achievement.title,
+          reward: ACHIEVEMENTS_COPY["toast.reward"],
+        })}
         onPress={onPress}
-        style={({ pressed }) => [styles.toast, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.toast, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
       >
         <AchievementBadge icon={ACHIEVEMENT_ICON_SYMBOLS[achievement.icon]} unlocked size={theme.target.minSize} />
         <View style={styles.text}>
           <Text allowFontScaling style={styles.heading}>
             {heading}
           </Text>
-          <Text allowFontScaling numberOfLines={2} style={styles.title}>
+          <Text allowFontScaling style={styles.title}>
             {achievement.title}
           </Text>
           <View style={styles.reward}>
@@ -93,7 +97,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color["surface-variant"],
     boxShadow: theme.shadow.modal,
   },
-  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
   text: { flex: 1, minWidth: 0 },
   heading: { ...theme.font.label, color: theme.color.focus },
   title: { ...theme.font["card-title"], color: theme.color["on-surface"] },
