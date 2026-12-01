@@ -117,8 +117,10 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(screen.getByText("Estudar Cálculo II")).toBeTruthy();
     expect(screen.getByTestId("focus-linked-target-pill")).toBeTruthy();
     expect(screen.getByTestId("focus-controls-dock")).toBeTruthy();
+    expect(screen.getByTestId("planet-procedural-layer")).toBeTruthy();
     expect(screen.getByTestId("planet-focus-aura")).toBeTruthy();
     expect(screen.getByTestId("planet-focus-stage-3")).toBeTruthy();
+    expect(screen.queryByText("7")).toBeNull();
     expect(screen.queryByText("Ciclo de foco · 1 de 4")).toBeNull();
     expect(screen.queryByText(FOCUS_COPY["status.running"])).toBeNull();
     expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
@@ -224,7 +226,7 @@ describe("FocusSessionScreenContent (issue #217)", () => {
 
     const endBtnWhileSubmitting = screen.getByTestId("focus-end-button");
     expect(StyleSheet.flatten(endBtnWhileSubmitting.props.style).backgroundColor).toBe(
-      cosmicColors.card,
+      cosmicColors.sheet,
     );
 
     await rerender(

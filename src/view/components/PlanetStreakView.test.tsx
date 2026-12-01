@@ -21,6 +21,25 @@ describe("PlanetStreakView (issue #297 e RN-0006)", () => {
     expect(screen.getByLabelText("5 dias de sequência Modo Foco ativo (evolução 3 de 4).")).toBeTruthy();
   });
 
+  it("permite exibir o planeta procedural limpo sem contador textual no Modo Foco preservando a acessibilidade", async () => {
+    await render(
+      <PlanetStreakView
+        days={9}
+        size={280}
+        focusActive
+        focusStage={3}
+        showStreakText={false}
+        reduceMotion
+      />,
+    );
+
+    expect(screen.getByTestId("planet-procedural-layer")).toBeTruthy();
+    expect(screen.getByTestId("planet-focus-aura")).toBeTruthy();
+    expect(screen.getByTestId("planet-focus-stage-3")).toBeTruthy();
+    expect(screen.queryByText("9")).toBeNull();
+    expect(screen.getByLabelText("9 dias de sequência Modo Foco ativo (evolução 3 de 4).")).toBeTruthy();
+  });
+
   it("inclui o convite inicial no rótulo acessível quando a sequência é 0", async () => {
     await render(<PlanetStreakView days={0} size={240} reduceMotion />);
 
