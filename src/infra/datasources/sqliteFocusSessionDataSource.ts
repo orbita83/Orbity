@@ -8,7 +8,7 @@ import {
   type FocusSessionStatus,
   type FocusTargetKind,
 } from "@/model/entities/focusSession";
-import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
+import type { FocusCompletionStats, IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 
 type FocusSessionRow = {
   id: string;
@@ -91,6 +91,21 @@ export class SqliteFocusSessionDataSource implements IFocusSessionDataSource {
         `SELECT ${SELECT_COLUMNS} FROM focus_sessions WHERE status = 'ended' AND ended_at IS NOT NULL ORDER BY ended_at DESC, id DESC LIMIT 1`,
       );
       return rows[0] ? mapRowToSession(rows[0]) : null;
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
+  async getCompletionStats(): Promise<FocusCompletionStats> {
+    try {
+      const executor = await this.provider.get();
+      const rows = await executor.all<{ completed: number; max_cycles: number | null }>(
+        "SELECT COUNT(*) AS completed, MAX(completed_focus_cycles) AS max_cycles FROM focus_sessions WHERE status = 'ended' AND completed_focus_cycles >= 1",
+      );
+      return {
+        completedSessions: Number(rows[0]?.completed ?? 0),
+        maxFocusCycles: Number(rows[0]?.max_cycles ?? 0),
+      };
     } catch (error) {
       throw toDataSourceError(error);
     }

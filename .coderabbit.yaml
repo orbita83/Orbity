@@ -16,8 +16,7 @@ reviews:
     enabled: true
     drafts: false
     base_branches:
-      - "^development$" # PRs de trabalho
-      - "^main$" # PRs de release
+      - ".*" # revisa PRs para qualquer branch de destino
   path_filters:
     - "!storybook-static/**"
     - "!site/**"

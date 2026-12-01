@@ -258,10 +258,11 @@ O workflow [`.github/workflows/auto-assign-pull-requests.yml`](.github/workflows
 
 **Revisão automática de apoio (CodeRabbit):**
 
-O **CodeRabbit** (configurado em [`.coderabbit.yaml`](.coderabbit.yaml)) atua como revisor automático de apoio em Pull Requests abertos para `development` e `main`, publicando um resumo das mudanças e comentários em português brasileiro (`pt-BR`) alinhados ao harness do projeto.
+O **CodeRabbit** (configurado em [`.coderabbit.yaml`](.coderabbit.yaml)) atua como revisor automático de apoio em Pull Requests abertos para qualquer branch de destino, publicando um resumo das mudanças e comentários em português brasileiro (`pt-BR`) alinhados ao harness do projeto.
 
 - Ele faz uma primeira passada automática de apoio e **não substitui** a revisão nem a aprovação humana da equipe.
 - Ele **não** é configurado como check obrigatório nas regras de proteção de branch (`request_changes_workflow: false`), portanto não bloqueia o merge por conta própria.
+- No modo `Auto` do CodeRabbit, branches antigas criadas antes de `.coderabbit.yaml` estar na `development` só recebem a configuração automaticamente se forem atualizadas com a `development` ou se o **Configuration source** no painel do CodeRabbit apontar para a branch `development`.
 - Ao receber comentários do bot no Pull Request:
   - **aplique** a sugestão quando o achado estiver no escopo do Pull Request e fizer sentido;
   - **responda justificando** no próprio PR quando a sugestão não se aplicar ao contexto do projeto (é possível responder em linguagem natural);

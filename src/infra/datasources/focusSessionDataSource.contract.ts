@@ -49,6 +49,19 @@ export function describeFocusSessionDataSourceContract(
       expect(await harness.dataSource.getLatestEnded()).toEqual(ended);
     });
 
+    it("#216: estatísticas contam só sessões encerradas com ao menos um ciclo inteiro", async () => {
+      expect(await harness.dataSource.getCompletionStats()).toEqual({ completedSessions: 0, maxFocusCycles: 0 });
+
+      const ended = (id: string, cycles: number) =>
+        endFocusSession(createFocusSessionFixture({ id, completedFocusCycles: cycles }), "2026-11-25T15:00:00-03:00");
+      await harness.dataSource.save(ended("s-0", 0));
+      await harness.dataSource.save(ended("s-2", 2));
+      await harness.dataSource.save(ended("s-4", 4));
+      await harness.dataSource.save(createFocusSessionFixture({ id: "s-active", completedFocusCycles: 6 }));
+
+      expect(await harness.dataSource.getCompletionStats()).toEqual({ completedSessions: 2, maxFocusCycles: 4 });
+    });
+
     it("EC-0008: endActiveByTarget encerra apenas sessões ativas vinculadas ao alvo removido", async () => {
       const targetSession = createFocusSessionFixture({
         id: "s-target",

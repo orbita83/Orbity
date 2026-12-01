@@ -10,6 +10,7 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { AchievementProgress } from "../model/entities/achievement";
 import type { HomeSummary } from "../model/entities/homeSummary";
 import type { FocusSheetStage, HomeState } from "../viewmodel/useHomeViewModel";
 import { CosmicSky } from "./components/CosmicSky";
@@ -34,6 +35,8 @@ export type HomeScreenContentProps = {
   summary: HomeSummary | null;
   progressLabel: string;
   sheetStage: FocusSheetStage;
+  /** Medalhas da faixa de Conquistas do painel (#216). */
+  panelAchievements?: readonly AchievementProgress[];
   reduceMotion: boolean;
   onRetry: () => void;
   onCycleSheetStage: () => void;
@@ -43,6 +46,7 @@ export type HomeScreenContentProps = {
   onSetSheetStage: (stage: FocusSheetStage) => void;
   onStartFocus?: () => void;
   onOpenSettings?: () => void;
+  onOpenAchievements?: () => void;
 };
 
 /** Tela Início só de apresentação: estado e ações chegam por props (testes e histórias). */
@@ -52,6 +56,7 @@ export const HomeScreenContent = ({
   summary,
   progressLabel,
   sheetStage,
+  panelAchievements = [],
   reduceMotion,
   onRetry,
   onCycleSheetStage,
@@ -61,6 +66,7 @@ export const HomeScreenContent = ({
   onSetSheetStage,
   onStartFocus,
   onOpenSettings,
+  onOpenAchievements,
 }: HomeScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -222,6 +228,8 @@ export const HomeScreenContent = ({
             progressCompleted={summary.progress.completed}
             progressTotal={summary.progress.total}
             starEarnedToday={summary.stars?.earnedToday ?? false}
+            achievements={panelAchievements}
+            onOpenAchievements={onOpenAchievements}
             focus={summary.focus}
             onStartFocus={onStartFocus}
             onToggleStage={onCycleSheetStage}

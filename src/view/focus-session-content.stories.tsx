@@ -140,6 +140,25 @@ export const PausaLonga: Story = {
   },
 };
 
+export const CicloConcluido: Story = {
+  name: "1.3 · Ciclo concluído (00:00 — próxima fase)",
+  args: {
+    activeSession: createFocusSessionFixture({
+      targetTitle: "Lista de Cálculo II",
+      phase: "focus",
+      status: "running",
+      completedFocusCycles: 1,
+    }),
+    remainingMs: 0,
+    timerLabel: "00:00",
+    cycleCompleted: true,
+    phaseProgress: 1,
+    planetFocusStage: 4,
+    currentCycleInSet: 2,
+    totalFocusedMinutes: 30,
+  },
+};
+
 const InteractiveFocusPreview = () => {
   const [state, actions] = useFocusSessionViewModel({
     prototype: true,

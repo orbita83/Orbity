@@ -1,11 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
+import { ACHIEVEMENT_CATALOG } from "@/model/entities/achievement";
 import { LocalDate } from "@/model/entities/localDate";
 import type { HomeSummary } from "@/model/entities/homeSummary";
 import { DataSourceError, SchemaVersionError } from "@/model/errors";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import type { IHomeUseCases } from "@/usecase/iHomeUseCases";
-import { useHomeViewModel } from "@/viewmodel/useHomeViewModel";
+import { selectPanelAchievements, useHomeViewModel } from "@/viewmodel/useHomeViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -253,5 +254,24 @@ describe("useHomeViewModel (navegação)", () => {
       appStateListener?.("active");
     });
     await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(4));
+  });
+});
+
+describe("selectPanelAchievements (#216)", () => {
+  it("mostra as alcançadas mais recentes primeiro, completa com metas e nunca revela secretas", () => {
+    const all = ACHIEVEMENT_CATALOG.map((definition) => {
+      const dates: Record<string, string> = { "first-task": "2026-11-20", "streak-3": "2026-11-25" };
+      const date = dates[definition.id];
+      return {
+        definition,
+        current: 0,
+        unlocked: Boolean(date),
+        unlockedDate: date ? LocalDate.parse(date) : null,
+      };
+    });
+
+    const ids = selectPanelAchievements(all).map((item) => item.definition.id);
+
+    expect(ids).toEqual(["streak-3", "first-task", "tasks-10", "tasks-50"]);
   });
 });

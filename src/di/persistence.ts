@@ -1,5 +1,6 @@
 import { DatabaseProvider } from "@/infra/database/databaseProvider";
 import { ExpoSqlExecutor } from "@/infra/database/expoSqlExecutor";
+import { SqliteAchievementDataSource } from "@/infra/datasources/sqliteAchievementDataSource";
 import { SqliteCategoryDataSource } from "@/infra/datasources/sqliteCategoryDataSource";
 import { SqliteDailyActivityDataSource } from "@/infra/datasources/sqliteDailyActivityDataSource";
 import { SqliteFocusSessionDataSource } from "@/infra/datasources/sqliteFocusSessionDataSource";
@@ -8,6 +9,7 @@ import { SqliteRoutineDataSource } from "@/infra/datasources/sqliteRoutineDataSo
 import { SqliteStarDataSource } from "@/infra/datasources/sqliteStarDataSource";
 import { SqliteTaskDataSource } from "@/infra/datasources/sqliteTaskDataSource";
 import { TaskActivityDataSource } from "@/infra/datasources/taskActivityDataSource";
+import type { IAchievementDataSource } from "@/model/datasources/iAchievementDataSource";
 import type { IActivityDataSource } from "@/model/datasources/iActivityDataSource";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
@@ -26,6 +28,7 @@ export type Persistence = {
   focusSessions: IFocusSessionDataSource;
   activities: IActivityDataSource;
   profile: IProfileDataSource;
+  achievements: IAchievementDataSource;
 };
 
 /**
@@ -45,5 +48,6 @@ export function createPersistence(): Persistence {
     focusSessions: new SqliteFocusSessionDataSource(provider),
     activities: new TaskActivityDataSource(tasks, routines),
     profile: new SqliteProfileDataSource(provider),
+    achievements: new SqliteAchievementDataSource(provider),
   };
 }
