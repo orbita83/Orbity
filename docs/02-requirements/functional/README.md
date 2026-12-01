@@ -39,6 +39,7 @@ Os requisitos funcionais seguem o modelo definido em [`RF.template.md`](../07-te
 | [RF-0019](./functional/RF-0019.md) | Selecionar duração da sessão do modo foco | Permitir escolher a duração da sessão do modo foco entre valores pré-definidos de 5 a 30 minutos. |
 | [RF-0020](./functional/RF-0020.md) | Gerenciar categorias de estudo | Permitir listar, criar, renomear, trocar o ícone e excluir categorias de estudo. |
 | [RF-0021](./functional/RF-0021.md) | Notificar tarefa agendada | Notificar localmente o estudante no horário de início das tarefas avulsas agendadas. |
+| [RF-0022](./functional/RF-0022.md) | Exibir órbitas diárias no planeta da tela inicial | Exibir de 0 a 3 órbitas diárias ao redor do planeta conforme os tipos de atividade concluídos no dia. |
 
 ## 3. Rastreabilidade
 
