@@ -22,6 +22,8 @@ export type PlanetStreakViewProps = {
   focusStage?: PlanetFocusStage;
   /** Desliga a pulsação orbital quando a preferência de redução de movimento estiver ativa. */
   reduceMotion?: boolean;
+  /** Exibe o contador textual de sequência sobre o planeta (padrão: true). */
+  showStreakText?: boolean;
 };
 
 /** Planeta com o número da sequência como texto real (visualizacao-sequencia.md e RN-0006). */
@@ -31,6 +33,7 @@ export const PlanetStreakView = ({
   focusActive = false,
   focusStage = 0,
   reduceMotion = false,
+  showStreakText = true,
 }: PlanetStreakViewProps) => {
   const [pulse] = useState(() => new Animated.Value(1));
   const activeStage: PlanetFocusStage = focusActive ? focusStage : 0;
@@ -95,14 +98,16 @@ export const PlanetStreakView = ({
             <PlanetFocusOverlay focusStage={activeStage} />
           </View>
         ) : null}
-        <View pointerEvents="none" style={styles.sequence}>
-          <Text allowFontScaling style={styles.count}>
-            {days}
-          </Text>
-          <Text allowFontScaling style={styles.label}>
-            {streakUnit(days)}
-          </Text>
-        </View>
+        {showStreakText ? (
+          <View pointerEvents="none" style={styles.sequence}>
+            <Text allowFontScaling style={styles.count}>
+              {days}
+            </Text>
+            <Text allowFontScaling style={styles.label}>
+              {streakUnit(days)}
+            </Text>
+          </View>
+        ) : null}
       </Animated.View>
     </View>
   );
