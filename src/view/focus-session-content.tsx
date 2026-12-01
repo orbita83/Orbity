@@ -21,6 +21,7 @@ import {
 } from "../viewmodel/useFocusSessionViewModel";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CosmicSky } from "./components/CosmicSky";
+import { FocusSessionStage } from "./components/FocusSessionStage";
 import { GradientSurface } from "./components/GradientSurface";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PlanetStreakView } from "./components/PlanetStreakView";
@@ -31,7 +32,6 @@ import {
   FOCUS_COPY,
   formatFocusAnnouncement,
   formatFocusCopy,
-  nextPhaseCtaLabel,
 } from "./focusCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
 
@@ -167,10 +167,9 @@ export const FocusSessionScreenContent = ({
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
-  const [toggleButtonFocused, setToggleButtonFocused] = useState(false);
-  const [endButtonFocused, setEndButtonFocused] = useState(false);
 
   const width = frame.width || window.width;
+  const height = frame.height || window.height;
   const planetSize = Math.min(width * PLANET_WIDTH_RATIO, PLANET_MAX_SIZE);
   const announcementText = formatFocusAnnouncement(announcement);
 
@@ -206,14 +205,18 @@ export const FocusSessionScreenContent = ({
     ? `${phaseLabel}, ${statusLabel}`
     : "";
 
-  const progressPercent = Math.round(phaseProgress * 100);
+  const showingActiveStage =
+    !loading && errorKey !== "error.load" && activeSession !== null;
   const startDisabled = targets.length === 0 || !selectedTarget || submitting;
 
   return (
     <View
       style={[
         styles.screen,
-        { paddingTop: insets.top, paddingBottom: insets.bottom },
+        {
+          paddingTop: insets.top,
+          paddingBottom: showingActiveStage ? 0 : insets.bottom,
+        },
       ]}
       onLayout={onLayout}
     >
@@ -235,282 +238,66 @@ export const FocusSessionScreenContent = ({
         onBack={onBack}
       />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {loading ? (
-          <SkeletonCards count={3} accessibilityLabel={FOCUS_COPY.loading} />
-        ) : errorKey === "error.load" ? (
-          <View
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={styles.card}
-          >
-            <GradientSurface
-              from={cosmicGradients.card[0]}
-              to={cosmicGradients.card[1]}
-            />
-            <View style={styles.inlineRow}>
-              <MaterialSymbol
-                name="error"
-                color={theme.color.error}
-                size={theme.navbar.iconSize}
-              />
-              <Text allowFontScaling style={styles.errorText}>
-                {FOCUS_COPY["error.load"]}
-              </Text>
-            </View>
-            <PrimaryButton
-              theme={theme}
-              label={FOCUS_COPY["error.retry"]}
-              onPress={() => void reload()}
-            />
-          </View>
-        ) : activeSession ? (
-          <>
-            {permissionNoticeKey === "notice.permission" ? (
-              <View style={styles.noticeCard}>
-                <View style={styles.inlineRowTop}>
-                  <MaterialSymbol
-                    name="info"
-                    color={cosmicColors.focus}
-                    size={theme.navbar.iconSize}
-                  />
-                  <Text allowFontScaling style={styles.noticeText}>
-                    {FOCUS_COPY["notice.permission"]}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={FOCUS_COPY["notice.dismiss"]}
-                  onPress={dismissPermissionNotice}
-                  style={({ pressed }) => [
-                    styles.secondaryButton,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text allowFontScaling style={styles.secondaryButtonLabel}>
-                    {FOCUS_COPY["notice.dismiss"]}
-                  </Text>
-                </Pressable>
-              </View>
-            ) : null}
-
-            <View style={styles.planetContainer}>
-              {planetSize > 0 ? (
-                <PlanetStreakView
-                  days={streakDays}
-                  size={planetSize}
-                  focusActive
-                  focusStage={planetFocusStage}
-                  reduceMotion={reduceMotion}
-                />
-              ) : null}
-            </View>
-
-            <View style={styles.card}>
+      {showingActiveStage ? (
+        <FocusSessionStage
+          activeSession={activeSession}
+          streakDays={streakDays}
+          timerLabel={timerLabel}
+          cycleCompleted={cycleCompleted}
+          phaseProgress={phaseProgress}
+          planetFocusStage={planetFocusStage}
+          totalFocusedMinutes={totalFocusedMinutes}
+          sessionStateSummary={sessionStateSummary}
+          permissionNoticeKey={permissionNoticeKey}
+          errorKey={errorKey}
+          submitting={submitting}
+          reduceMotion={reduceMotion}
+          containerWidth={width}
+          containerHeight={height}
+          insets={insets}
+          onPause={pause}
+          onResume={resume}
+          onAdvanceCycle={advanceCycle}
+          onRequestEnd={requestEnd}
+          onDismissPermissionNotice={dismissPermissionNotice}
+        />
+      ) : (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {loading ? (
+            <SkeletonCards count={3} accessibilityLabel={FOCUS_COPY.loading} />
+          ) : errorKey === "error.load" ? (
+            <View
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              style={styles.card}
+            >
               <GradientSurface
                 from={cosmicGradients.card[0]}
                 to={cosmicGradients.card[1]}
               />
-
-              <View
-                testID="focus-session-status-a11y"
-                accessible
-                accessibilityLabel={sessionStateSummary}
-                style={styles.srOnly}
-              />
-
-              <View style={styles.linkedTargetBox}>
-                <MaterialSymbol
-                  name={
-                    activeSession.targetKind === "routine"
-                      ? "autorenew"
-                      : "assignment"
-                  }
-                  color={cosmicColors.focus}
-                  size={theme.navbar.iconSize}
-                />
-                <View style={styles.targetTexts}>
-                  <Text allowFontScaling style={styles.linkedCaption}>
-                    {FOCUS_COPY["session.linkedTo"]}
-                  </Text>
-                  <Text allowFontScaling style={styles.targetTitle}>
-                    {activeSession.targetTitle}
-                  </Text>
-                </View>
-              </View>
-
-              <Text
-                testID="focus-timer-display"
-                accessibilityRole="timer"
-                accessibilityLabel={FOCUS_COPY["session.timerA11y"]}
-                allowFontScaling
-                style={styles.timerDisplay}
-              >
-                {timerLabel}
-              </Text>
-
-              <View
-                accessible
-                accessibilityRole="progressbar"
-                accessibilityLabel={FOCUS_COPY["session.progressLabel"]}
-                accessibilityValue={{
-                  min: 0,
-                  max: 100,
-                  now: progressPercent,
-                  text: formatFocusCopy("session.progressValue", {
-                    percent: progressPercent,
-                  }),
-                }}
-                style={styles.progressTrack}
-              >
-                {phaseProgress > 0 ? (
-                  <View
-                    style={[
-                      styles.progressFill,
-                      { width: `${Math.min(100, phaseProgress * 100)}%` },
-                    ]}
-                  >
-                    <GradientSurface
-                      from={cosmicGradients.progress[0]}
-                      to={cosmicGradients.progress[1]}
-                      horizontal
-                    />
-                  </View>
-                ) : null}
-              </View>
-
-              <Text allowFontScaling style={styles.focusedSummary}>
-                {formatFocusCopy("session.focusedSoFar", {
-                  minutes: totalFocusedMinutes,
-                })}
-              </Text>
-            </View>
-
-            {errorKey === "error.action" ? (
-              <View accessibilityRole="alert" style={styles.inlineErrorBox}>
+              <View style={styles.inlineRow}>
                 <MaterialSymbol
                   name="error"
                   color={theme.color.error}
                   size={theme.navbar.iconSize}
                 />
                 <Text allowFontScaling style={styles.errorText}>
-                  {FOCUS_COPY["error.action"]}
+                  {FOCUS_COPY["error.load"]}
                 </Text>
               </View>
-            ) : null}
-
-            <View
-              style={[
-                styles.controlsRow,
-                !cycleCompleted && styles.controlsRowCentered,
-              ]}
-            >
-              {cycleCompleted ? (
-                <View style={styles.primaryControlSlot}>
-                  <PrimaryButton
-                    theme={theme}
-                    label={nextPhaseCtaLabel(
-                      activeSession.phase,
-                      activeSession.completedFocusCycles,
-                      CYCLES_BEFORE_LONG_BREAK,
-                    )}
-                    icon={
-                      <MaterialSymbol
-                        name="skip_next"
-                        filled
-                        color={theme.button.label}
-                        size={theme.navbar.iconSize}
-                      />
-                    }
-                    disabled={submitting}
-                    onPress={() => void advanceCycle()}
-                  />
-                </View>
-              ) : (
-                <View
-                  style={[
-                    styles.toggleButtonFocusContainer,
-                    toggleButtonFocused &&
-                      styles.toggleButtonFocusContainerFocused,
-                  ]}
-                >
-                  <Pressable
-                    testID="focus-toggle-button"
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      activeSession.status === "running"
-                        ? FOCUS_COPY["controls.pause"]
-                        : FOCUS_COPY["controls.resume"]
-                    }
-                    accessibilityState={{ disabled: submitting }}
-                    disabled={submitting}
-                    onPress={() =>
-                      void (
-                        activeSession.status === "running"
-                          ? pause()
-                          : resume()
-                      )
-                    }
-                    onFocus={() => setToggleButtonFocused(true)}
-                    onBlur={() => setToggleButtonFocused(false)}
-                    style={({ pressed }) => [
-                      styles.primarySquareButton,
-                      pressed && styles.pressedOpacity,
-                      pressed && !reduceMotion && styles.pressedScale,
-                    ]}
-                  >
-                    <MaterialSymbol
-                      name={
-                        activeSession.status === "running"
-                          ? "pause"
-                          : "play_arrow"
-                      }
-                      filled
-                      color={theme.button.label}
-                      size={theme.navbar.iconSize}
-                    />
-                  </Pressable>
-                </View>
-              )}
-
-              <View
-                style={[
-                  styles.endButtonFocusContainer,
-                  endButtonFocused && styles.endButtonFocusContainerFocused,
-                ]}
-              >
-                <Pressable
-                  testID="focus-end-button"
-                  accessibilityRole="button"
-                  accessibilityLabel={FOCUS_COPY["controls.end"]}
-                  accessibilityState={{ disabled: submitting }}
-                  disabled={submitting}
-                  onPress={requestEnd}
-                  onFocus={() => setEndButtonFocused(true)}
-                  onBlur={() => setEndButtonFocused(false)}
-                  style={({ pressed }) => [
-                    styles.endSquareButton,
-                    pressed && styles.pressedOpacity,
-                    pressed && !reduceMotion && styles.pressedScale,
-                  ]}
-                >
-                  <MaterialSymbol
-                    name="stop"
-                    filled
-                    color={theme.color["on-surface"]}
-                    size={theme.navbar.iconSize}
-                  />
-                </Pressable>
-              </View>
+              <PrimaryButton
+                theme={theme}
+                label={FOCUS_COPY["error.retry"]}
+                onPress={() => void reload()}
+              />
             </View>
-          </>
-        ) : (
-          <>
+          ) : (
+            <>
             <View style={styles.planetContainer}>
               {planetSize > 0 ? (
                 <PlanetStreakView
@@ -658,7 +445,8 @@ export const FocusSessionScreenContent = ({
             />
           </>
         )}
-      </ScrollView>
+        </ScrollView>
+      )}
 
       <ConfirmDialog
         visible={confirmEndVisible}
@@ -707,19 +495,6 @@ const styles = StyleSheet.create({
     padding: theme.space.md,
     gap: theme.space.sm,
     overflow: "hidden",
-  },
-  noticeCard: {
-    backgroundColor: cosmicColors.card,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-    borderRadius: theme.radius.lg,
-    padding: theme.space.md,
-    gap: theme.space.sm,
-  },
-  noticeText: {
-    ...theme.font["body-sm"],
-    color: theme.color["on-surface"],
-    flex: 1,
   },
   lastSessionPill: {
     flexDirection: "row",
@@ -809,112 +584,6 @@ const styles = StyleSheet.create({
     ...theme.font.label,
     color: theme.color["on-surface"],
   },
-  linkedTargetBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.sm,
-    paddingVertical: theme.space.sm,
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius.md,
-    backgroundColor: cosmicColors.sheet,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-  },
-  linkedCaption: {
-    ...theme.font.caption,
-    color: theme.color["on-surface-variant"],
-  },
-  timerDisplay: {
-    ...theme.font.streak,
-    color: theme.color["on-surface"],
-    textAlign: "center",
-    paddingVertical: theme.space.sm,
-  },
-  progressTrack: {
-    height: theme.progress.height,
-    borderRadius: theme.progress.height / 2,
-    backgroundColor: theme.progress.track,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: theme.progress.height / 2,
-    overflow: "hidden",
-  },
-  focusedSummary: {
-    ...theme.font["body-sm"],
-    color: theme.color["on-surface-variant"],
-    textAlign: "center",
-  },
-  controlsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.sm,
-  },
-  controlsRowCentered: {
-    justifyContent: "center",
-  },
-  primaryControlSlot: {
-    flex: 1,
-  },
-  toggleButtonFocusContainer: {
-    borderColor: theme.button.focusColor,
-    borderRadius:
-      theme.radius.md + theme.button.focusOffset + theme.button.focusWidth,
-    borderWidth: 0,
-    padding: theme.button.focusOffset + theme.button.focusWidth,
-  },
-  toggleButtonFocusContainerFocused: {
-    borderWidth: theme.button.focusWidth,
-    padding: theme.button.focusOffset,
-  },
-  primarySquareButton: {
-    width: theme.target.minSize,
-    height: theme.target.minSize,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.button.bg,
-    boxShadow: theme.button.shadow,
-  },
-  endButtonFocusContainer: {
-    borderColor: theme.color.focus,
-    borderRadius:
-      theme.radius.md + theme.focus.ringOffset + theme.focus.ringWidth,
-    borderWidth: 0,
-    padding: theme.focus.ringOffset + theme.focus.ringWidth,
-  },
-  endButtonFocusContainerFocused: {
-    borderWidth: theme.focus.ringWidth,
-    padding: theme.focus.ringOffset,
-  },
-  endSquareButton: {
-    width: theme.target.minSize,
-    height: theme.target.minSize,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-    backgroundColor: cosmicColors.sheet,
-  },
-  secondaryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.space.sm,
-    minHeight: theme.target.minSize,
-    paddingHorizontal: theme.space.md,
-    paddingVertical: theme.space.sm,
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-    backgroundColor: cosmicColors.sheet,
-  },
-  secondaryButtonLabel: {
-    ...theme.font.label,
-    color: theme.color["on-surface"],
-  },
   inlineRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -942,12 +611,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: theme.motion.opacityPressed,
-    transform: [{ scale: theme.motion.scalePressed }],
-  },
-  pressedOpacity: {
-    opacity: theme.motion.opacityPressed,
-  },
-  pressedScale: {
     transform: [{ scale: theme.motion.scalePressed }],
   },
 });

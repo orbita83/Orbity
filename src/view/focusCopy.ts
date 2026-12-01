@@ -39,6 +39,8 @@ export const FOCUS_COPY = {
   "session.progressLabel": "Progresso do ciclo atual",
   "session.progressValue": "{percent}% do ciclo atual concluído",
   "session.focusedSoFar": "{minutes} min focados nesta sessão",
+  "session.pausedHint": "Sessão pausada · retome no seu tempo",
+  "session.completedBanner": "Ciclo concluído — ótimo ritmo até aqui!",
   "controls.pause": "Pausar",
   "controls.resume": "Retomar",
   "controls.nextShortBreak": "Iniciar pausa curta",
