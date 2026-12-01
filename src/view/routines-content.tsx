@@ -211,7 +211,14 @@ export const RoutinesScreenContent = ({
       ) : null}
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingTop: selectionMode ? theme.space.md : insets.top + theme.primitive["space-32"] }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: selectionMode ? theme.space.md : insets.top + theme.primitive["space-32"],
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+        ]}
       >
         {selectionMode ? null : (
           <>
@@ -353,7 +360,15 @@ export const RoutinesScreenContent = ({
       </ConfirmDialog>
 
       {lastDeleted ? (
-        <View style={styles.snackbar}>
+        <View
+          style={[
+            styles.snackbar,
+            {
+              left: theme.space.md + insets.left,
+              right: theme.space.md + insets.right,
+            },
+          ]}
+        >
           <Snackbar
             message={formatRoutinesCopy("deleted.message", { name: lastDeleted.title })}
             actionLabel={ROUTINES_COPY["deleted.undo"]}

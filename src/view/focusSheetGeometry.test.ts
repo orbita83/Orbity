@@ -1,5 +1,6 @@
 import {
   clampSheetTop,
+  computeHomeHeroLayout,
   createSheetSnapPoints,
   resolveSheetRelease,
 } from "./focusSheetGeometry";
@@ -53,6 +54,60 @@ describe("focusSheetGeometry", () => {
 
     it("um flick rápido curto avança um estágio", () => {
       expect(resolveSheetRelease("stage1_1", snaps.stage1_1, -20, -1, snaps)).toBe("stage1_2");
+    });
+  });
+
+  describe("computeHomeHeroLayout", () => {
+    it("preserva as proporções de retrato sem colidir com cabeçalho nem convite", () => {
+      const layout = computeHomeHeroLayout({
+        width: 390,
+        sceneHeight: 756,
+        insetTop: 0,
+        spaceSm: 8,
+        spaceLg: 24,
+        targetMinSize: 48,
+      });
+
+      expect(layout.headerPaddingTop).toBe(24);
+      expect(layout.headerHeight).toBe(80);
+      expect(layout.expandedTop).toBe(80);
+      expect(layout.inviteBottom).toBe(24);
+      expect(layout.planetSize).toBeCloseTo(756 * 0.42);
+      expect(layout.planetTop).toBeCloseTo(756 * 0.471 - (756 * 0.42) / 2);
+      expect(layout.planetTop).toBeGreaterThanOrEqual(layout.expandedTop);
+      expect(layout.planetTop + layout.planetSize).toBeLessThanOrEqual(layout.inviteTop);
+    });
+
+    it("centraliza o planeta no vão útil em paisagem comum (844 × 310)", () => {
+      const layout = computeHomeHeroLayout({
+        width: 844,
+        sceneHeight: 310,
+        insetTop: 24,
+        spaceSm: 8,
+        spaceLg: 24,
+        targetMinSize: 48,
+      });
+
+      expect(layout.headerPaddingTop).toBe(8);
+      expect(layout.inviteBottom).toBe(8);
+      expect(layout.planetSize).toBeGreaterThan(0);
+      expect(layout.planetTop).toBeGreaterThanOrEqual(layout.expandedTop);
+      expect(layout.planetTop + layout.planetSize).toBeLessThanOrEqual(layout.inviteTop);
+    });
+
+    it("evita sobreposição em paisagem compacta (800 × 240)", () => {
+      const layout = computeHomeHeroLayout({
+        width: 800,
+        sceneHeight: 240,
+        insetTop: 24,
+        spaceSm: 8,
+        spaceLg: 24,
+        targetMinSize: 48,
+      });
+
+      expect(layout.planetSize).toBeGreaterThan(0);
+      expect(layout.planetTop).toBeGreaterThanOrEqual(layout.expandedTop);
+      expect(layout.planetTop + layout.planetSize).toBeLessThanOrEqual(layout.inviteTop);
     });
   });
 });

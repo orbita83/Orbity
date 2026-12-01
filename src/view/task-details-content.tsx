@@ -34,17 +34,32 @@ export const TaskDetailsScreenContent = ({
 }: TaskDetailsScreenContentProps) => {
   const insets = useSafeAreaInsets();
 
+  const horizontalContentInsets = {
+    paddingLeft: theme.space.md + insets.left,
+    paddingRight: theme.space.md + insets.right,
+  };
+  const horizontalMissingInsets = {
+    paddingLeft: theme.space.lg + insets.left,
+    paddingRight: theme.space.lg + insets.right,
+  };
+
   if (!task) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <CosmicSky />
-        <ScreenHeader title={TASKS_COPY["details.title"]} backLabel={TASKS_COPY["details.back"]} onBack={onBack} />
+        <ScreenHeader
+          title={TASKS_COPY["details.title"]}
+          backLabel={TASKS_COPY["details.back"]}
+          onBack={onBack}
+          insetLeft={insets.left}
+          insetRight={insets.right}
+        />
         {loading ? (
-          <View style={styles.content}>
+          <View style={[styles.content, horizontalContentInsets]}>
             <SkeletonCards count={2} accessibilityLabel={TASKS_COPY["details.loading"]} />
           </View>
         ) : errorKey ? (
-          <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.missing}>
+          <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.missing, horizontalMissingInsets]}>
             <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
             <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
               {TASKS_COPY[errorKey]}
@@ -56,7 +71,7 @@ export const TaskDetailsScreenContent = ({
             ) : null}
           </View>
         ) : (
-          <View accessible accessibilityRole="alert" style={styles.missing}>
+          <View accessible accessibilityRole="alert" style={[styles.missing, horizontalMissingInsets]}>
             <Text allowFontScaling style={styles.cardTitle}>
               {TASKS_COPY["details.missing.title"]}
             </Text>
@@ -74,8 +89,14 @@ export const TaskDetailsScreenContent = ({
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <CosmicSky />
-      <ScreenHeader title={TASKS_COPY["details.title"]} backLabel={TASKS_COPY["details.back"]} onBack={onBack} />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScreenHeader
+        title={TASKS_COPY["details.title"]}
+        backLabel={TASKS_COPY["details.back"]}
+        onBack={onBack}
+        insetLeft={insets.left}
+        insetRight={insets.right}
+      />
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, horizontalContentInsets]}>
         <View style={styles.summary}>
           <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
           <View style={styles.summaryRow}>
@@ -144,7 +165,16 @@ export const TaskDetailsScreenContent = ({
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + theme.space.md }]}>
+      <View
+        style={[
+          styles.footer,
+          {
+            paddingBottom: insets.bottom + theme.space.md,
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+        ]}
+      >
         <PrimaryButton
           theme={theme}
           label={task.completed ? TASKS_COPY["details.reopen"] : TASKS_COPY["details.complete"]}

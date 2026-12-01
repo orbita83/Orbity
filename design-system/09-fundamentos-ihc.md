@@ -180,7 +180,7 @@ Acessibilidade é o uso por **todas** as pessoas, sem barreiras, com autonomia. 
 | `ACE-8` | Operável | O elemento com foco não fica escondido atrás de navbar, rodapé fixo, painel ou teclado. | **Lacuna** no 06 (WCAG 2.4.11 da 2.2); regra nova aqui. | Navegando por foco (teclado ou switch), algum item fica atrás do rodapé ou da navbar? |
 | `ACE-9` | Operável | Todo arraste tem alternativa por toque simples (WCAG 2.5.7) e todo gesto de caminho tem alternativa por toque (WCAG 2.5.1). | [`MOB-6`](#73-gestos); reordenar por toque simples em Rotinas com `arrow_upward` ([#311](https://github.com/orbita83/Orbity/issues/311), resolvido). | Ver [`MOB-6`](#73-gestos). |
 | `ACE-10` | Operável | Acione a ação ao soltar o dedo, não ao encostar, para permitir cancelar arrastando para fora. | Comportamento padrão de `onPress` do `Pressable`. | Ações usam `onPress`, nunca `onPressIn`. `onPressIn` só serve para iniciar arraste ou feedback visual. |
-| `ACE-11` | Operável | O app funciona em retrato e paisagem, a não ser que uma orientação seja essencial e documentada. | **Lacuna:** `app.json` trava em retrato ([#310](https://github.com/orbita83/Orbity/issues/310)). | Ver a issue. |
+| `ACE-11` | Operável | O app funciona em retrato e paisagem, a não ser que uma orientação seja essencial e documentada. | [06-acessibilidade.md](06-acessibilidade.md#orientação-wcag-134) e `app.json` (`"orientation": "default"`). | A tela continua utilizável em retrato e paisagem, sem corte, sobreposição ou colisão com recortes de tela? |
 | `ACE-12` | Compreensível | Linguagem simples, fluxos curtos e previsíveis, sem mudança de contexto ao focar ou digitar. | [Princípio 3](01-principios.md); [`SHN-7`](#4-shneiderman-8-regras-de-ouro). | Algum texto tem jargão? Focar ou digitar num campo navega, envia ou abre algo sozinho? |
 | `ACE-13` | Compreensível | Não peça de novo o que o estudante já informou no mesmo fluxo; preencha ou ofereça para escolher. | **Lacuna** no 06; regra nova aqui (WCAG 3.3.7). | Algum fluxo pede o mesmo dado duas vezes? |
 | `ACE-14` | Compreensível | Tempo ajustável: nenhum limite de tempo imposto pelo app sem forma de desligar, estender ou ajustar. Mensagens com ação ("Desfazer") ficam tempo suficiente para ler e agir. | Pomodoro é escolhido pelo estudante (não é limite imposto); [snackbar.md](04-componentes/snackbar.md) deixa o tempo com a tela. | O `Snackbar` some antes de o leitor de tela terminar de anunciá-lo? |
@@ -210,7 +210,7 @@ Critérios de nível A e AA da WCAG 2.2 que se aplicam a um app Android nativo s
 | 1.3.1 Informações e relações | A | Coberto | [06, Papéis](06-acessibilidade.md#papéis-e-atributos-semânticos-accessibilityrole) | `ACE-5` |
 | 1.3.2 Sequência com significado | A | Coberto | [06, Ordem do foco](06-acessibilidade.md#ordem-e-gestão-do-foco-wcag-243-e-212) | — |
 | 1.3.3 Características sensoriais | A | Lacuna | Este documento | `ACE-4` |
-| 1.3.4 Orientação | AA | Lacuna | [#310](https://github.com/orbita83/Orbity/issues/310) | `ACE-11` |
+| 1.3.4 Orientação | AA | Coberto | [06, Orientação](06-acessibilidade.md#orientação-wcag-134) e `app.json` (`"orientation": "default"`) | `ACE-11` |
 | 1.3.5 Identificar o propósito de entrada | AA | Lacuna | Este documento | `MOB-10` |
 | 1.4.1 Uso de cor | A | Coberto | [06, Uso de cor](06-acessibilidade.md#regras-de-uso-de-cor-e-estados-de-erro) | `ACE-2` |
 | 1.4.2 Controle de áudio | A | N/A | O app não toca áudio automático. | — |

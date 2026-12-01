@@ -61,14 +61,28 @@ export const RoutineDetailsScreenContent = ({
   onDeleted,
 }: RoutineDetailsScreenContentProps) => {
   const insets = useSafeAreaInsets();
+  const horizontalContentInsets = {
+    paddingLeft: theme.space.md + insets.left,
+    paddingRight: theme.space.md + insets.right,
+  };
+  const horizontalMissingInsets = {
+    paddingLeft: theme.space.lg + insets.left,
+    paddingRight: theme.space.lg + insets.right,
+  };
 
   // F8, Carregando: esqueleto estrutural dos cards da rotina (05-padroes.md).
   if (!routine && loading) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <CosmicSky />
-        <ScreenHeader title={ROUTINES_COPY.title} backLabel={ROUTINES_COPY["details.back"]} onBack={onBack} />
-        <View style={styles.content}>
+        <ScreenHeader
+          title={ROUTINES_COPY.title}
+          backLabel={ROUTINES_COPY["details.back"]}
+          onBack={onBack}
+          insetLeft={insets.left}
+          insetRight={insets.right}
+        />
+        <View style={[styles.content, horizontalContentInsets]}>
           <SkeletonCards accessibilityLabel={ROUTINES_COPY["details.loading"]} />
         </View>
       </View>
@@ -79,9 +93,15 @@ export const RoutineDetailsScreenContent = ({
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <CosmicSky />
-        <ScreenHeader title={ROUTINES_COPY.title} backLabel={ROUTINES_COPY["details.back"]} onBack={onBack} />
+        <ScreenHeader
+          title={ROUTINES_COPY.title}
+          backLabel={ROUTINES_COPY["details.back"]}
+          onBack={onBack}
+          insetLeft={insets.left}
+          insetRight={insets.right}
+        />
         {errorKey ? (
-          <View style={styles.missing}>
+          <View style={[styles.missing, horizontalMissingInsets]}>
             <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.missingAlert}>
               <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
               <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
@@ -95,7 +115,7 @@ export const RoutineDetailsScreenContent = ({
             ) : null}
           </View>
         ) : (
-          <View style={styles.missing}>
+          <View style={[styles.missing, horizontalMissingInsets]}>
             <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
               {ROUTINES_COPY["details.missing.title"]}
             </Text>
@@ -127,8 +147,14 @@ export const RoutineDetailsScreenContent = ({
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <CosmicSky />
-      <ScreenHeader title={routine.title} backLabel={ROUTINES_COPY["details.back"]} onBack={onBack} />
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScreenHeader
+        title={routine.title}
+        backLabel={ROUTINES_COPY["details.back"]}
+        onBack={onBack}
+        insetLeft={insets.left}
+        insetRight={insets.right}
+      />
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, horizontalContentInsets]}>
         <View style={styles.summary}>
           <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
           <View style={styles.summaryRow}>
@@ -277,7 +303,16 @@ export const RoutineDetailsScreenContent = ({
         </Pressable>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + theme.space.md }]}>
+      <View
+        style={[
+          styles.footer,
+          {
+            paddingBottom: insets.bottom + theme.space.md,
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+        ]}
+      >
         {returnText ? (
           <Text allowFontScaling style={[styles.muted, styles.centered]}>
             {returnText}

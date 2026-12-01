@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { LocalDate } from "@/model/entities/localDate";
 import type { HomeSummary } from "@/model/entities/homeSummary";
@@ -199,5 +200,27 @@ describe("HomeScreenContent", () => {
     await renderContent(propsWith());
     const text = allText().toLocaleLowerCase("pt-BR");
     for (const term of PUNITIVE_TERMS) expect(text).not.toContain(term);
+  });
+
+  it("WCAG 1.3.4: adapta cabeçalho, planeta e convite para paisagem com área segura horizontal", async () => {
+    const landscapeMetrics = {
+      frame: { x: 0, y: 0, width: 844, height: 310 },
+      insets: { top: 24, bottom: 0, left: 44, right: 44 },
+    };
+
+    await render(
+      <SafeAreaProvider initialMetrics={landscapeMetrics}>
+        <HomeScreenContent {...propsWith({ sheetStage: "collapsed", onOpenSettings: jest.fn() })} />
+      </SafeAreaProvider>,
+    );
+
+    const brand = screen.getByRole("header", { name: HOME_COPY.brand });
+    const headerView = brand.parent;
+    const headerStyle = StyleSheet.flatten(headerView?.props.style);
+    expect(headerStyle.paddingLeft).toBe(16 + 44);
+    expect(headerStyle.paddingRight).toBe(16 + 44);
+    expect(screen.getByRole("button", { name: HOME_COPY.settings })).toBeTruthy();
+    expect(screen.getByText("0")).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}` })).toBeTruthy();
   });
 });

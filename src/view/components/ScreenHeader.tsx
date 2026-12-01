@@ -12,13 +12,31 @@ export type ScreenHeaderProps = {
   variant?: "back" | "close";
   /** Nome do botão no leitor de tela (ex.: "Voltar para Rotinas", "Fechar sem criar"). */
   backLabel: string;
+  /** Respiro horizontal para recortes de tela em paisagem. */
+  insetLeft?: number;
+  insetRight?: number;
 };
 
 /** Cabeçalho das telas que abrem por cima de uma aba: botão de 48 dp e título da tela. */
-export const ScreenHeader = ({ title, onBack, variant = "back", backLabel }: ScreenHeaderProps) => {
+export const ScreenHeader = ({
+  title,
+  onBack,
+  variant = "back",
+  backLabel,
+  insetLeft = 0,
+  insetRight = 0,
+}: ScreenHeaderProps) => {
   const reduceMotion = useReduceMotion();
   return (
-    <View style={styles.header}>
+    <View
+      style={[
+        styles.header,
+        {
+          paddingLeft: theme.primitive["space-4"] + insetLeft,
+          paddingRight: theme.space.md + insetRight,
+        },
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={backLabel}

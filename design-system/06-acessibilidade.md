@@ -235,3 +235,10 @@ A interface do Orbity é flexível e se adapta às necessidades sensoriais e cog
 - **Conteúdo em movimento automático (WCAG 2.2.2):** se o carrossel de conquistas girar sozinho, ofereça pausa visível; até a decisão aberta da 1.2, use rolagem pelo dedo. (Novo, 1.2)
 - **Modais (1.2):** confine o foco no modal, feche por "✕", `Escape` e gesto de voltar, anuncie o título e devolva o foco ao elemento de origem. (Novo)
 - **Prevenção de convulsões e reações vestibulares (WCAG 2.3.1):** É expressamente proibido qualquer componente com efeitos visuais que pisquem ou oscilem mais de 3 vezes por segundo (limiar de convulsões fotossensíveis). (Herdado)
+
+### Orientação (WCAG 1.3.4)
+
+- **Suporte a retrato e paisagem (`app.json`):** O Orbity mantém `"orientation": "default"` em `app.json`, sem travar a interface em retrato nem exigir rotação específica (WCAG 2.2 **1.3.4 Orientação — Nível AA**, regra `ACE-11`).
+- **Área segura horizontal:** Telas, cabeçalhos (`ScreenHeader`, `ContextualHeader`), rodapés, barra de abas (`MainTabBar`) e avisos flutuantes (`Snackbar`) aplicam `insets.left` e `insets.right` para manter textos e alvos de toque fora de recortes de câmera e barras laterais do sistema em paisagem, preservando o fundo cósmico em tela cheia.
+- **Modais e diálogos roláveis:** Todos os diálogos e modais (`ConfirmDialog`, `SuccessDialog`, `EditProfileNameModal`, `TaskPickerModal`, `OptionsMenu` e o modal de categorias) declaram `supportedOrientations={["portrait", "landscape"]}`, usam largura máxima proporcional aos tokens e envolvem o conteúdo em `ScrollView` para manter campos e ações acessíveis mesmo em altura reduzida ou com o teclado aberto.
+- **Geometria adaptativa do planeta e do painel:** A Tela Inicial e o Modo Foco recalculam o tamanho e o posicionamento do planeta e das marcas de parada pela altura útil da cena (`computeHomeHeroLayout`), evitando sobreposição entre o cabeçalho, o planeta e o convite inferior em paisagem.

@@ -20,21 +20,13 @@ import { PrimaryButton } from "./components/PrimaryButton";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { HOME_COPY } from "./homeCopy";
 import { cosmicColors, themes } from "./theme/tokens";
+import { computeHomeHeroLayout } from "./focusSheetGeometry";
 import { useFocusSheetMotion } from "./useFocusSheetMotion";
 
 const theme = themes.cosmic;
 
-// Constantes de layout do protótipo do Claude Design (cena de 390 × 756 dp, sem a barra de abas).
-/** Centro vertical do planeta recolhido, como fração da altura da cena (356 / 756). */
-const PLANET_CENTER_RATIO = 0.471;
-/** Lado do planeta recolhido, como fração da largura (320 / 390). */
-const PLANET_WIDTH_RATIO = 0.82;
-/** Limite do lado do planeta em telas baixas, como fração da altura da cena. */
-const PLANET_MAX_HEIGHT_RATIO = 0.42;
 /** Arraste mínimo (dp) no cenário para abrir ou reduzir o painel. */
 const HERO_SWIPE_DISTANCE = theme.space.lg;
-/** Altura do cabeçalho: respiro de cima, botão de Configurações e respiro até o painel aberto. */
-const HEADER_HEIGHT = theme.space.lg + theme.target.minSize + theme.space.sm;
 
 export type HomeScreenContentProps = {
   status: HomeState["status"];
@@ -76,11 +68,19 @@ export const HomeScreenContent = ({
   // Até o primeiro onLayout, usa a janela como estimativa.
   const width = frame.width || window.width;
   const sceneHeight = frame.height || window.height;
-  const expandedTop = insets.top + HEADER_HEIGHT;
+  const heroLayout = computeHomeHeroLayout({
+    width,
+    sceneHeight,
+    insetTop: insets.top,
+    spaceSm: theme.space.sm,
+    spaceLg: theme.space.lg,
+    targetMinSize: theme.target.minSize,
+    isLandscape: window.width > window.height || width > sceneHeight,
+  });
 
   const sheetMotion = useFocusSheetMotion({
     stage: sheetStage,
-    geometry: { sceneHeight, expandedTop, collapsedHeight: 0 },
+    geometry: { sceneHeight, expandedTop: heroLayout.expandedTop, collapsedHeight: 0 },
     reduceMotion,
     timing: { duration: theme.motion.durationMedium, easing: theme.motion.easingStandard },
     onStageChange: onSetSheetStage,
@@ -109,8 +109,11 @@ export const HomeScreenContent = ({
   };
 
   const ready = status === "ready" && summary !== null;
-  const planetSize = Math.min(width * PLANET_WIDTH_RATIO, sceneHeight * PLANET_MAX_HEIGHT_RATIO);
-  const planetTop = sceneHeight * PLANET_CENTER_RATIO - planetSize / 2;
+  const { planetSize, planetTop } = heroLayout;
+  const centerInsetsStyle = {
+    paddingLeft: theme.space.lg + insets.left,
+    paddingRight: theme.space.lg + insets.right,
+  };
 
   return (
     <View style={styles.screen} onLayout={onLayout}>
@@ -138,7 +141,17 @@ export const HomeScreenContent = ({
         </View>
       ) : null}
 
-      <View style={[styles.header, { top: insets.top }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            top: insets.top,
+            paddingTop: heroLayout.headerPaddingTop,
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+        ]}
+      >
         <Text accessibilityRole="header" allowFontScaling style={styles.brand}>
           {HOME_COPY.brand}
         </Text>
@@ -159,7 +172,7 @@ export const HomeScreenContent = ({
       </View>
 
       {status === "loading" ? (
-        <View style={styles.center}>
+        <View style={[styles.center, centerInsetsStyle]}>
           <View style={styles.loadingCard}>
             <SkeletonCards count={2} accessibilityLabel={HOME_COPY.loading} />
           </View>
@@ -167,7 +180,7 @@ export const HomeScreenContent = ({
       ) : null}
 
       {status === "error" && error ? (
-        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.center}>
+        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.center, centerInsetsStyle]}>
           <View style={styles.errorCard}>
             <View style={styles.errorHeader}>
               <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
@@ -185,7 +198,7 @@ export const HomeScreenContent = ({
           accessibilityRole="button"
           accessibilityLabel={`${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}`}
           onPress={onExpandSheet}
-          style={({ pressed }) => [styles.invite, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.invite, { bottom: heroLayout.inviteBottom }, pressed && styles.pressed]}
         >
           <MaterialSymbol name="expand_less" color={theme.color["on-surface-variant"]} size={theme.navbar.iconSize} />
           <Text allowFontScaling style={styles.inviteLabel}>
@@ -216,6 +229,8 @@ export const HomeScreenContent = ({
             dragging={sheetMotion.dragging}
             onScrollOffsetChange={sheetMotion.onScrollOffsetChange}
             onHandleTouchStart={sheetMotion.onHandleTouchStart}
+            insetLeft={insets.left}
+            insetRight={insets.right}
           />
         </Animated.View>
       ) : null}
