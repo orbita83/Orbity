@@ -222,12 +222,28 @@ FROM daily_activity`,
   },
   {
     // Onboarding (F0): estado do app guardado em chave e valor; hoje só a chave `onboarding_completed`.
+    // Idempotente de propósito: bancos de desenvolvimento que ficaram na v9 do onboarding (antes de a v9 ser
+    // a das conquistas) já têm `app_state` e não têm as tabelas das conquistas; aqui elas são recriadas sem
+    // perder dados. Em bancos normais (v9 das conquistas) as instruções não têm efeito.
     version: 10,
     statements: [
       {
-        sql: `CREATE TABLE app_state (
+        sql: `CREATE TABLE IF NOT EXISTS app_state (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
+)`,
+      },
+      {
+        sql: `CREATE TABLE IF NOT EXISTS achievements (
+  achievement_id TEXT PRIMARY KEY,
+  unlocked_at    TEXT NOT NULL,
+  unlocked_date  TEXT NOT NULL CHECK (unlocked_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+)`,
+      },
+      {
+        sql: `CREATE TABLE IF NOT EXISTS achievement_daily_counts (
+  local_date       TEXT PRIMARY KEY CHECK (local_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  task_completions INTEGER NOT NULL DEFAULT 0
 )`,
       },
     ],

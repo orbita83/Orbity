@@ -199,6 +199,25 @@ describe("DatabaseProvider", () => {
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM app_state").get()).toEqual({ total: 0 });
   });
 
+  it("recupera um banco de desenvolvimento que ficou na v9 com app_state e sem as conquistas", async () => {
+    // A branch do onboarding chegou a gravar a v9 com `app_state` antes de a v9 ser das conquistas.
+    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 8)).get();
+    executor.database.exec(`
+      INSERT INTO student_profile (id, name) VALUES ('local-student', 'Ana');
+      CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      INSERT INTO app_state (key, value) VALUES ('onboarding_completed', 'true');
+      PRAGMA user_version = 9;
+    `);
+
+    await new DatabaseProvider(async () => executor).get();
+
+    expect(userVersion(executor)).toBe(10);
+    expect(tableExists(executor, "achievements")).toBe(true);
+    expect(tableExists(executor, "achievement_daily_counts")).toBe(true);
+    expect(executor.database.prepare("SELECT name FROM student_profile").all()).toEqual([{ name: "Ana" }]);
+    expect(executor.database.prepare("SELECT value FROM app_state").all()).toEqual([{ value: "true" }]);
+  });
+
   it("chamar get() duas vezes roda as migrações pendentes uma vez só", async () => {
     const spy = jest.spyOn(executor, "runInTransaction");
     const provider = new DatabaseProvider(async () => executor);
