@@ -1,6 +1,6 @@
 # Conquistas: catálogo, desbloqueio na ação, estrela por conquista e toast
 
-> **Status:** Approved (sem `/egm:egm-review`) · **Autor:** MateusARJ · **Data:** 2026-12-01 · **Issues:** #216 (detalhe na #333, compartilhamento na #219)
+> **Status:** Implemented (sem `/egm:egm-review`) · **Autor:** MateusARJ · **Data:** 2026-12-01 · **Issues:** #216 (detalhe na #333, compartilhamento na #219)
 >
 > Continua o registro de estrelas da #214 (migração v5, `IStarDataSource`). A revisão `/egm:egm-review` foi dispensada pelo operador (EGM é opcional, `AGENTS.md`, Seção 4), que aprovou o design depois da prévia interativa em 01/12/2026.
 
