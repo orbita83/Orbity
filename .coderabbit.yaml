@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "pt-BR"
+early_access: false
+
+reviews:
+  profile: "chill" # menos nitpicks; "assertive" é mais exigente
+  request_changes_workflow: false # nunca bloqueia o PR; a aprovação é humana
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: true
+  sequence_diagrams: true
+  poem: false
+  auto_apply_labels: false # labels são gerenciadas por .github/workflows/labels-pull-requests.yml
+  auto_assign_reviewers: false # revisores e assignees seguem CODEOWNERS e auto-assign-pull-requests.yml
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "^development$" # PRs de trabalho
+      - "^main$" # PRs de release
+  path_filters:
+    - "!storybook-static/**"
+    - "!site/**"
+    - "!store/**"
+    - "!package-lock.json"
+    - "!.expo/**"
+    - "!assets/**"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Siga AGENTS.md, RULES.md e ARCHITECTURE.md. Comente sempre em pt-BR.
+        Não repita o que ESLint, typecheck e lint:architecture já verificam.
+        Problemas fora do escopo do PR não devem ser corrigidos nele: sugira
+        abrir uma Issue com a label `deviation` (CONTRIBUTING.md, Seção 2.6).
+    - path: "src/view/**"
+      instructions: |
+        A View não chama hooks de navegação, não tem try/catch nem regra de
+        negócio; só lê estado da ViewModel (inclusive loading/error).
+        Cores, espaçamentos, tipografia e raios só via tokens de
+        src/view/theme/tokens.ts (design-system/02-tokens.md), nunca literais.
+        Verifique acessibilidade WCAG 2.2 AA: accessibilityLabel/Role/State,
+        alvos de toque mínimos de 48x48 dp, contraste >= 4,5:1, indicador além
+        da cor, respeito a useReduceMotion e suporte a retrato e paisagem
+        (design-system/06-acessibilidade.md e design-system/09-fundamentos-ihc.md).
+        Textos em pt-BR, sem mensagens ou mecânicas punitivas
+        (design-system/01-principios.md).
+    - path: "src/viewmodel/**"
+      instructions: |
+        A ViewModel é quem navega (expo-router) e quem usa try/catch, decidindo
+        pela subclasse de DomainError com instanceof. Recebe I*UseCases opcional
+        por parâmetro para permitir testes. Arquivo useNomeViewModel.ts.
+    - path: "src/usecase/**"
+      instructions: |
+        Depende só de src/model. Contratos em i*UseCases.ts. Validações de
+        entrada ficam nos use cases (ver ARCHITECTURE.md).
+    - path: "src/model/**"
+      instructions: |
+        Domínio puro: sem React, sem expo-*, sem infra.
+    - path: "src/infra/**"
+      instructions: |
+        Converte falhas técnicas na subclasse de DomainError do seu tipo.
+        Só expoSqlExecutor.ts importa expo-sqlite.
+    - path: "src/di/**"
+      instructions: |
+        Único ponto que liga infra e usecase.
+    - path: "**/*.test.{ts,tsx}"
+      instructions: |
+        Testes devem seguir docs/06-quality/guia-testes.md; prefira testar
+        comportamento observável. SQLite em testes via
+        tests/fixtures/node-sqlite-executor.ts.
+    - path: "docs/**"
+      instructions: |
+        Documentação em pt-BR. Verifique coerência com o código e com o
+        restante do harness; aponte contradições.
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "RULES.md"
+      - "ARCHITECTURE.md"
+      - "design-system/01-principios.md"
+      - "design-system/06-acessibilidade.md"
+      - "design-system/09-fundamentos-ihc.md"

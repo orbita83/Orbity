@@ -334,7 +334,7 @@ gitGraph
 
 | Área | Onde encontrar |
 | :--- | :--- |
-| 🧭 **Contribuição e governança** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) |
+| 🧭 **Contribuição e governança** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`.coderabbit.yaml`](./.coderabbit.yaml) |
 | 🏛️ **Arquitetura** | [`ARCHITECTURE.md`](./ARCHITECTURE.md) · [ADRs](./docs/05-architecture/decisions/) |
 | 📏 **Convenções de código** | [`RULES.md`](./RULES.md) |
 | 🤖 **Agentes de IA** | [`AGENTS.md`](./AGENTS.md) · [`CLAUDE.md`](./CLAUDE.md) |

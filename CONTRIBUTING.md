@@ -256,6 +256,28 @@ O workflow [`.github/workflows/auto-assign-pull-requests.yml`](.github/workflows
 - Só o autor é atribuído. A automação não remove nem substitui quem foi atribuído manualmente e não age se o autor já for responsável.
 - Assim como as labels, usa o evento `pull_request`: só vale para PRs cuja branch já contém o workflow, e PRs de forks ou abertos por bots ficam de fora.
 
+**Revisão automática de apoio (CodeRabbit):**
+
+O **CodeRabbit** (configurado em [`.coderabbit.yaml`](.coderabbit.yaml)) atua como revisor automático de apoio em Pull Requests abertos para `development` e `main`, publicando um resumo das mudanças e comentários em português brasileiro (`pt-BR`) alinhados ao harness do projeto.
+
+- Ele faz uma primeira passada automática de apoio e **não substitui** a revisão nem a aprovação humana da equipe.
+- Ele **não** é configurado como check obrigatório nas regras de proteção de branch (`request_changes_workflow: false`), portanto não bloqueia o merge por conta própria.
+- Ao receber comentários do bot no Pull Request:
+  - **aplique** a sugestão quando o achado estiver no escopo do Pull Request e fizer sentido;
+  - **responda justificando** no próprio PR quando a sugestão não se aplicar ao contexto do projeto (é possível responder em linguagem natural);
+  - **marque como resolvido** após tratar o comentário;
+  - quando o bot apontar um problema real **fora do escopo** do Pull Request, não corrija na mesma branch — registre uma Issue de desvio com a label `deviation`, seguindo a [Seção 2.6](#26-desvios-encontrados-durante-uma-atividade).
+
+| Comentário no PR | O que faz |
+| :--- | :--- |
+| `@coderabbitai review` | Revisa as mudanças novas |
+| `@coderabbitai full review` | Revisa o PR inteiro do zero |
+| `@coderabbitai summary` | Refaz o resumo |
+| `@coderabbitai pause` / `resume` | Pausa ou retoma revisões automáticas no PR |
+| `@coderabbitai resolve` | Marca todos os comentários do bot como resolvidos |
+| `@coderabbitai configuration` | Mostra a configuração efetiva |
+| `@coderabbitai ignore` (na descrição do PR) | Não revisa este PR |
+
 ### 1.5. Pull Requests de Publicação
 
 Os Pull Requests de publicação são responsáveis por integrar à branch `main` as alterações acumuladas e validadas na branch `development`, estabelecendo uma nova versão estável do projeto.
