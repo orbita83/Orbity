@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ACHIEVEMENT_CATALOG, type AchievementProgress } from "@/model/entities/achievement";
 import type { FocusAvailability } from "@/model/entities/homeSummary";
+import { LocalDate } from "@/model/entities/localDate";
 import { FocusBottomSheet, type FocusBottomSheetProps } from "@/view/components/FocusBottomSheet";
 import { HOME_COPY } from "@/view/homeCopy";
 
@@ -72,13 +74,27 @@ describe("FocusBottomSheet", () => {
     expect(screen.getByTestId("progress-fill")).toHaveStyle({ width: "100%" });
   });
 
-  it("estado vazio: as quatro conquistas aparecem bloqueadas", async () => {
-    await render(<FocusBottomSheet {...propsWith()} />);
+  it("#216: a faixa mostra as conquistas recebidas, alcançadas e ainda não alcançadas", async () => {
+    const [first, second] = ACHIEVEMENT_CATALOG;
+    const achievements: AchievementProgress[] = [
+      { definition: first, current: 1, unlocked: true, unlockedDate: LocalDate.parse("2026-12-01") },
+      { definition: second, current: 3, unlocked: false, unlockedDate: null },
+    ];
+    await render(<FocusBottomSheet {...propsWith({ achievements })} />);
 
-    for (const n of [1, 2, 3, 4]) {
-      expect(screen.getByLabelText(`Conquista ${n} de 4, bloqueada`)).toBeTruthy();
-    }
+    expect(screen.getByLabelText(`Conquista 1 de 2, ${first.title}, desbloqueada`)).toBeTruthy();
+    expect(screen.getByLabelText(`Conquista 2 de 2, ${second.title}, ainda não alcançada`)).toBeTruthy();
     expect(screen.getByText(HOME_COPY["lastSession.empty"])).toBeTruthy();
+  });
+
+  it("#216: a seta de Conquistas abre a tela quando há destino", async () => {
+    const onOpenAchievements = jest.fn();
+    await render(<FocusBottomSheet {...propsWith({ onOpenAchievements })} />);
+
+    const chevron = screen.getByRole("button", { name: HOME_COPY["achievements.open"] });
+    expect(chevron.props.accessibilityState.disabled).toBe(false);
+    fireEvent.press(chevron);
+    expect(onOpenAchievements).toHaveBeenCalledTimes(1);
   });
 
   it("as setas dos cards aparecem desabilitadas enquanto as telas de destino não existem", async () => {

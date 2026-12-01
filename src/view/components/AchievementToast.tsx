@@ -1,0 +1,103 @@
+import { useEffect, useState } from "react";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import type { AchievementDefinition } from "@/model/entities/achievement";
+import { ACHIEVEMENTS_COPY, ACHIEVEMENT_ICON_SYMBOLS, formatAchievementsCopy } from "../achievementsCopy";
+import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
+import { AchievementBadge } from "./AchievementBadge";
+import { MaterialSymbol } from "./MaterialSymbol";
+
+const theme = themes.cosmic;
+const [x1, y1, x2, y2] = theme.motion.easingStandard;
+const EASING = Easing.bezier(x1, y1, x2, y2);
+/** Distância de entrada: o aviso desce de fora da tela, a partir do topo. */
+const ENTER_OFFSET = -theme.size.achievementMedal;
+
+export type AchievementToastProps = {
+  achievement: AchievementDefinition;
+  /** Avisos que esperam depois deste. */
+  queued: number;
+  leaving: boolean;
+  reduceMotion: boolean;
+  onPress: () => void;
+};
+
+/**
+ * Toast de conquista desbloqueada (toast-conquista.md, conquistas.md D5): cartão escuro que desliza do
+ * topo, com a medalha, "Conquista alcançada!", o nome e "+1 estrela". Com movimento reduzido, só
+ * aparece e some (opacidade). É anunciado de forma educada pelo leitor de tela.
+ */
+export const AchievementToast = ({ achievement, queued, leaving, reduceMotion, onPress }: AchievementToastProps) => {
+  const [progress] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const animation = Animated.timing(progress, {
+      toValue: leaving ? 0 : 1,
+      duration: theme.motion.durationMedium,
+      easing: EASING,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [leaving, progress, achievement.id]);
+
+  const heading = achievement.hidden ? ACHIEVEMENTS_COPY["toast.secretTitle"] : ACHIEVEMENTS_COPY["toast.title"];
+  const translateY = reduceMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] });
+
+  return (
+    <Animated.View style={[styles.motion, { opacity: progress, transform: [{ translateY }] }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={formatAchievementsCopy("toast.label", { heading, title: achievement.title })}
+        onPress={onPress}
+        style={({ pressed }) => [styles.toast, pressed && styles.pressed]}
+      >
+        <AchievementBadge icon={ACHIEVEMENT_ICON_SYMBOLS[achievement.icon]} unlocked size={theme.target.minSize} />
+        <View style={styles.text}>
+          <Text allowFontScaling style={styles.heading}>
+            {heading}
+          </Text>
+          <Text allowFontScaling numberOfLines={2} style={styles.title}>
+            {achievement.title}
+          </Text>
+          <View style={styles.reward}>
+            <MaterialSymbol name="star" filled color={cosmicColors.focus} size={theme.space.md} />
+            <Text allowFontScaling style={styles.rewardLabel}>
+              {ACHIEVEMENTS_COPY["toast.reward"]}
+            </Text>
+          </View>
+        </View>
+        {queued > 0 ? (
+          <Text allowFontScaling style={styles.queue}>
+            {formatAchievementsCopy("toast.queue", { count: queued })}
+          </Text>
+        ) : null}
+      </Pressable>
+    </Animated.View>
+  );
+};
+
+const styles = StyleSheet.create({
+  motion: { width: "100%" },
+  toast: {
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.md,
+    paddingVertical: theme.space.sm,
+    paddingLeft: theme.space.sm,
+    paddingRight: theme.space.md,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.sheet,
+    backgroundColor: theme.color["surface-variant"],
+    boxShadow: theme.shadow.modal,
+  },
+  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  text: { flex: 1, minWidth: 0 },
+  heading: { ...theme.font.label, color: theme.color.focus },
+  title: { ...theme.font["card-title"], color: theme.color["on-surface"] },
+  reward: { flexDirection: "row", alignItems: "center", gap: theme.primitive["space-4"] },
+  rewardLabel: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
+  queue: { ...theme.font.caption, color: cosmicColors.inactive, alignSelf: "flex-start" },
+});

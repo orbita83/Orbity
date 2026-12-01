@@ -192,8 +192,10 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 | **Vazio** | Mensagem de nenhuma conquista encontrada na busca ou silhueta neutra com critério visível | `color.on-surface`, `font.body`, `space.md` |
 | **Sucesso** | Medalhas ativas destacadas, indicador de progresso e modal de detalhes completo | `color.action`, `radius.lg`, `elevation.card`, `font.title` |
 
-- **Faça:** Apresente critérios de desbloqueio claros mesmo para itens não conquistados, valorizando o progresso acumulado.
+- **Faça:** Apresente critérios de desbloqueio claros mesmo para itens não conquistados, valorizando o progresso acumulado ("x de y" em texto e barra).
 - **Evite:** Ocultar critérios ou usar mensagens de frustração por conquistas não alcançadas.
+- **Exceção, conquistas secretas (decisão do operador, #216, `docs/designs/conquistas.md` D13):** as secretas ficam fora da lista e da busca até serem descobertas. A tela mostra só quantas faltam ("Ainda há N conquistas secretas para descobrir"), em tom de convite. Depois de descoberta, a secreta aparece com o critério e o selo "Secreta".
+- **Aviso de desbloqueio:** o [toast de conquista](04-componentes/toast-conquista.md) desce do topo em qualquer tela, logo depois da ação; tocar nele abre esta tela com a conquista em destaque.
 
 ---
 

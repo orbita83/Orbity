@@ -94,6 +94,9 @@
 | `size.progress-height` | 20 dp | Altura da barra de progresso        | Novo (1.2) |
 | `size.handle-width` / `size.handle-height` | 40 × 4 dp | Alça do painel deslizante (1.2; antes 40 × 5, fora da grade) | Novo (1.2) |
 | `size.achievement-badge` | 60 dp | Caixa da conquista no painel      | Novo (1.2) |
+| `size.achievement-badge-list` | 56 dp | Caixa da conquista na lista da tela Conquistas (#216) | Novo (1.4, proposta) |
+| `size.achievement-medal` | 120 dp | Medalha da conquista no toast ampliado e no detalhe (#216, #333) | Novo (1.4, proposta) |
+| `size.achievement-progress-height` | 8 dp | Barra de progresso da meta de uma conquista (#216) | Novo (1.4, proposta) |
 | `size.header-height` | 64 dp | Altura do cabeçalho da Tela Inicial | Novo (1.2) |
 | `size.icon-lg` | 32 dp | Ícones grandes dos cards e da conquista no painel | Novo (1.2) |
 | `size.dialog-icon` | 96 dp | Ícone central dos diálogos de confirmação e de sucesso, em círculo | Novo (1.2) |
@@ -142,6 +145,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.ambient.twinkle-min` / `twinkle-max` | 2,6 s a 7 s | Ritmo do cintilar de cada estrela, sorteado por estrela | Novo (1.4, proposta) |
 | `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
 | `motion.ambient.shooting-duration` | 1,1 s              | Tempo de uma estrela cadente atravessar a tela | Novo (1.4, proposta) |
+| `motion.toast.visible` | 4 s                            | Tempo visível de cada toast de conquista na fila (#216); a entrada e a saída usam `motion.duration.medium` | Novo (1.4, proposta) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
 
@@ -242,6 +246,8 @@ No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore
 | `achievement.unlocked-bg` | `color.action-subtle` (1.2)                  | Novo     |
 | `achievement.unlocked-border` | cósmico `cosmicColors.unlocked`; legados `color.action` (1.2) | Novo |
 | `achievement.locked-border` | `color.border-subtle` (1.2)                | Novo     |
+| `achievement.list-size` / `achievement.medal-size` | `size.achievement-badge-list` / `size.achievement-medal` (#216) | Novo (1.4, proposta) |
+| `achievement.progress-height` | `size.achievement-progress-height`, trilha `progress.track` e preenchimento `progress.fill` (#216) | Novo (1.4, proposta) |
 | `constellation.bg`        | `color.surface` (cósmico `#030417`, 1.3)     | Novo     |
 | `constellation.node-streak` | `color.on-surface-variant` (cósmico `#BBB6E3`, 10,56:1, 1.3) | Novo |
 | `constellation.node-achievement` | cósmico `#D4A3FF` (mesmo valor de `color.focus`, 10,14:1, 1.3) | Novo |
