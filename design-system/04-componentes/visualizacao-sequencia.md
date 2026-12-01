@@ -21,6 +21,27 @@
 
 Oculte camadas decorativas do leitor de tela e exponha contagem e ação por nome acessível. Permita quebra de linha e crescimento vertical do texto sem truncamento. Não use efeitos que pisquem mais de três vezes por segundo. Verifique contraste do texto sobre todas as áreas da ilustração que possam ficar atrás dele; a matriz completa pertence à #86.
 
+## Órbitas diárias ao redor do planeta (RN-0012, RF-0022)
+
+Além do anel decorativo base do planeta — que **permanece sempre visível** em todos os estados —, o visualizador pode exibir de **0 a 3 órbitas diárias** que giram ao redor do planeta conforme a variedade de tipos de atividade concluídos no dia civil local ([RN-0012](../../docs/02-requirements/business-rules/RN-0012.md), [RF-0022](../../docs/02-requirements/functional/RF-0022.md)):
+
+1. **Tarefa avulsa concluída** (pelo menos 1 no dia → 1 órbita);
+2. **Ocorrência de rotina concluída** (pelo menos 1 no dia → 1 órbita);
+3. **Sessão concluída do Modo Foco** (pelo menos 1 no dia → 1 órbita).
+
+| Órbitas no dia | Apresentação visual ao redor do planeta |
+| :--- | :--- |
+| **0 órbitas** | Esfera e anel decorativo base preservados; nenhuma órbita diária ativa girando ao redor do planeta. |
+| **1 órbita** | Anel base preservado + **1** órbita/corpo orbital girando ao redor do planeta. |
+| **2 órbitas** | Anel base preservado + **2** órbitas distintas girando ao redor do planeta. |
+| **3 órbitas** (teto diário) | Anel base preservado + **3** órbitas distintas girando ao redor do planeta. |
+
+- **Permanência não punitiva:** após conquistada no dia, cada órbita permanece visível até a virada do dia local, mesmo se o estudante reabrir ou desmarcar a atividade; ao virar o dia, a contagem reinicia em `0` sem mensagem punitiva ([01-principios.md](../01-principios.md)).
+- **Contraste e legibilidade (`ACE-1`):** as órbitas diárias e o anel base nunca podem reduzir o contraste do contador em `font.streak` nem de seu rótulo abaixo de `4,5:1` contra qualquer camada atrás do texto.
+- **Movimento reduzido (`ACE-7`, WCAG 2.3.3):** quando "Remover animações" estiver ativo (`useReduceMotion`), as órbitas conquistadas continuam visíveis em posição estática (sem rotação contínua), preservando a distinção de `0` a `3` órbitas.
+- **Acessibilidade sem depender só de cor ou movimento (`ACE-2`, `ACE-5`):** as camadas gráficas orbitais ficam ocultas individualmente do leitor de tela, e o nome acessível do visualizador anuncia a contagem de órbitas do dia junto à sequência (ex.: `"5 dias de sequência. 2 de 3 órbitas conquistadas hoje."`).
+- **Situação de implementação:** especificação fechada para o produto e ODS; a implementação técnica no domínio, persistência diária e renderização no `ProceduralPlanet` / `PlanetStreakView` fica para uma issue `[FEATURE]` dedicada e ainda não existe em `src/`.
+
 ## Especificações futuras e implementação
 
 A evolução visual por ponto e a rotação axial durante o foco são propostas futuras: faltam limiares, mapeamento de cada estágio e duração do ciclo. Quando definidas, devem preservar conquistas após pausas e desativar rotação com movimento reduzido. Não as apresente como comportamento existente. A implementação está em `PlanetStreakView` e `PlanetIllustration`, com o desenho do componente "Planeta da sequência" do protótipo do Claude Design (grade de 280 × 280; ver [08-home-cosmica.md](../08-home-cosmica.md)).
