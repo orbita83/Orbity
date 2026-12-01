@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ACHIEVEMENT_CATALOG, type AchievementProgress } from "@/model/entities/achievement";
 import { LocalDate } from "@/model/entities/localDate";
@@ -57,7 +58,7 @@ describe("AchievementsScreenContent", () => {
   it("busca pelo campo e, sem resultado, mostra o estado vazio sem o aviso das secretas", async () => {
     const props = await renderScreen({ query: "xadrez", items: [] });
 
-    fireEvent.changeText(screen.getByLabelText(ACHIEVEMENTS_COPY.search), "foco");
+    await fireEvent.changeText(screen.getByLabelText(ACHIEVEMENTS_COPY.search), "foco");
     expect(props.setQuery).toHaveBeenCalledWith("foco");
     expect(screen.getByText(ACHIEVEMENTS_COPY["noResults.title"])).toBeTruthy();
     expect(screen.queryByText(/conquistas secretas para descobrir/)).toBeNull();
@@ -67,13 +68,13 @@ describe("AchievementsScreenContent", () => {
     const props = await renderScreen({ errorKey: "error.persistence", items: [] });
 
     expect(screen.getByText(ACHIEVEMENTS_COPY["error.persistence"])).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY["error.retry"] }));
+    await fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY["error.retry"] }));
     expect(props.reload).toHaveBeenCalledTimes(1);
   });
 
   it("#333: tocar numa conquista pede o detalhe dela", async () => {
     const props = await renderScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Primeira tarefa, desbloqueada em 01/12/2026" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Primeira tarefa, desbloqueada em 01/12/2026" }));
     expect(props.openDetail).toHaveBeenCalledWith("first-task");
   });
 
@@ -96,13 +97,42 @@ describe("AchievementsScreenContent", () => {
 
   it("#333: o ✕ fecha o detalhe", async () => {
     const props = await renderScreen({ selected: items[0] });
-    fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY["detail.close"] }));
+    await fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY["detail.close"] }));
     expect(props.closeDetail).toHaveBeenCalledTimes(1);
+  });
+
+  it("#333: tocar no véu fecha o detalhe; tocar dentro do cartão não", async () => {
+    const props = await renderScreen({ selected: items[0] });
+
+    await fireEvent.press(screen.getByText(ACHIEVEMENTS_COPY["detail.unlocked"]));
+    expect(props.closeDetail).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("achievement-detail-scrim"));
+    expect(props.closeDetail).toHaveBeenCalledTimes(1);
+  });
+
+  it("#333: depois que o detalhe fecha, o foco volta à conquista de origem", async () => {
+    const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => undefined);
+    try {
+      const props = await renderScreen({ selected: items[0] });
+      expect(focus).not.toHaveBeenCalled();
+
+      await screen.rerender(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <AchievementsScreenContent {...props} selected={null} />
+        </SafeAreaProvider>,
+      );
+      // O pedido espera o Modal terminar de fechar (motion.duration.medium).
+      expect(focus).not.toHaveBeenCalled();
+      await waitFor(() => expect(focus).toHaveBeenCalledWith(expect.anything(), "focus"));
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   it("volta ao perfil pelo cabeçalho", async () => {
     const props = await renderScreen();
-    fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY.backLabel }));
+    await fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY.backLabel }));
     expect(props.onReturn).toHaveBeenCalledTimes(1);
   });
 });

@@ -44,22 +44,29 @@ export const AchievementDetailDialog = ({ item, unlockedOn, onClose }: Achieveme
       statusBarTranslucent
     >
       <View style={styles.scrim}>
-        {/* Toque no véu fecha; o leitor de tela usa o ✕. */}
-        <Pressable
-          accessible={false}
-          importantForAccessibility="no"
-          onPress={onClose}
-          style={StyleSheet.absoluteFill}
-        />
         <ScrollView
           style={styles.scrimScroll}
-          contentContainerStyle={styles.scrimContent}
+          contentContainerStyle={styles.scrimContainer}
           bounces={false}
           showsVerticalScrollIndicator={false}
-          pointerEvents="box-none"
         >
+          {/* O véu é a área que recebe o toque fora e fecha; o leitor de tela usa o ✕. */}
+          <Pressable
+            testID="achievement-detail-scrim"
+            accessible={false}
+            importantForAccessibility="no"
+            onPress={onClose}
+            style={styles.scrimContent}
+          >
           {item && definition ? (
-            <View accessibilityViewIsModal aria-modal style={styles.surface}>
+            // Toques dentro do cartão param aqui (ação vazia) e não chegam ao véu.
+            <Pressable
+              accessible={false}
+              accessibilityViewIsModal
+              aria-modal
+              onPress={() => undefined}
+              style={styles.surface}
+            >
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={ACHIEVEMENTS_COPY["detail.close"]}
@@ -118,8 +125,9 @@ export const AchievementDetailDialog = ({ item, unlockedOn, onClose }: Achieveme
               ) : (
                 <ProgressBox item={item} />
               )}
-            </View>
+            </Pressable>
           ) : null}
+          </Pressable>
         </ScrollView>
       </View>
     </Modal>
@@ -151,6 +159,7 @@ const ProgressBox = ({ item }: { item: AchievementProgress }) => {
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: theme.color.scrim },
   scrimScroll: { flex: 1 },
+  scrimContainer: { flexGrow: 1 },
   scrimContent: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: theme.space.lg },
   surface: {
     width: "100%",

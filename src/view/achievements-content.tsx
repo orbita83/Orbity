@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, TextInput, View, findNodeHandle } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalDate } from "@/model/entities/localDate";
 import type { AchievementsActions, AchievementsState } from "@/viewmodel/useAchievementsViewModel";
@@ -61,16 +61,21 @@ export const AchievementsScreenContent = ({
     if (y !== undefined) scrollRef.current?.scrollTo({ y, animated: false });
   }, [highlightId, loading, items]);
 
-  // modal.md: ao fechar, o foco do leitor de tela volta à conquista que abriu o detalhe.
-  const handleCloseDetail = useCallback(() => {
-    const origin = lastOpened.current ? itemRefs.current.get(lastOpened.current) : undefined;
-    closeDetail();
-    const node = origin ? findNodeHandle(origin) : null;
-    if (node) AccessibilityInfo.setAccessibilityFocus(node);
-  }, [closeDetail]);
-
+  // modal.md: ao fechar, o foco do leitor de tela volta à conquista que abriu o detalhe. O pedido só sai
+  // depois que o Modal deixa de estar visível e termina o esmaecimento, para o TalkBack não descartá-lo.
   useEffect(() => {
-    if (selected) lastOpened.current = selected.definition.id;
+    if (selected) {
+      lastOpened.current = selected.definition.id;
+      return undefined;
+    }
+    const originId = lastOpened.current;
+    // Sem zerar a origem aqui: no modo estrito o efeito roda duas vezes, e a próxima abertura a sobrescreve.
+    if (!originId) return undefined;
+    const timer = setTimeout(() => {
+      const origin = itemRefs.current.get(originId);
+      if (origin) AccessibilityInfo.sendAccessibilityEvent(origin, "focus");
+    }, theme.motion.durationMedium);
+    return () => clearTimeout(timer);
   }, [selected]);
 
   return (
@@ -173,7 +178,7 @@ export const AchievementsScreenContent = ({
       <AchievementDetailDialog
         item={selected}
         unlockedOn={selected?.unlockedDate ? formatUnlockedDate(selected.unlockedDate) : null}
-        onClose={handleCloseDetail}
+        onClose={closeDetail}
       />
     </View>
   );

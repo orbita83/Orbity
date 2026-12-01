@@ -93,7 +93,7 @@ describe("FocusBottomSheet", () => {
 
     const chevron = screen.getByRole("button", { name: HOME_COPY["achievements.open"] });
     expect(chevron.props.accessibilityState.disabled).toBe(false);
-    fireEvent.press(chevron);
+    await fireEvent.press(chevron);
     expect(onOpenAchievements).toHaveBeenCalledTimes(1);
   });
 
