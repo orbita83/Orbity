@@ -195,7 +195,8 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 - **Faça:** Apresente critérios de desbloqueio claros mesmo para itens não conquistados, valorizando o progresso acumulado ("x de y" em texto e barra).
 - **Evite:** Ocultar critérios ou usar mensagens de frustração por conquistas não alcançadas.
 - **Exceção, conquistas secretas (decisão do operador, #216, `docs/designs/conquistas.md` D13):** as secretas ficam fora da lista e da busca até serem descobertas. A tela mostra só quantas faltam ("Ainda há N conquistas secretas para descobrir"), em tom de convite. Depois de descoberta, a secreta aparece com o critério e o selo "Secreta".
-- **Aviso de desbloqueio:** o [toast de conquista](04-componentes/toast-conquista.md) desce do topo em qualquer tela, logo depois da ação; tocar nele abre esta tela com a conquista em destaque.
+- **Aviso de desbloqueio:** o [toast de conquista](04-componentes/toast-conquista.md) desce do topo em qualquer tela, logo depois da ação; tocar nele abre esta tela com o detalhe da conquista já aberto por cima da lista (#333). Ao fechar o detalhe, a conquista fica em destaque na lista.
+- **Detalhe da ainda não alcançada (#333):** o protótipo só mostra a alcançada. A outra variante usa a mesma estrutura, com a medalha pendente (cadeado), o critério, o progresso "x de y" em texto e barra e quanto falta ("Faltam 2 dias para esta conquista."), sem cadeado como único sinal.
 
 ---
 
