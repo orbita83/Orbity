@@ -48,7 +48,7 @@ A tela Conquistas é provisória (`ProfilePlaceholderScreen`). Nada no código c
 | **D6** | **Ponto fixo com limite.** Depois de desbloquear, só a métrica `stars` é recalculada, e o laço para quando não há conquista nova ou quando atinge o tamanho do catálogo. A estrela da conquista não chama a verificação de novo. |
 | **D7** | **Ordem estrela → registro e reconciliação.** Para cada conquista nova, primeiro `awardIfNew(star)`, depois `unlockIfNew`. Cada verificação também chama `awardIfNew` para as conquistas já registradas, o que é idempotente e recupera uma estrela perdida numa falha entre os dois passos. |
 | **D8** | **Conquistas nunca são retiradas** (RN-0003). Reabrir uma tarefa diminui o contador, mas a conquista registrada fica. |
-| **D9** | **Gancho nos casos de uso**, e não nas ViewModels. `TaskUseCases`, `RoutineUseCases`, `FocusUseCases` e `StreakUseCases` recebem, como último parâmetro opcional, o contrato `IAchievementUseCases`, importado só por tipo, como o `ARCHITECTURE.md` permite. Assim, toda ação verifica, venha de qual tela vier. Uma falha na verificação é engolida e não desfaz a ação principal. |
+| **D9** | **Gancho nos casos de uso**, e não nas ViewModels. `TaskUseCases`, `RoutineUseCases`, `FocusUseCases` e `StreakUseCases` recebem, como último parâmetro opcional, o contrato `IAchievementUseCases`, importado só por tipo, como o `ARCHITECTURE.md` permite. Assim, toda ação verifica, venha de qual tela vier. O próprio `checkAfterAction` absorve a falha e devolve `[]`, então a ação principal nunca é desfeita. |
 | **D10** | **Aviso por porta de eventos.** `IAchievementEvents` (`src/model/services/`) com `publish` e `subscribe`, e a implementação em memória em `src/infra/services/`. A ViewModel do toast assina pelo caso de uso (`IAchievementUseCases.subscribeUnlocked`), sem acessar `container.services`. |
 | **D11** | **Métricas.** `completedTasks` conta as tarefas avulsas concluídas agora (`taskDS.listAll()`). `completedRoutines` vem de `IRoutineDataSource.countCompletedOccurrences()`. `focusSessions` vem de `IFocusSessionDataSource.countCompletedSessions()`, que conta as sessões encerradas com pelo menos um ciclo de foco inteiro. `stars` vem de `IStarDataSource.countAll()`. `currentStreak` é `calculateStreak(dailyActivity.listDays(), hoje).current`. |
 | **D13** | **Conquistas secretas** (operador, 01/12/2026). Cada definição tem `hidden`. Uma secreta não alcançada fica fora da lista e da busca. A tela mostra só a frase "Ainda há N conquistas secretas para descobrir". Ao ser descoberta, ela passa a aparecer na lista com o selo "Secreta", e o toast diz "Conquista secreta descoberta!". Dá estrela como as outras. |
@@ -119,9 +119,9 @@ A tela Conquistas é provisória (`ProfilePlaceholderScreen`). Nada no código c
 - **Ganchos (D9):** a verificação roda depois da ação, com `try/catch` interno que descarta a falha.
   - `TaskUseCases`: na transição para concluída, em `toggleTaskCompletion` e em `updateTask`.
   - `RoutineUseCases`: em `completeOccurrence`.
-  - `FocusUseCases`: em `endSession` e `advanceCycle`.
+  - `FocusUseCases`: em `endSession` (só sessões encerradas contam para as métricas de foco).
   - `StreakUseCases`: em `recordActivity`.
-- **`ProfileUseCases`:** `achievementsCount` vem de `getUnlockedCount()`.
+- **`ProfileUseCases`:** `achievementsCount` vem do `IAchievementDataSource` (o Perfil depende de contratos do domínio, não de outro caso de uso).
 - **`HomeUseCases`:** expõe as conquistas para a faixa do painel.
 
 ### 3. Persistência (`src/infra/`)
