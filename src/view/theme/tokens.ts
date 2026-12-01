@@ -85,6 +85,27 @@ export const cosmicBorders = {
   card: "#232044",
 } as const;
 
+// Grafo de constelação da aba Cosmos (design-system/04-componentes/grafo-constelacao.md, 1.3).
+// Cores vêm do tema cósmico (`constellation.*` aponta para `color.*`); aqui ficam só medidas e opacidades.
+export const constellationTokens = {
+  nodeStreakSize: 8,
+  // Estrela de sequência com 4 ligações ou mais.
+  nodeStreakSizeLinked: 12,
+  nodeStreakLinkedFrom: 4,
+  nodeAchievementSize: 24,
+  // Exceção a `target.min-size` (48 dp), compensada pela Lista (WCAG 2.5.8).
+  hitStreak: 28,
+  hitAchievement: 40,
+  edgeOpacity: 0.16,
+  edgeBridgeOpacity: 0.28,
+  edgeActiveWidth: 2,
+  dimOpacity: 0.2,
+  zoomMin: 0.6,
+  zoomMax: 2.6,
+  zoomStep: 1.25,
+  labelZoom: 1.5,
+} as const;
+
 export const accessibilityTokens = {
   target: { minSize: 48 },
   focus: { ringWidth: 2, ringOffset: 2 },

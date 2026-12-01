@@ -53,7 +53,9 @@ export type MaterialSymbolName =
   | "translate"
   | "science"
   | "code"
-  | "music_note";
+  | "music_note"
+  | "remove"
+  | "my_location";
 
 export type MaterialSymbolProps = {
   name: MaterialSymbolName;
@@ -148,6 +150,16 @@ const SYMBOL_PATHS: Record<
   stop: {
     outlined: "M16 8v8H8V8h8m2-2H6v12h12V6z",
     filled: "M6 6h12v12H6z",
+  },
+  remove: {
+    outlined: "M19 13H5v-2h14v2z",
+    filled: "M19 13H5v-2h14v2z",
+  },
+  my_location: {
+    outlined:
+      "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
+    filled:
+      "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z",
   },
   chevron_right: {
     outlined: "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6-6-6z",

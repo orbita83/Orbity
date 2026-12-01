@@ -1,21 +1,27 @@
-import { StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { PlaceholderScreen } from "./components/PlaceholderScreen";
-import { themes } from "./theme/tokens";
+import { useCosmosViewModel } from "../viewmodel/useCosmosViewModel";
+import { CosmosScreenContent } from "./cosmos-content";
+import { useReduceMotion } from "./theme/useReduceMotion";
 
-const theme = themes.cosmic;
+/** Tela Cosmos: liga a ViewModel à apresentação (CosmosScreenContent). */
+const CosmosScreen = () => {
+  const [state, actions] = useCosmosViewModel();
+  const reduceMotion = useReduceMotion();
 
-const CosmosScreen = () => (
-  <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
-    <PlaceholderScreen
-      title="Cosmos"
-      message="Sua jornada pelo Cosmos será apresentada aqui futuramente."
+  return (
+    <CosmosScreenContent
+      status={state.status}
+      error={state.error}
+      stars={state.stars}
+      view={state.view}
+      selectedId={state.selectedId}
+      reduceMotion={reduceMotion}
+      onRetry={() => void actions.retry()}
+      onChangeView={actions.handleChangeView}
+      onSelect={actions.handleSelect}
+      onClearSelection={actions.handleClearSelection}
+      onOpenFromList={actions.handleOpenFromList}
     />
-  </SafeAreaView>
-);
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.color.surface },
-});
+  );
+};
 
 export default CosmosScreen;
