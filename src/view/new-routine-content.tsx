@@ -191,7 +191,11 @@ export const NewRoutineScreenContent = ({
                       onPress={() => moveTaskUp(index)}
                       style={styles.iconButton}
                     >
-                      <MaterialSymbol name="drag_indicator" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+                      <MaterialSymbol
+                        name="arrow_upward"
+                        color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
+                        size={theme.navbar.iconSize}
+                      />
                     </Pressable>
                     <Text allowFontScaling numberOfLines={1} style={styles.taskTitle}>
                       <Text style={styles.requirement}>{index + 1}. </Text>

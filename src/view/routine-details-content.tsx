@@ -204,7 +204,11 @@ export const RoutineDetailsScreenContent = ({
                 onPress={() => moveTaskUp(index)}
                 style={styles.handle}
               >
-                <MaterialSymbol name="drag_indicator" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+                <MaterialSymbol
+                  name="arrow_upward"
+                  color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
+                  size={theme.navbar.iconSize}
+                />
               </Pressable>
               <CheckCircle
                 checked={task.done}
