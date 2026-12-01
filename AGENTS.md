@@ -84,7 +84,7 @@ Ao concluir uma tela ou componente, rode também as skills `ods-ux-check` e `ods
 
 ## 6. Skills do Repositório
 
-As skills versionadas ficam em duas pastas com **conteúdo idêntico**: `.claude/skills/` (Claude Code) e `.agents/skills/` (Antigravity e outros agentes que seguem o padrão de Agent Skills). Altere as duas no mesmo commit; `tests/agent-skills-sync.test.js` falha se divergirem.
+As skills versionadas ficam em duas pastas com **conteúdo idêntico**: `.claude/skills/` (Claude Code) e `.agents/skills/` (Antigravity e outros agentes que seguem o padrão de Agent Skills). Altere as duas no mesmo commit, para não divergirem.
 
 | Skill | Quando usar | Base |
 | :--- | :--- | :--- |
