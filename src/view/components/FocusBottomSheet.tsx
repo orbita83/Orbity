@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { AchievementProgress } from "../../model/entities/achievement";
 import type { FocusAvailability } from "../../model/entities/homeSummary";
 import type { FocusSheetStage } from "../../viewmodel/useHomeViewModel";
+import { ACHIEVEMENT_ICON_SYMBOLS } from "../achievementsCopy";
 import { HOME_COPY, formatCopy } from "../homeCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
+import { AchievementBadge } from "./AchievementBadge";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
 
 const theme = themes.cosmic;
 
-/** Medalhas do card de Conquistas, na ordem do protótipo. Sem dados ainda: todas bloqueadas. */
-const ACHIEVEMENT_ICONS: readonly MaterialSymbolName[] = ["whatshot", "track_changes", "bolt", "emoji_events"];
 
 export type FocusBottomSheetProps = {
   stage: FocusSheetStage;
@@ -24,6 +26,10 @@ export type FocusBottomSheetProps = {
   progressTotal: number;
   /** Indica se o estudante conquistou a estrela de sequência hoje (RF-0017 CA-05). */
   starEarnedToday?: boolean;
+  /** Medalhas da faixa de Conquistas (#216): as últimas alcançadas e as próximas metas. */
+  achievements?: readonly AchievementProgress[];
+  /** Abre a tela Conquistas (FL-0013, passo 1). */
+  onOpenAchievements?: () => void;
   focus: FocusAvailability;
   onStartFocus?: () => void;
   onToggleStage: () => void;
@@ -43,23 +49,42 @@ const Card = ({ children }: { children: ReactNode }) => (
   </View>
 );
 
-/** Seta do card. As telas de destino ainda não existem: o botão aparece, mas fica desabilitado. */
-const ChevronButton = ({ label }: { label: string }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: true }} disabled style={styles.chevron}>
-    <MaterialSymbol name="chevron_right" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
-  </Pressable>
-);
+/** Seta do card. Sem destino (`onPress`), o botão aparece, mas fica desabilitado. */
+const ChevronButton = ({ label, onPress }: { label: string; onPress?: () => void }) => {
+  const reduceMotion = useReduceMotion();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !onPress }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chevron,
+        pressed && styles.chevronPressed,
+        pressed && !reduceMotion && styles.chevronPressedScale,
+      ]}
+    >
+      <MaterialSymbol
+        name="chevron_right"
+        color={onPress ? theme.color["on-surface"] : cosmicColors.inactive}
+        size={theme.navbar.iconSize}
+      />
+    </Pressable>
+  );
+};
 
 type CardHeadingProps = {
   icon?: MaterialSymbolName;
   title: string;
   description: string;
   action?: string;
+  onAction?: () => void;
   alignTop?: boolean;
   trailing?: ReactNode;
 };
 
-const CardHeading = ({ icon, title, description, action, alignTop = false, trailing }: CardHeadingProps) => (
+const CardHeading = ({ icon, title, description, action, onAction, alignTop = false, trailing }: CardHeadingProps) => (
   <View style={[styles.heading, alignTop && styles.headingTop]}>
     {icon ? <MaterialSymbol name={icon} color={cosmicColors.focus} size={theme.size.iconLg} /> : null}
     <View style={styles.headingText}>
@@ -71,7 +96,7 @@ const CardHeading = ({ icon, title, description, action, alignTop = false, trail
       </Text>
     </View>
     {trailing}
-    {action ? <ChevronButton label={action} /> : null}
+    {action ? <ChevronButton label={action} onPress={onAction} /> : null}
   </View>
 );
 
@@ -83,6 +108,8 @@ export const FocusBottomSheet = ({
   progressCompleted,
   progressTotal,
   starEarnedToday = false,
+  achievements = [],
+  onOpenAchievements,
   focus,
   onStartFocus = () => undefined,
   onToggleStage,
@@ -239,21 +266,21 @@ export const FocusBottomSheet = ({
                 title={HOME_COPY["achievements.title"]}
                 description={HOME_COPY["achievements.description"]}
                 action={HOME_COPY["achievements.open"]}
+                onAction={onOpenAchievements}
               />
               <View style={styles.badges}>
-                {ACHIEVEMENT_ICONS.map((icon, index) => (
+                {achievements.map((item, index) => (
                   <View
-                    key={icon}
+                    key={item.definition.id}
                     accessible
-                    accessibilityLabel={formatCopy("achievements.badge", { n: index + 1, total: ACHIEVEMENT_ICONS.length })}
+                    accessibilityLabel={formatCopy(item.unlocked ? "achievements.badgeUnlocked" : "achievements.badge", {
+                      n: index + 1,
+                      total: achievements.length,
+                      title: item.definition.title,
+                    })}
                     style={styles.badgeSlot}
                   >
-                    <View style={styles.badge}>
-                      <MaterialSymbol name={icon} color={cosmicColors.achievementPendingIcon} size={theme.navbar.iconSize} />
-                      <View style={styles.lockBubble}>
-                        <MaterialSymbol name="lock" filled color={cosmicColors.achievementPendingIcon} size={theme.space.md} />
-                      </View>
-                    </View>
+                    <AchievementBadge icon={ACHIEVEMENT_ICON_SYMBOLS[item.definition.icon]} unlocked={item.unlocked} />
                   </View>
                 ))}
               </View>
@@ -334,6 +361,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
   },
+  chevronPressed: { opacity: theme.motion.opacityPressed },
+  chevronPressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
   focused: { borderColor: theme.color.focus },
   progressBadge: {
     borderWidth: theme.border.widthThin,
@@ -357,28 +386,6 @@ const styles = StyleSheet.create({
   progressPercentLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   badges: { flexDirection: "row", gap: theme.space.sm },
   badgeSlot: { flex: 1, alignItems: "center", paddingVertical: theme.primitive["space-4"] },
-  badge: {
-    width: theme.achievement.size,
-    height: theme.achievement.size,
-    borderRadius: theme.achievement.radius,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicColors.achievementPendingBorder,
-    backgroundColor: cosmicGradients.card[1],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  lockBubble: {
-    position: "absolute",
-    bottom: -theme.primitive["space-4"],
-    width: theme.space.lg,
-    height: theme.space.lg,
-    borderRadius: theme.space.lg / 2,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicColors.achievementPendingBorder,
-    backgroundColor: cosmicColors.card,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   skeletonGroup: { gap: theme.space.md },
   skeletonCard: {
     borderRadius: theme.radius.lg,

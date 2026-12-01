@@ -1,23 +1,81 @@
-import { router, useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
+import { container, resolveUseCase } from "@/di/container";
+import type { AchievementProgress } from "@/model/entities/achievement";
+import { SchemaVersionError } from "@/model/errors";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 
-/** A tela Conquistas ainda é provisória: não tem estado próprio. */
-export type AchievementsState = Record<never, never>;
+export type AchievementsErrorKey = "error.persistence" | "error.schema";
+
+export type AchievementsState = {
+  loading: boolean;
+  errorKey: AchievementsErrorKey | null;
+  /** Conquistas que aparecem na lista: as visíveis e as secretas já descobertas, filtradas pela busca. */
+  items: readonly AchievementProgress[];
+  /** Secretas ainda não descobertas: só a quantidade aparece (conquistas.md D13). */
+  secretsLeft: number;
+  query: string;
+  /** Conquista em destaque, vinda do toque no toast. */
+  highlightId: string | null;
+};
 
 export type AchievementsActions = {
+  setQuery: (query: string) => void;
+  reload: () => Promise<void>;
   /** Volta para Meu perfil, de onde o atalho Conquistas abre. */
   handleReturnToProfile: () => void;
 };
 
+/** Busca sem diferenciar maiúsculas, minúsculas e acentos (FL-0013, 3a). */
+const normalize = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim();
+
 /**
- * Estado e navegação da tela provisória Conquistas. Volta para Meu perfil pelo botão da tela e, no
- * Android, pelo voltar do sistema, inclusive quando a tela foi aberta direto pela URL.
+ * Tela Conquistas (UC-0013, FL-0013, issue #216). Carrega o catálogo com o progresso ao ganhar foco,
+ * esconde as secretas ainda não descobertas (também da busca) e volta para Meu perfil pelo botão da
+ * tela e pelo voltar do Android.
  */
-export const useAchievementsViewModel = (): [AchievementsState, AchievementsActions] => {
+export const useAchievementsViewModel = (
+  achievementUseCases?: IAchievementUseCases,
+): [AchievementsState, AchievementsActions] => {
+  const useCases = resolveUseCase(achievementUseCases, container.useCases.achievements);
+  const params = useLocalSearchParams<{ highlight?: string }>();
+  const [all, setAll] = useState<readonly AchievementProgress[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorKey, setErrorKey] = useState<AchievementsErrorKey | null>(null);
+  const [query, setQuery] = useState("");
+  const latestRequest = useRef(0);
+
+  const reload = useCallback(async () => {
+    const request = ++latestRequest.current;
+    setLoading(true);
+    try {
+      const next = await useCases.listAchievements();
+      if (request !== latestRequest.current) return;
+      setAll(next);
+      setErrorKey(null);
+    } catch (error) {
+      if (request !== latestRequest.current) return;
+      setErrorKey(error instanceof SchemaVersionError ? "error.schema" : "error.persistence");
+    } finally {
+      if (request === latestRequest.current) setLoading(false);
+    }
+  }, [useCases]);
+
   const handleReturnToProfile = useCallback(() => {
     router.replace("/profile");
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
 
   // O voltar do Android só é tratado enquanto a tela está em foco.
   useFocusEffect(
@@ -31,5 +89,21 @@ export const useAchievementsViewModel = (): [AchievementsState, AchievementsActi
     }, [handleReturnToProfile]),
   );
 
-  return [{}, { handleReturnToProfile }];
+  const { items, secretsLeft } = useMemo(() => {
+    const discovered = all.filter((item) => !item.definition.hidden || item.unlocked);
+    const term = normalize(query);
+    return {
+      items: term
+        ? discovered.filter((item) => normalize(`${item.definition.title} ${item.definition.criterion}`).includes(term))
+        : discovered,
+      secretsLeft: all.length - discovered.length,
+    };
+  }, [all, query]);
+
+  const highlightId = typeof params.highlight === "string" && params.highlight !== "" ? params.highlight : null;
+
+  return [
+    { loading, errorKey, items, secretsLeft, query, highlightId },
+    { setQuery, reload, handleReturnToProfile },
+  ];
 };

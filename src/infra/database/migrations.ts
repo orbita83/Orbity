@@ -201,4 +201,23 @@ FROM daily_activity`,
       },
     ],
   },
+  {
+    // Issue #216: conquistas alcançadas (RN-0005) e contagem diária de tarefas concluídas para as secretas (conquistas.md D12 e D14).
+    version: 9,
+    statements: [
+      {
+        sql: `CREATE TABLE achievements (
+  achievement_id TEXT PRIMARY KEY,
+  unlocked_at    TEXT NOT NULL,
+  unlocked_date  TEXT NOT NULL CHECK (unlocked_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+)`,
+      },
+      {
+        sql: `CREATE TABLE achievement_daily_counts (
+  local_date       TEXT PRIMARY KEY CHECK (local_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  task_completions INTEGER NOT NULL DEFAULT 0
+)`,
+      },
+    ],
+  },
 ];

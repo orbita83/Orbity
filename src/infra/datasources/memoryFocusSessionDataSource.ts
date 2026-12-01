@@ -1,5 +1,5 @@
 import { endFocusSession, type FocusSession, type FocusTargetKind } from "@/model/entities/focusSession";
-import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
+import type { FocusCompletionStats, IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 
 /** Adapter em memória de IFocusSessionDataSource para testes e prévia isolada (issue #217). */
 export class MemoryFocusSessionDataSource implements IFocusSessionDataSource {
@@ -23,6 +23,16 @@ export class MemoryFocusSessionDataSource implements IFocusSessionDataSource {
       .filter((item) => item.status === "ended" && item.endedAt !== null)
       .sort((a, b) => (b.endedAt ?? "").localeCompare(a.endedAt ?? "") || b.id.localeCompare(a.id));
     return ended[0] ?? null;
+  }
+
+  async getCompletionStats(): Promise<FocusCompletionStats> {
+    const completed = [...this.sessions.values()].filter(
+      (item) => item.status === "ended" && item.completedFocusCycles >= 1,
+    );
+    return {
+      completedSessions: completed.length,
+      maxFocusCycles: completed.reduce((max, item) => Math.max(max, item.completedFocusCycles), 0),
+    };
   }
 
   async save(session: FocusSession): Promise<void> {

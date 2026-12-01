@@ -145,6 +145,16 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
     }
   }
 
+  async countCompletedOccurrences(): Promise<number> {
+    try {
+      const executor = await this.db.get();
+      const rows = await executor.all<{ total: number }>("SELECT COUNT(*) AS total FROM routine_occurrences");
+      return Number(rows[0]?.total ?? 0);
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
   async listCompletedOn(date: LocalDate): Promise<string[]> {
     try {
       const executor = await this.db.get();

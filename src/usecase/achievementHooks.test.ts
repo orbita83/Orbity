@@ -1,0 +1,113 @@
+import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
+import { MemoryFocusSessionDataSource } from "@/infra/datasources/memoryFocusSessionDataSource";
+import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
+import { MemoryStarDataSource } from "@/infra/datasources/memoryStarDataSource";
+import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
+import { TaskActivityDataSource } from "@/infra/datasources/taskActivityDataSource";
+import { createFocusSessionFixture } from "@/model/__fixtures__/focusSession.fixture";
+import { createTaskFixture } from "@/model/__fixtures__/task.fixture";
+import { LocalDate } from "@/model/entities/localDate";
+import type { IClockService } from "@/model/services/iClockService";
+import { FocusUseCases } from "@/usecase/focusUseCases";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
+import { RoutineUseCases } from "@/usecase/routineUseCases";
+import { StreakUseCases } from "@/usecase/streakUseCases";
+import { TaskUseCases } from "@/usecase/taskUseCases";
+
+const NOW = "2026-11-16T08:00:00-03:00";
+const clock: IClockService = { now: () => NOW, todayLocal: () => LocalDate.parse("2026-11-16") };
+
+const fakeAchievements = () => {
+  const checkAfterAction = jest.fn().mockResolvedValue([]);
+  const achievements: IAchievementUseCases = {
+    listAchievements: jest.fn(),
+    checkAfterAction,
+    syncSilently: jest.fn(),
+    getUnlockedCount: jest.fn(),
+    subscribeUnlocked: jest.fn(),
+  };
+  return { achievements, checkAfterAction };
+};
+
+describe("verificação de conquistas depois das ações (conquistas.md D1 e D9)", () => {
+  it("concluir uma tarefa verifica as conquistas; reabrir não verifica", async () => {
+    const tasks = new MemoryTaskDataSource();
+    await tasks.create(createTaskFixture({ id: "t1", completed: false }));
+    const { achievements, checkAfterAction } = fakeAchievements();
+    const useCases = new TaskUseCases(
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      undefined,
+      new MemoryStarDataSource(),
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+
+    await useCases.toggleTaskCompletion("t1");
+    expect(checkAfterAction).toHaveBeenCalledWith({ kind: "task", at: NOW });
+
+    await useCases.toggleTaskCompletion("t1");
+    expect(checkAfterAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("concluir uma rotina verifica as conquistas uma vez por dia", async () => {
+    const tasks = new MemoryTaskDataSource();
+    const { achievements, checkAfterAction } = fakeAchievements();
+    const useCases = new RoutineUseCases(
+      new MemoryRoutineDataSource(tasks),
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      () => `id-${Math.random()}`,
+      undefined,
+      new MemoryStarDataSource(),
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+    const routine = await useCases.createRoutine({
+      title: "Matemática",
+      icon: "general",
+      days: [0, 1, 2, 3, 4, 5, 6],
+      tasks: ["Revisar"],
+    });
+
+    await useCases.completeOccurrence(routine.id);
+    await useCases.completeOccurrence(routine.id);
+
+    expect(checkAfterAction).toHaveBeenCalledTimes(1);
+    expect(checkAfterAction).toHaveBeenCalledWith({ kind: "routine", at: NOW });
+  });
+
+  it("encerrar a sessão de foco verifica as conquistas", async () => {
+    const tasks = new MemoryTaskDataSource();
+    const focusSessions = new MemoryFocusSessionDataSource([createFocusSessionFixture({ id: "s-1" })]);
+    const { achievements, checkAfterAction } = fakeAchievements();
+    const useCases = new FocusUseCases(
+      focusSessions,
+      new TaskActivityDataSource(tasks, new MemoryRoutineDataSource(tasks)),
+      clock,
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+
+    await useCases.endSession();
+
+    expect(checkAfterAction).toHaveBeenCalledWith({ kind: "focus", at: NOW });
+  });
+
+  it("registrar atividade verifica as conquistas", async () => {
+    const { achievements, checkAfterAction } = fakeAchievements();
+    const useCases = new StreakUseCases(new MemoryDailyActivityDataSource(), clock, new MemoryStarDataSource(), achievements);
+
+    await useCases.recordActivity({ kind: "standalone-task", id: "t1" });
+
+    expect(checkAfterAction).toHaveBeenCalledWith({ kind: "activity", at: NOW });
+  });
+});

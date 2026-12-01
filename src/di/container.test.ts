@@ -1,5 +1,6 @@
 import { container, createAppContainer } from "@/di/container";
 import { DatabaseProvider } from "@/infra/database/databaseProvider";
+import { MemoryAchievementDataSource } from "@/infra/datasources/memoryAchievementDataSource";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryFocusSessionDataSource } from "@/infra/datasources/memoryFocusSessionDataSource";
@@ -29,6 +30,7 @@ const memoryDataSources = () => {
     focusSessions: new MemoryFocusSessionDataSource(),
     activities: new TaskActivityDataSource(tasks, routines),
     profile: new MemoryProfileDataSource(),
+    achievements: new MemoryAchievementDataSource(),
   };
 };
 
@@ -99,7 +101,8 @@ describe("container da aplicação", () => {
       focus: { canStart: true },
       progress: { completed: 1, total: 1 },
       streak: { currentDays: 1 },
-      stars: { total: 1, earnedToday: true },
+      // Uma estrela da sequência e uma da conquista "Primeira tarefa" (RF-0017 CA-01 e CA-02).
+      stars: { total: 2, earnedToday: true },
     });
   });
 
@@ -146,6 +149,20 @@ describe("container da aplicação", () => {
     const homeStreak = (await home.loadHome()).streak.currentDays;
     expect(homeStreak).toBe(1);
     expect((await profile.getProfile()).streakDays).toBe(homeStreak);
+  });
+
+  it("issue #216: concluir a primeira tarefa libera a conquista, dá a estrela dela, avisa e conta no Perfil", async () => {
+    const isolated = createAppContainer({ dataSources: memoryDataSources(), services: { clock: fixedClock } });
+    const { tasks, achievements, profile, streak } = isolated.useCases;
+    const listener = jest.fn();
+    achievements.subscribeUnlocked(listener);
+
+    const task = await tasks.createTask({ title: "Revisar Geometria" });
+    await tasks.toggleTaskCompletion(task.id);
+
+    expect(listener).toHaveBeenCalledWith([expect.objectContaining({ id: "first-task" })]);
+    expect(await streak.getStarCount()).toBe(2);
+    expect((await profile.getProfile()).achievementsCount).toBe(1);
   });
 
   it("o container e seus registros ficam congelados", () => {

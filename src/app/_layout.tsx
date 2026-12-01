@@ -2,6 +2,7 @@ import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { themes } from "@/view/theme/tokens";
+import { AchievementToastHost } from "@/view/components/AchievementToastHost";
 import { AppLifecycle } from "@/view/components/AppLifecycle";
 import { MainTabBar } from "@/view/components/MainTabBar";
 
@@ -38,6 +39,8 @@ const RootLayout = () => (
       Fica depois das abas para que o navegador já exista quando o toque do início a frio navegar (#270).
     */}
     <AppLifecycle />
+    {/* Toast global de conquista desbloqueada, sobre todas as telas (#216, conquistas.md D5). */}
+    <AchievementToastHost />
   </>
 );
 
