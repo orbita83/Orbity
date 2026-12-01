@@ -249,6 +249,7 @@ O **ODS** adapta o **Material Design 3** à identidade cósmica do Orbity e defi
 | [`04-componentes/`](./design-system/04-componentes/) | Especificação de cada componente. |
 | [`05-padroes.md`](./design-system/05-padroes.md) | Fluxos de interação e composição de telas. |
 | [`06-acessibilidade.md`](./design-system/06-acessibilidade.md) | Contraste, alvos de toque, foco, leitores de tela e redução de movimento. |
+| [`09-fundamentos-ihc.md`](./design-system/09-fundamentos-ihc.md) | Fundamentos de IHC (Norman, Shneiderman, Nielsen, usabilidade e acessibilidade mobile) e critérios da WCAG 2.2, verificados pelas skills `ods-ux-check` e `ods-a11y-check`. |
 
 > [!IMPORTANT]
 > Ao alterar `src/view/theme/tokens.ts`, rode `node tests/ods-theme.test.cjs`. Ele valida os valores dos temas e as razões de contraste, e **não** é coletado pelo Jest.

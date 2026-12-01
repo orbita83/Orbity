@@ -35,6 +35,7 @@ export type MaterialSymbolName =
   | "check"
   | "close"
   | "arrow_back"
+  | "arrow_upward"
   | "search"
   | "drag_indicator"
   | "more_horiz"
@@ -307,6 +308,10 @@ const SYMBOL_PATHS: Record<
   expand_less: {
     outlined: "M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",
     filled: "M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",
+  },
+  arrow_upward: {
+    outlined: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
+    filled: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
   },
   local_fire_department: {
     outlined:

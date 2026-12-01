@@ -1,5 +1,64 @@
 # Teste com IA
 
+## Validação das skills `ods-ux-check` e `ods-a11y-check` — Rodada Antigravity (issue #309)
+
+Em **30/11/2026**, foi executada a rodada no **Antigravity** sobre o commit `f1eca6e` da `development` (pós-merge do PR #313) para validar as skills [`ods-ux-check`](../.agents/skills/ods-ux-check/SKILL.md) e [`ods-a11y-check`](../.agents/skills/ods-a11y-check/SKILL.md) em três telas implementadas (**Início**, **Tarefas** e **Detalhe da rotina**), seguindo a [#309](https://github.com/orbita83/Orbity/issues/309).
+
+- **Arquivos avaliados:**
+  - **Início:** `src/view/index.tsx`, `src/view/index-content.tsx`, `src/view/homeCopy.ts`, `src/viewmodel/useHomeViewModel.ts`, `src/view/components/FocusBottomSheet.tsx`, `src/view/components/PlanetStreakView.tsx` e `src/view/components/PrimaryButton.tsx`.
+  - **Tarefas:** `src/view/tasks.tsx`, `src/view/tasks-content.tsx`, `src/view/tasksCopy.ts`, `src/viewmodel/useTasksViewModel.ts`, `src/view/components/TaskCard.tsx`, `src/view/components/FilterChips.tsx`, `src/view/components/ContextualActionBar.tsx`, `src/view/components/CheckCircle.tsx` e `src/view/components/ConfirmDialog.tsx`.
+  - **Detalhe da rotina:** `src/view/routine-details.tsx`, `src/view/routine-details-content.tsx`, `src/view/routinesCopy.ts`, `src/viewmodel/useRoutineDetailsViewModel.ts`, `src/view/components/ScreenHeader.tsx` e `src/view/components/Snackbar.tsx`.
+- **Verificação automatizada executada:** `node tests/ods-theme.test.cjs` aprovado (pares sólidos, gradiente ação `5.5027:1`, gradiente progresso `3.0290:1`, chip selecionado pressionado `4.9833:1` e perfis OK).
+- **Pendências para concluir a #309:** rodada equivalente no **Claude Code** e verificação manual no aparelho Android (TalkBack, Accessibility Scanner, fonte em 200%, tons de cinza, contraste em gradiente/planeta e uso com uma mão só), além da aplicação dos ajustes nas skills após o merge do PR #314.
+
+### 1. Achados reais e desvios registrados nas 3 telas
+
+Pontos aprovados confirmados nas três telas: zero cor literal fora dos tokens de tema (`themes.cosmic`), textos acolhedores sem termos punitivos (`SHN-5`, `NIE-2`), navegação centralizada nas ViewModels (`SHN-7`), `accessibilityRole="progressbar"` com `accessibilityValue` em `FocusBottomSheet.tsx:199-207`, `SkeletonCards` no carregamento e `Snackbar` com `"Desfazer"` em Rotinas, `ConfirmDialog` compartilhado com `accessibilityViewIsModal`, e `PrimaryButton.tsx:31,48` desligando `scalePressed` com `useReduceMotion`.
+
+| Tela / Componente | Skill | ID / WCAG | Sev. | Evidência | Achado | Encaminhamento |
+| :--- | :--- | :--- | :---: | :--- | :--- | :--- |
+| Global (`app.json`) | `ods-a11y-check` | `ACE-11` / 1.3.4 (AA) | 3 | `app.json:6` | App travado em `"orientation": "portrait"`, sem exceção documentada. | Issue existente [#310](https://github.com/orbita83/Orbity/issues/310) |
+| Detalhe da rotina | `ods-ux-check` / `ods-a11y-check` | `NOR-2`, `NIE-6`, `ACE-9` / 2.5.7 (AA) | 2 | `src/view/routine-details-content.tsx:177-184` | Ícone `drag_indicator` (`⋮⋮`) promete arraste, mas toque chama `moveTaskUp`. | Issue existente [#311](https://github.com/orbita83/Orbity/issues/311) |
+| Início (`HomeScreenContent`) | `ods-a11y-check` | `ACE-6` / 2.5.3 (A) | 3 | `src/view/index-content.tsx:171-179` | Texto visível `"Deslize para explorar"` diverge de `accessibilityLabel="Abrir painel"`. | [#316](https://github.com/orbita83/Orbity/issues/316) (classe B) |
+| Detalhe da rotina / `ConfirmDialog` | `ods-a11y-check` | `ACE-1` / 1.4.11 (AA) | 3 | `src/view/components/ConfirmDialog.tsx:138`, `src/view/routine-details-content.tsx:394` | Contorno de botões secundários usa `cosmicBorders.sheet` (~1,16:1) em vez de `border-control` (≥ 3:1). | [#316](https://github.com/orbita83/Orbity/issues/316) (classe B) |
+| `ScreenHeader` | `ods-a11y-check` | `ACE-3` / 1.4.4 (AA) | 2 | `src/view/components/ScreenHeader.tsx:31` | `numberOfLines={2}` pode truncar títulos longos em 200% de fonte. | [#316](https://github.com/orbita83/Orbity/issues/316) (classe B) |
+| `CheckCircle`, `ConfirmDialog`, `ContextualActionBar`, `ScreenHeader`, `Snackbar` | `ods-a11y-check` | `ACE-7` / 2.3.3 | 2 | `CheckCircle.tsx:40`, `ConfirmDialog.tsx:141`, `ContextualActionBar.tsx:117`, `ScreenHeader.tsx:54`, `Snackbar.tsx:62` | Aplicam `scalePressed` ao toque sem consultar `useReduceMotion`. | [#315](https://github.com/orbita83/Orbity/issues/315) (classe B) |
+| `FilterChips` | `ods-ux-check` / `ods-a11y-check` | `SHN-1` / Tokenário | 1 | `src/view/components/FilterChips.tsx:136` | Usa `opacity: 0.85` literal em vez de `theme.motion.opacityPressed`. | [#315](https://github.com/orbita83/Orbity/issues/315) (classe B) |
+| Início (`HomeScreenContent`) | `ods-ux-check` | `NIE-1`, `ACE-2`, `NOR-4` | 2 | `src/view/index-content.tsx:142-167` | `loading` renderiza `View` vazia; erro sem ícone `error`; botão Configurações desabilitado com comentário obsoleto e sem `opacityDisabled`. | [#317](https://github.com/orbita83/Orbity/issues/317) (classe B) |
+| Tarefas (`TasksScreenContent`) | `ods-ux-check` | `NIE-1`, `SHN-6` | 2 | `src/view/tasks-content.tsx:109-154,192-201` | Sem `SkeletonCards` no `loading` e sem `Snackbar` com `"Desfazer"` após excluir. | [#317](https://github.com/orbita83/Orbity/issues/317) (classe B) |
+| Detalhe da rotina / `CheckCircle` | `ods-ux-check` | `NIE-9`, `NOR-4` | 2 | `routine-details-content.tsx:185-190,217-224,256-263`, `CheckCircle.tsx:16-29` | Alerta de erro sem ação de recarregar; controles `disabled={inactive}` sem `opacityDisabled`. | [#317](https://github.com/orbita83/Orbity/issues/317) (classe B) |
+| Tarefas (`TaskCard`, `ContextualActionBar`, `tasks-content`) | `ods-ux-check` | `SHN-1`, `NIE-8`, `MOB-6` | 2 | `tasks-content.tsx:138,159-171`, `TaskCard.tsx:142-146`, `ContextualActionBar.tsx:64,95` | `"•••"` abre seleção em vez de `OptionsMenu`; barra contextual mantém `"Editar"`, ícones em `color.focus` e contador em `font.label`. | Já em andamento na [#289](https://github.com/orbita83/Orbity/issues/289) (PR #290) |
+
+### 2. Falsos positivos observados nas buscas das skills
+
+| Skill | Busca rápida | Ocorrência nas 3 telas | Por que é falso positivo |
+| :--- | :--- | :--- | :--- |
+| `ods-a11y-check` | `git grep -n "onPressIn"` | `src/view/components/FocusBottomSheet.tsx:120` | `onPressIn={onHandleTouchStart}` apenas prepara a detecção de arraste do painel; o clique acessível é disparado em `onPress={onToggleStage}` (`L124`), como a própria regra `ACE-10` permite. |
+| `ods-a11y-check` | `git grep -nE "[ {,]height:"` | 23 de 24 ocorrências nas 3 telas (alvos `target.minSize`, trilhas `progress.height`, ícones, `useState`, `textShadowOffset`) | Apenas `PlanetStreakView.tsx:130` (`sequence` com texto centralizado) requer inspeção manual em 200% de fonte; as demais são alvos de toque, barras ou metadados de layout sem texto preso. |
+| `ods-ux-check` | `git grep -c "PrimaryButton"` | `src/view/index-content.tsx` (retorna `2`), `src/view/tasks-content.tsx` (`2`), `src/view/routine-details-content.tsx` (`2`) | O grep sem `<` conta a linha do `import { PrimaryButton }`, fazendo telas com um único botão principal parecerem ter 2. |
+
+### 3. Falsos negativos e portabilidade observados nas skills
+
+| Skill | Regra / Passo | O que escapou ou falhou | Evidência real afetada |
+| :--- | :--- | :--- | :--- |
+| `ods-a11y-check` | `ACE-7` (redução de movimento) | A busca por animações procura `Animated.`, `withRepeat`, `loop(`, etc., mas não inclui `scalePressed` nem `animationType`. | `CheckCircle.tsx:40`, `ConfirmDialog.tsx:141`, `ContextualActionBar.tsx:117`, `ScreenHeader.tsx:54`, `Snackbar.tsx:62` não aparecem na busca rápida. |
+| `ods-a11y-check` | `ACE-1` / tokens | A busca pega apenas cor literal (`#...` ou `rgb`), deixando escapar uso de borda decorativa (`cosmicBorders.sheet`) em botões e `opacity` literal fora dos tokens. | `ConfirmDialog.tsx:138`, `routine-details-content.tsx:394` e `FilterChips.tsx:136`. |
+| `ods-ux-check` | `SHN-7` / `ACE-12` (navegação na ViewModel) | A busca procura `router.(push|replace|back)`, omitindo `router.navigate`, que é o método padrão das ViewModels do Orbity (`useHomeViewModel.ts:69`, `useRoutineDetailsViewModel.ts:227-235`). | Navegações por `router.navigate` ficam invisíveis na busca rápida. |
+| Ambas (`SKILL.md`) | Buscas rápidas no Windows (Antigravity) | Os comandos `git grep -nE "..."` com crases, `[ {,]` e `\|` dentro de aspas duplas causam erro de sintaxe no PowerShell 5.1 padrão do Windows (`ParserError`). | Exigiu execução via Node (`execFileSync`) no ambiente Antigravity no Windows. |
+
+### 4. Ajustes propostos nas skills (após o merge do PR #314)
+
+Para evitar conflito com o PR #314 aberto em `.agents/skills/ods-a11y-check/SKILL.md` e `.claude/skills/ods-a11y-check/SKILL.md`, os ajustes abaixo ficam planejados para commit próprio na etapa seguinte da #309 (aplicados de forma idêntica nas duas pastas):
+
+1. **`ods-a11y-check` (`ACE-7`):** incluir `scalePressed|animationType` na busca de animações sujeitas a `useReduceMotion`.
+2. **`ods-a11y-check` (`ACE-1` / tokens):** adicionar busca complementar por `cosmicBorders\.sheet|border-subtle` em controles interativos e por `opacity:\s*0\.[0-9]+` fora de tokens.
+3. **`ods-a11y-check` (`ACE-3`):** orientar explicitamente a filtrar os resultados de `height:` apenas onde o estilo envolve `<Text>` (ignorando `target.minSize`, `progress.height`, ícones e `textShadowOffset`).
+4. **`ods-ux-check` (`NIE-8`):** trocar `git grep -c "PrimaryButton"` por `git grep -c "<PrimaryButton"` para não contar a linha do `import`.
+5. **`ods-ux-check` (`SHN-7`):** incluir `navigate` em `router\.(push|replace|back|navigate)` e observar `useEffect` que chame handlers de navegação.
+6. **Ambas (`SKILL.md`):** registrar nota de portabilidade para Windows PowerShell (evitar crases e escapes Bash dentro de aspas duplas no `git grep`).
+
+---
+
 ## Validação cromática de Conquistas — ODS 1.1.0 em preparação
 
 Em 05/11/2026, foi feita uma rodada para verificar a direção de cores em uma tela diferente da Inicial. A documentação fornecida estava no commit `a8f6effff7fb5ac53b321fd09a7c599449fdbd5e` da branch `feat/identidade-global-ods`, sem alterações locais em `design-system/`. A tarefa orientou uma sessão de IA sem histórico da conversa a consultar somente `design-system/`, escolher uma tela de `05-padroes.md` que não fosse a Inicial e criar uma prévia local com os tokens e regras documentados, registrando lacunas. Não foram fornecidas imagens de referência ou instruções sobre qual paleta usar.

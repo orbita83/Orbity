@@ -22,7 +22,8 @@ import { CosmicSky } from "./components/CosmicSky";
 const theme = themes.cosmic;
 
 export type RoutineDetailsScreenContentProps = RoutineDetailsState &
-  Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted"> & {
+  Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted" | "reload"> &
+  Partial<Pick<RoutineDetailsActions, "reload">> & {
     onBack: () => void;
     /** Abre a edição da rotina (RF-0009, UC-0007, #137). */
     onEdit: (id: string) => void;
@@ -54,6 +55,7 @@ export const RoutineDetailsScreenContent = ({
   undoAll,
   requestDelete,
   cancelDelete,
+  reload,
   onBack,
   onEdit,
   onDeleted,
@@ -78,26 +80,39 @@ export const RoutineDetailsScreenContent = ({
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <CosmicSky />
         <ScreenHeader title={ROUTINES_COPY.title} backLabel={ROUTINES_COPY["details.back"]} onBack={onBack} />
-        <View style={styles.missing}>
-          <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
-            {ROUTINES_COPY["details.missing.title"]}
-          </Text>
-          <Text allowFontScaling style={[styles.muted, styles.centered]}>
-            {ROUTINES_COPY["details.missing.message"]}
-          </Text>
-        </View>
+        {errorKey ? (
+          <View style={styles.missing}>
+            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.missingAlert}>
+              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+              <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
+                {ROUTINES_COPY[errorKey]}
+              </Text>
+            </View>
+            {reload ? (
+              <View style={styles.retryAction}>
+                <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.missing}>
+            <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+              {ROUTINES_COPY["details.missing.title"]}
+            </Text>
+            <Text allowFontScaling style={[styles.muted, styles.centered]}>
+              {ROUTINES_COPY["details.missing.message"]}
+            </Text>
+          </View>
+        )}
       </View>
     );
   }
 
   const total = routine.tasks.length;
   const percent = total === 0 ? 0 : (completedCount / total) * 100;
-  // barra-progresso.md: contador e porcentagem em texto, fora da barra; sem tarefas, sem porcentagem.
+  // ODS 1.3 (protótipo 3.2): contador "1/3" em chip ao lado do título e porcentagem no meio da barra.
   const percentLabel = total === 0 ? null : Math.round(percent);
-  const counterLabel =
-    percentLabel === null
-      ? formatRoutinesCopy("details.progress.counter", { done: completedCount, total })
-      : formatRoutinesCopy("details.progress.counterPercent", { done: completedCount, total, percent: percentLabel });
+  const counterLabel = formatRoutinesCopy("details.progress.counter", { done: completedCount, total });
   const progressText =
     percentLabel === null
       ? formatRoutinesCopy("details.progress", { done: completedCount, total })
@@ -153,9 +168,11 @@ export const RoutineDetailsScreenContent = ({
             <Text accessibilityRole="header" allowFontScaling style={styles.sectionTitle}>
               {ROUTINES_COPY["details.tasks"]}
             </Text>
-            <Text allowFontScaling style={styles.counter}>
-              {counterLabel}
-            </Text>
+            <View style={styles.counterChip}>
+              <Text allowFontScaling style={styles.counter}>
+                {counterLabel}
+              </Text>
+            </View>
           </View>
           <View
             accessible
@@ -169,6 +186,13 @@ export const RoutineDetailsScreenContent = ({
                 <GradientSurface from={cosmicGradients.progress[0]} to={cosmicGradients.progress[1]} horizontal />
               </View>
             ) : null}
+            {percentLabel !== null ? (
+              <View pointerEvents="none" style={styles.percent}>
+                <Text allowFontScaling style={styles.percentLabel}>
+                  {formatRoutinesCopy("details.progress.percent", { percent: percentLabel })}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           {routine.tasks.map((task, index) => (
@@ -180,7 +204,11 @@ export const RoutineDetailsScreenContent = ({
                 onPress={() => moveTaskUp(index)}
                 style={styles.handle}
               >
-                <MaterialSymbol name="drag_indicator" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+                <MaterialSymbol
+                  name="arrow_upward"
+                  color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
+                  size={theme.navbar.iconSize}
+                />
               </Pressable>
               <CheckCircle
                 checked={task.done}
@@ -215,11 +243,14 @@ export const RoutineDetailsScreenContent = ({
           ) : null}
 
           {errorKey ? (
-            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
-              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
-              <Text allowFontScaling style={styles.alertText}>
-                {ROUTINES_COPY[errorKey]}
-              </Text>
+            <View style={styles.errorCard}>
+              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
+                <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+                <Text allowFontScaling style={styles.alertText}>
+                  {ROUTINES_COPY[errorKey]}
+                </Text>
+              </View>
+              {reload ? <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} /> : null}
             </View>
           ) : null}
 
@@ -259,7 +290,7 @@ export const RoutineDetailsScreenContent = ({
             accessibilityState={{ disabled: inactive }}
             disabled={inactive}
             onPress={undoAll}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.secondary, inactive && styles.disabled, pressed && styles.pressed]}
           >
             <MaterialSymbol name="undo" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
             <Text allowFontScaling style={styles.secondaryLabel}>
@@ -354,11 +385,27 @@ const styles = StyleSheet.create({
   },
   chipLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   section: { gap: theme.space.sm },
-  sectionHeading: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: theme.space.sm },
+  sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
+  counterChip: {
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color.action,
+    backgroundColor: theme.progress.track,
+    borderRadius: theme.radius.md,
+    paddingVertical: theme.primitive["space-4"],
+    paddingHorizontal: theme.space.sm,
+  },
+  percent: { alignItems: "center", justifyContent: "center", paddingHorizontal: theme.space.sm },
+  percentLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   sectionTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   counter: { ...theme.font.label, color: theme.color["on-surface"] },
-  track: { height: theme.progress.height, borderRadius: theme.progress.height / 2, backgroundColor: theme.progress.track, overflow: "hidden" },
-  fill: { height: "100%", borderRadius: theme.progress.height / 2, overflow: "hidden" },
+  track: {
+    minHeight: theme.progress.height,
+    justifyContent: "center",
+    borderRadius: theme.progress.height / 2,
+    backgroundColor: theme.progress.track,
+    overflow: "hidden",
+  },
+  fill: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: theme.progress.height / 2, overflow: "hidden" },
   task: {
     flexDirection: "row",
     alignItems: "center",
@@ -391,10 +438,21 @@ const styles = StyleSheet.create({
     gap: theme.space.sm,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   deleteLabel: { ...theme.font.label, color: theme.color["on-surface"] },
+  disabled: { opacity: theme.button.opacityDisabled },
   pressed: { opacity: theme.motion.opacityPressed },
+  missingAlert: { alignItems: "center", gap: theme.primitive["space-4"] },
+  retryAction: { alignSelf: "stretch", marginTop: theme.space.sm },
+  errorCard: {
+    gap: theme.space.md,
+    padding: theme.space.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-subtle"],
+    backgroundColor: theme.color["surface-variant"],
+  },
   footer: {
     gap: theme.space.sm,
     paddingTop: theme.space.md,
