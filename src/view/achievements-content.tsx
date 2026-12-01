@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, TextInput, View, findNodeHandle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalDate } from "@/model/entities/localDate";
 import type { AchievementsActions, AchievementsState } from "@/viewmodel/useAchievementsViewModel";
 import { ACHIEVEMENTS_COPY, formatAchievementsCopy } from "./achievementsCopy";
+import { AchievementDetailDialog } from "./components/AchievementDetailDialog";
 import { AchievementListItem } from "./components/AchievementListItem";
 import { CosmicSky } from "./components/CosmicSky";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
@@ -27,8 +28,8 @@ export const formatUnlockedDate = (date: LocalDate): string => `${pad(date.day)}
 
 /**
  * Tela Conquistas (UC-0013, FL-0013, 05-padroes.md F3; protótipo "Conquistas"): busca, lista com o
- * estado e o progresso de cada conquista e o aviso das secretas que faltam descobrir. O detalhe de
- * cada conquista vem na #333.
+ * estado e o progresso de cada conquista e o aviso das secretas que faltam descobrir. Tocar numa
+ * conquista abre o detalhe em modal (#333); ao fechar, o foco volta à conquista de origem.
  */
 export const AchievementsScreenContent = ({
   loading,
@@ -37,7 +38,10 @@ export const AchievementsScreenContent = ({
   secretsLeft,
   query,
   highlightId,
+  selected,
   setQuery,
+  openDetail,
+  closeDetail,
   reload,
   onReturn,
 }: AchievementsScreenContentProps) => {
@@ -45,6 +49,8 @@ export const AchievementsScreenContent = ({
   const [searchFocused, setSearchFocused] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const positions = useRef(new Map<string, number>());
+  const itemRefs = useRef(new Map<string, View>());
+  const lastOpened = useRef<string | null>(null);
   const searching = query.trim() !== "";
   const firstLoad = loading && items.length === 0;
 
@@ -54,6 +60,18 @@ export const AchievementsScreenContent = ({
     const y = positions.current.get(highlightId);
     if (y !== undefined) scrollRef.current?.scrollTo({ y, animated: false });
   }, [highlightId, loading, items]);
+
+  // modal.md: ao fechar, o foco do leitor de tela volta à conquista que abriu o detalhe.
+  const handleCloseDetail = useCallback(() => {
+    const origin = lastOpened.current ? itemRefs.current.get(lastOpened.current) : undefined;
+    closeDetail();
+    const node = origin ? findNodeHandle(origin) : null;
+    if (node) AccessibilityInfo.setAccessibilityFocus(node);
+  }, [closeDetail]);
+
+  useEffect(() => {
+    if (selected) lastOpened.current = selected.definition.id;
+  }, [selected]);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -123,9 +141,14 @@ export const AchievementsScreenContent = ({
               onLayout={(event) => positions.current.set(item.definition.id, event.nativeEvent.layout.y)}
             >
               <AchievementListItem
+                ref={(node) => {
+                  if (node) itemRefs.current.set(item.definition.id, node);
+                  else itemRefs.current.delete(item.definition.id);
+                }}
                 item={item}
                 unlockedOn={item.unlockedDate ? formatUnlockedDate(item.unlockedDate) : null}
                 highlighted={item.definition.id === highlightId}
+                onPress={() => openDetail(item.definition.id)}
               />
             </View>
           ))}
@@ -146,6 +169,12 @@ export const AchievementsScreenContent = ({
           ) : null}
         </View>
       </ScrollView>
+
+      <AchievementDetailDialog
+        item={selected}
+        unlockedOn={selected?.unlockedDate ? formatUnlockedDate(selected.unlockedDate) : null}
+        onClose={handleCloseDetail}
+      />
     </View>
   );
 };

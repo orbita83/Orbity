@@ -18,10 +18,16 @@ export type AchievementsState = {
   query: string;
   /** Conquista em destaque, vinda do toque no toast. */
   highlightId: string | null;
+  /** Conquista com o detalhe aberto (#333), ou `null`. */
+  selected: AchievementProgress | null;
 };
 
 export type AchievementsActions = {
   setQuery: (query: string) => void;
+  /** Abre o detalhe da conquista (FL-0013, passo 3). */
+  openDetail: (id: string) => void;
+  /** Fecha o detalhe e volta à lista. */
+  closeDetail: () => void;
   reload: () => Promise<void>;
   /** Volta para Meu perfil, de onde o atalho Conquistas abre. */
   handleReturnToProfile: () => void;
@@ -49,6 +55,9 @@ export const useAchievementsViewModel = (
   const [loading, setLoading] = useState(true);
   const [errorKey, setErrorKey] = useState<AchievementsErrorKey | null>(null);
   const [query, setQuery] = useState("");
+  // `undefined`: segue o destaque vindo do toast (abre o detalhe dele); `null`: fechado.
+  const [chosenId, setChosenId] = useState<string | null | undefined>(undefined);
+  const [lastHighlight, setLastHighlight] = useState<string | null>(null);
   const latestRequest = useRef(0);
 
   const reload = useCallback(async () => {
@@ -101,9 +110,22 @@ export const useAchievementsViewModel = (
   }, [all, query]);
 
   const highlightId = typeof params.highlight === "string" && params.highlight !== "" ? params.highlight : null;
+  // Um toque novo no toast (outro destaque) volta a abrir o detalhe, mesmo depois de fechado o anterior.
+  if (highlightId !== lastHighlight) {
+    setLastHighlight(highlightId);
+    setChosenId(undefined);
+  }
+  const selectedId = chosenId === undefined ? highlightId : chosenId;
+  const selected = useMemo(
+    () => all.find((item) => item.definition.id === selectedId && (!item.definition.hidden || item.unlocked)) ?? null,
+    [all, selectedId],
+  );
+
+  const openDetail = useCallback((id: string) => setChosenId(id), []);
+  const closeDetail = useCallback(() => setChosenId(null), []);
 
   return [
-    { loading, errorKey, items, secretsLeft, query, highlightId },
-    { setQuery, reload, handleReturnToProfile },
+    { loading, errorKey, items, secretsLeft, query, highlightId, selected },
+    { setQuery, openDetail, closeDetail, reload, handleReturnToProfile },
   ];
 };
