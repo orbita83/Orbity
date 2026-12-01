@@ -122,11 +122,11 @@ Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsA
 
 ### Concorrência e tratamento de falhas
 
-1. Uma chamada atualiza imediatamente a intenção do consumidor. As operações nativas desse consumidor são serializadas; consumidores diferentes têm tags próprias.
+1. Uma chamada atualiza imediatamente a intenção do consumidor. As operações nativas usam uma fila compartilhada na instância do adapter; consumidores diferentes têm tags e intenções próprias. A fila inclui a recuperação de liberações pendentes antes de novas ativações.
 2. Se a ativação ainda estiver pendente quando chegar uma liberação, a conclusão tardia deve ser seguida da liberação da mesma tag. Uma intenção antiga não reativa a tela após a intenção atual de liberar.
 3. Na sobreposição de montagem/limpeza, a liberação do consumidor antigo não altera a tag do novo. Chamadas de limpeza repetidas são idempotentes.
 4. Falhas nativas viram `KeepAwakeServiceError` no adapter e indisponibilidade no caso de uso. Não modificar a sessão, gravar progresso ou bloquear seus controles em resposta à falha.
-5. Falha de liberação deixa o estado nativo incerto; conservar informação suficiente para reconciliar em uma transição posterior. Não prometer suspensão imediata se a API rejeitar e não criar loop infinito de tentativas.
+5. Falha de liberação deixa o estado nativo incerto. O adapter conserva a tag e a intenção inativa no registro de liberações pendentes mesmo após a desmontagem do consumidor; ela não conta como aquisição válida. Antes do próximo `setActive(ownerId, true)`, inclusive de outra montagem, a fila compartilhada tenta liberar essas tags inativas. Se alguma tentativa falhar, não executar a nova ativação nativa: devolver indisponibilidade e manter a pendência. Não liberar tags cuja intenção continue ativa. Sem nova solicitação, não há recuperação imediata garantida nem loop de tentativas; a recuperação não depende da ViewModel desmontada.
 6. O tick visual pode mudar a elegibilidade ao atingir zero, mas não dispara uma chamada nativa a cada segundo. Modo protótipo e Storybook não acionam o SDK.
 
 ### Jornadas e verificação do complemento
@@ -134,7 +134,7 @@ Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsA
 - **Estudo visível:** iniciar foco e aguardar além do tempo de suspensão configurado; a tela permanece acesa. Pausar ou concluir o ciclo permite a suspensão normal.
 - **Saída e retorno:** sair da rota ou ir para segundo plano libera o recurso; retornar recarrega a sessão e ativa somente se ainda houver estudo em execução e tempo restante.
 - **Bloqueio manual:** bloquear e desbloquear o aparelho não altera o tempo persistido; retorno após expiração não reativa o recurso.
-- **Falha e corrida:** simular ativação pendente, saída e conclusão tardia; confirmar liberação final. Simular falhas de ativação/liberação e consumidor novo sobreposto, preservando contagem e tags independentes.
+- **Falha e corrida:** simular ativação pendente, saída e conclusão tardia; confirmar liberação final. Simular falhas de ativação/liberação e consumidor novo sobreposto, preservando contagem e tags independentes. Simular falha na liberação de A, desmontagem de A e ativação de B: verificar a ordem liberação pendente de A → ativação de B. Se a limpeza de A falhar novamente, B recebe indisponibilidade, sem ativação nativa nem perda do registro pendente; uma solicitação posterior pode recuperar. Uma intenção ativa de terceiro não é liberada pela limpeza.
 
 Testar adapter com SDK controlado por dublê, Use Case com relógio falso e ViewModel com foco/AppState simulados. Cobrir todas as linhas da tabela, limpeza/desmontagem, rejeições, nova montagem e retorno com sessão expirada. A sequência mínima de validação segue AGENTS.md: lint, typecheck, Jest e arquitetura; Storybook e skills ODS se houver alteração de tela/componente, além dos demais checks condicionais.
 
