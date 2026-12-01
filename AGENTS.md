@@ -90,7 +90,9 @@ As skills versionadas ficam em duas pastas com **conteúdo idêntico**: `.claude
 | :--- | :--- | :--- |
 | `ods-ux-check` | Verificar se uma tela ou componente segue os fundamentos de IHC: Norman, Shneiderman, Nielsen, estilos de interação e usabilidade mobile. | `design-system/09-fundamentos-ihc.md` (Seções 2 a 7) |
 | `ods-a11y-check` | Verificar se uma tela ou componente está alinhado à WCAG 2.2 AA. | `design-system/06-acessibilidade.md` e `design-system/09-fundamentos-ihc.md` (Seções 8 e 9) |
+| `pr-signature-and-labels` | Abrir ou atualizar um Pull Request pelo `gh`, com o responsável (`--assignee "@me"`) e as labels do tipo e do destino. | `CONTRIBUTING.md` (Seção 1.4) |
+| `skill-creator` | Criar, melhorar ou medir uma skill do repositório. | Esta seção |
 
-- As skills **só leem e relatam**: não alteram código. Cada achado cita o ID da regra (ex.: `NIE-9`, `ACE-6`), a evidência em `arquivo:linha` e a correção pelo ODS.
+- As skills `ods-*` **só leem e relatam**: não alteram código. Cada achado cita o ID da regra (ex.: `NIE-9`, `ACE-6`), a evidência em `arquivo:linha` e a correção pelo ODS.
 - Achados fora do escopo da tarefa seguem a Seção 3 ("Desvios encontrados durante a tarefa").
 - A fonte de verdade das regras são os documentos do `design-system/`. Se uma skill e um documento divergirem, vale o documento; corrija a skill no mesmo PR.
