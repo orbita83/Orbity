@@ -21,7 +21,6 @@ import {
   weekdayShort,
 } from "./routinesCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
-import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
 const WEEK = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -93,7 +92,6 @@ export const NewRoutineScreenContent = ({
   };
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <CosmicSky />
       <ScreenHeader
         title={editing ? ROUTINES_COPY["form.editTitle"] : ROUTINES_COPY["form.title"]}
         backLabel={editing ? ROUTINES_COPY["form.editBack"] : ROUTINES_COPY["form.back"]}
@@ -193,7 +191,11 @@ export const NewRoutineScreenContent = ({
                       onPress={() => moveTaskUp(index)}
                       style={styles.iconButton}
                     >
-                      <MaterialSymbol name="drag_indicator" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+                      <MaterialSymbol
+                        name="arrow_upward"
+                        color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
+                        size={theme.navbar.iconSize}
+                      />
                     </Pressable>
                     <Text allowFontScaling numberOfLines={1} style={styles.taskTitle}>
                       <Text style={styles.requirement}>{index + 1}. </Text>

@@ -5,7 +5,7 @@ import { ContextualActionBar, ContextualHeader } from "@/view/components/Context
 import { Snackbar } from "@/view/components/Snackbar";
 import { ROUTINES_COPY, formatRoutinesCopy } from "@/view/routinesCopy";
 import { TASKS_COPY, formatTasksCopy } from "@/view/tasksCopy";
-import { cosmicBorders, themes } from "@/view/theme/tokens";
+import { themes } from "@/view/theme/tokens";
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -84,7 +84,7 @@ describe("ConfirmDialog", () => {
 
     expect(confirmStyle.backgroundColor).toBe(themes.cosmic.button.bg);
     expect(cancelStyle.backgroundColor).toBeUndefined();
-    expect(cancelStyle.borderColor).toBe(cosmicBorders.sheet);
+    expect(cancelStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(cancelStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
 
     const buttons = screen.getAllByRole("button");

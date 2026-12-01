@@ -10,6 +10,8 @@ import { FilterChips, type FilterChipOption } from "./components/FilterChips";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { SkeletonCards } from "./components/SkeletonCards";
+import { Snackbar } from "./components/Snackbar";
 import { resolveCategoryDisplay } from "./categoryCopy";
 import { TASKS_COPY, formatTasksCopy } from "./tasksCopy";
 import { CosmicSky } from "./components/CosmicSky";
@@ -23,8 +25,10 @@ const FILTERS: readonly FilterChipOption<TaskFilter>[] = [
   { id: "completed", label: TASKS_COPY["filter.completed"] },
 ];
 
-export type TasksScreenContentProps = TasksState &
-  Omit<TasksActions, "handleCreateTask" | "handleEditTask" | "handleOpenTask"> & {
+export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice"> &
+  Omit<TasksActions, "handleCreateTask" | "handleEditTask" | "handleOpenTask" | "undoDelete"> & {
+    deletedTasksNotice?: TasksState["deletedTasksNotice"];
+    undoDelete?: TasksActions["undoDelete"];
     onCreateTask: () => void;
     onEditTask?: (id: string) => void;
     /** Toque no card: abre o detalhe da tarefa (protótipo 2.4). */
@@ -56,6 +60,7 @@ export const TasksScreenContent = ({
   allSelectedPinned,
   confirmDeleteVisible,
   deleteCount,
+  deletedTasksNotice,
   categories,
   loading,
   errorKey,
@@ -71,6 +76,7 @@ export const TasksScreenContent = ({
   requestDeleteTask,
   cancelDelete,
   confirmDelete,
+  undoDelete,
   reload,
   onCreateTask,
   onEditTask,
@@ -142,6 +148,7 @@ export const TasksScreenContent = ({
               <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
             </View>
           ) : null}
+          {loading && visibleTasks.length === 0 ? <SkeletonCards accessibilityLabel={TASKS_COPY.loading} /> : null}
           {visibleTasks.map((task) => (
             <TaskCard
               key={task.id}
@@ -231,6 +238,20 @@ export const TasksScreenContent = ({
         onCancel={cancelDelete}
         onConfirm={confirmDelete}
       />
+
+      {deletedTasksNotice && undoDelete ? (
+        <View style={[styles.snackbar, { bottom: insets.bottom + theme.space.md }]}>
+          <Snackbar
+            message={
+              deletedTasksNotice.count === 1 && deletedTasksNotice.title
+                ? formatTasksCopy("deleted.one", { title: deletedTasksNotice.title })
+                : formatTasksCopy("deleted.other", { n: deletedTasksNotice.count })
+            }
+            actionLabel={TASKS_COPY["deleted.undo"]}
+            onAction={undoDelete}
+          />
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -262,4 +283,5 @@ const styles = StyleSheet.create({
     gap: theme.space.sm,
   },
   errorText: { ...theme.font.body, color: theme.color["on-surface"], flex: 1 },
+  snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md },
 });

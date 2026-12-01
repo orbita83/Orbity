@@ -56,12 +56,28 @@ describe("HomeScreenContent", () => {
     expect(screen.getByText(HOME_COPY["achievements.title"])).toBeTruthy();
   });
 
-  it("D23: o cabeçalho mostra a marca e o botão de Configurações, ainda sem ação", async () => {
-    await renderContent(propsWith());
+  it("D23: o cabeçalho mostra a marca e o botão de Configurações ativo quando onOpenSettings existe", async () => {
+    const onOpenSettings = jest.fn();
+    const view = await renderContent(propsWith({ onOpenSettings }));
 
     expect(screen.getByRole("header", { name: HOME_COPY.brand })).toBeTruthy();
     const settings = screen.getByRole("button", { name: HOME_COPY.settings });
-    expect(settings.props.accessibilityState.disabled).toBe(true);
+    expect(settings.props.accessibilityState.disabled).toBe(false);
+    await fireEvent.press(settings);
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HomeScreenContent {...propsWith({ onOpenSettings: undefined })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole("button", { name: HOME_COPY.settings }).props.accessibilityState.disabled).toBe(true);
+  });
+
+  it("CUJ 4: carregando mostra esqueleto acessível", async () => {
+    await renderContent(propsWith({ status: "loading", summary: null }));
+
+    expect(screen.getByLabelText(HOME_COPY.loading)).toBeTruthy();
   });
 
   it("CUJ 4: erro com nova tentativa mostra a mensagem e o botão, sem o número", async () => {
@@ -74,7 +90,7 @@ describe("HomeScreenContent", () => {
     expect(screen.queryByText("0")).toBeNull();
     expect(screen.queryByText("0/0")).toBeNull();
 
-    fireEvent.press(screen.getByRole("button", { name: HOME_COPY["error.retry"] }));
+    await fireEvent.press(screen.getByRole("button", { name: HOME_COPY["error.retry"] }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -99,11 +115,13 @@ describe("HomeScreenContent", () => {
     expect(screen.getByRole("button", { name: HOME_COPY["sheet.close"] })).toBeTruthy();
   });
 
-  it("com o painel recolhido, o convite abre o painel", async () => {
+  it("com o painel recolhido, o convite inclui o texto visível no rótulo acessível e abre o painel", async () => {
     const onExpandSheet = jest.fn();
     await renderContent(propsWith({ sheetStage: "collapsed", onExpandSheet }));
 
-    fireEvent.press(screen.getByRole("button", { name: HOME_COPY["sheet.open"] }));
+    const invite = screen.getByRole("button", { name: `${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}` });
+    expect(invite.props.accessibilityLabel).toContain(HOME_COPY["sheet.invite"]);
+    await fireEvent.press(invite);
     expect(onExpandSheet).toHaveBeenCalled();
   });
 

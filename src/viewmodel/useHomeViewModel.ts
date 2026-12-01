@@ -30,6 +30,7 @@ export type HomeActions = {
   handleReduceSheet: () => void;
   handleSetSheetStage: (stage: FocusSheetStage) => void;
   handleOpenFocus: () => void;
+  handleOpenSettings: () => void;
 };
 
 const NEXT_STAGE: Record<FocusSheetStage, FocusSheetStage> = {
@@ -67,6 +68,10 @@ export const useHomeViewModel = (
 
   const handleOpenFocus = useCallback(() => {
     router.navigate("/focus-session");
+  }, []);
+
+  const handleOpenSettings = useCallback(() => {
+    router.navigate("/settings");
   }, []);
 
   // Os setState ficam só nos callbacks da promessa, nunca de forma síncrona no efeito.
@@ -156,6 +161,7 @@ export const useHomeViewModel = (
       handleReduceSheet,
       handleSetSheetStage,
       handleOpenFocus,
+      handleOpenSettings,
     },
   ];
 };

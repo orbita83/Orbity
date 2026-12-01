@@ -8,7 +8,7 @@ import { PROTOTYPE_TASKS } from "@/view/__fixtures__/taskList.fixture";
 import { NewTaskScreenContent, type NewTaskScreenContentProps } from "@/view/new-task-content";
 import { TASKS_COPY } from "@/view/tasksCopy";
 import { TasksScreenContent, type TasksScreenContentProps } from "@/view/tasks-content";
-import { cosmicBorders, themes } from "@/view/theme/tokens";
+import { themes } from "@/view/theme/tokens";
 import { TIME_PICKER_OPTIONS, buildDatePickerOptions } from "@/viewmodel/useNewTaskViewModel";
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
@@ -92,6 +92,27 @@ describe("TasksScreenContent", () => {
     expect(screen.getByText(TASKS_COPY["empty.pending.title"])).toBeTruthy();
   });
 
+  it("enquanto carrega sem tarefas visíveis, exibe o esqueleto acessível", async () => {
+    await renderInSafeArea(<TasksScreenContent {...listProps({ loading: true, visibleTasks: [], pendingCount: 0, totalCount: 0 })} />);
+    expect(screen.getByLabelText(TASKS_COPY.loading)).toBeTruthy();
+  });
+
+  it("com aviso de exclusão recente, exibe Snackbar com Desfazer", async () => {
+    const undoDelete = jest.fn();
+    await renderInSafeArea(
+      <TasksScreenContent
+        {...listProps({
+          deletedTasksNotice: { count: 1, title: "Estudar para PDM" },
+          undoDelete,
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Tarefa "Estudar para PDM" excluída.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY["deleted.undo"] }));
+    expect(undoDelete).toHaveBeenCalledTimes(1);
+  });
+
   it("com erro, exibe alerta e aciona reload ao tentar novamente", async () => {
     const props = listProps({ errorKey: "error.load", visibleTasks: [], pendingCount: 0, totalCount: 0 });
     await renderInSafeArea(<TasksScreenContent {...props} />);
@@ -135,7 +156,7 @@ describe("TasksScreenContent", () => {
     const singleCancel = screen.getByRole("button", { name: TASKS_COPY["delete.cancel"] });
     expect(StyleSheet.flatten(singleConfirm.props.style).backgroundColor).toBe(themes.cosmic.button.bg);
     expect(StyleSheet.flatten(singleCancel.props.style).backgroundColor).toBeUndefined();
-    expect(StyleSheet.flatten(singleCancel.props.style).borderColor).toBe(cosmicBorders.sheet);
+    expect(StyleSheet.flatten(singleCancel.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 
     const props = listProps({ selectionMode: true, selectedIds: ["a", "b"], confirmDeleteVisible: true, deleteCount: 2 });
     await view.rerender(
@@ -149,7 +170,7 @@ describe("TasksScreenContent", () => {
     const batchCancel = screen.getByRole("button", { name: TASKS_COPY["delete.cancel"] });
     expect(StyleSheet.flatten(batchConfirm.props.style).backgroundColor).toBe(themes.cosmic.button.bg);
     expect(StyleSheet.flatten(batchCancel.props.style).backgroundColor).toBeUndefined();
-    expect(StyleSheet.flatten(batchCancel.props.style).borderColor).toBe(cosmicBorders.sheet);
+    expect(StyleSheet.flatten(batchCancel.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 
     await fireEvent.press(batchCancel);
     expect(props.cancelDelete).toHaveBeenCalledTimes(1);

@@ -22,7 +22,8 @@ import { CosmicSky } from "./components/CosmicSky";
 const theme = themes.cosmic;
 
 export type RoutineDetailsScreenContentProps = RoutineDetailsState &
-  Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted"> & {
+  Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted" | "reload"> &
+  Partial<Pick<RoutineDetailsActions, "reload">> & {
     onBack: () => void;
     /** Abre a edição da rotina (RF-0009, UC-0007, #137). */
     onEdit: (id: string) => void;
@@ -54,6 +55,7 @@ export const RoutineDetailsScreenContent = ({
   undoAll,
   requestDelete,
   cancelDelete,
+  reload,
   onBack,
   onEdit,
   onDeleted,
@@ -78,14 +80,30 @@ export const RoutineDetailsScreenContent = ({
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <CosmicSky />
         <ScreenHeader title={ROUTINES_COPY.title} backLabel={ROUTINES_COPY["details.back"]} onBack={onBack} />
-        <View style={styles.missing}>
-          <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
-            {ROUTINES_COPY["details.missing.title"]}
-          </Text>
-          <Text allowFontScaling style={[styles.muted, styles.centered]}>
-            {ROUTINES_COPY["details.missing.message"]}
-          </Text>
-        </View>
+        {errorKey ? (
+          <View style={styles.missing}>
+            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.missingAlert}>
+              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+              <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
+                {ROUTINES_COPY[errorKey]}
+              </Text>
+            </View>
+            {reload ? (
+              <View style={styles.retryAction}>
+                <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.missing}>
+            <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+              {ROUTINES_COPY["details.missing.title"]}
+            </Text>
+            <Text allowFontScaling style={[styles.muted, styles.centered]}>
+              {ROUTINES_COPY["details.missing.message"]}
+            </Text>
+          </View>
+        )}
       </View>
     );
   }
@@ -186,7 +204,11 @@ export const RoutineDetailsScreenContent = ({
                 onPress={() => moveTaskUp(index)}
                 style={styles.handle}
               >
-                <MaterialSymbol name="drag_indicator" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+                <MaterialSymbol
+                  name="arrow_upward"
+                  color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
+                  size={theme.navbar.iconSize}
+                />
               </Pressable>
               <CheckCircle
                 checked={task.done}
@@ -221,11 +243,14 @@ export const RoutineDetailsScreenContent = ({
           ) : null}
 
           {errorKey ? (
-            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
-              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
-              <Text allowFontScaling style={styles.alertText}>
-                {ROUTINES_COPY[errorKey]}
-              </Text>
+            <View style={styles.errorCard}>
+              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
+                <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+                <Text allowFontScaling style={styles.alertText}>
+                  {ROUTINES_COPY[errorKey]}
+                </Text>
+              </View>
+              {reload ? <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} /> : null}
             </View>
           ) : null}
 
@@ -265,7 +290,7 @@ export const RoutineDetailsScreenContent = ({
             accessibilityState={{ disabled: inactive }}
             disabled={inactive}
             onPress={undoAll}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.secondary, inactive && styles.disabled, pressed && styles.pressed]}
           >
             <MaterialSymbol name="undo" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
             <Text allowFontScaling style={styles.secondaryLabel}>
@@ -413,10 +438,21 @@ const styles = StyleSheet.create({
     gap: theme.space.sm,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   deleteLabel: { ...theme.font.label, color: theme.color["on-surface"] },
+  disabled: { opacity: theme.button.opacityDisabled },
   pressed: { opacity: theme.motion.opacityPressed },
+  missingAlert: { alignItems: "center", gap: theme.primitive["space-4"] },
+  retryAction: { alignSelf: "stretch", marginTop: theme.space.sm },
+  errorCard: {
+    gap: theme.space.md,
+    padding: theme.space.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-subtle"],
+    backgroundColor: theme.color["surface-variant"],
+  },
   footer: {
     gap: theme.space.sm,
     paddingTop: theme.space.md,

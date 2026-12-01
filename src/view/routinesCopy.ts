@@ -48,6 +48,7 @@ export const ROUTINES_COPY = {
   loading: "Carregando suas rotinas…",
   "error.load": "Não foi possível carregar suas rotinas agora. Tente de novo em instantes.",
   "error.save": "Não foi possível salvar agora. Nada do que você fez antes se perdeu.",
+  "error.retry": "Tentar novamente",
   "deleted.message": "Rotina {name} excluída.",
   "deleted.undo": "Desfazer",
   "form.title": "Nova rotina",
