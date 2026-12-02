@@ -31,7 +31,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 | --- | --- | --- |
 | Conquista | Conquista do catálogo visível | Título "Conquista alcançada!" |
 | Secreta | Conquista secreta descoberta (D13) | Título "Conquista secreta descoberta!" |
-| Planeta desbloqueado | Constelação concluída no Cosmos | Imagem circular do planeta (`48 × 48 dp`) com borda `cosmicColors.unlocked` no lugar da medalha, título "Planeta desbloqueado!", nome do planeta, recompensa "+N estrelas bônus" e toque apenas dispensa o aviso |
+| Planeta desbloqueado | Constelação concluída no Cosmos | Pôster transparente do planeta (`48 × 48 dp`, `contain`, sem recorte nem borda) no lugar da medalha, título "Planeta desbloqueado!", nome do planeta, recompensa "+N estrelas bônus" e toque apenas dispensa o aviso |
 | Com fila | Mais de uma conquista na mesma ação | Mostra "+N na fila" |
 
 ## Estados

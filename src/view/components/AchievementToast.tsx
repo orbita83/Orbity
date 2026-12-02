@@ -90,7 +90,7 @@ export const AchievementToast = ({
           <Image
             accessible={false}
             source={planetImages[planet.world.id]}
-            resizeMode="cover"
+            resizeMode="contain"
             style={styles.planetImage}
           />
         ) : (
@@ -145,9 +145,6 @@ const styles = StyleSheet.create({
   planetImage: {
     width: theme.target.minSize,
     height: theme.target.minSize,
-    borderRadius: theme.target.minSize / 2,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicColors.unlocked,
   },
   text: { flex: 1, minWidth: 0 },
   heading: { ...theme.font.label, color: theme.color.focus },

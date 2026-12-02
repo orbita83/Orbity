@@ -16,6 +16,7 @@ import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
 const IGNITION_TIMEOUT_MS = 800;
+const PREVIEW_MAX_SIZE = theme.size.dialogIcon * 4;
 
 export const formatStarBalanceLabel = (balance: number): string =>
   balance === 1 ? "1 estrela disponível" : `${balance} estrelas disponíveis`;
@@ -35,6 +36,7 @@ export const CosmosContent = ({
   const ignitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
   const reduceMotion = useReduceMotion();
+  const [previewWidth, setPreviewWidth] = useState(theme.size.dialogIcon * 3);
   const group = constellations[index];
   const world = worlds.find((item) => item.id === group.worldId)!;
   const lit = snapshot?.lit ?? [];
@@ -149,10 +151,10 @@ export const CosmosContent = ({
               <Image
                 accessible={false}
                 source={planetImages[item.worldId]}
-                resizeMode="cover"
+                resizeMode="contain"
                 style={styles.thumbnail}
               />
-              <Text style={styles.body}>{item.name}</Text>
+              <Text style={[styles.body, styles.tabLabel]}>{item.name}</Text>
             </Pressable>
           ))}
         </View>
@@ -231,11 +233,14 @@ export const CosmosContent = ({
           <Text accessibilityRole="header" style={styles.title}>
             {world.name}
           </Text>
-          <View style={styles.preview}>
+          <View
+            style={styles.preview}
+            onLayout={(event) => setPreviewWidth(event.nativeEvent.layout.width)}
+          >
             <FocusWorldPlanet
               key={world.id}
               world={world}
-              size={theme.size.dialogIcon * 3}
+              size={Math.min(previewWidth, PREVIEW_MAX_SIZE)}
               progress={1}
               running={false}
               reduceMotion={reduceMotion || !visible}
@@ -334,16 +339,19 @@ const styles = StyleSheet.create({
   planetTab: {
     flexBasis: "46%",
     flexGrow: 1,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "flex-start",
+    paddingHorizontal: theme.space.sm,
     paddingVertical: theme.space.sm,
     gap: theme.space.sm,
     backgroundColor: colors.card,
   },
   thumbnail: {
-    width: theme.size.dialogIcon,
-    height: theme.size.dialogIcon,
-    borderRadius: theme.size.dialogIcon / 2,
+    width: theme.target.minSize,
+    height: theme.target.minSize,
   },
+  tabLabel: { flexShrink: 1 },
   selected: { backgroundColor: colors.track, borderColor: colors.focus },
   pressed: { opacity: theme.motion.opacityPressed },
   preview: { alignItems: "center" },

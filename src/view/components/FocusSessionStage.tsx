@@ -26,6 +26,8 @@ const theme = themes.cosmic;
 const HERO_PLANET_WIDTH_RATIO = 0.72;
 const HERO_PLANET_HEIGHT_RATIO = 0.36;
 const HERO_PLANET_MAX_SIZE = theme.size.dialogIcon * 3;
+const HERO_WORLD_HEIGHT_RATIO = 0.42;
+const HERO_WORLD_MAX_SIZE = theme.size.dialogIcon * 4;
 const PROGRESS_MAX_WIDTH = theme.size.dialogIcon * 3.5;
 
 export type FocusSessionStageProps = {
@@ -87,6 +89,11 @@ export const FocusSessionStage = ({
     containerWidth * HERO_PLANET_WIDTH_RATIO,
     containerHeight * HERO_PLANET_HEIGHT_RATIO,
     HERO_PLANET_MAX_SIZE,
+  );
+  const heroWorldSize = Math.min(
+    containerWidth - theme.space.md * 2,
+    containerHeight * HERO_WORLD_HEIGHT_RATIO,
+    HERO_WORLD_MAX_SIZE,
   );
   const progressPercent = Math.round(phaseProgress * 100);
   const isRunning = activeSession.status === "running";
@@ -163,7 +170,7 @@ export const FocusSessionStage = ({
         </View>
 
         <View style={styles.planetHero}>
-          {heroPlanetSize > 0 && world ? <FocusWorldPlanet world={world} size={heroPlanetSize} progress={activeSession.phase === "focus" ? phaseProgress : 1} running={isRunning} reduceMotion={reduceMotion}/> : heroPlanetSize > 0 ? (
+          {heroWorldSize > 0 && world ? <FocusWorldPlanet world={world} size={heroWorldSize} progress={activeSession.phase === "focus" ? phaseProgress : 1} running={isRunning} reduceMotion={reduceMotion}/> : heroPlanetSize > 0 ? (
             <PlanetStreakView
               days={streakDays}
               size={heroPlanetSize}
