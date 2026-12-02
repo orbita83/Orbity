@@ -50,11 +50,12 @@ export const AchievementDetailDialog = ({ item, unlockedOn, onClose }: Achieveme
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
-          {/* O véu é a área que recebe o toque fora e fecha; o leitor de tela usa o ✕. */}
+          {/* O véu é a área que recebe o toque fora e fecha; o leitor de tela e o teclado usam o ✕ (véu e cartão fora do Tab). */}
           <Pressable
             testID="achievement-detail-scrim"
             accessible={false}
             importantForAccessibility="no"
+            tabIndex={-1}
             onPress={onClose}
             style={styles.scrimContent}
           >
@@ -64,6 +65,7 @@ export const AchievementDetailDialog = ({ item, unlockedOn, onClose }: Achieveme
               accessible={false}
               accessibilityViewIsModal
               aria-modal
+              tabIndex={-1}
               onPress={() => undefined}
               style={styles.surface}
             >
