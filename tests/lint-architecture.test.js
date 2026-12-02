@@ -202,3 +202,39 @@ test("issue #221: aceita variante por plataforma do componente e o Skia na view"
   };
   expect(lintFixture(overrides)).toEqual({ ok: true, violations: [], checkedFiles: Object.keys(modules).length + 2 });
 });
+
+test("permite react-native-webview, three e try/catch apenas na fronteira WebGL de src/view/planets/", () => {
+  const allowed = {
+    "src/model/entities/cosmos.ts": "export type FocusWorld = { id: string };",
+    "src/view/planets/planetTextures.ts": 'import * as THREE from "three"; export const t = THREE;',
+    "src/view/planets/planetBuilder.ts": 'import * as THREE from "three"; export const buildPlanetRig = () => THREE;',
+    "src/view/planets/mountPlanetCanvas.ts": 'import * as THREE from "three"; export function mount() { try { return THREE; } catch { return null; } }',
+    "src/view/planets/planetSceneHtml.ts": 'export const PLANET_SCENE_HTML = "<!DOCTYPE html>";',
+    "src/view/planets/planetWebEntry.ts": 'export function boot() { try { return 1; } catch { return 0; } }',
+    "src/view/planets/planet-scene.tsx": `
+      import WebView from "react-native-webview";
+      import { PLANET_SCENE_HTML } from "./planetSceneHtml";
+      const PlanetScene = () => { try { return [WebView, PLANET_SCENE_HTML]; } catch { return null; } };
+      export default PlanetScene;
+    `,
+    "src/view/planets/planet-scene.web.tsx": `
+      import { mount } from "./mountPlanetCanvas";
+      const PlanetScene = () => mount;
+      export default PlanetScene;
+    `,
+  };
+  expect(lintFixture(allowed)).toEqual({
+    ok: true,
+    violations: [],
+    checkedFiles: Object.keys(modules).length + Object.keys(allowed).length,
+  });
+
+  const { violations } = lintFixture({
+    "src/view/components/TaskCard.tsx": `
+      import WebView from "react-native-webview";
+      import * as THREE from "three";
+      export const TaskCard = () => { try { return [WebView, THREE]; } catch { return null; } };
+    `,
+  });
+  expect(violations.map(({ ruleId }) => ruleId)).toEqual(["ARCH-001", "ARCH-001", "ARCH-005"]);
+});
