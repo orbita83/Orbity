@@ -1,29 +1,5 @@
-# [UC-0012] - Explorar constelação
+# [UC-0012] - Explorar o Cosmos
 
-## 1. Identificação
+O estudante consulta sua carteira, escolhe uma constelação e acende estrelas para liberar o planeta associado. A exploração não exige saldo. Comprar exige o custo integral da estrela, e equipar o mundo exige concluir seu mapa. Compras e equipamento permanecem disponíveis depois de reabrir o aplicativo.
 
-| Campo | Descrição |
-|---|---|
-| **ID** | UC-0012 |
-| **Nome** | Explorar constelação |
-| **Ator principal** | Estudante |
-| **Objetivo** | Visualizar as estrelas conquistadas e consultar os detalhes de cada estrela |
-
-## 2. Contexto
-
-A tela **Cosmos** ("Seu esforço, suas estrelas") apresenta a constelação do estudante e a quantidade de estrelas conquistadas. Ao tocar em uma estrela, o estudante consulta seu nome e uma curiosidade astronômica.
-
-## 3. Pré-condições
-
-- A aba **Cosmos** deve estar acessível pela barra de navegação.
-
-## 4. Pós-condições
-
-- A constelação deve refletir o progresso da sequência ([RN-0003](../../02-requirements/business-rules/RN-0003.md)).
-- Ao tocar em uma estrela, os detalhes da estrela devem ser exibidos.
-
-## 5. Fluxos relacionados
-
-| ID | Fluxo | Especificação |
-|---|---|---|
-| FL-0012 | Exploração da constelação | [FL-0012](../flows/FL-0012.md) |
+Consulte o [fluxo de exploração e compra](../flows/FL-0012.md) e os [critérios de aceite](../../02-requirements/functional/RF-0018.md).

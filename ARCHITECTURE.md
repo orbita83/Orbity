@@ -429,3 +429,11 @@ const resolvedForViewModel = resolveUseCase(
 // await resolvedForViewModel.createRecord("ui") -> { label: "ui:stubbed", ... }
 ```
 
+
+### Renderização dos mundos do Cosmos
+
+A tela, as compras e o cronômetro usam React Native. O componente DOM isolado em
+`src/view/planets/planet-scene.tsx` recebe o mundo e o progresso do ciclo e renderiza
+os modelos procedurais do protótipo com Three.js e WebGL 2. O SQLite e as ações de
+produto continuam atrás dos casos de uso. Movimento reduzido ou WebGL indisponível
+aciona a imagem local do mesmo mundo.

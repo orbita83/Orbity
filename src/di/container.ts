@@ -1,3 +1,6 @@
+import { CosmosUseCases } from "@/usecase/cosmosUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
+import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
 import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
 import { ProfileUseCases } from "@/usecase/profileUseCases";
@@ -194,6 +197,7 @@ export function createContainer<
 
 /** DataSources da aplicação. */
 export type AppDataSources = {
+  cosmos: ICosmosDataSource;
   dailyActivity: IDailyActivityDataSource;
   stars: IStarDataSource;
   tasks: ITaskDataSource;
@@ -216,6 +220,7 @@ export type AppServices = {
 
 /** Casos de uso expostos às ViewModels. */
 export type AppUseCases = {
+  cosmos: ICosmosUseCases;
   privacy: IPrivacyUseCases;
   streak: IStreakUseCases;
   home: IHomeUseCases;
@@ -289,6 +294,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
       achievements = composeAchievementUseCases(dataSources, services),
     ) => ({
       achievements,
+      cosmos: new CosmosUseCases(dataSources.cosmos),
       privacy: composeUseCase(
         (externalLinks: IExternalLinkService) => new PrivacyUseCases(externalLinks),
         services.externalLinks,

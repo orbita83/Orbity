@@ -1,3 +1,5 @@
+import type { FocusWorld } from "@/viewmodel/useCosmosViewModel";
+import { FocusWorldPlanet } from "./FocusWorldPlanet";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { EdgeInsets } from "react-native-safe-area-context";
@@ -38,7 +40,8 @@ export type FocusSessionStageProps = {
   readonly permissionNoticeKey: FocusNoticeKey | null;
   readonly errorKey: FocusErrorKey | null;
   readonly submitting: boolean;
-  readonly reduceMotion: boolean;
+  readonly world?: FocusWorld;
+    readonly reduceMotion: boolean;
   readonly containerWidth: number;
   readonly containerHeight: number;
   readonly insets: EdgeInsets;
@@ -56,6 +59,7 @@ export type FocusSessionStageProps = {
  */
 export const FocusSessionStage = ({
   activeSession,
+  world,
   streakDays,
   timerLabel,
   cycleCompleted,
@@ -159,7 +163,7 @@ export const FocusSessionStage = ({
         </View>
 
         <View style={styles.planetHero}>
-          {heroPlanetSize > 0 ? (
+          {heroPlanetSize > 0 && world ? <FocusWorldPlanet world={world} size={heroPlanetSize} progress={activeSession.phase === "focus" ? phaseProgress : 1} running={isRunning} reduceMotion={reduceMotion}/> : heroPlanetSize > 0 ? (
             <PlanetStreakView
               days={streakDays}
               size={heroPlanetSize}

@@ -40,7 +40,7 @@ describe("HomeUseCases", () => {
     expect(summary.focus).toEqual({
       canStart: false,
       reason: "no-targets",
-      durations: [5, 10, 15, 20, 25, 30],
+      durations: [5, 10, 15, 20, 25, 30, 45],
       defaultDuration: 15,
     });
     expect(summary.streak.currentDays).toBe(0);

@@ -25,10 +25,10 @@ describe("DatabaseProvider", () => {
     executor.close();
   });
 
-  it("aplica todas as migrações num banco novo e grava user_version = 9", async () => {
+  it("aplica todas as migrações num banco novo e grava a versão atual", async () => {
     await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(9);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(tableExists(executor, "daily_activity")).toBe(true);
     expect(tableExists(executor, "tasks")).toBe(true);
     expect(tableExists(executor, "routines")).toBe(true);
@@ -167,7 +167,7 @@ describe("DatabaseProvider", () => {
 
     await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(9);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM stars").get()).toEqual({ total: 1 });
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM achievements").get()).toEqual({ total: 0 });
   });
@@ -181,7 +181,7 @@ describe("DatabaseProvider", () => {
 
     await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(9);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(tableExists(executor, "student_profile")).toBe(true);
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM student_profile").get()).toEqual({ total: 0 });
     expect(executor.database.prepare("SELECT id FROM tasks").all()).toEqual([{ id: "t-1" }]);

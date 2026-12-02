@@ -2,6 +2,25 @@ import type { SqlStatement } from "@/infra/database/iSqlExecutor";
 
 export type Migration = { version: number; statements: readonly SqlStatement[] };
 
+const focusTable = (durations: string) => `CREATE TABLE focus_sessions (
+  id                     TEXT PRIMARY KEY,
+  target_kind            TEXT NOT NULL CHECK (target_kind IN ('standalone-task', 'routine')),
+  target_id              TEXT NOT NULL,
+  target_title           TEXT NOT NULL,
+  focus_duration_minutes INTEGER NOT NULL CHECK (focus_duration_minutes IN (${durations})),
+  phase                  TEXT NOT NULL CHECK (phase IN ('focus', 'short-break', 'long-break')),
+  status                 TEXT NOT NULL CHECK (status IN ('running', 'paused', 'ended')),
+  completed_focus_cycles INTEGER NOT NULL DEFAULT 0,
+  cycle_duration_ms      INTEGER NOT NULL,
+  cycle_started_at       TEXT NOT NULL,
+  cycle_ends_at          TEXT,
+  paused_remaining_ms    INTEGER,
+  accumulated_focus_ms   INTEGER NOT NULL DEFAULT 0,
+  started_at             TEXT NOT NULL,
+  ended_at               TEXT,
+  updated_at             TEXT NOT NULL
+)`;
+
 /** Esquema do banco local (ADR-0001, D14). Cada versão nova entra no fim da lista. */
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -162,24 +181,7 @@ FROM daily_activity`,
     version: 7,
     statements: [
       {
-        sql: `CREATE TABLE focus_sessions (
-  id                     TEXT PRIMARY KEY,
-  target_kind            TEXT NOT NULL CHECK (target_kind IN ('standalone-task', 'routine')),
-  target_id              TEXT NOT NULL,
-  target_title           TEXT NOT NULL,
-  focus_duration_minutes INTEGER NOT NULL CHECK (focus_duration_minutes IN (5, 10, 15, 20, 25, 30)),
-  phase                  TEXT NOT NULL CHECK (phase IN ('focus', 'short-break', 'long-break')),
-  status                 TEXT NOT NULL CHECK (status IN ('running', 'paused', 'ended')),
-  completed_focus_cycles INTEGER NOT NULL DEFAULT 0,
-  cycle_duration_ms      INTEGER NOT NULL,
-  cycle_started_at       TEXT NOT NULL,
-  cycle_ends_at          TEXT,
-  paused_remaining_ms    INTEGER,
-  accumulated_focus_ms   INTEGER NOT NULL DEFAULT 0,
-  started_at             TEXT NOT NULL,
-  ended_at               TEXT,
-  updated_at             TEXT NOT NULL
-)`,
+        sql: focusTable("5, 10, 15, 20, 25, 30"),
       },
       {
         sql: `CREATE INDEX idx_focus_sessions_status ON focus_sessions (status, updated_at DESC)`,
@@ -218,6 +220,20 @@ FROM daily_activity`,
   task_completions INTEGER NOT NULL DEFAULT 0
 )`,
       },
+    ],
+  },
+  {
+    version: 10,
+    statements: [
+      { sql: "ALTER TABLE focus_sessions RENAME TO focus_sessions_v7" },
+      { sql: focusTable("5, 10, 15, 20, 25, 30, 45") },
+      { sql: "INSERT INTO focus_sessions SELECT * FROM focus_sessions_v7" },
+      { sql: "DROP TABLE focus_sessions_v7" },
+      { sql: "CREATE INDEX idx_focus_sessions_status ON focus_sessions (status, updated_at DESC)" },
+      { sql: "CREATE INDEX idx_focus_sessions_ended ON focus_sessions (ended_at DESC)" },
+      { sql: "CREATE TABLE cosmos_purchases (star TEXT PRIMARY KEY, constellation TEXT NOT NULL, net_cost INTEGER NOT NULL)" },
+      { sql: "CREATE TABLE cosmos_settings (id INTEGER PRIMARY KEY CHECK(id = 1), equipped TEXT NOT NULL)" },
+      { sql: "INSERT INTO cosmos_settings VALUES (1, 'default-observatory')" },
     ],
   },
 ];

@@ -1,3 +1,5 @@
+import { SqliteCosmosDataSource } from "@/infra/datasources/sqliteCosmosDataSource";
+import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
 import { DatabaseProvider } from "@/infra/database/databaseProvider";
 import { ExpoSqlExecutor } from "@/infra/database/expoSqlExecutor";
 import { SqliteAchievementDataSource } from "@/infra/datasources/sqliteAchievementDataSource";
@@ -20,6 +22,7 @@ import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { ITaskDataSource } from "@/model/datasources/iTaskDataSource";
 
 export type Persistence = {
+  cosmos: ICosmosDataSource;
   dailyActivity: IDailyActivityDataSource;
   stars: IStarDataSource;
   tasks: ITaskDataSource;
@@ -40,6 +43,7 @@ export function createPersistence(): Persistence {
   const tasks = new SqliteTaskDataSource(provider);
   const routines = new SqliteRoutineDataSource(provider);
   return {
+    cosmos: new SqliteCosmosDataSource(provider),
     dailyActivity: new SqliteDailyActivityDataSource(provider),
     stars: new SqliteStarDataSource(provider),
     tasks,

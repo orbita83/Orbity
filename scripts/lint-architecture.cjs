@@ -172,6 +172,12 @@ function checkPackage(layer, file, pkg, node) {
       file === "src/view/components/MainTabBar.tsx" && isTypeOnly(node)) {
     return;
   }
+  // O renderizador WebGL do Cosmos é a única fronteira DOM da apresentação.
+  if (layer === "view" && [
+    "src/view/planets/planet-scene.tsx", "src/view/planets/planetBuilder.ts", "src/view/planets/planetTextures.ts",
+  ].includes(file) && pkg === "three") return;
+  if (file === "src/view/planets/planet-scene.tsx" && isTypeOnly(node) &&
+      node.moduleSpecifier?.text === "expo/dom") return;
   if (allowed && !allowed.includes(pkg)) {
     return `Pacote "${pkg}" fora das dependências permitidas em "${layer}/".`;
   }

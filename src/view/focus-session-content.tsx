@@ -1,3 +1,5 @@
+import type { FocusWorld } from "@/viewmodel/useCosmosViewModel";
+import { FocusWorldPlanet } from "./components/FocusWorldPlanet";
 import { useState } from "react";
 import {
   Pressable,
@@ -41,6 +43,7 @@ const PLANET_MAX_SIZE = theme.size.dialogIcon * 2 + theme.space.lg;
 
 export type FocusSessionScreenContentProps = FocusSessionState &
   Omit<FocusSessionActions, "handleBack"> & {
+    readonly world?: FocusWorld;
     readonly reduceMotion: boolean;
     readonly onBack: () => void;
   };
@@ -141,6 +144,7 @@ export const FocusSessionScreenContent = ({
   activeSession,
   lastEndedSession,
   lastEndedFocusedMinutes,
+  world,
   streakDays,
   timerLabel,
   cycleCompleted,
@@ -242,6 +246,7 @@ export const FocusSessionScreenContent = ({
 
       {showingActiveStage ? (
         <FocusSessionStage
+          world={world}
           activeSession={activeSession}
           streakDays={streakDays}
           timerLabel={timerLabel}
@@ -307,7 +312,7 @@ export const FocusSessionScreenContent = ({
           ) : (
             <>
             <View style={styles.planetContainer}>
-              {planetSize > 0 ? (
+              {planetSize > 0 && world ? <FocusWorldPlanet world={world} size={planetSize} progress={1} running={false} reduceMotion={reduceMotion}/> : planetSize > 0 ? (
                 <PlanetStreakView
                   days={streakDays}
                   size={planetSize}
@@ -415,6 +420,7 @@ export const FocusSessionScreenContent = ({
                   />
                 ))}
               </View>
+              <Text style={styles.sectionSubtitle}>Recompensa por bloco de {selectedDuration} min: {Math.ceil(selectedDuration / 10)} ★</Text>
             </View>
 
             {validationError || errorKey === "error.action" ? (

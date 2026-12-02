@@ -7,7 +7,7 @@
 
 ## Overview
 
-O Modo Foco deixa de ser apenas uma trava estática no painel da Tela Inicial e passa a contar o tempo de verdade por meio de um cronômetro pomodoro persistido em SQLite (migração **v7**). Toda sessão exige vínculo obrigatório com uma tarefa avulsa ou rotina ativa ([RN-0001](../02-requirements/business-rules/RN-0001.md)), usa as durações de foco de 5 a 30 minutos ([RF-0019](../02-requirements/functional/RF-0019.md)), alterna com pausas curtas (5 min) e longas (15 min a cada 4 ciclos), agenda aviso local de término de ciclo (`focus-cycle-end`) e evolui os atributos visuais do planeta durante o foco ([RN-0006](../02-requirements/business-rules/RN-0006.md)).
+O Modo Foco deixa de ser apenas uma trava estática no painel da Tela Inicial e passa a contar o tempo de verdade por meio de um cronômetro pomodoro persistido em SQLite (migração **v7**). Toda sessão exige vínculo obrigatório com uma tarefa avulsa ou rotina ativa ([RN-0001](../02-requirements/business-rules/RN-0001.md)), usa as durações de foco de 5 a 30 minutos e o bloco de 45 minutos ([RF-0019](../02-requirements/functional/RF-0019.md)), alterna com pausas curtas (5 min) e longas (15 min a cada 4 ciclos), agenda aviso local de término de ciclo (`focus-cycle-end`) e evolui os atributos visuais do planeta durante o foco ([RN-0006](../02-requirements/business-rules/RN-0006.md)).
 
 ## The Problem
 
@@ -31,7 +31,7 @@ Em `tela-inicial-base.md`, o motor da sessão de foco foi adiado porque Tarefas,
 
 | Id | Decisão |
 | :-- | :------ |
-| **D1** | O pomodoro é o próprio motor do **Modo Foco** já existente (acessado pelo botão `"Iniciar foco"` do `FocusBottomSheet` rumo à rota `/focus-session`), preservando as durações de foco de `5, 10, 15, 20, 25 e 30 min` com `15 min` por padrão (RF-0019, D12, D23). |
+| **D1** | O pomodoro é o próprio motor do **Modo Foco** já existente (acessado pelo botão `"Iniciar foco"` do `FocusBottomSheet` rumo à rota `/focus-session`), preservando as durações de foco de `5, 10, 15, 20, 25, 30 e 45 min` com `15 min` por padrão (RF-0019, D12, D23). |
 | **D2** | As pausas usam durações fixas: **5 min** para pausa curta (após os ciclos 1, 2 e 3) e **15 min** para pausa longa (a cada 4 ciclos de foco concluídos). |
 | **D3** | Concluir ou encerrar sessões de foco **não** registra dia em `daily_activity` nem concede estrelas (RN-0002, RF-0019 CA-04). Apenas os minutos inteiros efetivamente focados são gravados na sessão e exibidos no card **Última sessão** da Tela Inicial (padrão F2, passo 7). |
 | **D4** | O tempo restante nunca depende de decrementar estado em `setInterval`: quando `status = 'running'`, `remainingMs = max(0, Date.parse(cycleEndsAt) - Date.parse(clock.now()))`; quando `status = 'paused'`, usa `pausedRemainingMs`. Um intervalo na ViewModel serve apenas para atualizar a pintura da tela em primeiro plano. |
