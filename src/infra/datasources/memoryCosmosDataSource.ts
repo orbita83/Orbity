@@ -1,5 +1,8 @@
 import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
-import type { CosmosSnapshot } from "@/model/entities/cosmos";
+import type {
+  CosmosPurchaseResult,
+  CosmosSnapshot,
+} from "@/model/entities/cosmos";
 import { ValidationError } from "@/model/errors";
 
 /** Fonte em memória usada apenas no sandbox de desenvolvimento do Cosmos. */
@@ -27,7 +30,7 @@ export class MemoryCosmosDataSource implements ICosmosDataSource {
     cost: number,
     count: number,
     bonus: number,
-  ): Promise<void> {
+  ): Promise<CosmosPurchaseResult> {
     if (this.lit.has(star) || this.balance < cost) {
       throw new ValidationError("Confira o saldo e as estrelas já acesas.");
     }
@@ -36,6 +39,7 @@ export class MemoryCosmosDataSource implements ICosmosDataSource {
     this.constellationLit.set(group, nextCount);
     const completed = nextCount === count;
     this.balance = this.balance - cost + (completed ? bonus : 0);
+    return { completed };
   }
 
   async equip(worldId: string): Promise<void> {

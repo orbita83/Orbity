@@ -168,4 +168,28 @@ describe("CosmosContent", () => {
       }),
     ).toBeNull();
   });
+
+  it("não calcula texto de desbloqueio inline na View ao comprar a última estrela", async () => {
+    const purchase = jest.fn(async () => true);
+    await renderCosmos(
+      {
+        balance: 10,
+        lit: ["lyra-1", "lyra-2", "lyra-3", "lyra-4"],
+        equipped: "default-observatory",
+      },
+      {
+        actions: {
+          reload: jest.fn(async () => undefined),
+          equip: jest.fn(async () => undefined),
+          purchase,
+        },
+      },
+    );
+
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-5"));
+    await fireEvent.press(
+      screen.getByRole("button", { name: /Acender Sulafat por 3 estrelas/ }),
+    );
+    expect(purchase).toHaveBeenCalledWith("lyra-5", "Sulafat está acesa.");
+  });
 });

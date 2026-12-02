@@ -30,9 +30,11 @@ it("credita blocos completos uma vez, protege compras concorrentes e libera Lyra
     ]);
     expect(
       results.filter((result) => result.status === "fulfilled"),
-    ).toHaveLength(1);
-    for (const id of ["lyra-2", "lyra-3", "lyra-4", "lyra-5"])
-      await cosmos.purchase(id);
+    ).toEqual([{ status: "fulfilled", value: { completed: false } }]);
+    for (const id of ["lyra-2", "lyra-3", "lyra-4"]) {
+      expect(await cosmos.purchase(id)).toEqual({ completed: false });
+    }
+    expect(await cosmos.purchase("lyra-5")).toEqual({ completed: true });
     await expect(cosmos.purchase("lyra-5")).rejects.toThrow();
     await cosmos.equip("world-lyra");
     expect(await cosmos.load()).toMatchObject({

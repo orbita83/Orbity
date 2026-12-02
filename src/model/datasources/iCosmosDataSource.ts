@@ -1,4 +1,7 @@
-import type { CosmosSnapshot } from "@/model/entities/cosmos";
+import type {
+  CosmosPurchaseResult,
+  CosmosSnapshot,
+} from "@/model/entities/cosmos";
 
 export interface ICosmosDataSource {
   load(): Promise<CosmosSnapshot>;
@@ -8,6 +11,6 @@ export interface ICosmosDataSource {
     cost: number,
     count: number,
     bonus: number,
-  ): Promise<void>;
+  ): Promise<CosmosPurchaseResult>;
   equip(worldId: string): Promise<void>;
 }

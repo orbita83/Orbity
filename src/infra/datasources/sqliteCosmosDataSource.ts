@@ -42,14 +42,15 @@ export class SqliteCosmosDataSource implements ICosmosDataSource {
   ) {
     try {
       const db = await this.provider.get();
-      const rows = await db.all<{ star: string }>(
+      const rows = await db.all<{ star: string; net_cost: number }>(
         `INSERT OR IGNORE INTO cosmos_purchases(star, constellation, net_cost)
         SELECT ?, ?, ? - CASE WHEN (SELECT COUNT(*) FROM cosmos_purchases WHERE constellation = ?) = ?
-          THEN ? ELSE 0 END WHERE (${balance}) >= ? RETURNING star`,
+          THEN ? ELSE 0 END WHERE (${balance}) >= ? RETURNING star, net_cost`,
         [star, group, cost, group, count - 1, bonus, cost],
       );
       if (!rows.length)
         throw new ValidationError("Confira o saldo e as estrelas já acesas.");
+      return { completed: rows[0].net_cost < cost };
     } catch (error) {
       throw toDataSourceError(error);
     }

@@ -17,6 +17,7 @@ import { ProfileUseCases } from "@/usecase/profileUseCases";
  */
 
 import { MemoryAchievementEvents } from "@/infra/services/memoryAchievementEvents";
+import { MemoryCosmosEvents } from "@/infra/services/memoryCosmosEvents";
 import { ExpoNotificationService } from "@/infra/services/expoNotificationService";
 import { NativeExternalLinkService } from "@/infra/services/nativeExternalLinkService";
 import type { IExternalLinkService } from "@/model/services/iExternalLinkService";
@@ -33,6 +34,7 @@ import type { IRoutineDataSource } from "@/model/datasources/iRoutineDataSource"
 import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { ITaskDataSource } from "@/model/datasources/iTaskDataSource";
 import type { IAchievementEvents } from "@/model/services/iAchievementEvents";
+import type { ICosmosEvents } from "@/model/services/iCosmosEvents";
 import type { IClockService } from "@/model/services/iClockService";
 import type { IDayChangeService } from "@/model/services/iDayChangeService";
 import type { INotificationService } from "@/model/services/iNotificationService";
@@ -216,6 +218,7 @@ export type AppServices = {
   dayChange: IDayChangeService;
   notifications: INotificationService;
   achievementEvents: IAchievementEvents;
+  cosmosEvents: ICosmosEvents;
 };
 
 /** Casos de uso expostos às ViewModels. */
@@ -287,6 +290,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
         dayChange: new SystemDayChangeService(clock),
         notifications: new ExpoNotificationService(),
         achievementEvents: new MemoryAchievementEvents(),
+        cosmosEvents: new MemoryCosmosEvents(),
       };
     },
     useCases: (
@@ -294,7 +298,11 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
       achievements = composeAchievementUseCases(dataSources, services),
     ) => ({
       achievements,
-      cosmos: new CosmosUseCases(dataSources.cosmos),
+      cosmos: composeUseCase(
+        (deps: { store: ICosmosDataSource; events: ICosmosEvents }) =>
+          new CosmosUseCases(deps.store, deps.events),
+        { store: dataSources.cosmos, events: services.cosmosEvents },
+      ),
       privacy: composeUseCase(
         (externalLinks: IExternalLinkService) => new PrivacyUseCases(externalLinks),
         services.externalLinks,

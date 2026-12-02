@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AchievementDefinition } from "@/model/entities/achievement";
+import type { UnlockedWorldEvent } from "@/model/entities/cosmos";
 import { ACHIEVEMENTS_COPY, ACHIEVEMENT_ICON_SYMBOLS, formatAchievementsCopy } from "../achievementsCopy";
+import { planetImages } from "../planetImages";
 import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
 import { AchievementBadge } from "./AchievementBadge";
 import { MaterialSymbol } from "./MaterialSymbol";
@@ -13,7 +15,8 @@ const EASING = Easing.bezier(x1, y1, x2, y2);
 const ENTER_OFFSET = -theme.size.achievementMedal;
 
 export type AchievementToastProps = {
-  achievement: AchievementDefinition;
+  achievement?: AchievementDefinition;
+  planet?: UnlockedWorldEvent;
   /** Avisos que esperam depois deste. */
   queued: number;
   leaving: boolean;
@@ -22,12 +25,20 @@ export type AchievementToastProps = {
 };
 
 /**
- * Toast de conquista desbloqueada (toast-conquista.md, conquistas.md D5): cartão escuro que desliza do
- * topo, com a medalha, "Conquista alcançada!", o nome e "+1 estrela". Com movimento reduzido, só
- * aparece e some (opacidade). É anunciado de forma educada pelo leitor de tela.
+ * Toast global de conquista ou planeta desbloqueado (toast-conquista.md): cartão escuro que desliza
+ * do topo, com a medalha ou imagem circular do planeta, título, nome e recompensa em estrelas. Com
+ * movimento reduzido, só aparece e some (opacidade). É anunciado de forma educada pelo leitor de tela.
  */
-export const AchievementToast = ({ achievement, queued, leaving, reduceMotion, onPress }: AchievementToastProps) => {
+export const AchievementToast = ({
+  achievement,
+  planet,
+  queued,
+  leaving,
+  reduceMotion,
+  onPress,
+}: AchievementToastProps) => {
   const [progress] = useState(() => new Animated.Value(0));
+  const itemKey = planet ? planet.world.id : achievement?.id ?? "";
 
   useEffect(() => {
     const animation = Animated.timing(progress, {
@@ -38,36 +49,68 @@ export const AchievementToast = ({ achievement, queued, leaving, reduceMotion, o
     });
     animation.start();
     return () => animation.stop();
-  }, [leaving, progress, achievement.id]);
+  }, [leaving, progress, itemKey]);
 
-  const heading = achievement.hidden ? ACHIEVEMENTS_COPY["toast.secretTitle"] : ACHIEVEMENTS_COPY["toast.title"];
-  const translateY = reduceMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] });
+  if (!planet && !achievement) return null;
+
+  const heading = planet
+    ? "Planeta desbloqueado!"
+    : achievement!.hidden
+      ? ACHIEVEMENTS_COPY["toast.secretTitle"]
+      : ACHIEVEMENTS_COPY["toast.title"];
+  const title = planet ? planet.world.name : achievement!.title;
+  const rewardText = planet
+    ? `+${planet.bonus} ${planet.bonus === 1 ? "estrela bônus" : "estrelas bônus"}`
+    : ACHIEVEMENTS_COPY["toast.reward"];
+  const accessibilityLabel = planet
+    ? `${heading} ${title}. ${rewardText}. Toque para fechar.`
+    : formatAchievementsCopy("toast.label", {
+        heading,
+        title,
+        reward: rewardText,
+      });
+  const translateY = reduceMotion
+    ? 0
+    : progress.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] });
 
   return (
     <Animated.View style={[styles.motion, { opacity: progress, transform: [{ translateY }] }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLiveRegion="polite"
-        accessibilityLabel={formatAchievementsCopy("toast.label", {
-          heading,
-          title: achievement.title,
-          reward: ACHIEVEMENTS_COPY["toast.reward"],
-        })}
+        accessibilityLabel={accessibilityLabel}
         onPress={onPress}
-        style={({ pressed }) => [styles.toast, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
+        style={({ pressed }) => [
+          styles.toast,
+          pressed && styles.pressed,
+          pressed && !reduceMotion && styles.pressedScale,
+        ]}
       >
-        <AchievementBadge icon={ACHIEVEMENT_ICON_SYMBOLS[achievement.icon]} unlocked size={theme.target.minSize} />
+        {planet ? (
+          <Image
+            accessible={false}
+            source={planetImages[planet.world.id]}
+            resizeMode="cover"
+            style={styles.planetImage}
+          />
+        ) : (
+          <AchievementBadge
+            icon={ACHIEVEMENT_ICON_SYMBOLS[achievement!.icon]}
+            unlocked
+            size={theme.target.minSize}
+          />
+        )}
         <View style={styles.text}>
           <Text allowFontScaling style={styles.heading}>
             {heading}
           </Text>
           <Text allowFontScaling style={styles.title}>
-            {achievement.title}
+            {title}
           </Text>
           <View style={styles.reward}>
             <MaterialSymbol name="star" filled color={cosmicColors.focus} size={theme.space.md} />
             <Text allowFontScaling style={styles.rewardLabel}>
-              {ACHIEVEMENTS_COPY["toast.reward"]}
+              {rewardText}
             </Text>
           </View>
         </View>
@@ -99,6 +142,13 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: theme.motion.opacityPressed },
   pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
+  planetImage: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    borderRadius: theme.target.minSize / 2,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicColors.unlocked,
+  },
   text: { flex: 1, minWidth: 0 },
   heading: { ...theme.font.label, color: theme.color.focus },
   title: { ...theme.font["card-title"], color: theme.color["on-surface"] },

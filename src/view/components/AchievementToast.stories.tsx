@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { fn } from "storybook/test";
 import { ACHIEVEMENT_CATALOG } from "../../model/entities/achievement";
+import { worlds } from "../../model/entities/cosmos";
 import { AchievementToast } from "./AchievementToast";
 
 const byId = (id: string) => ACHIEVEMENT_CATALOG.find((definition) => definition.id === id)!;
@@ -23,5 +24,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: "Conquista alcançada" };
 export const Secret: Story = { name: "Secreta descoberta", args: { achievement: byId("night-owl") } };
+export const PlanetUnlocked: Story = {
+  name: "Planeta desbloqueado",
+  args: {
+    achievement: undefined,
+    planet: { world: worlds[1], constellationName: "Lyra", bonus: 4 },
+  },
+};
 export const Queue: Story = { name: "Com fila", args: { queued: 2 } };
 export const ReducedMotion: Story = { name: "Movimento reduzido", args: { reduceMotion: true } };

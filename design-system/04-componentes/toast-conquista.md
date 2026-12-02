@@ -7,7 +7,8 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 ## Quando usar
 
 - Use logo depois da ação que liberou a conquista (concluir tarefa ou rotina, encerrar uma sessão de foco).
-- Use uma vez por conquista. Várias conquistas na mesma ação entram em fila.
+- Use ao completar uma constelação no Cosmos para felicitar o desbloqueio do planeta correspondente na mesma fila global.
+- Use uma vez por conquista ou desbloqueio de planeta. Vários avisos na mesma ação entram em fila.
 
 ## Quando não usar
 
@@ -30,6 +31,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 | --- | --- | --- |
 | Conquista | Conquista do catálogo visível | Título "Conquista alcançada!" |
 | Secreta | Conquista secreta descoberta (D13) | Título "Conquista secreta descoberta!" |
+| Planeta desbloqueado | Constelação concluída no Cosmos | Imagem circular do planeta (`48 × 48 dp`) com borda `cosmicColors.unlocked` no lugar da medalha, título "Planeta desbloqueado!", nome do planeta, recompensa "+N estrelas bônus" e toque apenas dispensa o aviso |
 | Com fila | Mais de uma conquista na mesma ação | Mostra "+N na fila" |
 
 ## Estados

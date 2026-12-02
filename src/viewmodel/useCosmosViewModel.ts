@@ -46,14 +46,17 @@ export function useCosmosViewModel(
       return () => setVisible(false);
     }, [reload]),
   );
-  async function act(operation: () => Promise<void>, feedback: string): Promise<boolean> {
+  async function act(
+    operation: () => Promise<boolean>,
+    feedback: string,
+  ): Promise<boolean> {
     if (lock.current) return false;
     lock.current = true;
     setBusy(true);
     try {
-      await operation();
+      const suppressMessage = await operation();
       setSnapshot(await cosmos.load());
-      setMessage(feedback);
+      setMessage(suppressMessage ? "" : feedback);
       return true;
     } catch {
       setMessage("Confira o saldo e tente novamente.");
@@ -69,10 +72,13 @@ export function useCosmosViewModel(
     {
       reload,
       equip: async (id: string) => {
-        await act(() => cosmos.equip(id), "Planeta equipado para o modo foco.");
+        await act(async () => {
+          await cosmos.equip(id);
+          return false;
+        }, "Planeta equipado para o modo foco.");
       },
       purchase: (id: string, feedback: string) =>
-        act(() => cosmos.purchase(id), feedback),
+        act(async () => (await cosmos.purchase(id)).completed, feedback),
     },
   ];
 }

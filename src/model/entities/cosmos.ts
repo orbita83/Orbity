@@ -74,6 +74,16 @@ export const worlds = [
 export type FocusWorld = (typeof worlds)[number];
 export type Constellation = (typeof constellations)[number];
 
+export type CosmosPurchaseResult = {
+  readonly completed: boolean;
+};
+
+export type UnlockedWorldEvent = {
+  readonly world: FocusWorld;
+  readonly constellationName: string;
+  readonly bonus: number;
+};
+
 export const constellations = [
   {
     id: "lyra",

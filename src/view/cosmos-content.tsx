@@ -200,10 +200,7 @@ export const CosmosContent = ({
                   label={`Acender ${selected.name} por ${selected.cost} estrelas`}
                   onPress={() => {
                     const targetId = selected.id;
-                    const feedback =
-                      count + 1 === group.stars.length
-                        ? `${world.name} liberado! Bônus de ${group.bonus} estrelas.`
-                        : `${selected.name} está acesa.`;
+                    const feedback = `${selected.name} está acesa.`;
                     void actions.purchase(targetId, feedback).then((ok) => {
                       if (!mounted.current || !ok || reduceMotion || !visible) return;
                       clearIgnitionTimer();

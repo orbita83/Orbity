@@ -1,10 +1,18 @@
 import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
-import { constellations, worlds } from "@/model/entities/cosmos";
+import {
+  constellations,
+  worlds,
+  type UnlockedWorldEvent,
+} from "@/model/entities/cosmos";
 import { ValidationError } from "@/model/errors";
+import type { ICosmosEvents } from "@/model/services/iCosmosEvents";
 import type { ICosmosUseCases } from "./iCosmosUseCases";
 
 export class CosmosUseCases implements ICosmosUseCases {
-  constructor(private readonly store: ICosmosDataSource) {}
+  constructor(
+    private readonly store: ICosmosDataSource,
+    private readonly events?: ICosmosEvents,
+  ) {}
 
   load() {
     return this.store.load();
@@ -13,14 +21,26 @@ export class CosmosUseCases implements ICosmosUseCases {
   async purchase(starId: string) {
     for (const group of constellations) {
       const star = group.stars.find((item) => item.id === starId);
-      if (star)
-        return this.store.purchase(
+      if (star) {
+        const result = await this.store.purchase(
           star.id,
           group.id,
           star.cost,
           group.stars.length,
           group.bonus,
         );
+        if (result.completed) {
+          const world = worlds.find((item) => item.id === group.worldId);
+          if (world) {
+            this.events?.publish({
+              world,
+              constellationName: group.name,
+              bonus: group.bonus,
+            });
+          }
+        }
+        return result;
+      }
     }
     throw new ValidationError("Estrela desconhecida.");
   }
@@ -36,5 +56,9 @@ export class CosmosUseCases implements ICosmosUseCases {
       }
     }
     await this.store.equip(worldId);
+  }
+
+  subscribeWorldUnlocked(listener: (event: UnlockedWorldEvent) => void) {
+    return this.events ? this.events.subscribe(listener) : () => undefined;
   }
 }
