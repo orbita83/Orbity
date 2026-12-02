@@ -43,6 +43,35 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** Atmosfera que acende só na borda (Fresnel), no lugar de uma casca de cor chapada. */
+function createAtmosphereMaterial(color: string): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { tint: { value: new THREE.Color(color) }, strength: { value: 0 } },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform vec3 tint;
+      uniform float strength;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        float facing = abs(dot(normalize(vNormal), normalize(vView)));
+        gl_FragColor = vec4(tint, pow(smoothstep(0.0, 0.55, facing), 2.0) * strength);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    side: THREE.BackSide,
+    depthWrite: false,
+  });
+}
+
 /** Creates RingGeometry with radial UVs (U=0 inner -> U=1 outer) so band textures map cleanly */
 function createRadialRingGeometry(innerR: number, outerR: number, segments = 80): THREE.RingGeometry {
   const geo = new THREE.RingGeometry(innerR, outerR, segments);
@@ -83,7 +112,7 @@ export function buildPlanetRig(
   axialTiltGroup.add(spinGroup);
 
   const planetRadius = 1.05;
-  const segs = isSoftwareGl ? 36 : 56;
+  const segs = isSoftwareGl ? 64 : 128;
   const coreSphereGeo = track(new THREE.SphereGeometry(planetRadius, segs, segs));
 
   // Shared inner seed/proto-core glow (visible during Stage 1 accretion/vortex)
@@ -107,10 +136,10 @@ export function buildPlanetRig(
   let mainMesh: THREE.Mesh;
   let cloudMesh: THREE.Mesh | null = null;
   let cloudMat: THREE.MeshStandardMaterial | null = null;
-  let atmosphereMat: THREE.MeshBasicMaterial | null = null;
+  let atmosphereMat: THREE.ShaderMaterial | null = null;
   let atmosphereMesh: THREE.Mesh | null = null;
   let ringMesh: THREE.Mesh | null = null;
-  let ringMat: THREE.MeshStandardMaterial | null = null;
+  let ringMat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial | null = null;
   let accentGroup: THREE.Group | null = null;
   const crystalSpires: { mesh: THREE.Mesh; targetScale: number }[] = [];
   const moons: MoonEntry[] = [];
@@ -138,21 +167,15 @@ export function buildPlanetRig(
     spinGroup.add(mainMesh);
 
     // Subtle indigo atmosphere shell (Stage 3-4)
-    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.07, 32, 32));
+    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.13, 64, 64));
     atmosphereMat = track(
-      new THREE.MeshBasicMaterial({
-        color: '#818cf8',
-        transparent: true,
-        opacity: 0,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
+      createAtmosphereMaterial('#818cf8'),
     );
     atmosphereMesh = new THREE.Mesh(atmoGeo, atmosphereMat);
     spinGroup.add(atmosphereMesh);
 
     // Fine engraved brass orbital ring (Stage 4)
-    const ringGeo = track(new THREE.TorusGeometry(planetRadius * 1.56, 0.022, 14, 96));
+    const ringGeo = track(new THREE.TorusGeometry(planetRadius * 1.5, 0.03, 14, 96));
     ringMat = track(
       new THREE.MeshStandardMaterial({
         color: '#f5c451',
@@ -215,34 +238,26 @@ export function buildPlanetRig(
     spinGroup.add(mainMesh);
 
     // Warm golden atmospheric glow
-    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.1, 32, 32));
+    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.13, 64, 64));
     atmosphereMat = track(
-      new THREE.MeshBasicMaterial({
-        color: '#f5c451',
-        transparent: true,
-        opacity: 0,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
+      createAtmosphereMaterial('#f5c451'),
     );
     atmosphereMesh = new THREE.Mesh(atmoGeo, atmosphereMat);
     spinGroup.add(atmosphereMesh);
 
     // Dual Saturn-style translucent radial rings (Stage 3-4)
-    const ringGeo = track(createRadialRingGeometry(planetRadius * 1.32, planetRadius * 2.08, 96));
+    const ringGeo = track(createRadialRingGeometry(planetRadius * 1.25, planetRadius * 1.82, 96));
     ringMat = track(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshBasicMaterial({
         map: tex.ringMap,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
-        roughness: 0.48,
-        metalness: 0.2,
         depthWrite: false,
       }),
     );
     ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.rotation.x = Math.PI / 2 - 0.12;
+    ringMesh.rotation.x = Math.PI / 2 + 0.2;
     axialTiltGroup.add(ringMesh);
   } else if (world.archetype === 'crystal') {
     const tex = createCrystalTextures(maxAnisotropy);
@@ -255,23 +270,29 @@ export function buildPlanetRig(
         emissiveMap: tex.veinEmissive,
         emissive: new THREE.Color('#f5c451'),
         emissiveIntensity: 0.6,
-        roughness: 0.26,
+        roughness: 0.4,
         metalness: 0.15,
-        clearcoat: 0.9,
-        clearcoatRoughness: 0.14,
+        clearcoat: 0.4,
+        clearcoatRoughness: 0.3,
       }),
     );
     mainMesh = new THREE.Mesh(coreSphereGeo, mainMaterial);
     spinGroup.add(mainMesh);
 
     // Crystal spire clusters emerging from poles & ridges (Stage 3-4)
-    const crystalGeo = track(new THREE.ConeGeometry(0.11, 0.42, 6));
-    crystalGeo.translate(0, 0.18, 0);
+    // Prisma hexagonal com ponta: perfil revolvido em seis faces.
+    const crystalGeo = track(
+      new THREE.LatheGeometry(
+        [[0.075, 0], [0.105, 0.36], [0, 0.55]].map(([x, y]) => new THREE.Vector2(x, y)),
+        6,
+      ),
+    );
     const crystalMat = track(
       new THREE.MeshPhysicalMaterial({
         color: '#fde68a',
+        flatShading: true,
         emissive: '#f59e0b',
-        emissiveIntensity: 0.48,
+        emissiveIntensity: 0.4,
         roughness: 0.14,
         metalness: 0.2,
         clearcoat: 1.0,
@@ -279,17 +300,18 @@ export function buildPlanetRig(
       }),
     );
 
+    // Um aglomerado principal no topo e poucos cristais soltos nas bordas.
     const spireDirs: [number, number, number, number][] = [
-      [0, 1, 0, 1.25],
-      [0.24, 0.95, 0.15, 0.95],
-      [-0.22, 0.95, -0.18, 0.85],
-      [0.12, 0.92, -0.28, 0.78],
-      [-0.18, 0.92, 0.24, 0.82],
-      [0.86, 0.32, 0.36, 0.65],
-      [-0.82, -0.28, 0.44, 0.62],
-      [0.35, -0.88, -0.24, 0.72],
-      [-0.32, -0.9, 0.22, 0.66],
-      [0.45, 0.3, -0.82, 0.64],
+      [0.02, 1, 0.08, 1.15],
+      [0.2, 0.96, 0.16, 0.85],
+      [-0.2, 0.96, 0.1, 0.9],
+      [0.1, 0.97, -0.18, 0.75],
+      [-0.1, 0.94, 0.3, 0.6],
+      [0.34, 0.92, -0.02, 0.55],
+      [-0.34, 0.92, -0.08, 0.52],
+      [0.1, 0.93, 0.34, 0.45],
+      [-0.86, -0.4, 0.3, 0.5],
+      [0.6, -0.78, 0.18, 0.46],
     ];
 
     const up = new THREE.Vector3(0, 1, 0);
@@ -304,7 +326,7 @@ export function buildPlanetRig(
     });
 
     // Brass astrolabe ring (Stage 4)
-    const ringGeo = track(new THREE.TorusGeometry(planetRadius * 1.62, 0.028, 12, 96));
+    const ringGeo = track(new THREE.TorusGeometry(planetRadius * 1.52, 0.032, 12, 96));
     ringMat = track(
       new THREE.MeshStandardMaterial({
         color: '#f5c451',
@@ -321,15 +343,9 @@ export function buildPlanetRig(
     ringMesh.rotation.y = 0.25;
     axialTiltGroup.add(ringMesh);
 
-    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.09, 32, 32));
+    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.13, 64, 64));
     atmosphereMat = track(
-      new THREE.MeshBasicMaterial({
-        color: '#60a5fa',
-        transparent: true,
-        opacity: 0,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
+      createAtmosphereMaterial('#60a5fa'),
     );
     atmosphereMesh = new THREE.Mesh(atmoGeo, atmosphereMat);
     spinGroup.add(atmosphereMesh);
@@ -367,21 +383,15 @@ export function buildPlanetRig(
     cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
     spinGroup.add(cloudMesh);
 
-    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.08, 32, 32));
+    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.13, 64, 64));
     atmosphereMat = track(
-      new THREE.MeshBasicMaterial({
-        color: '#34d399',
-        transparent: true,
-        opacity: 0,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
+      createAtmosphereMaterial('#34d399'),
     );
     atmosphereMesh = new THREE.Mesh(atmoGeo, atmosphereMat);
     spinGroup.add(atmosphereMesh);
 
     // Delicate brass pavilion halo ring (Stage 4)
-    const ringGeo = track(new THREE.TorusGeometry(planetRadius * 1.54, 0.02, 12, 96));
+    const ringGeo = track(new THREE.TorusGeometry(planetRadius * 1.48, 0.028, 12, 96));
     ringMat = track(
       new THREE.MeshStandardMaterial({
         color: '#f5c451',
@@ -408,10 +418,10 @@ export function buildPlanetRig(
         emissiveMap: tex.currentsEmissive,
         emissive: new THREE.Color('#7dd3fc'),
         emissiveIntensity: 0.25,
-        roughness: 0.18,
+        roughness: 0.42,
         metalness: 0.08,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.1,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.28,
       }),
     );
     mainMesh = new THREE.Mesh(coreSphereGeo, mainMaterial);
@@ -432,12 +442,10 @@ export function buildPlanetRig(
     spinGroup.add(cloudMesh);
 
     // Shimmering stardust mist ring (Stage 4)
-    const ringGeo = track(createRadialRingGeometry(planetRadius * 1.38, planetRadius * 1.85, 84));
+    const ringGeo = track(createRadialRingGeometry(planetRadius * 1.26, planetRadius * 1.68, 84));
     ringMat = track(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshBasicMaterial({
         map: tex.mistRing,
-        emissive: '#38bdf8',
-        emissiveIntensity: 0.25,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
@@ -445,18 +453,12 @@ export function buildPlanetRig(
       }),
     );
     ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.rotation.x = Math.PI / 2 - 0.22;
+    ringMesh.rotation.x = Math.PI / 2 + 0.16;
     axialTiltGroup.add(ringMesh);
 
-    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.08, 32, 32));
+    const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.13, 64, 64));
     atmosphereMat = track(
-      new THREE.MeshBasicMaterial({
-        color: '#38bdf8',
-        transparent: true,
-        opacity: 0,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
+      createAtmosphereMaterial('#38bdf8'),
     );
     atmosphereMesh = new THREE.Mesh(atmoGeo, atmosphereMat);
     spinGroup.add(atmosphereMesh);
@@ -556,7 +558,7 @@ export function buildPlanetRig(
     pivot.add(moonMesh);
 
     // Subtle orbital hairline path for the moon
-    const orbitR = m === 0 ? (world.archetype === 'gas' ? 2.28 : 1.78) : 2.02;
+    const orbitR = m === 0 ? (world.archetype === 'gas' ? 1.98 : 1.7) : 1.86;
     moons.push({
       pivot,
       mesh: moonMesh,
@@ -569,11 +571,15 @@ export function buildPlanetRig(
   }
 
   // Smoothly damped visual progress (0..1) so preview button jumps animate fluidly!
-  let visualProgress = 0;
+  // O primeiro quadro já mostra o estágio pedido; só as mudanças seguintes são suavizadas.
+  let visualProgress: number | null = null;
 
   const update = (targetProgress: number, delta: number, elapsed: number, running: boolean) => {
     const clampedTarget = THREE.MathUtils.clamp(targetProgress, 0, 1);
-    visualProgress = THREE.MathUtils.damp(visualProgress, clampedTarget, 4.5, delta);
+    visualProgress =
+      visualProgress === null
+        ? clampedTarget
+        : THREE.MathUtils.damp(visualProgress, clampedTarget, 4.5, delta);
     const p = visualProgress;
 
     // 1. Axial spin (gentle zen spin always; slightly livelier when focus is active)
@@ -636,7 +642,7 @@ export function buildPlanetRig(
       if (accentGroup) {
         const domeReveal = smoothstep(0.76, 0.96, p);
         accentGroup.visible = domeReveal > 0.01;
-        accentGroup.scale.setScalar(Math.max(0.001, domeReveal));
+        accentGroup.scale.setScalar(Math.max(0.001, domeReveal * 1.5));
       }
     } else if (world.archetype === 'gas') {
       // Inner amber glow softens as storm bands clarify
@@ -669,7 +675,7 @@ export function buildPlanetRig(
     if (atmosphereMesh && atmosphereMat) {
       const atmoVis = smoothstep(0.48, 0.92, p);
       atmosphereMesh.visible = atmoVis > 0.01;
-      atmosphereMat.opacity = atmoVis * (world.archetype === 'gas' ? 0.2 : 0.16);
+      atmosphereMat.uniforms.strength.value = atmoVis * 0.85;
       atmosphereMesh.scale.setScalar(bodyGrowth);
     }
 

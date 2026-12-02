@@ -63,6 +63,8 @@
     "ios": "expo run:ios",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "build:planet-scene": "node scripts/build-planet-bundle.mjs",
+    "build:planet-posters": "node scripts/render-planet-posters.mjs",
     "lint": "expo lint",
     "lint:architecture": "node scripts/lint-architecture.mjs",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",

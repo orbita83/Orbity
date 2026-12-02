@@ -1,115 +1,144 @@
-"use dom";
+import { useCallback, useEffect, useRef } from "react";
+import { StyleSheet } from "react-native";
+import WebView, { type WebViewMessageEvent } from "react-native-webview";
+import type { FocusWorld } from "@/model/entities/cosmos";
+import { PLANET_SCENE_HTML } from "./planetSceneHtml";
 
-import { useEffect, useRef } from "react";
-import type { DOMProps } from "expo/dom";
-import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { FocusWorld } from "../../viewmodel/useCosmosViewModel";
-import { buildPlanetRig } from "./planetBuilder";
-
-type Props = {
+export type PlanetSceneProps = {
   world: FocusWorld;
+  size: number;
   progress: number;
   running: boolean;
-  onUnavailable: () => Promise<void>;
-  dom?: DOMProps;
+  onReady: () => void;
+  onUnavailable: (reason?: string) => void;
 };
 
-export default function PlanetScene({
+type WebViewBridgeEvent =
+  | { type: "boot" }
+  | { type: "ready" }
+  | { type: "error"; message?: string };
+
+function parseBridgeEvent(raw: string): WebViewBridgeEvent | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !("type" in parsed)) {
+      return null;
+    }
+    const record = parsed as { type?: unknown; message?: unknown };
+    if (record.type === "boot" || record.type === "ready") {
+      return { type: record.type };
+    }
+    if (record.type === "error") {
+      return {
+        type: "error",
+        message: typeof record.message === "string" ? record.message : undefined,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Ponte nativa WebGL2 via HTML autocontido em react-native-webview (sem Expo DOM). */
+const PlanetScene = ({
   world,
+  size,
   progress,
   running,
+  onReady,
   onUnavailable,
-}: Props) {
-  const host = useRef<HTMLDivElement>(null);
-  const frame = useRef({ progress, running, onUnavailable });
-  useEffect(() => {
-    frame.current = { progress, running, onUnavailable };
-  }, [progress, running, onUnavailable]);
+}: PlanetSceneProps) => {
+  const webViewRef = useRef<WebView>(null);
+  const bootedRef = useRef(false);
+  const latestPayloadRef = useRef({ world, progress, running });
+  const callbacksRef = useRef({ onReady, onUnavailable });
 
-  const currentWorld = useRef(world);
   useEffect(() => {
-    currentWorld.current = world;
-  }, [world]);
+    callbacksRef.current = { onReady, onUnavailable };
+  }, [onReady, onUnavailable]);
+
+  const sendPayload = useCallback(() => {
+    const serialized = JSON.stringify(latestPayloadRef.current);
+    webViewRef.current?.injectJavaScript(
+      `window.__orbityPlanetUpdate && window.__orbityPlanetUpdate(${serialized}); true;`,
+    );
+  }, []);
+
   useEffect(() => {
-    const element = host.current;
-    if (!element) return;
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("webgl2", {
-      alpha: true,
-      antialias: true,
-    });
-    if (!context) {
-      void frame.current.onUnavailable();
-      return;
+    latestPayloadRef.current = { world, progress, running };
+    if (bootedRef.current) {
+      sendPayload();
     }
-    const renderer = new THREE.WebGLRenderer({ canvas, context });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.domElement.style.display = "block";
-    element.appendChild(renderer.domElement);
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-    camera.position.set(0, 0.55, 5.4);
-    camera.lookAt(0, 0, 0);
-    const studio = new RoomEnvironment();
-    const generator = new THREE.PMREMGenerator(renderer);
-    const environment = generator.fromScene(studio, 0.04);
-    scene.environment = environment.texture;
-    studio.dispose();
-    generator.dispose();
-    const key = new THREE.DirectionalLight(0xfff1d0, 2.3);
-    key.position.set(4.5, 3.2, 4.2);
-    const rim = new THREE.DirectionalLight(0x818cf8, 1.35);
-    rim.position.set(-4.2, -1.8, -3.5);
-    const rig = buildPlanetRig(
-      currentWorld.current,
-      renderer.capabilities.getMaxAnisotropy(),
-      true,
-    );
-    scene.add(
-      key,
-      rim,
-      new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85),
-      rig.group,
-    );
-    const resize = new ResizeObserver(() => {
-      const { width, height } = element.getBoundingClientRect();
-      if (!width || !height) return;
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
-    });
-    resize.observe(element);
-    let last = performance.now();
-    let elapsed = 0;
-    renderer.setAnimationLoop((now: number) => {
-      const delta = Math.min(0.1, Math.max(0, (now - last) / 1000));
-      last = now;
-      elapsed += delta;
-      rig.update(frame.current.progress, delta, elapsed, frame.current.running);
-      renderer.render(scene, camera);
-    });
-    const lost = () => {
-      void frame.current.onUnavailable();
-    };
-    renderer.domElement.addEventListener("webglcontextlost", lost);
-    return () => {
-      renderer.domElement.removeEventListener("webglcontextlost", lost);
-      resize.disconnect();
-      renderer.setAnimationLoop(null);
-      rig.dispose();
-      environment.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      renderer.domElement.remove();
-    };
-  }, [world.id]);
+  }, [world, progress, running, sendPayload]);
+
+  const handleMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      const parsed = parseBridgeEvent(event.nativeEvent.data);
+      if (!parsed) return;
+      if (parsed.type === "boot") {
+        bootedRef.current = true;
+        sendPayload();
+        return;
+      }
+      if (parsed.type === "ready") {
+        callbacksRef.current.onReady();
+        return;
+      }
+      if (parsed.type === "error") {
+        callbacksRef.current.onUnavailable(parsed.message);
+      }
+    },
+    [sendPayload],
+  );
+
+  const handleLoadEnd = useCallback(() => {
+    if (!bootedRef.current) {
+      sendPayload();
+    }
+  }, [sendPayload]);
+
   return (
-    <div
-      ref={host}
-      style={{ position: "absolute", inset: 0, overflow: "hidden" }}
+    <WebView
+      ref={webViewRef}
+      source={{ html: PLANET_SCENE_HTML, baseUrl: "https://orbity.local/" }}
+      originWhitelist={["*"]}
+      javaScriptEnabled
+      scrollEnabled={false}
+      bounces={false}
+      overScrollMode="never"
+      showsHorizontalScrollIndicator={false}
+      showsVerticalScrollIndicator={false}
+      androidLayerType="hardware"
+      pointerEvents="none"
+      containerStyle={[styles.container, { width: size, height: size }]}
+      style={styles.webview}
+      onMessage={handleMessage}
+      onLoadEnd={handleLoadEnd}
+      onError={(event) =>
+        callbacksRef.current.onUnavailable(
+          event.nativeEvent.description || "webview-error",
+        )
+      }
+      onHttpError={(event) =>
+        callbacksRef.current.onUnavailable(`http-${event.nativeEvent.statusCode}`)
+      }
+      onRenderProcessGone={() =>
+        callbacksRef.current.onUnavailable("render-process-gone")
+      }
     />
   );
-}
+};
+
+export default PlanetScene;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 0,
+    backgroundColor: "transparent",
+  },
+  webview: {
+    flex: 1,
+    backgroundColor: "transparent",
+  },
+});
