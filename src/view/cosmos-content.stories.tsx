@@ -24,7 +24,7 @@ const meta = {
     constellations, worlds, visible: true,
     message: "",
     busy: false,
-    actions: { reload: fn(), equip: fn(), purchase: fn() },
+    actions: { reload: fn(), equip: fn(), purchase: fn(async () => true) },
   },
 } satisfies Meta<typeof CosmosContent>;
 export default meta;

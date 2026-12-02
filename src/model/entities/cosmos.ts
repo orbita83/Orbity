@@ -72,6 +72,7 @@ export const worlds = [
 ] as const;
 
 export type FocusWorld = (typeof worlds)[number];
+export type Constellation = (typeof constellations)[number];
 
 export const constellations = [
   {

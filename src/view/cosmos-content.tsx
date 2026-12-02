@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Svg, { Circle, Line } from "react-native-svg";
+import Svg, { Circle } from "react-native-svg";
 import {
   type CosmosActions,
   type CosmosState,
 } from "../viewmodel/useCosmosViewModel";
+import { ConstellationMap } from "./components/ConstellationMap";
 import { FocusWorldPlanet } from "./components/FocusWorldPlanet";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
@@ -14,6 +15,7 @@ import { cosmicBorders, cosmicColors as colors, themes } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
+const IGNITION_TIMEOUT_MS = 800;
 
 export const formatStarBalanceLabel = (balance: number): string =>
   balance === 1 ? "1 estrela disponível" : `${balance} estrelas disponíveis`;
@@ -29,6 +31,9 @@ export const CosmosContent = ({
 }: CosmosState & { actions: CosmosActions }) => {
   const [index, setIndex] = useState(0);
   const [selectedId, selectStar] = useState<string | null>(null);
+  const [ignitingStarId, setIgnitingStarId] = useState<string | null>(null);
+  const ignitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(true);
   const reduceMotion = useReduceMotion();
   const group = constellations[index];
   const world = worlds.find((item) => item.id === group.worldId)!;
@@ -41,6 +46,30 @@ export const CosmosContent = ({
     snapshot &&
     !lit.includes(selected.id) &&
     snapshot.balance >= selected.cost;
+
+  const clearIgnitionTimer = () => {
+    if (ignitionTimer.current) {
+      clearTimeout(ignitionTimer.current);
+      ignitionTimer.current = null;
+    }
+  };
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearIgnitionTimer();
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearIgnitionTimer();
+      if (mounted.current) {
+        setIgnitingStarId(null);
+      }
+    };
+  }, [group.id, visible, reduceMotion]);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -100,6 +129,8 @@ export const CosmosContent = ({
               accessibilityRole="tab"
               accessibilityState={{ selected: index === i }}
               onPress={() => {
+                clearIgnitionTimer();
+                setIgnitingStarId(null);
                 setIndex(i);
                 selectStar(null);
               }}
@@ -108,10 +139,11 @@ export const CosmosContent = ({
                 ", " +
                 worlds.find((candidate) => candidate.id === item.worldId)?.name
               }
-              style={[
+              style={({ pressed }) => [
                 styles.option,
                 styles.planetTab,
                 index === i && styles.selected,
+                pressed && styles.pressed,
               ]}
             >
               <Image
@@ -131,46 +163,25 @@ export const CosmosContent = ({
           <Text style={styles.caption}>
             {group.theme} · {count} de {group.stars.length} acesas
           </Text>
-          <Svg
-            width="100%"
-            height={theme.size.dialogIcon * 3}
-            viewBox="0 0 100 100"
-            accessible={false}
-          >
-            {group.edges.map(([a, b]) => (
-              <Line
-                key={a + "-" + b}
-                x1={group.stars[a]!.x}
-                y1={group.stars[a]!.y}
-                x2={group.stars[b]!.x}
-                y2={group.stars[b]!.y}
-                stroke={
-                  lit.includes(group.stars[a]!.id) &&
-                  lit.includes(group.stars[b]!.id)
-                    ? colors.focus
-                    : colors.borderControl
-                }
-                strokeWidth={0.7}
-              />
-            ))}
-            {group.stars.map((star) => (
-              <Circle
-                key={star.id}
-                cx={star.x}
-                cy={star.y}
-                r={star.id === selectedId ? 3.6 : 2.4}
-                stroke={colors.focus}
-                fill={lit.includes(star.id) ? colors.focus : colors.card}
-                onPress={() => selectStar(star.id)}
-              />
-            ))}
-          </Svg>
+          <ConstellationMap
+            constellation={group}
+            lit={lit}
+            selectedId={selectedId}
+            ignitingStarId={ignitingStarId}
+            reduceMotion={reduceMotion}
+            active={visible}
+            onSelectStar={selectStar}
+          />
           {group.stars.map((star) => (
             <Pressable
               key={star.id}
               accessibilityRole="button"
               accessibilityState={{ selected: selectedId === star.id }}
-              style={[styles.option, selectedId === star.id && styles.selected]}
+              style={({ pressed }) => [
+                styles.option,
+                selectedId === star.id && styles.selected,
+                pressed && styles.pressed,
+              ]}
               onPress={() => selectStar(star.id)}
             >
               <Text style={styles.body}>
@@ -187,14 +198,26 @@ export const CosmosContent = ({
                   theme={theme}
                   disabled={!canBuy || busy}
                   label={`Acender ${selected.name} por ${selected.cost} estrelas`}
-                  onPress={() =>
-                    void actions.purchase(
-                      selected.id,
+                  onPress={() => {
+                    const targetId = selected.id;
+                    const feedback =
                       count + 1 === group.stars.length
                         ? `${world.name} liberado! Bônus de ${group.bonus} estrelas.`
-                        : `${selected.name} está acesa.`,
-                    )
-                  }
+                        : `${selected.name} está acesa.`;
+                    void actions.purchase(targetId, feedback).then((ok) => {
+                      if (!mounted.current || !ok || reduceMotion || !visible) return;
+                      clearIgnitionTimer();
+                      setIgnitingStarId(targetId);
+                      ignitionTimer.current = setTimeout(() => {
+                        ignitionTimer.current = null;
+                        if (mounted.current) {
+                          setIgnitingStarId((current) =>
+                            current === targetId ? null : current,
+                          );
+                        }
+                      }, IGNITION_TIMEOUT_MS);
+                    });
+                  }}
                 />
               )}
               {snapshot &&
@@ -325,5 +348,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.size.dialogIcon / 2,
   },
   selected: { backgroundColor: colors.track, borderColor: colors.focus },
+  pressed: { opacity: theme.motion.opacityPressed },
   preview: { alignItems: "center" },
 });

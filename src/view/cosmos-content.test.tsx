@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { constellations, worlds } from "@/model/entities/cosmos";
 import { CosmosContent } from "@/view/cosmos-content";
@@ -15,12 +15,12 @@ const metrics = {
 
 const renderCosmos = (
   snapshotOverrides?: Partial<CosmosState>["snapshot"],
-  overrides: Partial<CosmosState> = {},
+  overrides: Partial<CosmosState> & { actions?: CosmosActions } = {},
 ) => {
-  const actions: CosmosActions = {
+  const actions: CosmosActions = overrides.actions ?? {
     reload: jest.fn(async () => undefined),
     equip: jest.fn(async () => undefined),
-    purchase: jest.fn(async () => undefined),
+    purchase: jest.fn(async () => true),
   };
   const snapshot =
     snapshotOverrides === undefined
@@ -35,14 +35,22 @@ const renderCosmos = (
         snapshot={snapshot}
         busy={false}
         message=""
-        actions={actions}
         {...overrides}
+        actions={actions}
       />
     </SafeAreaProvider>,
-  );
+  ).then(() => ({ actions }));
 };
 
 describe("CosmosContent", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("exibe cabeçalho com título Cosmos e pílula de saldo com pluralização correta", async () => {
     await renderCosmos({
       balance: 100,
@@ -73,5 +81,91 @@ describe("CosmosContent", () => {
     await renderCosmos(null);
     expect(screen.getByRole("header", { name: "Cosmos" })).toBeTruthy();
     expect(screen.getByText("Carregando saldo…")).toBeTruthy();
+  });
+
+  it("dispara ignição somente após compra confirmada e cancela timer ao trocar de aba ou desmontar", async () => {
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    const purchase = jest.fn(async () => true);
+    const view = await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <CosmosContent
+          constellations={constellations}
+          worlds={worlds}
+          visible
+          snapshot={{ balance: 10, lit: [], equipped: "default-observatory" }}
+          busy={false}
+          message=""
+          actions={{
+            reload: jest.fn(async () => undefined),
+            equip: jest.fn(async () => undefined),
+            purchase,
+          }}
+        />
+      </SafeAreaProvider>,
+    );
+
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-1"));
+    await fireEvent.press(
+      screen.getByRole("button", { name: /Acender Vega por 2 estrelas/ }),
+    );
+    expect(purchase).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByTestId("constellation-ignition-lyra-1", {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+
+    clearSpy.mockClear();
+    await fireEvent.press(screen.getByRole("tab", { name: /Cygnus/ }));
+    expect(clearSpy).toHaveBeenCalled();
+    expect(
+      screen.queryByTestId("constellation-ignition-lyra-1", {
+        includeHiddenElements: true,
+      }),
+    ).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-cyg-1"));
+    await fireEvent.press(
+      screen.getByRole("button", { name: /Acender Deneb por 2 estrelas/ }),
+    );
+    expect(
+      screen.getByTestId("constellation-ignition-cyg-1", {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+
+    clearSpy.mockClear();
+    await view.unmount();
+    expect(clearSpy).toHaveBeenCalled();
+    clearSpy.mockRestore();
+
+    await act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+  });
+
+  it("não dispara ignição quando compra é rejeitada", async () => {
+    const purchase = jest.fn(async () => false);
+    await renderCosmos(
+      { balance: 10, lit: [], equipped: "default-observatory" },
+      {
+        actions: {
+          reload: jest.fn(async () => undefined),
+          equip: jest.fn(async () => undefined),
+          purchase,
+        },
+      },
+    );
+
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-1"));
+    await fireEvent.press(
+      screen.getByRole("button", { name: /Acender Vega por 2 estrelas/ }),
+    );
+    expect(purchase).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByTestId("constellation-ignition-lyra-1", {
+        includeHiddenElements: true,
+      }),
+    ).toBeNull();
   });
 });

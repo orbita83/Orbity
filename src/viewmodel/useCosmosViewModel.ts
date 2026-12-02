@@ -21,7 +21,7 @@ export type CosmosState = {
 export type CosmosActions = {
   reload(): Promise<void>;
   equip(id: string): Promise<void>;
-  purchase(id: string, feedback: string): Promise<void>;
+  purchase(id: string, feedback: string): Promise<boolean>;
 };
 export function useCosmosViewModel(
   override?: ICosmosUseCases,
@@ -46,17 +46,19 @@ export function useCosmosViewModel(
       return () => setVisible(false);
     }, [reload]),
   );
-  async function act(operation: () => Promise<void>, feedback: string) {
-    if (lock.current) return;
+  async function act(operation: () => Promise<void>, feedback: string): Promise<boolean> {
+    if (lock.current) return false;
     lock.current = true;
     setBusy(true);
     try {
       await operation();
       setSnapshot(await cosmos.load());
       setMessage(feedback);
+      return true;
     } catch {
       setMessage("Confira o saldo e tente novamente.");
       await reload();
+      return false;
     } finally {
       lock.current = false;
       setBusy(false);
@@ -66,8 +68,9 @@ export function useCosmosViewModel(
     { snapshot, message, busy, visible, constellations, worlds },
     {
       reload,
-      equip: (id: string) =>
-        act(() => cosmos.equip(id), "Planeta equipado para o modo foco."),
+      equip: async (id: string) => {
+        await act(() => cosmos.equip(id), "Planeta equipado para o modo foco.");
+      },
       purchase: (id: string, feedback: string) =>
         act(() => cosmos.purchase(id), feedback),
     },

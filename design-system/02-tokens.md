@@ -106,7 +106,7 @@ Tamanhos, espaços e raios novos usam múltiplos de 4. Cantos de pílula não t�
 
 ### Sombras (1.2)
 
-**Regra 1.2 — destaque sem brilho.** No Orbity, o destaque vem da superfície, da borda e da cor sólida, nunca de halos coloridos. Brilhos em volta de botões, conquistas, chips e checkbox foram testados no protótipo e descartados porque competiam com o conteúdo. As sombras abaixo são escuras (cor do fundo cósmico) e servem apenas para separar camadas. O único brilho colorido permitido é `glow-planet`, que pertence à ilustração do planeta.
+**Regra 1.2 — destaque sem brilho.** No Orbity, o destaque vem da superfície, da borda e da cor sólida, nunca de halos coloridos. Brilhos em volta de botões, conquistas, chips e checkbox foram testados no protótipo e descartados porque competiam com o conteúdo. As sombras abaixo são escuras (cor do fundo cósmico) e servem apenas para separar camadas. Os únicos brilhos coloridos permitidos são `glow-planet`, que pertence à ilustração do planeta, e o halo ilustrativo das estrelas e arestas acesas no mapa do Cosmos ([grafo-constelacao.md](04-componentes/grafo-constelacao.md)), que reutiliza os tokens existentes `cosmicTokens.color.streakFlame` (`#FFB52E`) e `cosmicTokens.color.streakFlameCore` (`#FFE48A`).
 
 | Token | Valor | Uso | Origem |
 | --- | --- | --- | --- |
