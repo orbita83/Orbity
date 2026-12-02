@@ -75,6 +75,39 @@ describe("useAchievementsViewModel", () => {
     expect(result.current[0].items).toEqual([]);
   });
 
+  it("#333: abre e fecha o detalhe de uma conquista", async () => {
+    const stable = fakeUseCases(async () => withUnlocked("first-task"));
+    const { result } = await renderHook(() => useAchievementsViewModel(stable));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].selected).toBeNull();
+
+    await act(async () => result.current[1].openDetail("first-task"));
+    expect(result.current[0].selected?.definition.id).toBe("first-task");
+
+    await act(async () => result.current[1].closeDetail());
+    expect(result.current[0].selected).toBeNull();
+  });
+
+  it("#333: o toque no toast abre a lista com o detalhe por cima, e fechar mantém o destaque", async () => {
+    mockParams = { highlight: "first-task" };
+    const stable = fakeUseCases(async () => withUnlocked("first-task"));
+    const { result } = await renderHook(() => useAchievementsViewModel(stable));
+    await waitFor(() => expect(result.current[0].selected?.definition.id).toBe("first-task"));
+
+    await act(async () => result.current[1].closeDetail());
+    expect(result.current[0].selected).toBeNull();
+    expect(result.current[0].highlightId).toBe("first-task");
+  });
+
+  it("D13: uma secreta não descoberta não abre detalhe", async () => {
+    const stable = fakeUseCases(async () => PROGRESS);
+    const { result } = await renderHook(() => useAchievementsViewModel(stable));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].openDetail("marathon"));
+    expect(result.current[0].selected).toBeNull();
+  });
+
   it("lê a conquista em destaque vinda do toast", async () => {
     mockParams = { highlight: "first-task" };
     const stable = fakeUseCases(async () => PROGRESS);

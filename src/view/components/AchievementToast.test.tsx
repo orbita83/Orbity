@@ -15,7 +15,7 @@ describe("AchievementToast", () => {
     const toast = screen.getByRole("button", { name: /Conquista alcançada! Primeira tarefa\. \+1 estrela\. Toque/ });
     expect(toast.props.accessibilityLiveRegion).toBe("polite");
     expect(screen.getByText(ACHIEVEMENTS_COPY["toast.reward"])).toBeTruthy();
-    fireEvent.press(toast);
+    await fireEvent.press(toast);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { forwardRef } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AchievementProgress } from "@/model/entities/achievement";
 import {
   ACHIEVEMENTS_COPY,
@@ -7,6 +8,7 @@ import {
   formatAchievementsCopy,
 } from "../achievementsCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { AchievementBadge } from "./AchievementBadge";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol } from "./MaterialSymbol";
@@ -19,14 +21,20 @@ export type AchievementListItemProps = {
   unlockedOn: string | null;
   /** Destaque ao chegar pelo toque no toast (#216). */
   highlighted?: boolean;
+  /** Abre o detalhe da conquista (#333). */
+  onPress: () => void;
 };
 
 /**
- * Item da lista de Conquistas (05-padroes.md, F3; protótipo "Conquistas"). Desbloqueada: ícone de
+ * Item da lista de Conquistas (05-padroes.md, F3; protótipo "Conquistas"). Tocar abre o detalhe (#333). Desbloqueada: ícone de
  * check e "Desbloqueada em …". Ainda não alcançada: "x de y" em texto e em barra. O estado tem sempre
  * mais de um sinal além da cor (06-acessibilidade.md).
  */
-export const AchievementListItem = ({ item, unlockedOn, highlighted = false }: AchievementListItemProps) => {
+export const AchievementListItem = forwardRef<View, AchievementListItemProps>(function AchievementListItem(
+  { item, unlockedOn, highlighted = false, onPress },
+  ref,
+) {
+  const reduceMotion = useReduceMotion();
   const { definition, current, unlocked } = item;
   const progress = formatAchievementProgress(definition.metric, current, definition.target);
   const label = unlocked
@@ -35,7 +43,19 @@ export const AchievementListItem = ({ item, unlockedOn, highlighted = false }: A
   const ratio = definition.target > 0 ? Math.min(current / definition.target, 1) : 0;
 
   return (
-    <View accessible accessibilityLabel={label} style={[styles.card, highlighted && styles.highlighted]}>
+    <Pressable
+      ref={ref}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={ACHIEVEMENTS_COPY["item.hint"]}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        highlighted && styles.highlighted,
+        pressed && styles.pressed,
+        pressed && !reduceMotion && styles.pressedScale,
+      ]}
+    >
       <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
       <AchievementBadge
         icon={ACHIEVEMENT_ICON_SYMBOLS[definition.icon]}
@@ -76,9 +96,10 @@ export const AchievementListItem = ({ item, unlockedOn, highlighted = false }: A
           </View>
         )}
       </View>
-    </View>
+      <MaterialSymbol name="chevron_right" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+    </Pressable>
   );
-};
+});
 
 const styles = StyleSheet.create({
   card: {
@@ -93,6 +114,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   highlighted: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.focus },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
   text: { flex: 1, minWidth: 0, gap: theme.primitive["space-4"] },
   titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.sm },
   title: { ...theme.font["card-title"], color: theme.color["on-surface"], flexShrink: 1 },

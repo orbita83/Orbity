@@ -38,7 +38,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 | --- | --- | --- | --- |
 | Entrada | Desce do topo e aparece (`motion.duration.medium`, `motion.easing.standard`) | Fica `motion.toast.visible` (4 s) | Anunciado em região ao vivo educada |
 | Saída | Sobe e some em `motion.duration.medium` | O próximo da fila entra depois | — |
-| Pressionado | `motion.scale-pressed` + `motion.opacity-pressed` | Abre a tela Conquistas com a conquista em destaque e dispensa o aviso | Papel `button`, nome com título, conquista e recompensa |
+| Pressionado | `motion.scale-pressed` + `motion.opacity-pressed` | Abre a tela Conquistas com o detalhe da conquista aberto (#333) e dispensa o aviso | Papel `button`, nome com título, conquista e recompensa |
 | Movimento reduzido | Sem deslocamento: só aparece e some | Mesmo tempo | — |
 | Desabilitado | Não se aplica | — | — |
 

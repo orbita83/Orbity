@@ -1,7 +1,7 @@
 import type { AchievementIcon, AchievementMetric } from "@/model/entities/achievement";
 import type { MaterialSymbolName } from "./components/MaterialSymbol";
 
-/** Textos da tela Conquistas e do toast de desbloqueio (issue #216). Tom encorajador (01-principios.md). */
+/** Textos da tela Conquistas, do detalhe (#333) e do toast (#216). Tom encorajador (01-principios.md). */
 export const ACHIEVEMENTS_COPY = {
   title: "Conquistas",
   backLabel: "Voltar ao perfil",
@@ -26,6 +26,12 @@ export const ACHIEVEMENTS_COPY = {
   "toast.reward": "+1 estrela",
   "toast.queue": "+{count} na fila",
   "toast.label": "{heading} {title}. {reward}. Toque para ver suas conquistas.",
+  "item.hint": "Abre os detalhes da conquista",
+  "detail.close": "Fechar",
+  "detail.unlocked": "Conquista concluída",
+  "detail.reward": "+1 estrela na sua constelação",
+  "detail.remaining": "Faltam {count} {unit} para esta conquista.",
+  "detail.progressLabel": "Progresso: {progress}",
 } as const;
 
 export type AchievementsCopyKey = keyof typeof ACHIEVEMENTS_COPY;
@@ -66,6 +72,14 @@ const METRIC_UNITS: Record<AchievementMetric, readonly [string, string]> = {
   comebacks: ["retorno", "retornos"],
   maxFocusCycles: ["ciclo", "ciclos"],
 };
+
+/** Quanto falta para a meta, em linguagem encorajadora (ex.: "Faltam 2 dias para esta conquista."). */
+export function formatAchievementRemaining(metric: AchievementMetric, current: number, target: number): string {
+  const [singular, plural] = METRIC_UNITS[metric];
+  const count = Math.max(target - current, 0);
+  const text = formatAchievementsCopy("detail.remaining", { count, unit: count === 1 ? singular : plural });
+  return count === 1 ? text.replace("Faltam", "Falta") : text;
+}
 
 export function formatAchievementProgress(metric: AchievementMetric, current: number, target: number): string {
   const [singular, plural] = METRIC_UNITS[metric];
