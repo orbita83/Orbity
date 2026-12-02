@@ -1,3 +1,4 @@
+import { MemoryCosmosDataSource } from "@/infra/datasources/memoryCosmosDataSource";
 import { SqliteCosmosDataSource } from "@/infra/datasources/sqliteCosmosDataSource";
 import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
 import { DatabaseProvider } from "@/infra/database/databaseProvider";
@@ -35,6 +36,20 @@ export type Persistence = {
 };
 
 /**
+ * Resolve o saldo inicial do sandbox em memória do Cosmos apenas em desenvolvimento fora do Jest
+ * quando `EXPO_PUBLIC_COSMOS_DEV_STARS` é um inteiro positivo.
+ */
+export function resolveCosmosDevStars(
+  isDev: boolean,
+  env: Record<string, string | undefined>,
+): number | null {
+  if (!isDev || env.JEST_WORKER_ID) return null;
+  const raw = env.EXPO_PUBLIC_COSMOS_DEV_STARS;
+  if (!raw || !/^[1-9]\d*$/.test(raw)) return null;
+  return Number(raw);
+}
+
+/**
  * Android/iOS: dados no SQLite do aparelho (ADR-0001). O banco só abre no primeiro uso.
  * Só o `container.ts` importa este módulo.
  */
@@ -42,8 +57,9 @@ export function createPersistence(): Persistence {
   const provider = new DatabaseProvider(() => ExpoSqlExecutor.open("orbity.db"));
   const tasks = new SqliteTaskDataSource(provider);
   const routines = new SqliteRoutineDataSource(provider);
+  const devStars = resolveCosmosDevStars(typeof __DEV__ !== "undefined" && __DEV__, process.env);
   return {
-    cosmos: new SqliteCosmosDataSource(provider),
+    cosmos: devStars !== null ? new MemoryCosmosDataSource(devStars) : new SqliteCosmosDataSource(provider),
     dailyActivity: new SqliteDailyActivityDataSource(provider),
     stars: new SqliteStarDataSource(provider),
     tasks,

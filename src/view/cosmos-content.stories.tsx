@@ -37,3 +37,9 @@ export const EmProgresso: StoryObj<typeof meta> = {
     },
   },
 };
+
+export const Carregando: StoryObj<typeof meta> = {
+  args: {
+    snapshot: null,
+  },
+};
