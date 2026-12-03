@@ -205,6 +205,24 @@ No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore
 
 **Lacunas:** o estado pressionado da ação cósmica foi resolvido na 1.2 por escala e opacidade (ver Movimento). O estado desabilitado ainda precisa de validação visual e de contraste. Os gradientes de ação, painel, card e progresso estão exportados em `cosmicGradients`, mas ainda não são desenhados pelos componentes. O teste `tests/ods-theme.test.cjs` amostra os gradientes de ação e de progresso; os de painel e card não carregam texto direto.
 
+#### Paleta ilustrativa dos planetas 3D do Cosmos (exceção)
+
+Os mundos do Cosmos são modelos 3D procedurais desenhados com Three.js fora da árvore de componentes. Como na paleta do planeta da Tela Inicial ([08-home-cosmica.md](08-home-cosmica.md)), suas cores são ilustração, não papéis de interface: aprovada pelo operador em 03/12/2026, esta exceção permite valores hexadecimais literais **somente** nestes pontos:
+
+| Onde | O que | Por que fica literal |
+| --- | --- | --- |
+| `src/view/planets/planetBuilder.ts` | Materiais, emissivos, anéis, cristais, luas e detritos | Cor de material 3D (albedo, emissivo, PBR), sem equivalente semântico no ODS |
+| `src/view/planets/planetTextures.ts` | Rampas e canais RGB das texturas procedurais | Pintadas pixel a pixel em canvas, fora do React Native |
+| `src/view/planets/mountPlanetCanvas.ts` | Luzes direcional, de contorno e hemisférica | Iluminação da cena, compartilhada pela cena ao vivo e pelos pôsteres |
+| `src/model/entities/cosmos.ts` (`auraAccent`) | Acento de cada mundo no catálogo | Identidade do mundo, consumida só pela ilustração 3D |
+
+Regras da exceção:
+
+- Nenhum desses valores pode colorir texto, ícone, borda ou superfície de componente. A interface ao redor do planeta continua só com tokens.
+- A informação do planeta (nome e etapa de formação) chega pelo rótulo da imagem (`FocusWorldPlanet`) e pelo texto da tela, nunca só pela cor; as cores da ilustração não precisam cumprir os contrastes de 1.4.3 e 1.4.11.
+- Alterar essas cores exige regerar a cena e os pôsteres (`npm run build:planet-scene` e `npm run build:planet-posters`).
+- Uma cor que passe a ter papel de interface sai da exceção e vira token nesta página.
+
 ## 3. Tokens de componente (onde é usado)
 
 | Token | Referência | Origem |
