@@ -39,4 +39,19 @@ describe("CosmosUseCases", () => {
     expect(listener).toHaveBeenCalledTimes(1);
     unsubscribe();
   });
+
+  it("conclui a compra mesmo quando um assinante do aviso de planeta falha", async () => {
+    const store = new MemoryCosmosDataSource(30);
+    const events = new MemoryCosmosEvents();
+    const cosmos = new CosmosUseCases(store, events);
+    cosmos.subscribeWorldUnlocked(() => {
+      throw new Error("listener");
+    });
+
+    for (const id of ["lyra-1", "lyra-2", "lyra-3", "lyra-4"]) {
+      await cosmos.purchase(id);
+    }
+    await expect(cosmos.purchase("lyra-5")).resolves.toEqual({ completed: true });
+    expect((await cosmos.load()).lit).toContain("lyra-5");
+  });
 });

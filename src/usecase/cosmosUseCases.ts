@@ -32,11 +32,16 @@ export class CosmosUseCases implements ICosmosUseCases {
         if (result.completed) {
           const world = worlds.find((item) => item.id === group.worldId);
           if (world) {
-            this.events?.publish({
-              world,
-              constellationName: group.name,
-              bonus: group.bonus,
-            });
+            // A compra já foi gravada: uma falha no aviso não pode fazê-la parecer falha.
+            try {
+              this.events?.publish({
+                world,
+                constellationName: group.name,
+                bonus: group.bonus,
+              });
+            } catch {
+              // O aviso de planeta é acessório; a carteira e o mapa já refletem a compra.
+            }
           }
         }
         return result;

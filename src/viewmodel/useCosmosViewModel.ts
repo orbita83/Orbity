@@ -8,6 +8,7 @@ import {
 } from "@/model/entities/cosmos";
 import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 
+const LOAD_ERROR = "Não foi possível carregar o Cosmos. Tente novamente.";
 
 export type { FocusWorld } from "@/model/entities/cosmos";
 export type CosmosState = {
@@ -36,7 +37,7 @@ export function useCosmosViewModel(
     try {
       setSnapshot(await cosmos.load());
     } catch {
-      setMessage("Não foi possível carregar o Cosmos. Tente novamente.");
+      setMessage(LOAD_ERROR);
     }
   }, [cosmos]);
   useFocusEffect(
@@ -54,14 +55,22 @@ export function useCosmosViewModel(
     lock.current = true;
     setBusy(true);
     try {
-      const suppressMessage = await operation();
-      setSnapshot(await cosmos.load());
-      setMessage(suppressMessage ? "" : feedback);
+      let suppressMessage: boolean;
+      try {
+        suppressMessage = await operation();
+      } catch {
+        setMessage("Confira o saldo e tente novamente.");
+        await reload();
+        return false;
+      }
+      // A operação já foi confirmada: uma falha ao atualizar o snapshot não a desfaz.
+      try {
+        setSnapshot(await cosmos.load());
+        setMessage(suppressMessage ? "" : feedback);
+      } catch {
+        setMessage(LOAD_ERROR);
+      }
       return true;
-    } catch {
-      setMessage("Confira o saldo e tente novamente.");
-      await reload();
-      return false;
     } finally {
       lock.current = false;
       setBusy(false);
