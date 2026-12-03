@@ -35,6 +35,9 @@ interface MoonEntry {
 }
 
 // Pre-allocated scratch helpers (zero GC inside animation loop)
+/** Raio inicial da lua em relação à órbita final; acima de ~1,05 ela sai do quadro durante a formação. */
+const MOON_ENTRY_SCALE = 1.05;
+
 const _dummy = new THREE.Object3D();
 const _color = new THREE.Color();
 
@@ -483,7 +486,8 @@ export function buildPlanetRig(
     }),
   );
 
-  const debrisInstanced = new THREE.InstancedMesh(debrisGeo, debrisMat, debrisCount);
+  // Registrado no descarte para liberar os buffers de instanceMatrix e instanceColor ao trocar de mundo.
+  const debrisInstanced = track(new THREE.InstancedMesh(debrisGeo, debrisMat, debrisCount));
   debrisInstanced.frustumCulled = false;
 
   const debrisData: DebrisParticle[] = [];
@@ -698,7 +702,8 @@ export function buildPlanetRig(
       m.mesh.visible = mReveal > 0.01;
       if (m.mesh.visible) {
         const angle = m.phase + elapsed * m.orbitSpeed;
-        const r = THREE.MathUtils.lerp(m.baseRadius * 1.45, m.baseRadius, mReveal);
+        // A lua entra pouco além da órbita final para continuar dentro do quadro (FRAME_RADIUS) durante a formação.
+        const r = THREE.MathUtils.lerp(m.baseRadius * MOON_ENTRY_SCALE, m.baseRadius, mReveal);
         m.mesh.position.set(Math.cos(angle) * r, 0, Math.sin(angle) * r);
         m.mesh.scale.setScalar(Math.max(0.001, mReveal));
         m.mesh.rotation.y += delta * 0.6;
