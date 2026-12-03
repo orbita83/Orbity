@@ -10,8 +10,10 @@ import { ConstellationMap } from "./components/ConstellationMap";
 import { FocusWorldPlanet } from "./components/FocusWorldPlanet";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { COSMOS_COPY, cosmosA11y } from "./cosmosCopy";
+import { GradientSurface } from "./components/GradientSurface";
 import { planetImages } from "./planetImages";
-import { cosmicBorders, cosmicColors as colors, themes } from "./theme/tokens";
+import { cosmicBorders, cosmicColors as colors, cosmicGradients, themes } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
@@ -120,10 +122,6 @@ export const CosmosContent = ({
         )}
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.caption}>
-          Complete blocos de foco para ganhar estrelas. Use o saldo para acender
-          uma constelação e liberar seu planeta.
-        </Text>
         <View style={styles.tabs}>
           {constellations.map((item, i) => (
             <Pressable
@@ -159,12 +157,30 @@ export const CosmosContent = ({
           ))}
         </View>
         <View style={styles.card}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {group.name}
-          </Text>
-          <Text style={styles.caption}>
-            {group.theme} · {count} de {group.stars.length} acesas
-          </Text>
+          <View style={styles.goalRow}>
+            <Text accessibilityRole="header" style={[styles.title, styles.goalTitle]}>
+              {group.name}
+            </Text>
+            <View
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={cosmosA11y.progress(count, group.stars.length, world.name)}
+              accessibilityValue={{ min: 0, max: group.stars.length, now: count }}
+              style={styles.goal}
+            >
+              <View style={styles.progressTrack}>
+                {count > 0 ? (
+                  <View style={[styles.progressFill, { width: `${(count / group.stars.length) * 100}%` }]}>
+                    <GradientSurface from={cosmicGradients.progress[0]} to={cosmicGradients.progress[1]} horizontal />
+                  </View>
+                ) : null}
+              </View>
+              <MaterialSymbol name="star" filled color={colors.streakFlame} size={theme.space.md} />
+              <Text allowFontScaling style={styles.goalValue}>
+                {count}/{group.stars.length}
+              </Text>
+            </View>
+          </View>
           <ConstellationMap
             constellation={group}
             lit={lit}
@@ -174,32 +190,64 @@ export const CosmosContent = ({
             active={visible}
             onSelectStar={selectStar}
           />
-          {group.stars.map((star) => (
-            <Pressable
-              key={star.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: selectedId === star.id }}
-              style={({ pressed }) => [
-                styles.option,
-                selectedId === star.id && styles.selected,
-                pressed && styles.pressed,
-              ]}
-              onPress={() => selectStar(star.id)}
-            >
-              <Text style={styles.body}>
-                {star.name} ·{" "}
-                {lit.includes(star.id) ? "★ Acesa" : `☆ ${star.cost} estrelas`}
-              </Text>
-            </Pressable>
-          ))}
+          {!selected && !complete && (
+            <View style={styles.hintRow}>
+              <MaterialSymbol name="auto_awesome" color={colors.muted} size={theme.space.md} />
+              <Text allowFontScaling style={styles.caption}>{COSMOS_COPY.hint}</Text>
+            </View>
+          )}
+          <View style={styles.chips}>
+            {group.stars.map((star) => {
+              const isLit = lit.includes(star.id);
+              return (
+                <Pressable
+                  key={star.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={cosmosA11y.star(star.name, isLit, star.cost)}
+                  accessibilityState={{ selected: selectedId === star.id }}
+                  style={({ pressed }) => [
+                    styles.option,
+                    styles.chip,
+                    selectedId === star.id && styles.selected,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => selectStar(star.id)}
+                >
+                  <MaterialSymbol
+                    name="star"
+                    filled={isLit}
+                    color={isLit ? colors.streakFlame : colors.muted}
+                    size={theme.space.md}
+                  />
+                  <Text allowFontScaling style={styles.body}>
+                    {isLit ? star.name : star.cost}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
           {selected && (
-            <>
-              <Text style={styles.body}>{selected.reflection}</Text>
-              {!lit.includes(selected.id) && (
+            <View style={styles.actionBar}>
+              <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                {selected.name}
+              </Text>
+              {lit.includes(selected.id) ? (
+                <Text allowFontScaling style={styles.body}>{selected.reflection}</Text>
+              ) : (
                 <PrimaryButton
                   theme={theme}
                   disabled={!canBuy || busy}
-                  label={`Acender ${selected.name} por ${selected.cost} estrelas`}
+                  icon={<MaterialSymbol name="star" filled color={theme.color["on-action"]} size={theme.space.md} />}
+                  label={
+                    snapshot && snapshot.balance < selected.cost
+                      ? `${COSMOS_COPY.missing} ${selected.cost - snapshot.balance}`
+                      : `${COSMOS_COPY.light} ${selected.cost}`
+                  }
+                  accessibilityLabel={
+                    snapshot && snapshot.balance < selected.cost
+                      ? cosmosA11y.missing(selected.name, selected.cost - snapshot.balance)
+                      : cosmosA11y.light(selected.name, selected.cost)
+                  }
                   onPress={() => {
                     const targetId = selected.id;
                     const feedback = `${selected.name} está acesa.`;
@@ -219,14 +267,7 @@ export const CosmosContent = ({
                   }}
                 />
               )}
-              {snapshot &&
-                !lit.includes(selected.id) &&
-                snapshot.balance < selected.cost && (
-                  <Text style={styles.caption}>
-                    Faltam {selected.cost - snapshot.balance} estrelas.
-                  </Text>
-                )}
-            </>
+            </View>
           )}
         </View>
         <View style={styles.card}>
@@ -245,21 +286,18 @@ export const CosmosContent = ({
               running={false}
               reduceMotion={reduceMotion || !visible}
             />
+            {!complete && (
+              <View accessible accessibilityLabel={cosmosA11y.bonus(group.bonus)} style={styles.bonus}>
+                <Text allowFontScaling style={styles.cardTitle}>+{group.bonus}</Text>
+                <MaterialSymbol name="star" filled color={colors.streakFlame} size={theme.space.md} />
+              </View>
+            )}
           </View>
-          <Text style={styles.caption}>
-            {complete
-              ? "Disponível no modo foco"
-              : `Complete ${group.name} para liberar este planeta e ganhar ${group.bonus} estrelas.`}
-          </Text>
           {complete && (
             <PrimaryButton
               theme={theme}
               disabled={busy || snapshot?.equipped === world.id}
-              label={
-                snapshot?.equipped === world.id
-                  ? "Equipado no foco"
-                  : "Equipar no foco"
-              }
+              label={snapshot?.equipped === world.id ? COSMOS_COPY.equipped : COSMOS_COPY.equip}
               onPress={() => void actions.equip(world.id)}
             />
           )}
@@ -267,7 +305,7 @@ export const CosmosContent = ({
             <PrimaryButton
               theme={theme}
               disabled={busy}
-              label="Usar Observatório de Índigo"
+              label={COSMOS_COPY.useDefault}
               onPress={() => void actions.equip(worlds[0].id)}
             />
           )}
@@ -280,7 +318,7 @@ export const CosmosContent = ({
         {!snapshot && !!message && (
           <PrimaryButton
             theme={theme}
-            label="Tentar novamente"
+            label={COSMOS_COPY.retry}
             onPress={() => void actions.reload()}
           />
         )}
@@ -355,4 +393,41 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.track, borderColor: colors.focus },
   pressed: { opacity: theme.motion.opacityPressed },
   preview: { alignItems: "center" },
+  cardTitle: { ...theme.font["card-title"], color: colors.text },
+  goalRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.space.sm },
+  goalTitle: { flexGrow: 1 },
+  goal: { flexDirection: "row", alignItems: "center", gap: theme.primitive["space-4"] },
+  goalValue: { ...theme.font["card-title"], color: colors.text },
+  progressTrack: {
+    width: theme.size.dialogIcon,
+    height: theme.space.sm,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.progress.track,
+    overflow: "hidden",
+    marginRight: theme.primitive["space-4"],
+  },
+  progressFill: { height: "100%", borderRadius: theme.radius.md, overflow: "hidden" },
+  hintRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: theme.primitive["space-4"] },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
+  chip: { flexDirection: "row", alignItems: "center", gap: theme.primitive["space-4"] },
+  actionBar: {
+    gap: theme.space.sm,
+    padding: theme.space.md,
+    borderRadius: theme.radius.md,
+    backgroundColor: colors.track,
+  },
+  bonus: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.primitive["space-4"],
+    paddingHorizontal: theme.space.sm,
+    paddingVertical: theme.primitive["space-4"],
+    borderRadius: theme.radius.lg,
+    backgroundColor: colors.card,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.card,
+  },
 });

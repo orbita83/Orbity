@@ -192,4 +192,34 @@ describe("CosmosContent", () => {
     );
     expect(purchase).toHaveBeenCalledWith("lyra-5", "Sulafat está acesa.");
   });
+
+  it("mostra a meta como progresso e a dica até escolher uma estrela", async () => {
+    await renderCosmos({ balance: 10, lit: ["lyra-1", "lyra-2"], equipped: "default-observatory" });
+    expect(
+      screen.getByRole("progressbar", { name: "2 de 5 estrelas acesas para liberar Cristais de Lyra" }),
+    ).toBeTruthy();
+    expect(screen.getByText("2/5")).toBeTruthy();
+    expect(screen.getByLabelText("Bônus ao completar: 4 estrelas")).toBeTruthy();
+    expect(screen.queryByText(/Complete Lyra/)).toBeNull();
+    expect(screen.getByText("Toque numa estrela")).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Vega, acesa" }));
+    expect(screen.queryByText("Toque numa estrela")).toBeNull();
+  });
+
+  it("mostra a reflexão só depois de acesa e o que falta quando o saldo não basta", async () => {
+    await renderCosmos({ balance: 1, lit: ["lyra-1"], equipped: "default-observatory" });
+    const lyra = constellations[0];
+    const [vega, second] = lyra.stars;
+
+    await fireEvent.press(screen.getByRole("button", { name: "Vega, acesa" }));
+    expect(screen.getByText(vega.reflection)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: new RegExp(`^${second.name}, apagada`) }));
+    expect(screen.queryByText(second.reflection)).toBeNull();
+    const missing = screen.getByRole("button", {
+      name: new RegExp(`Faltam .* para acender ${second.name}`),
+    });
+    expect(missing.props.accessibilityState).toMatchObject({ disabled: true });
+  });
 });
