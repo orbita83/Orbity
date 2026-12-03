@@ -13,6 +13,7 @@ import {
   CATEGORY_ICON_SYMBOLS,
   formatCategoriesCopy,
   getCategoryLabel,
+  getCategoryHue,
   getCategorySymbol,
 } from "./categoryCopy";
 import { ConfirmDialog } from "./components/ConfirmDialog";
@@ -49,7 +50,7 @@ const CategoryRow = ({ category, onEdit, onDelete }: CategoryRowProps) => {
     <View style={styles.card}>
       <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
       <View style={styles.cardMain}>
-        <IconTile icon={symbol} />
+        <IconTile icon={symbol} hue={getCategoryHue(category.icon)} />
         <View style={styles.cardText}>
           <Text allowFontScaling style={styles.cardTitle}>
             {label}

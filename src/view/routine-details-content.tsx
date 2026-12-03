@@ -16,6 +16,7 @@ import {
   formatRoutineReturn,
   formatRoutinesCopy,
 } from "./routinesCopy";
+import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
 import { CosmicSky } from "./components/CosmicSky";
 
@@ -158,7 +159,7 @@ export const RoutineDetailsScreenContent = ({
         <View style={styles.summary}>
           <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
           <View style={styles.summaryRow}>
-            <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} />
+            <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
             <View style={styles.summaryText}>
               <Text allowFontScaling style={styles.cardTitle}>
                 {routine.title}

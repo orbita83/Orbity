@@ -21,6 +21,7 @@ import {
   formatRoutinesCopy,
   taskCountLabel,
 } from "./routinesCopy";
+import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
 import { CosmicSky } from "./components/CosmicSky";
 import { GradientSurface } from "./components/GradientSurface";
@@ -87,7 +88,7 @@ const RoutineCard = ({
   const openDetail = returnText ? `${detail}, ${returnText}` : detail;
   const body = (
     <>
-      <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} />
+      <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
       <View style={styles.cardText}>
         <Text allowFontScaling style={[styles.cardTitle, routine.doneToday && styles.done]}>
           {routine.title}
