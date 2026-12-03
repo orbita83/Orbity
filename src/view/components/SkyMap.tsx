@@ -110,7 +110,15 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
 
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
-    setSide(Math.min(width, height));
+    const nextSide = Math.min(width, height);
+    // Ao girar ou encolher o mapa, os deslocamentos voltam para dentro do novo limite (mesma escala).
+    // `set`/`get` em vez de `.value`: o React Compiler não deixa alterar valores já entregues ao useAnimatedStyle.
+    const bound = (nextSide * (savedScale.get() - 1)) / 2;
+    x.set(clamp(x.get(), -bound, bound));
+    y.set(clamp(y.get(), -bound, bound));
+    savedX.set(clamp(savedX.get(), -bound, bound));
+    savedY.set(clamp(savedY.get(), -bound, bound));
+    setSide(nextSide);
   };
 
   const place = (index: number, value: number, axis: 0 | 1) =>

@@ -122,7 +122,10 @@ export const ConstellationMap = ({
   });
 
   return (
+    // Mapa só visual para o leitor de tela: os chips de estrela abaixo dele são o caminho acessível da mesma seleção.
     <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[
         styles.stage,
         complete ? styles.stageComplete : styles.stageDefault,
@@ -180,7 +183,6 @@ export const ConstellationMap = ({
               stroke={colors.borderControl}
               strokeWidth={0.55}
               strokeDasharray="1.8 1.8"
-              strokeOpacity={0.65}
             />
           );
         })}

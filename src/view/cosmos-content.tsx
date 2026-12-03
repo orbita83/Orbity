@@ -234,7 +234,10 @@ export const CosmosContent = ({
                     color={isLit ? colors.streakFlame : colors.muted}
                     size={theme.space.md}
                   />
-                  <Text allowFontScaling style={styles.body}>
+                  <Text
+                    allowFontScaling
+                    style={[styles.body, selectedId === star.id && styles.selectedLabel]}
+                  >
                     {isLit ? star.name : star.cost}
                   </Text>
                 </Pressable>
@@ -341,6 +344,7 @@ export const CosmosContent = ({
       <Modal
         visible={skyOpen}
         animationType={reduceMotion ? "none" : "fade"}
+        supportedOrientations={["portrait", "landscape"]}
         onRequestClose={() => setSkyOpen(false)}
       >
         <GestureHandlerRootView style={styles.screen}>
@@ -442,6 +446,8 @@ const styles = StyleSheet.create({
   },
   tabLabel: { flexShrink: 1 },
   selected: { backgroundColor: colors.track, borderColor: colors.focus },
+  // Indicador além da cor (WCAG 1.4.1), como nos chips de filtro: rótulo em negrito.
+  selectedLabel: { fontWeight: theme.font.title.fontWeight },
   pressed: { opacity: theme.motion.opacityPressed },
   preview: { alignItems: "center" },
   cardTitle: { ...theme.font["card-title"], color: colors.text },

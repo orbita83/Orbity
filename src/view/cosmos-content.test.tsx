@@ -42,6 +42,24 @@ const renderCosmos = (
   ).then(() => ({ actions }));
 };
 
+// O mapa fica oculto para o leitor de tela (os chips são o caminho acessível); os testes o consultam mesmo assim.
+const HIDDEN = { includeHiddenElements: true };
+
+type JsonNode = { props?: { supportedOrientations?: string[] }; children?: unknown[] | null };
+/** Procura na árvore renderizada as orientações declaradas pelo Modal. */
+function findOrientations(node: unknown): string[] | undefined {
+  if (!node || typeof node !== "object") return undefined;
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findOrientations(child);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  const json = node as JsonNode;
+  return json.props?.supportedOrientations ?? findOrientations(json.children);
+}
+
 describe("CosmosContent", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -104,9 +122,9 @@ describe("CosmosContent", () => {
       </SafeAreaProvider>,
     );
 
-    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-1"));
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-1", HIDDEN));
     await fireEvent.press(
-      screen.getByRole("button", { name: /Acender Vega por 2 estrelas/ }),
+      screen.getByRole("button", { name: /Acender 2 estrelas em Vega/ }),
     );
     expect(purchase).toHaveBeenCalledTimes(1);
     expect(
@@ -124,9 +142,9 @@ describe("CosmosContent", () => {
       }),
     ).toBeNull();
 
-    await fireEvent.press(screen.getByTestId("constellation-star-hit-cyg-1"));
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-cyg-1", HIDDEN));
     await fireEvent.press(
-      screen.getByRole("button", { name: /Acender Deneb por 2 estrelas/ }),
+      screen.getByRole("button", { name: /Acender 2 estrelas em Deneb/ }),
     );
     expect(
       screen.getByTestId("constellation-ignition-cyg-1", {
@@ -157,9 +175,9 @@ describe("CosmosContent", () => {
       },
     );
 
-    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-1"));
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-1", HIDDEN));
     await fireEvent.press(
-      screen.getByRole("button", { name: /Acender Vega por 2 estrelas/ }),
+      screen.getByRole("button", { name: /Acender 2 estrelas em Vega/ }),
     );
     expect(purchase).toHaveBeenCalledTimes(1);
     expect(
@@ -186,9 +204,9 @@ describe("CosmosContent", () => {
       },
     );
 
-    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-5"));
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-5", HIDDEN));
     await fireEvent.press(
-      screen.getByRole("button", { name: /Acender Sulafat por 3 estrelas/ }),
+      screen.getByRole("button", { name: /Acender 3 estrelas em Sulafat/ }),
     );
     expect(purchase).toHaveBeenCalledWith("lyra-5", "Sulafat está acesa.");
   });
@@ -232,6 +250,8 @@ describe("CosmosContent", () => {
     await renderCosmos({ balance: 0, lit: [], equipped: "default-observatory" });
     await fireEvent.press(screen.getByRole("button", { name: "Abrir mapa do céu" }));
     expect(screen.getByRole("header", { name: "Seu céu" })).toBeTruthy();
+    // ACE-11: o modal do mapa não trava a orientação em retrato.
+    expect(findOrientations(screen.toJSON())).toEqual(["portrait", "landscape"]);
     await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("header", { name: "Seu céu" })).toBeNull();
   });

@@ -23,7 +23,7 @@ export const cosmosA11y = {
     `${lit} de ${total} estrelas acesas para liberar ${planet}`,
   star: (name: string, lit: boolean, cost: number) =>
     lit ? `${name}, acesa` : `${name}, apagada, custa ${stars(cost)}`,
-  light: (name: string, cost: number) => `Acender ${name} por ${stars(cost)}`,
+  light: (name: string, cost: number) => `Acender ${stars(cost)} em ${name}`,
   missing: (name: string, missing: number) => `Faltam ${stars(missing)} para acender ${name}`,
   bonus: (bonus: number) => `Bônus ao completar: ${stars(bonus)}`,
   skyConstellation: (name: string, planet: string | undefined) => `${name}, ${planet}, completa`,

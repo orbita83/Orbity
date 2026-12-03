@@ -7,6 +7,9 @@ import { cosmicColors } from "@/view/theme/tokens";
 const lyra = constellations[0];
 const brush = (hex: string) => ({ type: 0, payload: processColor(hex) });
 
+// O mapa fica oculto para o leitor de tela (os chips são o caminho acessível); os testes o consultam mesmo assim.
+const HIDDEN = { includeHiddenElements: true };
+
 describe("ConstellationMap", () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -26,7 +29,7 @@ describe("ConstellationMap", () => {
       />,
     );
 
-    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-2"));
+    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-2", HIDDEN));
     expect(onSelectStar).toHaveBeenCalledWith("lyra-2");
   });
 
@@ -43,23 +46,23 @@ describe("ConstellationMap", () => {
       />,
     );
 
-    const litEdge = screen.getByTestId("constellation-edge-0-1");
+    const litEdge = screen.getByTestId("constellation-edge-0-1", HIDDEN);
     expect(litEdge.props.stroke).toEqual(brush(cosmicColors.streakFlame));
     expect(litEdge.props.strokeDasharray).toBeUndefined();
 
-    const dimEdge = screen.getByTestId("constellation-edge-1-2");
+    const dimEdge = screen.getByTestId("constellation-edge-1-2", HIDDEN);
     expect(dimEdge.props.stroke).toEqual(brush(cosmicColors.borderControl));
     expect(dimEdge.props.strokeDasharray).toEqual(["1.8", "1.8"]);
 
-    const litStar = screen.getByTestId("constellation-star-core-lyra-1");
+    const litStar = screen.getByTestId("constellation-star-core-lyra-1", HIDDEN);
     expect(litStar.props.fill).toEqual(brush(cosmicColors.streakFlame));
     expect(litStar.props.stroke).toEqual(brush(cosmicColors.streakFlameCore));
-    expect(screen.getByTestId("constellation-star-halo-lyra-1")).toBeTruthy();
+    expect(screen.getByTestId("constellation-star-halo-lyra-1", HIDDEN)).toBeTruthy();
 
-    const unlitStar = screen.getByTestId("constellation-star-core-lyra-3");
+    const unlitStar = screen.getByTestId("constellation-star-core-lyra-3", HIDDEN);
     expect(unlitStar.props.fill).toEqual(brush(cosmicColors.card));
     expect(unlitStar.props.stroke).toEqual(brush(cosmicColors.borderControl));
-    expect(screen.queryByTestId("constellation-star-halo-lyra-3")).toBeNull();
+    expect(screen.queryByTestId("constellation-star-halo-lyra-3", HIDDEN)).toBeNull();
   });
 
   it("renderiza onda de ignição apenas quando active && !reduceMotion e interrompe animações ao trocar ou desmontar", async () => {
