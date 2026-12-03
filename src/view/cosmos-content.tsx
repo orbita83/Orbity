@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import {
@@ -10,6 +11,7 @@ import { ConstellationMap } from "./components/ConstellationMap";
 import { FocusWorldPlanet } from "./components/FocusWorldPlanet";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { SkyMap } from "./components/SkyMap";
 import { COSMOS_COPY, cosmosA11y } from "./cosmosCopy";
 import { GradientSurface } from "./components/GradientSurface";
 import { planetImages } from "./planetImages";
@@ -34,6 +36,7 @@ export const CosmosContent = ({
 }: CosmosState & { actions: CosmosActions }) => {
   const [index, setIndex] = useState(0);
   const [selectedId, selectStar] = useState<string | null>(null);
+  const [skyOpen, setSkyOpen] = useState(false);
   const [ignitingStarId, setIgnitingStarId] = useState<string | null>(null);
   const ignitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
@@ -99,27 +102,39 @@ export const CosmosContent = ({
         <Text accessibilityRole="header" allowFontScaling style={styles.title}>
           Cosmos
         </Text>
-        {snapshot ? (
-          <View
-            accessible
-            accessibilityLabel={formatStarBalanceLabel(snapshot.balance)}
-            style={styles.balancePill}
-          >
-            <MaterialSymbol
-              name="star"
-              filled
-              color={colors.streakFlame}
-              size={theme.space.md}
-            />
-            <Text allowFontScaling style={styles.balanceValue}>
-              {snapshot.balance}
+        <View style={styles.headerActions}>
+          {snapshot ? (
+            <View
+              accessible
+              accessibilityLabel={formatStarBalanceLabel(snapshot.balance)}
+              style={styles.balancePill}
+            >
+              <MaterialSymbol
+                name="star"
+                filled
+                color={colors.streakFlame}
+                size={theme.space.md}
+              />
+              <Text allowFontScaling style={styles.balanceValue}>
+                {snapshot.balance}
+              </Text>
+            </View>
+          ) : (
+            <Text allowFontScaling style={styles.caption}>
+              Carregando saldo…
             </Text>
-          </View>
-        ) : (
-          <Text allowFontScaling style={styles.caption}>
-            Carregando saldo…
-          </Text>
-        )}
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={COSMOS_COPY.skyOpen}
+            accessibilityState={{ disabled: !snapshot }}
+            disabled={!snapshot}
+            onPress={() => setSkyOpen(true)}
+            style={({ pressed }) => [styles.skyButton, !snapshot && styles.disabled, pressed && styles.pressed]}
+          >
+            <MaterialSymbol name="auto_awesome" color={colors.streakFlame} size={theme.navbar.iconSize} />
+          </Pressable>
+        </View>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.tabs}>
@@ -323,6 +338,30 @@ export const CosmosContent = ({
           />
         )}
       </ScrollView>
+      <Modal
+        visible={skyOpen}
+        animationType={reduceMotion ? "none" : "fade"}
+        onRequestClose={() => setSkyOpen(false)}
+      >
+        <GestureHandlerRootView style={styles.screen}>
+          <SafeAreaView style={styles.screen}>
+            <SkyMap
+              constellations={constellations}
+              worlds={worlds}
+              lit={lit}
+              reduceMotion={reduceMotion}
+              onClose={() => setSkyOpen(false)}
+              onSelect={(i) => {
+                setSkyOpen(false);
+                clearIgnitionTimer();
+                setIgnitingStarId(null);
+                setIndex(i);
+                selectStar(null);
+              }}
+            />
+          </SafeAreaView>
+        </GestureHandlerRootView>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -353,6 +392,18 @@ const styles = StyleSheet.create({
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.card,
   },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  skyButton: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.target.minSize / 2,
+    backgroundColor: colors.card,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.card,
+  },
+  disabled: { opacity: theme.button.opacityDisabled },
   balanceValue: { ...theme.font["card-title"], color: colors.text },
   content: { padding: theme.space.lg, gap: theme.space.md },
   card: {

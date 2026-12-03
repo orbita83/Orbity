@@ -7,6 +7,13 @@ export const COSMOS_COPY = {
   equipped: "Equipado no foco",
   useDefault: "Usar Observatório de Índigo",
   retry: "Tentar novamente",
+  skyOpen: "Abrir mapa do céu",
+  skyTitle: "Seu céu",
+  skyClose: "Fechar",
+  skyZoomIn: "Aproximar",
+  skyZoomOut: "Afastar",
+  skyCenter: "Centralizar",
+  skyEmpty: "Complete uma constelação para vê-la aqui",
 };
 
 const stars = (n: number) => (n === 1 ? "1 estrela" : `${n} estrelas`);
@@ -19,4 +26,5 @@ export const cosmosA11y = {
   light: (name: string, cost: number) => `Acender ${name} por ${stars(cost)}`,
   missing: (name: string, missing: number) => `Faltam ${stars(missing)} para acender ${name}`,
   bonus: (bonus: number) => `Bônus ao completar: ${stars(bonus)}`,
+  skyConstellation: (name: string, planet: string | undefined) => `${name}, ${planet}, completa`,
 };

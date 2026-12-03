@@ -222,4 +222,17 @@ describe("CosmosContent", () => {
     });
     expect(missing.props.accessibilityState).toMatchObject({ disabled: true });
   });
+
+  it("abre o mapa do céu pelo botão do cabeçalho, desabilitado enquanto o saldo carrega", async () => {
+    await renderCosmos(null);
+    expect(screen.getByRole("button", { name: "Abrir mapa do céu" }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+
+    await renderCosmos({ balance: 0, lit: [], equipped: "default-observatory" });
+    await fireEvent.press(screen.getByRole("button", { name: "Abrir mapa do céu" }));
+    expect(screen.getByRole("header", { name: "Seu céu" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("header", { name: "Seu céu" })).toBeNull();
+  });
 });
