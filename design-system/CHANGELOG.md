@@ -4,7 +4,7 @@ Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex
 
 ## Não publicado · 1.4.0 em preparação
 
-Versão das telas novas da página 0.4 do protótipo do Claude Design ("Orbity · Protótipo"), aprovadas pelo operador em 03/12/2026: a nova Tela Inicial, a moeda, Conquistas com Coletar, o Modo Foco mais enxuto e o som. As cores do ODS não mudam; a 1.4 só acrescenta cores e efeitos onde eles se encaixam. Inclui as mudanças da 1.3.0 abaixo, que não foram publicadas sozinhas.
+Versão das telas que entram na versão 0.2 do app, desenhadas na página 0.4 do protótipo do Claude Design ("Orbity · Protótipo"), aprovadas pelo operador em 03/12/2026: a nova Tela Inicial, a moeda, Conquistas com Coletar, o Modo Foco mais enxuto e o som. As cores do ODS não mudam; a 1.4 só acrescenta cores e efeitos onde eles se encaixam. Inclui as mudanças da 1.3.0 abaixo, que não foram publicadas sozinhas.
 
 - **Moeda (tokens `coin.*`):** as estrelas viram a moeda do app, com o componente [moeda e saldo](04-componentes/moeda.md) (`CoinIcon`, `CoinBalance`, `CollectStarsButton`, `CoinFlight`). A moeda substitui a estrela solta e o "★" no saldo e no preço do Cosmos, no bônus de constelação, nas conquistas, no toast e no rendimento por bloco do Modo Foco.
 - **Cores de categoria (tokens `category.*`):** seis tons claros (céu, laranja, rosa, lima, esmeralda e violeta) só no ícone da categoria e no fundo dele a 12%, no [quadro de ícone](04-componentes/quadro-icone.md) de Rotinas, Detalhe da rotina, Categorias e "Para hoje". A categoria continua identificada pelo nome e pelo ícone.
