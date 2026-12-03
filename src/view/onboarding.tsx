@@ -5,7 +5,8 @@ import { useReduceMotion } from "./theme/useReduceMotion";
 /** Tela Onboarding (F0): liga a ViewModel à apresentação (OnboardingScreenContent). */
 const OnboardingScreen = () => {
   const [state, actions] = useOnboardingViewModel();
-  const reduceMotion = useReduceMotion();
+  // Sem movimento até o sistema responder: a entrada do onboarding não anima antes de saber a preferência.
+  const reduceMotion = useReduceMotion(true);
 
   return (
     <OnboardingScreenContent
