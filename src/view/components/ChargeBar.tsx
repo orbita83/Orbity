@@ -135,6 +135,8 @@ const styles = StyleSheet.create({
   frame: { width: "100%", height: charge.coreMax, justifyContent: "center" },
   aura: {
     position: "absolute",
+    // Centrada na moldura, atrás da trilha.
+    top: (charge.coreMax - TRACK_HEIGHT) / 2,
     left: 0,
     height: TRACK_HEIGHT,
     borderRadius: theme.radius.md,
