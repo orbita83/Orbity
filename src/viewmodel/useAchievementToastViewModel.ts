@@ -2,7 +2,9 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { container, resolveUseCase } from "@/di/container";
 import type { AchievementDefinition } from "@/model/entities/achievement";
+import type { UnlockedWorldEvent } from "@/model/entities/cosmos";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 
 export type AchievementToastTiming = {
   /** Tempo visível de cada aviso (`motion.toast.visible`). */
@@ -11,9 +13,21 @@ export type AchievementToastTiming = {
   exitMs: number;
 };
 
+export type ToastNotification =
+  | {
+      readonly kind: "achievement";
+      readonly achievement: AchievementDefinition;
+    }
+  | {
+      readonly kind: "planet";
+      readonly event: UnlockedWorldEvent;
+    };
+
 export type AchievementToastState = {
-  /** Conquista em exibição, ou `null` sem aviso. */
+  /** Conquista em exibição, ou `null` sem conquista ativa. */
   current: AchievementDefinition | null;
+  /** Item ativo na fila global (conquista ou planeta desbloqueado). */
+  currentItem: ToastNotification | null;
   /** Quantos avisos esperam na fila depois do atual. */
   queued: number;
   /** O aviso atual está saindo: a View anima a saída. */
@@ -21,31 +35,50 @@ export type AchievementToastState = {
 };
 
 export type AchievementToastActions = {
-  /** Toque no aviso: abre a tela Conquistas com a conquista em destaque e dispensa o aviso. */
+  /** Toque no aviso: abre Conquistas para conquistas ou apenas dispensa o aviso para planetas. */
   handlePress: () => void;
 };
 
 /**
- * Aviso global de conquista desbloqueada (conquistas.md D5 e D10). Assina os desbloqueios, mostra um
- * por vez em fila e, na montagem, libera em silêncio o progresso de quem vem da 0.1.0 (D4).
+ * Aviso global de conquista ou planeta desbloqueado (conquistas.md D5 e D10). Assina os
+ * desbloqueios numa fila FIFO única e, na montagem, libera em silêncio o progresso de quem vem da 0.1.0 (D4).
  */
 export function useAchievementToastViewModel(
   timing: AchievementToastTiming,
   achievementUseCases?: IAchievementUseCases,
+  cosmosUseCases?: ICosmosUseCases,
 ): [AchievementToastState, AchievementToastActions] {
-  const useCases = resolveUseCase(achievementUseCases, container.useCases.achievements);
-  const [queue, setQueue] = useState<readonly AchievementDefinition[]>([]);
+  const useCases = resolveUseCase(
+    achievementUseCases,
+    container.useCases.achievements,
+  );
+  const cosmos = resolveUseCase(cosmosUseCases, container.useCases.cosmos);
+  const [queue, setQueue] = useState<readonly ToastNotification[]>([]);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const current = queue[0] ?? null;
+  const currentItem = queue[0] ?? null;
+  const current =
+    currentItem?.kind === "achievement" ? currentItem.achievement : null;
 
   useEffect(() => {
-    const unsubscribe = useCases.subscribeUnlocked((unlocked) => {
-      setQueue((previous) => [...previous, ...unlocked]);
+    const unsubscribeAchievements = useCases.subscribeUnlocked((unlocked) => {
+      setQueue((previous) => [
+        ...previous,
+        ...unlocked.map((achievement) => ({
+          kind: "achievement" as const,
+          achievement,
+        })),
+      ]);
+    });
+    const unsubscribeCosmos = cosmos.subscribeWorldUnlocked((event) => {
+      setQueue((previous) => [...previous, { kind: "planet", event }]);
     });
     void useCases.syncSilently().catch(() => undefined);
-    return unsubscribe;
-  }, [useCases]);
+    return () => {
+      unsubscribeAchievements();
+      unsubscribeCosmos();
+    };
+  }, [cosmos, useCases]);
 
   const clearTimer = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -63,16 +96,29 @@ export function useAchievementToastViewModel(
 
   // Cada aviso fica `visibleMs` na tela e sai sozinho; o próximo da fila entra depois da saída.
   useEffect(() => {
-    if (!current) return undefined;
+    if (!currentItem) return undefined;
     timer.current = setTimeout(leave, timing.visibleMs);
     return clearTimer;
-  }, [current, leave, timing.visibleMs]);
+  }, [currentItem, leave, timing.visibleMs]);
 
   const handlePress = useCallback(() => {
-    if (!current || leaving) return;
-    router.navigate({ pathname: "/achievements", params: { highlight: current.id } });
+    if (!currentItem || leaving) return;
+    if (currentItem.kind === "achievement") {
+      router.navigate({
+        pathname: "/achievements",
+        params: { highlight: currentItem.achievement.id },
+      });
+    }
     leave();
-  }, [current, leave, leaving]);
+  }, [currentItem, leave, leaving]);
 
-  return [{ current, queued: Math.max(queue.length - 1, 0), leaving }, { handlePress }];
+  return [
+    {
+      current,
+      currentItem,
+      queued: Math.max(queue.length - 1, 0),
+      leaving,
+    },
+    { handlePress },
+  ];
 }

@@ -29,6 +29,7 @@ const baseArgs: FocusSessionScreenContentProps = {
   targets: STORY_TARGETS,
   selectedTarget: STORY_TARGETS[0],
   selectedDuration: 15,
+  starsPerBlock: 2,
   activeSession: null,
   lastEndedSession: null,
   lastEndedFocusedMinutes: null,

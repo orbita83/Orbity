@@ -1,6 +1,6 @@
 # Conquistas: catálogo, desbloqueio na ação, estrela por conquista e toast
 
-> **Status:** Implemented (sem `/egm:egm-review`) · **Autor:** MateusARJ · **Data:** 2026-12-01 · **Issues:** #216 (detalhe na #333, compartilhamento na #219)
+> **Status:** Implemented (sem `/egm:egm-review`) · **Autor:** MateusARJ · **Data:** 2026-12-01 · **Issues:** #216 e #333 (compartilhamento na #219)
 >
 > Continua o registro de estrelas da #214 (migração v5, `IStarDataSource`). A revisão `/egm:egm-review` foi dispensada pelo operador (EGM é opcional, `AGENTS.md`, Seção 4), que aprovou o design depois da prévia interativa em 01/12/2026.
 
@@ -14,7 +14,7 @@ As conquistas passam a fazer parte do domínio. Esta mudança cria:
 - a tela Conquistas, com lista, busca e progresso;
 - um aviso de desbloqueio em forma de **toast**, no estilo do aviso de conquista do Minecraft, que desliza do topo e vale para o app inteiro.
 
-O detalhe da conquista (modal) fica na #333, e o botão Compartilhar fica na #219.
+O detalhe da conquista (modal) veio depois, na #333 (D15), e o botão Compartilhar fica na #219.
 
 ## The Problem
 
@@ -31,7 +31,7 @@ A tela Conquistas é provisória (`ProfilePlaceholderScreen`). Nada no código c
 
 ## Non-Goals
 
-- Modal de detalhe da conquista (#333).
+- Modal de detalhe da conquista: entregue depois, na #333 (D15).
 - Compartilhar (#219).
 - Estrela de conquista desenhada no Cosmos (RF-0018; o registro de estrelas já a inclui).
 - Conquistas configuráveis pelo estudante, ocultas ou com prazo.
@@ -53,6 +53,7 @@ A tela Conquistas é provisória (`ProfilePlaceholderScreen`). Nada no código c
 | **D11** | **Métricas.** `completedTasks` conta as tarefas avulsas concluídas agora (`taskDS.listAll()`). `completedRoutines` vem de `IRoutineDataSource.countCompletedOccurrences()`. `focusSessions` vem de `IFocusSessionDataSource.countCompletedSessions()`, que conta as sessões encerradas com pelo menos um ciclo de foco inteiro. `stars` vem de `IStarDataSource.countAll()`. `currentStreak` é `calculateStreak(dailyActivity.listDays(), hoje).current`. |
 | **D13** | **Conquistas secretas** (operador, 01/12/2026). Cada definição tem `hidden`. Uma secreta não alcançada fica fora da lista e da busca. A tela mostra só a frase "Ainda há N conquistas secretas para descobrir". Ao ser descoberta, ela passa a aparecer na lista com o selo "Secreta", e o toast diz "Conquista secreta descoberta!". Dá estrela como as outras. |
 | **D14** | **Métricas de contexto da ação** para as secretas. `checkAfterAction(context)` recebe `{ kind, at }`, com `kind` igual a `task`, `routine`, `focus` ou `activity`, e `at` igual ao instante local da ação.<br>As métricas derivadas são:<br>• `nightCompletions` e `earlyCompletions`: hora local de `at`, só quando `kind = task`.<br>• `tasksCompletedToday`: a `Task` não guarda o instante da conclusão. Por isso, a v9 cria também `achievement_daily_counts(date TEXT PRIMARY KEY, task_completions INTEGER)`, incrementada pelo `checkAfterAction` quando `kind = task`.<br>• `comebacks`: a ação registra o primeiro dia depois de um intervalo de 7 dias ou mais em `daily_activity`.<br>• `maxFocusCycles`: `completedFocusCycles` da sessão encerrada.<br>As de horário não entram no retroativo silencioso, porque o histórico não guarda a hora (D4). |
+| **D15** | **Detalhe da conquista** (#333, operador, 01/12/2026). Tocar num item da lista abre o modal de detalhe (`modal.md`, variante Detalhe). Na conquista ainda não alcançada, o modal mostra a medalha pendente, o critério, o progresso "x de y" e quanto falta. O toque no toast abre a lista com o detalhe já aberto; ao fechar, a conquista fica em destaque. Uma secreta não descoberta nunca abre detalhe. |
 | **D12** | **Migração v9:** tabela `achievements(achievement_id TEXT PRIMARY KEY, unlocked_at TEXT NOT NULL, unlocked_date TEXT NOT NULL)`. |
 
 ### Ainda em aberto

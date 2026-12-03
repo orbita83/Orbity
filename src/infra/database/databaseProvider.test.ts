@@ -25,10 +25,10 @@ describe("DatabaseProvider", () => {
     executor.close();
   });
 
-  it("aplica todas as migrações num banco novo e grava user_version = 10", async () => {
+  it("aplica todas as migrações num banco novo e grava a versão atual", async () => {
     await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(10);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(tableExists(executor, "daily_activity")).toBe(true);
     expect(tableExists(executor, "tasks")).toBe(true);
     expect(tableExists(executor, "routines")).toBe(true);
@@ -166,9 +166,9 @@ describe("DatabaseProvider", () => {
         ('star-streak-2026-11-30', 'streak', 'streak:2026-11-30', '2026-11-30', '2026-11-30T08:00:00-03:00');
     `);
 
-    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 9)).get();
+    await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(9);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM stars").get()).toEqual({ total: 1 });
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM achievements").get()).toEqual({ total: 0 });
   });
@@ -180,21 +180,21 @@ describe("DatabaseProvider", () => {
         ('t-1', 'Revisar', 0, 0, '2026-11-27T08:00:00-03:00', '2026-11-27T08:00:00-03:00');
     `);
 
-    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 8)).get();
+    await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(8);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(tableExists(executor, "student_profile")).toBe(true);
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM student_profile").get()).toEqual({ total: 0 });
     expect(executor.database.prepare("SELECT id FROM tasks").all()).toEqual([{ id: "t-1" }]);
   });
 
-  it("atualiza da v9 para a v10 mantendo o perfil e criando o estado do app vazio", async () => {
-    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 9)).get();
+  it("atualiza da v10 para a v11 mantendo o perfil e criando o estado do app vazio", async () => {
+    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 10)).get();
     executor.database.exec("INSERT INTO student_profile (id, name) VALUES ('local-student', 'Ana')");
 
     await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(10);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(executor.database.prepare("SELECT name FROM student_profile").all()).toEqual([{ name: "Ana" }]);
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM app_state").get()).toEqual({ total: 0 });
   });
@@ -211,7 +211,7 @@ describe("DatabaseProvider", () => {
 
     await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(10);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(tableExists(executor, "achievements")).toBe(true);
     expect(tableExists(executor, "achievement_daily_counts")).toBe(true);
     expect(executor.database.prepare("SELECT name FROM student_profile").all()).toEqual([{ name: "Ana" }]);

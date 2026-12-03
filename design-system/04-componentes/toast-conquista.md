@@ -7,7 +7,8 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 ## Quando usar
 
 - Use logo depois da ação que liberou a conquista (concluir tarefa ou rotina, encerrar uma sessão de foco).
-- Use uma vez por conquista. Várias conquistas na mesma ação entram em fila.
+- Use ao completar uma constelação no Cosmos para felicitar o desbloqueio do planeta correspondente na mesma fila global.
+- Use uma vez por conquista ou desbloqueio de planeta. Vários avisos na mesma ação entram em fila.
 
 ## Quando não usar
 
@@ -30,6 +31,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 | --- | --- | --- |
 | Conquista | Conquista do catálogo visível | Título "Conquista alcançada!" |
 | Secreta | Conquista secreta descoberta (D13) | Título "Conquista secreta descoberta!" |
+| Planeta desbloqueado | Constelação concluída no Cosmos | Pôster transparente do planeta (`48 × 48 dp`, `contain`, sem recorte nem borda) no lugar da medalha, título "Planeta desbloqueado!", nome do planeta, recompensa "+N estrelas bônus" e toque apenas dispensa o aviso |
 | Com fila | Mais de uma conquista na mesma ação | Mostra "+N na fila" |
 
 ## Estados
@@ -38,7 +40,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 | --- | --- | --- | --- |
 | Entrada | Desce do topo e aparece (`motion.duration.medium`, `motion.easing.standard`) | Fica `motion.toast.visible` (4 s) | Anunciado em região ao vivo educada |
 | Saída | Sobe e some em `motion.duration.medium` | O próximo da fila entra depois | — |
-| Pressionado | `motion.scale-pressed` + `motion.opacity-pressed` | Abre a tela Conquistas com a conquista em destaque e dispensa o aviso | Papel `button`, nome com título, conquista e recompensa |
+| Pressionado | `motion.scale-pressed` + `motion.opacity-pressed` | Abre a tela Conquistas com o detalhe da conquista aberto (#333) e dispensa o aviso | Papel `button`, nome com título, conquista e recompensa |
 | Movimento reduzido | Sem deslocamento: só aparece e some | Mesmo tempo | — |
 | Desabilitado | Não se aplica | — | — |
 

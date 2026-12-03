@@ -5,6 +5,7 @@ import { container, resolveUseCase } from "@/di/container";
 import {
   DEFAULT_FOCUS_DURATION,
   FOCUS_DURATIONS,
+  focusStarsPerBlock,
   type FocusDuration,
 } from "@/model/entities/focusDuration";
 import {
@@ -102,6 +103,8 @@ export type FocusSessionState = {
   readonly targets: readonly FocusTarget[];
   readonly selectedTarget: FocusTarget | null;
   readonly selectedDuration: FocusDuration;
+  /** Estrelas do Cosmos por bloco completo da duração escolhida (RF-0017). */
+  readonly starsPerBlock: number;
   readonly activeSession: FocusSession | null;
   readonly lastEndedSession: FocusSession | null;
   readonly lastEndedFocusedMinutes: number | null;
@@ -560,6 +563,7 @@ export const useFocusSessionViewModel = (
       targets,
       selectedTarget,
       selectedDuration,
+      starsPerBlock: focusStarsPerBlock(selectedDuration),
       activeSession,
       lastEndedSession,
       lastEndedFocusedMinutes,

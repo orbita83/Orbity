@@ -195,31 +195,14 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 - **Faça:** Apresente critérios de desbloqueio claros mesmo para itens não conquistados, valorizando o progresso acumulado ("x de y" em texto e barra).
 - **Evite:** Ocultar critérios ou usar mensagens de frustração por conquistas não alcançadas.
 - **Exceção, conquistas secretas (decisão do operador, #216, `docs/designs/conquistas.md` D13):** as secretas ficam fora da lista e da busca até serem descobertas. A tela mostra só quantas faltam ("Ainda há N conquistas secretas para descobrir"), em tom de convite. Depois de descoberta, a secreta aparece com o critério e o selo "Secreta".
-- **Aviso de desbloqueio:** o [toast de conquista](04-componentes/toast-conquista.md) desce do topo em qualquer tela, logo depois da ação; tocar nele abre esta tela com a conquista em destaque.
+- **Aviso de desbloqueio:** o [toast de conquista](04-componentes/toast-conquista.md) desce do topo em qualquer tela, logo depois da ação; tocar nele abre esta tela com o detalhe da conquista já aberto por cima da lista (#333). Ao fechar o detalhe, a conquista fica em destaque na lista.
+- **Detalhe da ainda não alcançada (#333):** o protótipo só mostra a alcançada. A outra variante usa a mesma estrutura, com a medalha pendente (cadeado), o critério, o progresso "x de y" em texto e barra e quanto falta ("Faltam 2 dias para esta conquista."), sem cadeado como único sinal.
 
 ---
 
 ## 7. Cosmos (F9)
 
-- **Objetivo:** mostrar a constelação do estudante, formada pelas estrelas que ele já ganhou, e contar a história de cada uma. Segue o RF-0017 (uma estrela a cada dia somado à sequência e uma a cada conquista), o RF-0018 (constelação em grafo, só com estrelas conquistadas) e o FL-0012.
-- **Componentes:** cabeçalho "Cosmos" com o subtítulo "Seu esforço, suas estrelas" e o total de estrelas; seletor Constelação / Lista (padrão de [chips-filtro.md](04-componentes/chips-filtro.md)); [Grafo de constelação](04-componentes/grafo-constelacao.md) com legenda, controles de zoom e detalhe da estrela; visualização em Lista; navbar com a aba Cosmos ativa.
-- **Passos:**
-  1. O estudante toca na aba **Cosmos** da navbar.
-  2. Vê a constelação: um ponto para cada dia somado à sequência e uma estrela de 4 pontas para cada conquista, ligados como num grafo. Uma pausa entre sequências aparece como ponte tracejada.
-  3. Toca numa estrela: ela e as vizinhas se destacam, o resto esmaece, e o detalhe mostra nome, origem, data e uma curiosidade astronômica.
-  4. Pode arrastar uma estrela (as vizinhas acompanham), arrastar o fundo para mover o mapa e usar o zoom.
-  5. Fecha o detalhe pelo "✕" ou tocando no fundo.
-  6. Na **Lista**, vê as mesmas estrelas em cards, da mais nova para a mais antiga; tocar num card volta ao grafo com a estrela selecionada.
-- **Estados:**
-
-| Situação | O que vê | Tokens |
-| :--- | :--- | :--- |
-| **Carregando** | Área do grafo vazia, sem estrelas falsas | `constellation.bg` |
-| **Vazio** | Uma única estrela (o primeiro dia de sequência) e a dica "Toque numa estrela · arraste para explorar" | `constellation.node-streak`, `font.caption` |
-| **Sucesso** | Constelação completa; com uma estrela selecionada, vizinhas destacadas e detalhe aberto | `constellation.*`, `font.card-title`, `font.body-sm` |
-
-- **Faça:** diferencie sequência e conquista pela forma, pela legenda e pelo texto, além da cor; mantenha a Lista como alternativa acessível.
-- **Evite:** estrelas bloqueadas ou "a desbloquear" (RF-0018, CA-05); fazer o estudante perder estrelas ou ver a constelação regredir por pausas.
+A aba mostra o saldo, o seletor de constelações e o [mapa com lista acessível](04-componentes/grafo-constelacao.md). A seleção revela o detalhe e o preço antes de comprar. O painel de recompensa mostra o planeta e oferece a ação de equipar ao completar a constelação. Compras e equipamento seguem o RF-0018.
 
 ---
 

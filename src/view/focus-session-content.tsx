@@ -1,3 +1,5 @@
+import type { FocusWorld } from "@/viewmodel/useCosmosViewModel";
+import { FocusWorldPlanet } from "./components/FocusWorldPlanet";
 import { useState } from "react";
 import {
   Pressable,
@@ -38,9 +40,12 @@ import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/to
 const theme = themes.cosmic;
 const PLANET_WIDTH_RATIO = 0.54;
 const PLANET_MAX_SIZE = theme.size.dialogIcon * 2 + theme.space.lg;
+// O pôster/3D do mundo já tem a própria margem (anel e luas), então pode usar quase a largura toda.
+const WORLD_MAX_SIZE = theme.size.dialogIcon * 4;
 
 export type FocusSessionScreenContentProps = FocusSessionState &
   Omit<FocusSessionActions, "handleBack"> & {
+    readonly world?: FocusWorld;
     readonly reduceMotion: boolean;
     readonly onBack: () => void;
   };
@@ -138,9 +143,11 @@ export const FocusSessionScreenContent = ({
   targets,
   selectedTarget,
   selectedDuration,
+  starsPerBlock,
   activeSession,
   lastEndedSession,
   lastEndedFocusedMinutes,
+  world,
   streakDays,
   timerLabel,
   cycleCompleted,
@@ -171,6 +178,7 @@ export const FocusSessionScreenContent = ({
   const width = frame.width || window.width;
   const height = frame.height || window.height;
   const planetSize = Math.min(width * PLANET_WIDTH_RATIO, height * 0.45, PLANET_MAX_SIZE);
+  const worldSize = Math.min(width - theme.space.md * 2, height * 0.45, WORLD_MAX_SIZE);
   const announcementText = formatFocusAnnouncement(announcement);
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -242,6 +250,7 @@ export const FocusSessionScreenContent = ({
 
       {showingActiveStage ? (
         <FocusSessionStage
+          world={world}
           activeSession={activeSession}
           streakDays={streakDays}
           timerLabel={timerLabel}
@@ -307,7 +316,7 @@ export const FocusSessionScreenContent = ({
           ) : (
             <>
             <View style={styles.planetContainer}>
-              {planetSize > 0 ? (
+              {worldSize > 0 && world ? <FocusWorldPlanet world={world} size={worldSize} progress={1} running={false} reduceMotion={reduceMotion}/> : planetSize > 0 ? (
                 <PlanetStreakView
                   days={streakDays}
                   size={planetSize}
@@ -415,6 +424,7 @@ export const FocusSessionScreenContent = ({
                   />
                 ))}
               </View>
+              <Text style={styles.sectionSubtitle}>Recompensa por bloco de {selectedDuration} min: {starsPerBlock} ★</Text>
             </View>
 
             {validationError || errorKey === "error.action" ? (
@@ -493,7 +503,7 @@ const styles = StyleSheet.create({
   planetContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: theme.space.sm,
+    paddingVertical: theme.space.md,
   },
   card: {
     backgroundColor: cosmicColors.card,

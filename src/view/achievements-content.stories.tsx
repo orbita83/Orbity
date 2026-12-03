@@ -36,7 +36,10 @@ const baseArgs: AchievementsScreenContentProps = {
   secretsLeft: 4,
   query: "",
   highlightId: null,
+  selected: null,
   setQuery: fn(),
+  openDetail: fn(),
+  closeDetail: fn(),
   reload: fn(async () => undefined),
   onReturn: fn(),
 };
@@ -66,6 +69,18 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = { name: "Com progresso" };
 export const Highlighted: Story = { name: "Destaque vindo do toast", args: { highlightId: "night-owl" } };
+export const DetailUnlocked: Story = {
+  name: "Detalhe da conquista alcançada",
+  args: { selected: STORY_ITEMS.find((item) => item.definition.id === "first-task") ?? null },
+};
+export const DetailLocked: Story = {
+  name: "Detalhe da conquista ainda não alcançada",
+  args: { selected: STORY_ITEMS.find((item) => item.definition.id === "streak-7") ?? null },
+};
+export const DetailSecret: Story = {
+  name: "Detalhe da secreta descoberta",
+  args: { selected: STORY_ITEMS.find((item) => item.definition.id === "night-owl") ?? null },
+};
 export const NoResults: Story = { name: "Busca sem resultado", args: { query: "xadrez", items: [] } };
 export const Loading: Story = { name: "Carregando", args: { loading: true, items: [] } };
 export const Error: Story = { name: "Falha ao carregar", args: { errorKey: "error.persistence", items: [] } };

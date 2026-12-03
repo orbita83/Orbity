@@ -4,7 +4,7 @@ import type { PlanetFocusStage } from "../../viewmodel/useFocusSessionViewModel"
 import { HOME_COPY, formatCopy, streakUnit } from "../homeCopy";
 import { planetColors, themes } from "../theme/tokens";
 import { PLANET_SPHERE_RATIO } from "../proceduralPlanetShader";
-import { PLANET_ARTBOARD, PLANET_SPHERE, PlanetIllustration } from "./PlanetIllustration";
+import { PLANET_ARTBOARD, PLANET_SPHERE, PlanetFocusOverlay } from "./PlanetIllustration";
 import { ProceduralPlanet } from "./ProceduralPlanet";
 
 const theme = themes.cosmic;
@@ -22,6 +22,8 @@ export type PlanetStreakViewProps = {
   focusStage?: PlanetFocusStage;
   /** Desliga a pulsação orbital quando a preferência de redução de movimento estiver ativa. */
   reduceMotion?: boolean;
+  /** Exibe o contador textual de sequência sobre o planeta (padrão: true). */
+  showStreakText?: boolean;
 };
 
 /** Planeta com o número da sequência como texto real (visualizacao-sequencia.md e RN-0006). */
@@ -31,6 +33,7 @@ export const PlanetStreakView = ({
   focusActive = false,
   focusStage = 0,
   reduceMotion = false,
+  showStreakText = true,
 }: PlanetStreakViewProps) => {
   const [pulse] = useState(() => new Animated.Value(1));
   const activeStage: PlanetFocusStage = focusActive ? focusStage : 0;
@@ -87,23 +90,24 @@ export const PlanetStreakView = ({
           },
         ]}
       >
-        {activeStage > 0 ? (
-          // A evolução do Modo Foco (RN-0006) ainda só existe no SVG.
-          <PlanetIllustration focusActive={focusActive} focusStage={activeStage} />
-        ) : (
-          // Teste da #221: planeta procedural em shader no lugar do SVG, com a esfera do mesmo tamanho.
-          <View pointerEvents="none" style={styles.procedural}>
-            <ProceduralPlanet size={proceduralSide} still={reduceMotion} />
-          </View>
-        )}
-        <View pointerEvents="none" style={styles.sequence}>
-          <Text allowFontScaling style={styles.count}>
-            {days}
-          </Text>
-          <Text allowFontScaling style={styles.label}>
-            {streakUnit(days)}
-          </Text>
+        <View pointerEvents="none" testID="planet-procedural-layer" style={styles.procedural}>
+          <ProceduralPlanet size={proceduralSide} still={reduceMotion} />
         </View>
+        {activeStage > 0 ? (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <PlanetFocusOverlay focusStage={activeStage} />
+          </View>
+        ) : null}
+        {showStreakText ? (
+          <View pointerEvents="none" style={styles.sequence}>
+            <Text allowFontScaling style={styles.count}>
+              {days}
+            </Text>
+            <Text allowFontScaling style={styles.label}>
+              {streakUnit(days)}
+            </Text>
+          </View>
+        ) : null}
       </Animated.View>
     </View>
   );
