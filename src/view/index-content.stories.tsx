@@ -60,7 +60,7 @@ const meta = {
   title: "Telas/Início",
   component: HomeScreenContent,
   args: baseArgs,
-  parameters: { layout: "fullscreen" },
+  parameters: { cosmicHome: true, layout: "fullscreen" },
   decorators: [
     (Story) => (
       <SafeAreaProvider initialMetrics={zeroMetrics}>

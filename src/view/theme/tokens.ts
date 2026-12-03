@@ -118,6 +118,7 @@ export const effectTokens = {
     stripeWidth: 4,
     stripeGap: 12,
     speedSlow: 2400,
+    speedMid: 1900,
     speedFast: 1400,
     auraMinOpacity: 0.15,
     auraMaxOpacity: 0.45,
@@ -126,7 +127,6 @@ export const effectTokens = {
     coreMin: 8,
     coreMax: 12,
     corePulse: 2400,
-    sparkEvery: 3000,
   },
   liquid: { light: "#F1DBFF", lightOpacity: 0.55, softOpacity: 0.35, blur: 3, periodA: 3400, periodB: 4600 },
 } as const;

@@ -20,6 +20,7 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 - `IconTile.tsx`: `IconTile({ icon, hue?, size? })`, quadro decorativo com o ícone de uma rotina ou categoria; `hue` pinta o ícone e o fundo a 12% (cores de categoria, ODS 1.4) e `size` é `md` (60 dp) ou `sm` (40 dp).
 - `StreakWeekCard.tsx`: `StreakWeekCard({ days, week, reduceMotion })`, sequência da Tela Inicial com a semana de segunda a domingo (✓ no dia estudado, contorno no dia de hoje) e a onda `motion.week.float`; `describeStreakWeek` monta o rótulo único do leitor de tela.
 - `ProgressRing.tsx`: `ProgressRing({ ratio, label, reduceMotion })`, anel de progresso do dia (`size.progress-ring`) com a luz líquida (`effect.liquid.*`) só no trecho preenchido; decorativo, o valor fica no rótulo do card.
+- `ChargeBar.tsx`: `ChargeBar({ progress, running, reduceMotion })`, barra do ciclo do Modo Foco com a carga (`effect.charge.*`): listras, aura e núcleo, sem mudar a altura da barra; `chargeSpeedFor` escolhe uma das três velocidades. O papel `progressbar` fica no componente pai.
 - `CategoryTag.tsx`: `CategoryTag({ label, symbol, theme? })`, tag informativa e não interativa da categoria de estudo, anunciada como "Categoria: <rótulo>" (`design-system/04-componentes/tag-categoria.md`).
 - `SafeInputArea.tsx`: `SafeInputArea({ children, style? })`, área de formulário que sobe com o teclado para o campo em edição não ficar escondido (#263).
 - `ScreenHeader.tsx`: `ScreenHeader({ title, onBack, variant?, backLabel })`, cabeçalho das telas empilhadas (seta ou ✕).

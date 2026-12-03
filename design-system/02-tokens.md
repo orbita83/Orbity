@@ -257,9 +257,9 @@ Sem categoria, o ícone continua em `color.on-surface-variant` sobre `color.acti
 | `effect.shine.width` | 45% da largura do botão, inclinada 20° | Largura da faixa | Novo (1.4) |
 | `effect.shine.period` | 3,6 s (passagem de 1,26 s e pausa até o próximo ciclo) | Ritmo do reflexo; botões vizinhos começam em momentos diferentes | Novo (1.4) |
 | `effect.charge.stripe` | `color.on-surface` a 12%, listras de 4 dp a cada 12 dp | Energia que corre dentro da barra do ciclo do Modo Foco | Novo (1.4) |
-| `effect.charge.speed` | 2,4 s → 1,4 s conforme o ciclo enche | Velocidade das listras (mais rápida perto do fim) | Novo (1.4) |
+| `effect.charge.speed` | 2,4 s → 1,9 s → 1,4 s em três faixas do ciclo (até 50%, até 85% e o fim) | Velocidade das listras (mais rápida perto do fim) | Novo (1.4) |
 | `effect.charge.aura` | `cosmicTokens.color.unlocked` a 15% → 45%, 4 → 14 dp | Aura em volta do trecho cheio, que cresce com o progresso | Novo (1.4) |
-| `effect.charge.core` | `cosmicTokens.planet.highlight` (`#EBACFF`), 8 → 12 dp, pulso de 2,4 s | Núcleo na ponta da barra; 3 faíscas de 3 dp a cada 3 s | Novo (1.4) |
+| `effect.charge.core` | `cosmicTokens.planet.highlight` (`#EBACFF`), 8 → 12 dp, pulso de 2,4 s | Núcleo na ponta da barra, sem faíscas (versão calma: nada salta nem muda o tamanho da barra) | Novo (1.4) |
 | `effect.liquid.light` | `#F1DBFF` a 55% e `color.on-surface` a 35%, desfoque de 3 dp | Os dois brilhos do anel de progresso da Tela Inicial | Novo (1.4) |
 | `effect.liquid.period` | 3,4 s e 4,6 s, alternados, `cubic-bezier(0.45, 0, 0.55, 1)` | Ritmos diferentes para a luz nunca se repetir igual | Novo (1.4) |
 

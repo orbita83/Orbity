@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createFocusSessionFixture } from "@/model/__fixtures__/focusSession.fixture";
 import { PUNITIVE_TERMS } from "@/view/homeCopy";
-import { FOCUS_COPY } from "@/view/focusCopy";
+import { FOCUS_COPY, formatFocusCopy } from "@/view/focusCopy";
 import {
   FocusSessionScreenContent,
   type FocusSessionScreenContentProps,
@@ -78,20 +78,45 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(screen.queryByTestId("planet-focus-aura")).toBeNull();
   });
 
-  it("RF-0019 e RN-0001: permite selecionar atividade, duração de 5 a 30 min e iniciar sessão", async () => {
+  it("RF-0019 e RN-0001 (ODS 1.4): escolhe a atividade no seletor, ajusta a duração no passo e inicia", async () => {
     const selectTarget = jest.fn();
     const selectDuration = jest.fn();
     const start = jest.fn().mockResolvedValue(undefined);
     await renderScreen(propsWith({ selectTarget, selectDuration, start }));
 
+    // A linha da atividade diz a escolha atual e abre o seletor, que mantém os itens como rádio.
+    const row = screen.getByTestId("focus-target-row");
+    expect(row.props.accessibilityLabel).toBe(
+      formatFocusCopy("targets.a11y", { title: sampleTargets[0].title, kind: FOCUS_COPY["targets.kind.task"] }),
+    );
+    await fireEvent.press(row);
     await fireEvent.press(screen.getByRole("radio", { name: /Rotina Matinal/ }));
     expect(selectTarget).toHaveBeenCalledWith(sampleTargets[1]);
 
-    await fireEvent.press(screen.getByRole("radio", { name: "25 minutos de foco" }));
-    expect(selectDuration).toHaveBeenCalledWith(25);
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["duration.increase"] }));
+    expect(selectDuration).toHaveBeenLastCalledWith(20);
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["duration.decrease"] }));
+    expect(selectDuration).toHaveBeenLastCalledWith(10);
+
+    const stepper = screen.getByTestId("focus-duration-stepper");
+    expect(stepper.props.accessibilityRole).toBe("adjustable");
+    expect(stepper.props.accessibilityValue).toEqual({ text: "15 minutos" });
+    await fireEvent(stepper, "accessibilityAction", { nativeEvent: { actionName: "increment" } });
+    expect(selectDuration).toHaveBeenLastCalledWith(20);
+
+    // A recompensa usa a moeda e o texto, nunca o símbolo ★ solto.
+    expect(screen.getByText("2 estrelas por bloco")).toBeTruthy();
+    expect(JSON.stringify(screen.toJSON())).not.toContain("★");
 
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["start.cta"] }));
     expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it("o passo de duração desliga o botão no limite da lista", async () => {
+    await renderScreen(propsWith({ selectedDuration: 5 }));
+
+    const decrease = screen.getByRole("button", { name: FOCUS_COPY["duration.decrease"] });
+    expect(decrease.props.accessibilityState.disabled).toBe(true);
   });
 
   it("sessão ativa: exibe vínculo (RN-0001 CA-02), evolução RN-0006 no planeta e visor MM:SS sem live region por segundo", async () => {
