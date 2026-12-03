@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
@@ -15,6 +16,8 @@ export type ScreenHeaderProps = {
   /** Respiro horizontal para recortes de tela em paisagem. */
   insetLeft?: number;
   insetRight?: number;
+  /** Conteúdo à direita do título (ex.: o saldo de estrelas nas Conquistas). */
+  trailing?: ReactNode;
 };
 
 /** Cabeçalho das telas que abrem por cima de uma aba: botão de 48 dp e título da tela. */
@@ -25,6 +28,7 @@ export const ScreenHeader = ({
   backLabel,
   insetLeft = 0,
   insetRight = 0,
+  trailing,
 }: ScreenHeaderProps) => {
   const reduceMotion = useReduceMotion();
   return (
@@ -52,6 +56,7 @@ export const ScreenHeader = ({
       <Text accessibilityRole="header" allowFontScaling style={styles.title}>
         {title}
       </Text>
+      {trailing}
     </View>
   );
 };

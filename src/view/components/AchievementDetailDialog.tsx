@@ -6,10 +6,13 @@ import {
   formatAchievementProgress,
   formatAchievementRemaining,
   formatAchievementsCopy,
+  formatStars,
 } from "../achievementsCopy";
 import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { AchievementBadge } from "./AchievementBadge";
+import { CoinIcon } from "./CoinIcon";
+import { CollectStarsButton } from "./CollectStarsButton";
 import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
@@ -22,15 +25,28 @@ export type AchievementDetailDialogProps = {
   unlockedOn: string | null;
   /** Fecha pelo ✕, pelo voltar do Android ou pelo toque no véu. */
   onClose: () => void;
+  /** Estrelas que faltam coletar desta conquista (ODS 1.4). */
+  pending?: number;
+  collecting?: boolean;
+  /** Coleta as estrelas pelo próprio detalhe. */
+  onCollect?: () => void;
 };
 
 /**
  * Variante "Detalhe" do Modal do ODS (modal.md; protótipo 1.4 "Ver conquista", issue #333). Mostra a
- * medalha de 120 dp, o nome e o critério. Desbloqueada: "Conquista concluída", a data e a estrela
- * ganha. Ainda não alcançada: a medalha pendente, o progresso "x de y" em texto e barra e quanto
- * falta, sempre em tom de convite (01-principios.md). O botão Compartilhar entra na #219.
+ * medalha de 120 dp, o nome e o critério. Desbloqueada: "Conquista concluída", a data e o botão
+ * Coletar (ou as estrelas já coletadas). Ainda não alcançada: a medalha pendente, o progresso "x de y"
+ * em texto e barra, quanto falta e quanto a conquista vale, sempre em tom de convite (01-principios.md).
+ * O botão Compartilhar entra na #219.
  */
-export const AchievementDetailDialog = ({ item, unlockedOn, onClose }: AchievementDetailDialogProps) => {
+export const AchievementDetailDialog = ({
+  item,
+  unlockedOn,
+  onClose,
+  pending = 0,
+  collecting = false,
+  onCollect,
+}: AchievementDetailDialogProps) => {
   const reduceMotion = useReduceMotion();
   const definition = item?.definition;
 
@@ -107,23 +123,28 @@ export const AchievementDetailDialog = ({ item, unlockedOn, onClose }: Achieveme
               </View>
 
               {item.unlocked ? (
-                <View accessible style={styles.statusBox}>
-                  <MaterialSymbol name="check_circle" filled color={cosmicColors.focus} size={theme.size.iconLg} />
-                  <View style={styles.statusText}>
-                    <Text allowFontScaling style={styles.statusTitle}>
-                      {ACHIEVEMENTS_COPY["detail.unlocked"]}
-                    </Text>
-                    <Text allowFontScaling style={styles.statusMeta}>
-                      {formatAchievementsCopy("unlockedOn", { date: unlockedOn ?? "" })}
-                    </Text>
-                    <View style={styles.reward}>
-                      <MaterialSymbol name="star" filled color={cosmicColors.focus} size={theme.space.md} />
+                <>
+                  <View accessible style={styles.statusBox}>
+                    <MaterialSymbol name="check_circle" filled color={cosmicColors.focus} size={theme.size.iconLg} />
+                    <View style={styles.statusText}>
+                      <Text allowFontScaling style={styles.statusTitle}>
+                        {ACHIEVEMENTS_COPY["detail.unlocked"]}
+                      </Text>
                       <Text allowFontScaling style={styles.statusMeta}>
-                        {ACHIEVEMENTS_COPY["detail.reward"]}
+                        {formatAchievementsCopy("unlockedOn", { date: unlockedOn ?? "" })}
                       </Text>
                     </View>
                   </View>
-                </View>
+                  {onCollect ? (
+                    <CollectStarsButton
+                      pending={pending}
+                      collected={item.collected}
+                      title={definition.title}
+                      busy={collecting}
+                      onCollect={onCollect}
+                    />
+                  ) : null}
+                </>
               ) : (
                 <ProgressBox item={item} />
               )}
@@ -153,6 +174,12 @@ const ProgressBox = ({ item }: { item: AchievementProgress }) => {
         <Text allowFontScaling style={styles.statusMeta}>
           {formatAchievementRemaining(definition.metric, current, definition.target)}
         </Text>
+        <View style={styles.reward}>
+          <CoinIcon size="badge" />
+          <Text allowFontScaling style={styles.statusMeta}>
+            {formatAchievementsCopy("worth", { stars: formatStars(definition.reward) })}
+          </Text>
+        </View>
       </View>
     </View>
   );

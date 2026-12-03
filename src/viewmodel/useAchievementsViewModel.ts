@@ -5,8 +5,22 @@ import { container, resolveUseCase } from "@/di/container";
 import type { AchievementProgress } from "@/model/entities/achievement";
 import { SchemaVersionError } from "@/model/errors";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 
 export type AchievementsErrorKey = "error.persistence" | "error.schema";
+
+/** Última coleta, para a tela animar as moedas e anunciar o resultado ao leitor de tela. */
+export type AchievementCollect = {
+  /** Conquista coletada, ou `"all"` no Coletar tudo. */
+  readonly target: string;
+  readonly amount: number;
+  /** Muda a cada coleta, para a tela disparar a animação mesmo com o mesmo valor. */
+  readonly key: number;
+};
+
+/** Estrelas que faltam coletar de uma conquista (0 se bloqueada ou já coletada). */
+export const pendingStarsOf = (item: AchievementProgress): number =>
+  item.unlocked ? Math.max(item.definition.reward - item.collected, 0) : 0;
 
 export type AchievementsState = {
   loading: boolean;
@@ -20,9 +34,21 @@ export type AchievementsState = {
   highlightId: string | null;
   /** Conquista com o detalhe aberto (#333), ou `null`. */
   selected: AchievementProgress | null;
+  /** Saldo de estrelas do Cosmos (`null` enquanto carrega ou sem o Cosmos). */
+  balance: number | null;
+  /** Conquistas com estrelas para coletar e o total delas. */
+  pendingCount: number;
+  pendingStars: number;
+  /** Coleta em andamento (id ou `"all"`), para desabilitar o botão e evitar toque duplo. */
+  collecting: string | null;
+  lastCollect: AchievementCollect | null;
 };
 
 export type AchievementsActions = {
+  /** Coleta as estrelas de uma conquista (ODS 1.4). */
+  collect: (id: string) => Promise<void>;
+  /** Coleta de uma vez as estrelas de todas as conquistas pendentes. */
+  collectAll: () => Promise<void>;
   setQuery: (query: string) => void;
   /** Abre o detalhe da conquista (FL-0013, passo 3). */
   openDetail: (id: string) => void;
@@ -48,21 +74,40 @@ const normalize = (value: string): string =>
  */
 export const useAchievementsViewModel = (
   achievementUseCases?: IAchievementUseCases,
+  cosmosUseCases?: ICosmosUseCases,
 ): [AchievementsState, AchievementsActions] => {
   const useCases = resolveUseCase(achievementUseCases, container.useCases.achievements);
+  // Em testes que injetam só as conquistas, o saldo fica de fora.
+  const cosmos =
+    achievementUseCases && !cosmosUseCases ? undefined : resolveUseCase(cosmosUseCases, container.useCases.cosmos);
   const params = useLocalSearchParams<{ highlight?: string }>();
   const [all, setAll] = useState<readonly AchievementProgress[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorKey, setErrorKey] = useState<AchievementsErrorKey | null>(null);
   const [query, setQuery] = useState("");
+  const [balance, setBalance] = useState<number | null>(null);
+  const [collecting, setCollecting] = useState<string | null>(null);
+  const [lastCollect, setLastCollect] = useState<AchievementCollect | null>(null);
   // `undefined`: segue o destaque vindo do toast (abre o detalhe dele); `null`: fechado.
   const [chosenId, setChosenId] = useState<string | null | undefined>(undefined);
   const [lastHighlight, setLastHighlight] = useState<string | null>(null);
   const latestRequest = useRef(0);
+  const collectKey = useRef(0);
+  const collectingRef = useRef(false);
+
+  const loadBalance = useCallback(async () => {
+    if (!cosmos) return;
+    try {
+      setBalance((await cosmos.load()).balance);
+    } catch {
+      // O saldo é complementar: sem ele, a lista e a coleta continuam.
+    }
+  }, [cosmos]);
 
   const reload = useCallback(async () => {
     const request = ++latestRequest.current;
     setLoading(true);
+    void loadBalance();
     try {
       const next = await useCases.listAchievements();
       if (request !== latestRequest.current) return;
@@ -74,7 +119,31 @@ export const useAchievementsViewModel = (
     } finally {
       if (request === latestRequest.current) setLoading(false);
     }
-  }, [useCases]);
+  }, [loadBalance, useCases]);
+
+  const runCollect = useCallback(
+    async (target: string, run: () => Promise<number>) => {
+      // Toque duplo não dispara duas coletas (a coleta já é idempotente; isto evita som e animação em dobro).
+      if (collectingRef.current) return;
+      collectingRef.current = true;
+      setCollecting(target);
+      try {
+        const amount = await run();
+        if (amount > 0) setLastCollect({ target, amount, key: ++collectKey.current });
+        const [next] = await Promise.all([useCases.listAchievements(), loadBalance()]);
+        setAll(next);
+      } catch (error) {
+        setErrorKey(error instanceof SchemaVersionError ? "error.schema" : "error.persistence");
+      } finally {
+        collectingRef.current = false;
+        setCollecting(null);
+      }
+    },
+    [loadBalance, useCases],
+  );
+
+  const collect = useCallback((id: string) => runCollect(id, () => useCases.collectStars(id)), [runCollect, useCases]);
+  const collectAll = useCallback(() => runCollect("all", () => useCases.collectAllStars()), [runCollect, useCases]);
 
   const handleReturnToProfile = useCallback(() => {
     router.replace("/profile");
@@ -124,8 +193,24 @@ export const useAchievementsViewModel = (
   const openDetail = useCallback((id: string) => setChosenId(id), []);
   const closeDetail = useCallback(() => setChosenId(null), []);
 
+  const pending = useMemo(() => all.filter((item) => pendingStarsOf(item) > 0), [all]);
+  const pendingStars = pending.reduce((sum, item) => sum + pendingStarsOf(item), 0);
+
   return [
-    { loading, errorKey, items, secretsLeft, query, highlightId, selected },
-    { setQuery, openDetail, closeDetail, reload, handleReturnToProfile },
+    {
+      loading,
+      errorKey,
+      items,
+      secretsLeft,
+      query,
+      highlightId,
+      selected,
+      balance,
+      pendingCount: pending.length,
+      pendingStars,
+      collecting,
+      lastCollect,
+    },
+    { collect, collectAll, setQuery, openDetail, closeDetail, reload, handleReturnToProfile },
   ];
 };

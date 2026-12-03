@@ -30,6 +30,8 @@ const setup = () => {
     checkAfterAction: jest.fn(),
     syncSilently: jest.fn().mockResolvedValue(undefined),
     getUnlockedCount: jest.fn(),
+    collectStars: jest.fn(),
+    collectAllStars: jest.fn(),
     subscribeUnlocked: jest.fn((next: AchievementUnlockedListener) => {
       achievementListener = next;
       return unsubscribeAchievements;

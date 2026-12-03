@@ -4,6 +4,7 @@ import { ACHIEVEMENT_CATALOG, type AchievementProgress } from "@/model/entities/
 import { LocalDate } from "@/model/entities/localDate";
 import { DataSourceError, SchemaVersionError } from "@/model/errors";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 import { useAchievementsViewModel } from "@/viewmodel/useAchievementsViewModel";
 
 const mockReplace = jest.fn();
@@ -24,6 +25,7 @@ const PROGRESS: AchievementProgress[] = ACHIEVEMENT_CATALOG.map((definition) => 
   current: 0,
   unlocked: false,
   unlockedDate: null,
+  collected: 0,
 }));
 
 const withUnlocked = (...ids: string[]): AchievementProgress[] =>
@@ -39,6 +41,8 @@ const fakeUseCases = (list: () => Promise<AchievementProgress[]>): IAchievementU
   syncSilently: jest.fn(),
   getUnlockedCount: jest.fn(),
   subscribeUnlocked: jest.fn(),
+  collectStars: jest.fn(async () => 2),
+  collectAllStars: jest.fn(async () => 3),
 });
 
 describe("useAchievementsViewModel", () => {
@@ -164,5 +168,53 @@ describe("useAchievementsViewModel", () => {
       Object.defineProperty(Platform, "OS", { configurable: true, value: original });
       listener.mockRestore();
     }
+  });
+
+  describe("coleta de estrelas (ODS 1.4)", () => {
+    const cosmos = (balance: number): ICosmosUseCases => ({
+      load: jest.fn(async () => ({ balance, lit: [], equipped: "default-observatory" })),
+      purchase: jest.fn(),
+      equip: jest.fn(),
+      subscribeWorldUnlocked: jest.fn(() => () => undefined),
+    });
+
+    it("conta as conquistas e as estrelas que faltam coletar e mostra o saldo", async () => {
+      const list = withUnlocked("first-task", "tasks-10").map((item) =>
+        item.definition.id === "first-task" ? { ...item, collected: 1 } : item,
+      );
+      const useCases = fakeUseCases(async () => list);
+      const store = cosmos(7);
+      const { result } = await renderHook(() => useAchievementsViewModel(useCases, store));
+
+      await waitFor(() => expect(result.current[0].balance).toBe(7));
+      expect(result.current[0].pendingCount).toBe(1);
+      expect(result.current[0].pendingStars).toBe(2);
+    });
+
+    it("coletar chama o caso de uso, guarda a coleta para animar e recarrega a lista e o saldo", async () => {
+      const useCases = fakeUseCases(async () => withUnlocked("tasks-10"));
+      const store = cosmos(9);
+      const { result } = await renderHook(() => useAchievementsViewModel(useCases, store));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      await act(async () => result.current[1].collect("tasks-10"));
+
+      expect(useCases.collectStars).toHaveBeenCalledWith("tasks-10");
+      expect(result.current[0].lastCollect).toMatchObject({ target: "tasks-10", amount: 2 });
+      expect(result.current[0].collecting).toBeNull();
+      expect(store.load).toHaveBeenCalledTimes(2);
+    });
+
+    it("Coletar tudo usa a coleta em lote", async () => {
+      const useCases = fakeUseCases(async () => withUnlocked("first-task", "tasks-10"));
+      const store = cosmos(4);
+      const { result } = await renderHook(() => useAchievementsViewModel(useCases, store));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      await act(async () => result.current[1].collectAll());
+
+      expect(useCases.collectAllStars).toHaveBeenCalledTimes(1);
+      expect(result.current[0].lastCollect).toMatchObject({ target: "all", amount: 3 });
+    });
   });
 });
