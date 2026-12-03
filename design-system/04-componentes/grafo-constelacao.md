@@ -9,6 +9,15 @@ O mapa do Cosmos exibe as posições e conexões do catálogo escolhido em um pa
 - **Estrela selecionada:** anel externo de seleção (`color.focus` quando apagada; `streakFlame` quando acesa).
 - **Alvos de toque e lista equivalente:** cada nó do mapa tem área de toque transparente (`r = 9` no `viewBox` `100×100`), complementada por chips abaixo do mapa (altura mínima `target.min-size`, `48 dp`): estrela vazia + custo para as apagadas, estrela cheia + nome para as acesas. O detalhe fica no rótulo acessível ("Vega, apagada, custa 2 estrelas").
 
+## Mapa do céu
+
+- **Entrada:** botão redondo com o ícone `auto_awesome` no cabeçalho do Cosmos, ao lado do saldo (alvo `48 dp`, rótulo "Abrir mapa do céu"). Fica desabilitado enquanto o saldo carrega.
+- **Anatomia:** tela cheia (`Modal`) com o título "Seu céu", um céu único com todas as constelações em posições fixas e fundo de estrelas decorativas. Constelação completa aparece inteira (arestas e estrelas em `streakFlame`/`streakFlameCore`, halo estático), com o nome e a miniatura do planeta. Incompleta mostra só as estrelas já acesas, sem nome, para o céu crescer com o progresso. Sem nenhuma completa, a legenda "Complete uma constelação para vê-la aqui".
+- **Gestos:** pinça aproxima (1× a 3×), arraste navega dentro dos limites e duplo toque centraliza.
+- **Alternativa por toque (`MOB-6`):** botões visíveis Afastar (`remove`), Centralizar (`filter_center_focus`) e Aproximar (`add`), além de Fechar (`close`) e do voltar do Android.
+- **Interação:** tocar numa constelação completa fecha o mapa e a abre no detalhe da aba.
+- **Acessibilidade:** o desenho é decorativo; cada constelação completa é um botão com rótulo "Lyra, Cristais de Lyra, completa". Com movimento reduzido, o zoom pelos botões é aplicado sem transição e o mapa abre sem fade. Não há animação contínua.
+
 ## Fluxo de desbloqueio (pouco texto)
 
 - **Meta:** ao lado do nome da constelação, barra de progresso com `★ 3/5` (`progressbar`, rótulo "3 de 5 estrelas acesas para liberar <planeta>"). A prévia do planeta mostra o selo `+N ★` do bônus enquanto a constelação não está completa.
