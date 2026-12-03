@@ -143,6 +143,7 @@ export const FocusSessionScreenContent = ({
   targets,
   selectedTarget,
   selectedDuration,
+  starsPerBlock,
   activeSession,
   lastEndedSession,
   lastEndedFocusedMinutes,
@@ -423,7 +424,7 @@ export const FocusSessionScreenContent = ({
                   />
                 ))}
               </View>
-              <Text style={styles.sectionSubtitle}>Recompensa por bloco de {selectedDuration} min: {Math.ceil(selectedDuration / 10)} ★</Text>
+              <Text style={styles.sectionSubtitle}>Recompensa por bloco de {selectedDuration} min: {starsPerBlock} ★</Text>
             </View>
 
             {validationError || errorKey === "error.action" ? (

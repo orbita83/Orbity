@@ -31,6 +31,7 @@ const propsWith = (
   targets: sampleTargets,
   selectedTarget: sampleTargets[0],
   selectedDuration: 15,
+  starsPerBlock: 2,
   activeSession: null,
   lastEndedSession: null,
   lastEndedFocusedMinutes: null,
