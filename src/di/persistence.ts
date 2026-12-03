@@ -57,7 +57,11 @@ export function createPersistence(): Persistence {
   const provider = new DatabaseProvider(() => ExpoSqlExecutor.open("orbity.db"));
   const tasks = new SqliteTaskDataSource(provider);
   const routines = new SqliteRoutineDataSource(provider);
-  const devStars = resolveCosmosDevStars(typeof __DEV__ !== "undefined" && __DEV__, process.env);
+  // O Expo só embute `process.env.EXPO_PUBLIC_*` por acesso estático; o objeto `process.env` inteiro chega vazio ao app.
+  const devStars = resolveCosmosDevStars(typeof __DEV__ !== "undefined" && __DEV__, {
+    EXPO_PUBLIC_COSMOS_DEV_STARS: process.env.EXPO_PUBLIC_COSMOS_DEV_STARS,
+    JEST_WORKER_ID: process.env.JEST_WORKER_ID,
+  });
   return {
     cosmos: devStars !== null ? new MemoryCosmosDataSource(devStars) : new SqliteCosmosDataSource(provider),
     dailyActivity: new SqliteDailyActivityDataSource(provider),
