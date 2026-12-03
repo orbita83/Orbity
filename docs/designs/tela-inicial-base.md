@@ -6,7 +6,6 @@
 
 --------------------------------------------------------------------------------
 
-
 ## Atualização da 1.4: nova Tela Inicial (03/12/2026)
 
 Aprovada pelo operador com a página 0.4 do protótipo. A composição de planeta central e painel deslizante (D-decisões do painel, `FocusBottomSheet`, `focusSheetGeometry`, `useFocusSheetMotion` e `FocusSheetStage`) foi removida; onde este design falar do painel, vale esta seção e o [padrão F1/F2](../../design-system/05-padroes.md#2-navegação-e-modo-foco-f1-f2) da 1.4.

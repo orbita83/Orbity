@@ -5,7 +5,6 @@
 >
 > Continua `tela-inicial-base.md` (D2, D5, D10, D11, D19 e D23) e reutiliza o serviço de notificações locais do [ADR-0002](../05-architecture/decisions/ADR-0002.md) (#209). A revisão `/egm:egm-review` é opcional (`AGENTS.md`, Seção 4).
 
-
 ## Atualização da 1.4: configuração enxuta e carga da barra (03/12/2026)
 
 Aprovada pelo operador com a página 0.4 do protótipo. Só a apresentação mudou; a ViewModel, os casos de uso e a persistência continuam como abaixo.

@@ -4,7 +4,6 @@
 >
 > Continua o registro de estrelas da #214 (migração v5, `IStarDataSource`). A revisão `/egm:egm-review` foi dispensada pelo operador (EGM é opcional, `AGENTS.md`, Seção 4), que aprovou o design depois da prévia interativa em 01/12/2026.
 
-
 ## Atualização da 1.4: estrelas pela dificuldade e Coletar (03/12/2026)
 
 Aprovada pelo operador junto com a página 0.4 do protótipo. Diverge deste design nestes pontos, e onde divergir vale esta seção:
