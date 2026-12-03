@@ -319,7 +319,7 @@ export const FocusSessionScreenContent = ({
                     <Text allowFontScaling style={styles.rowCaption}>
                       {selectedTarget ? kindLabelOf(selectedTarget) : FOCUS_COPY["targets.title"]}
                     </Text>
-                    <Text allowFontScaling numberOfLines={2} style={styles.targetTitle}>
+                    <Text allowFontScaling style={styles.targetTitle}>
                       {selectedTarget?.title ?? FOCUS_COPY["targets.choose"]}
                     </Text>
                   </View>

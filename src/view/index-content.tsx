@@ -114,7 +114,7 @@ const CoinTile = ({
       </View>
       {constellation ? (
         <View style={styles.tileFoot}>
-          <Text allowFontScaling numberOfLines={1} style={styles.tileCaption}>
+          <Text allowFontScaling style={styles.tileCaption}>
             {formatCopy("stars.constellation", constellation)}
           </Text>
           <View style={styles.dots}>
@@ -164,7 +164,7 @@ const TrophyTile = ({ achievements, onPress }: { achievements: HomeAchievements 
       </View>
       {achievements ? (
         <View style={styles.tileFoot}>
-          <Text allowFontScaling numberOfLines={2} style={styles.tileCaption}>
+          <Text allowFontScaling style={styles.tileCaption}>
             {nextText}
           </Text>
           <View style={styles.miniTrack}>
@@ -191,7 +191,7 @@ const TodayRow = ({ item, onToggle }: { item: HomeTodayItem; onToggle?: (item: H
         size="sm"
       />
       <View style={styles.todayText}>
-        <Text allowFontScaling numberOfLines={2} style={[styles.todayTitle, item.done && styles.todayTitleDone]}>
+        <Text allowFontScaling style={[styles.todayTitle, item.done && styles.todayTitleDone]}>
           {item.title}
         </Text>
         <Text allowFontScaling style={styles.todayMeta}>
