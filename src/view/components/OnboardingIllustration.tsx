@@ -115,7 +115,8 @@ const CosmosIllustration = () => (
 export const OnboardingIllustration = ({ step, reduceMotion = false }: OnboardingIllustrationProps) => {
   if (step === 2) {
     return (
-      <View accessible accessibilityRole="image" accessibilityLabel={ONBOARDING_COPY.plan.summary} style={styles.frame}>
+      // Os cartões têm texto que cresce com a fonte: o quadro tem altura mínima, não fixa (WCAG 1.4.4).
+      <View accessible accessibilityRole="image" accessibilityLabel={ONBOARDING_COPY.plan.summary} style={styles.textFrame}>
         <PlanIllustration />
       </View>
     );
@@ -143,6 +144,7 @@ export const OnboardingIllustration = ({ step, reduceMotion = false }: Onboardin
 
 const styles = StyleSheet.create({
   frame: { width: ARTBOARD, height: ARTBOARD },
+  textFrame: { width: ARTBOARD, minHeight: ARTBOARD },
   artboard: { width: ARTBOARD, height: ARTBOARD, alignItems: "center", justifyContent: "center" },
   welcomePlanet: {
     position: "absolute",
