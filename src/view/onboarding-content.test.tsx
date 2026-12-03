@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Animated } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { OnboardingScreenContent, type OnboardingScreenContentProps } from "@/view/onboarding-content";
 import { ONBOARDING_COPY, ONBOARDING_STEPS } from "@/view/onboardingCopy";
@@ -34,6 +35,27 @@ describe("OnboardingScreenContent", () => {
     expect(screen.getByText(copy.body)).toBeTruthy();
     expect(screen.getAllByText(`Passo ${step} de 4`).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(`Passo ${step} de 4`, { exact: true })).toBeTruthy();
+  });
+
+  it("não anima a primeira entrada e só desliza quando o passo muda", async () => {
+    const timing = jest.spyOn(Animated, "timing");
+    const props = { step: 1, totalSteps: 4, isLastStep: false, reduceMotion: false, onNext: jest.fn(), onBack: jest.fn(), onSkip: jest.fn() };
+    const view = await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <OnboardingScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    expect(timing).not.toHaveBeenCalled();
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <OnboardingScreenContent {...props} step={2} />
+      </SafeAreaProvider>,
+    );
+
+    expect(timing).toHaveBeenCalledTimes(1);
+    timing.mockRestore();
   });
 
   it("avança pelo botão Próximo", async () => {

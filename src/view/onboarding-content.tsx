@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   PanResponder,
@@ -56,16 +56,23 @@ export const OnboardingScreenContent = ({
   const stepLabel = formatStepLabel(step, totalSteps);
 
   // Transição entre passos: o conteúdo entra deslizando do lado de onde veio o gesto. Sem movimento
-  // (preferência do sistema), troca na hora.
+  // (preferência do sistema), troca na hora. A primeira entrada não anima: a preferência de movimento
+  // ainda está sendo consultada e o primeiro passo não vem de nenhum gesto.
   const [enter] = useState(() => new Animated.Value(1));
   const [shownStep, setShownStep] = useState(step);
   const [direction, setDirection] = useState(1);
+  const animatedStep = useRef(step);
+  const scrollRef = useRef<ScrollView>(null);
   if (shownStep !== step) {
     setDirection(step > shownStep ? 1 : -1);
     setShownStep(step);
   }
   useEffect(() => {
-    if (reduceMotion) {
+    const stepChanged = animatedStep.current !== step;
+    animatedStep.current = step;
+    // Cada passo começa no topo, sem herdar a rolagem do anterior.
+    if (stepChanged) scrollRef.current?.scrollTo({ y: 0, animated: false });
+    if (reduceMotion || !stepChanged) {
       enter.setValue(1);
       return;
     }
@@ -143,6 +150,7 @@ export const OnboardingScreenContent = ({
 
       <View style={styles.stage} {...swipe.panHandlers}>
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.body}
           showsVerticalScrollIndicator={false}
           // Com fonte ampliada o texto rola em vez de cortar (WCAG 1.4.4).
