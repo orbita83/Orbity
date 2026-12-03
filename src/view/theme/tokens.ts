@@ -85,6 +85,52 @@ export const cosmicBorders = {
   card: "#232044",
 } as const;
 
+// Moeda (02-tokens.md, "Moeda (1.4)"): a estrela que se ganha e se gasta. Decorativa: o valor fica em texto.
+export const coinTokens = {
+  light: cosmicColors.streakFlameCore,
+  base: cosmicColors.streakFlame,
+  dark: "#C98A12",
+  glyph: "#3A2600",
+  size: { badge: 16, text: 20, button: 20, balance: 28 },
+  // A estrela gravada ocupa 60% do lado da moeda.
+  glyphRatio: 0.6,
+  collectedOpacity: 0.5,
+  balanceHeight: 40,
+} as const;
+
+// Cores de categoria (02-tokens.md, "Cores de categoria (1.4)"): só no ícone e no fundo dele a 12%.
+export const categoryColors = {
+  sky: "#7DD3FC",
+  orange: "#FDBA74",
+  pink: "#F9A8D4",
+  lime: "#BEF264",
+  emerald: "#6EE7B7",
+  violet: "#C4B5FD",
+} as const;
+export type CategoryHue = keyof typeof categoryColors;
+export const CATEGORY_TINT_OPACITY = 0.12;
+
+// Efeitos de luz (02-tokens.md, "Efeitos de luz (1.4)"), cada um só no lugar documentado.
+export const effectTokens = {
+  shine: { peakOpacity: 0.12, widthRatio: 0.45, skewDeg: 20, period: 3600, sweep: 1260 },
+  charge: {
+    stripeOpacity: 0.12,
+    stripeWidth: 4,
+    stripeGap: 12,
+    speedSlow: 2400,
+    speedFast: 1400,
+    auraMinOpacity: 0.15,
+    auraMaxOpacity: 0.45,
+    auraMinRadius: 4,
+    auraMaxRadius: 14,
+    coreMin: 8,
+    coreMax: 12,
+    corePulse: 2400,
+    sparkEvery: 3000,
+  },
+  liquid: { light: "#F1DBFF", lightOpacity: 0.55, softOpacity: 0.35, blur: 3, periodA: 3400, periodB: 4600 },
+} as const;
+
 export const accessibilityTokens = {
   target: { minSize: 48 },
   focus: { ringWidth: 2, ringOffset: 2 },
@@ -121,6 +167,16 @@ export const motionTokens = {
   planetRingOrbit: 9000,
   // Toast de conquista (#216, motion.toast.*): tempo visível de cada aviso na fila.
   toastVisible: 4000,
+  // 1.4: moedas que voam até o saldo, pulo do saldo, onda da semana e cascata da Tela Inicial.
+  coinFlight: 760,
+  coinFlightStagger: 70,
+  coinBump: 480,
+  coinBumpScale: 1.2,
+  weekFloat: 3200,
+  weekFloatDistance: 4,
+  weekFloatStagger: 180,
+  stagger: 60,
+  staggerRise: 12,
 } as const;
 
 export const sizeTokens = {

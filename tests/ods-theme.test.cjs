@@ -149,3 +149,28 @@ for (const [name, theme] of Object.entries(themes)) {
   assert.ok(contrast(theme.color.focus, theme.color['surface-variant']) >= 3, `Foco do perfil em ${name}`);
 }
 console.log('Métricas, atalhos e foco do perfil nos três temas: OK');
+
+// ODS 1.4: moeda, cores de categoria e reflexo laminado.
+const { coinTokens, categoryColors, CATEGORY_TINT_OPACITY, effectTokens } = moduleExports;
+assert.equal(coinTokens.base, cosmicColors.streakFlame);
+assert.equal(coinTokens.light, cosmicColors.streakFlameCore);
+for (const size of Object.values(coinTokens.size)) assert.equal(size % 4, 0, `moeda fora da grade de 4: ${size}`);
+assert.equal(coinTokens.balanceHeight % 4, 0);
+// A estrela gravada é desenho (3:1) e a moeda é indicador gráfico sobre o fundo, o painel, o card e a trilha.
+assert.ok(contrast(coinTokens.glyph, coinTokens.base) >= 4.5, 'Estrela gravada sobre a moeda');
+assert.ok(contrast(coinTokens.glyph, coinTokens.dark) >= 3, 'Estrela gravada sobre a borda escura da moeda');
+for (const background of [cosmicColors.background, cosmicColors.sheet, cosmicColors.card, cosmicColors.track]) {
+  assert.ok(contrast(coinTokens.base, background) >= 3, `Moeda sobre ${background}`);
+}
+// Cada tom de categoria é ícone (3:1) sobre o card e sobre o próprio fundo a 12%.
+for (const [name, hue] of Object.entries(categoryColors)) {
+  const tint = mix(cosmicColors.card, hue, CATEGORY_TINT_OPACITY);
+  assert.ok(contrast(hue, cosmicColors.card) >= 3, `Categoria ${name} sobre o card`);
+  assert.ok(contrast(hue, tint) >= 3, `Categoria ${name} sobre o fundo do ícone`);
+}
+// No pior instante do reflexo, o rótulo do botão continua acima de 4,5:1.
+const shinePeak = mix(themes.cosmic.color.action, themes.cosmic.color['on-surface'], effectTokens.shine.peakOpacity);
+const shineContrast = contrast(themes.cosmic.color['on-action'], shinePeak);
+console.log(`Reflexo laminado no pico, rótulo sobre a ação: ${shineContrast.toFixed(4)}:1`);
+assert.ok(shineContrast >= 4.5, 'Reflexo laminado derruba o rótulo abaixo de 4,5:1');
+console.log('Moeda, cores de categoria e reflexo (1.4): OK');
