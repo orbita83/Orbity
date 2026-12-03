@@ -103,8 +103,8 @@ describe("container da aplicação", () => {
       focus: { canStart: true },
       progress: { completed: 1, total: 1 },
       streak: { currentDays: 1 },
-      // Uma estrela da sequência e uma da conquista "Primeira tarefa" (RF-0017 CA-01 e CA-02).
-      stars: { total: 2, earnedToday: true },
+      // Só a estrela da sequência: a da conquista "Primeira tarefa" espera o estudante coletar (ODS 1.4).
+      stars: { total: 1, earnedToday: true },
     });
   });
 
@@ -153,7 +153,7 @@ describe("container da aplicação", () => {
     expect((await profile.getProfile()).streakDays).toBe(homeStreak);
   });
 
-  it("issue #216: concluir a primeira tarefa libera a conquista, dá a estrela dela, avisa e conta no Perfil", async () => {
+  it("issue #216 e ODS 1.4: concluir a primeira tarefa libera a conquista, avisa, conta no Perfil e a estrela vem ao coletar", async () => {
     const isolated = createAppContainer({ dataSources: memoryDataSources(), services: { clock: fixedClock } });
     const { tasks, achievements, profile, streak } = isolated.useCases;
     const listener = jest.fn();
@@ -163,8 +163,11 @@ describe("container da aplicação", () => {
     await tasks.toggleTaskCompletion(task.id);
 
     expect(listener).toHaveBeenCalledWith([expect.objectContaining({ id: "first-task" })]);
-    expect(await streak.getStarCount()).toBe(2);
+    expect(await streak.getStarCount()).toBe(1);
     expect((await profile.getProfile()).achievementsCount).toBe(1);
+
+    await achievements.collectStars("first-task");
+    expect(await streak.getStarCount()).toBe(2);
   });
 
   it("o container e seus registros ficam congelados", () => {
