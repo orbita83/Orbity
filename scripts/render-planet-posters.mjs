@@ -17,6 +17,10 @@ const bundle = await esbuild.build({
     contents: `
       import { worlds } from "@/model/entities/cosmos";
       import { renderPlanetPoster } from "./src/view/planets/mountPlanetCanvas";
+      const expected = document.createElement("pre");
+      expected.id = "expected-worlds";
+      expected.textContent = worlds.map((world) => world.id).join(",");
+      document.body.appendChild(expected);
       for (const world of worlds) {
         const node = document.createElement("pre");
         node.id = world.id;
@@ -40,7 +44,12 @@ try {
     `--user-data-dir=${workDir}/profile`, "--virtual-time-budget=20000", "--dump-dom", pathToFileURL(page).href,
   ], { encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
   const posters = [...dom.matchAll(/<pre id="([\w-]+)">data:image\/png;base64,([^<]+)<\/pre>/g)];
-  if (!posters.length) throw new Error("Nenhum pôster renderizado.");
+  // Grava só com o conjunto completo: um mundo que falhou não pode deixar PNGs antigos misturados aos novos.
+  const rendered = new Set(posters.map(([, id]) => id));
+  const expected = dom.match(/<pre id="expected-worlds">([^<]*)<\/pre>/)?.[1].split(",").filter(Boolean) ?? [];
+  if (!expected.length) throw new Error("Lista de mundos não encontrada na página renderizada.");
+  const missing = expected.filter((id) => !rendered.has(id));
+  if (missing.length) throw new Error(`Pôsteres não renderizados: ${missing.join(", ")}.`);
   for (const [, id, base64] of posters) {
     const file = path.join(rootDir, "assets/cosmos", `${id}.png`);
     writeFileSync(file, Buffer.from(base64, "base64"));
