@@ -25,6 +25,8 @@ const fakeAchievements = () => {
     syncSilently: jest.fn(),
     getUnlockedCount: jest.fn(),
     subscribeUnlocked: jest.fn(),
+    collectStars: jest.fn(),
+    collectAllStars: jest.fn(),
   };
   return { achievements, checkAfterAction };
 };
