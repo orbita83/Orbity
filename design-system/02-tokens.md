@@ -108,6 +108,14 @@ Tamanhos, espaços e raios novos usam múltiplos de 4. Cantos de pílula não t�
 
 **Regra 1.2 — destaque sem brilho.** No Orbity, o destaque vem da superfície, da borda e da cor sólida, nunca de halos coloridos. Brilhos em volta de botões, conquistas, chips e checkbox foram testados no protótipo e descartados porque competiam com o conteúdo. As sombras abaixo são escuras (cor do fundo cósmico) e servem apenas para separar camadas. Os únicos brilhos coloridos permitidos são `glow-planet`, que pertence à ilustração do planeta, e o halo ilustrativo das estrelas e arestas acesas no mapa do Cosmos ([grafo-constelacao.md](04-componentes/grafo-constelacao.md)), que reutiliza os tokens existentes `cosmicTokens.color.streakFlame` (`#FFB52E`) e `cosmicTokens.color.streakFlameCore` (`#FFE48A`).
 
+**Regra 1.4 — três efeitos de luz com lugar marcado.** A regra 1.2 continua valendo para o resto da interface. A 1.4 libera só estes efeitos, cada um num lugar, com os tokens de [Efeitos de luz (1.4)](#efeitos-de-luz-14) e sem carregar informação (o valor sempre está em texto):
+
+- **Reflexo laminado** (`effect.shine.*`): uma faixa clara inclinada atravessa o botão. Só no botão principal da tela (ex.: "Iniciar foco") e nos botões de coletar estrelas. Nunca em mais de um tipo de botão por tela, nem em chips, cards ou abas.
+- **Carga do ciclo** (`effect.charge.*`): listras de energia, aura e núcleo na ponta da barra do ciclo, só na sessão do Modo Foco. A barra de progresso da Tela Inicial e as demais barras não usam.
+- **Luz líquida** (`effect.liquid.*`): dois brilhos borrados que escorrem dentro do trecho preenchido do anel de progresso da Tela Inicial, mascarados pelo arco.
+
+Com movimento reduzido, os três somem e fica a cor sólida.
+
 | Token | Valor | Uso | Origem |
 | --- | --- | --- | --- |
 | `shadow.bar` | `0 -8px 24px rgba(3, 4, 23, 0.6)` | NavBar, barra de ações contextuais e barra do botão Criar | Novo (1.2) |
@@ -146,6 +154,10 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
 | `motion.ambient.shooting-duration` | 1,1 s              | Tempo de uma estrela cadente atravessar a tela | Novo (1.4, proposta) |
 | `motion.toast.visible` | 4 s                            | Tempo visível de cada toast de conquista na fila (#216); a entrada e a saída usam `motion.duration.medium` | Novo (1.4, proposta) |
+| `motion.coin.flight`   | 760 ms, `cubic-bezier(0.55, 0, 0.3, 1)`, 70 ms entre moedas | Moedas que voam do botão Coletar até o saldo (até 6 por coleta) | Novo (1.4) |
+| `motion.coin.bump`     | 480 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, escala 1,2 | Pulo do saldo e do contador quando o valor muda | Novo (1.4) |
+| `motion.week.float`    | 3,2 s, `ease-in-out`, 4 dp, 0,18 s entre os dias | Onda suave da semana da sequência na Tela Inicial | Novo (1.4) |
+| `motion.stagger`       | 60 ms                          | Atraso entre seções que entram em cascata na Tela Inicial (`motion.duration.medium`, 12 dp de subida) | Novo (1.4) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
 
@@ -204,6 +216,51 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore`, `achievementPendingIcon` e `achievementPendingBorder`, e `planetColors` exporta as camadas do planeta com os nomes desta tabela. Nas linhas com dois nomes, ambos pertencem ao mesmo grupo `cosmicTokens.color`. Os nomes para hover, conquistas pendentes e camadas do planeta formalizam papéis descritos no protótipo, sem afirmar sua implementação.
 
 **Lacunas:** o estado pressionado da ação cósmica foi resolvido na 1.2 por escala e opacidade (ver Movimento). O estado desabilitado ainda precisa de validação visual e de contraste. Os gradientes de ação, painel, card e progresso estão exportados em `cosmicGradients`, mas ainda não são desenhados pelos componentes. O teste `tests/ods-theme.test.cjs` amostra os gradientes de ação e de progresso; os de painel e card não carregam texto direto.
+
+#### Moeda (1.4)
+
+A estrela que se ganha e se gasta é desenhada como **moeda**: um círculo com gradiente âmbar e uma estrela escura gravada no meio. A estrela comum (sem moeda) fica só para as estrelas de constelação já acesas no Cosmos, para as duas não se confundirem. A moeda reaproveita a chama da sequência e acrescenta dois valores.
+
+| Token | Valor | Uso | Origem |
+| --- | --- | --- | --- |
+| `coin.light` | `cosmicTokens.color.streakFlameCore` (`#FFE48A`) | Início do gradiente (realce no alto à esquerda) e contorno de 1 dp | Novo (1.4) |
+| `coin.base` | `cosmicTokens.color.streakFlame` (`#FFB52E`) | Meio do gradiente: 11,51:1 sobre o fundo, 10,18:1 sobre o card e 8,50:1 sobre `color.action-subtle` | Novo (1.4) |
+| `coin.dark` | `#C98A12` | Fim do gradiente (borda de baixo) | Novo (1.4) |
+| `coin.glyph` | `#3A2600` | Estrela gravada: 8,17:1 sobre `coin.base` e 4,89:1 sobre `coin.dark` | Novo (1.4) |
+| `coin.size.badge` / `text` / `button` / `balance` | 16 / 20 / 20 / 28 dp | Selo de valor, texto e chips, botões e saldo. A estrela gravada ocupa 60% do lado | Novo (1.4) |
+| `coin.collected-opacity` | 0.5 | Moeda de um valor já coletado, sempre com o texto "coletada(s)" ao lado | Novo (1.4) |
+
+O **saldo** (`CoinBalance`) é uma pílula de 40 dp de altura com a moeda de `coin.size.balance`, o número em `font.card-title` com algarismos tabulares, fundo `color.surface-variant`, contorno `cosmicTokens.color.sheetBorder` e raio igual à metade da altura. Aparece no topo do Cosmos e das Conquistas e tem rótulo acessível "N estrelas disponíveis". A moeda é decorativa: o valor sempre está escrito ao lado.
+
+#### Cores de categoria (1.4)
+
+Cada ícone de categoria ganha um tom claro, usado **só** no ícone e no fundo dele a 12% (`category.tint-opacity`). Os tons têm luminosidade parecida, para nenhuma categoria chamar mais atenção que outra, e a categoria continua identificada pelo nome e pelo ícone, nunca só pela cor (WCAG 1.4.1).
+
+| Token | Valor | Ícones (`CATEGORY_ICON_IDS`) | Contraste (card / fundo do ícone) |
+| --- | --- | --- | --- |
+| `category.sky` | `#7DD3FC` | `mathematics`, `rocket`, `assignment` | 10,77:1 / 8,43:1 |
+| `category.orange` | `#FDBA74` | `reading`, `star` | 10,65:1 / 8,43:1 |
+| `category.pink` | `#F9A8D4` | `languages`, `sparkle` | 9,91:1 / 7,87:1 |
+| `category.lime` | `#BEF264` | `science`, `bolt` | 13,75:1 / 10,45:1 |
+| `category.emerald` | `#6EE7B7` | `programming`, `document` | 11,79:1 / 9,20:1 |
+| `category.violet` | `#C4B5FD` | `music`, `tag`, `shapes` | 9,73:1 / 7,74:1 |
+| `category.tint-opacity` | 0.12 | Fundo do ícone da categoria (`IconTile`), sobre o card | — |
+
+Sem categoria, o ícone continua em `color.on-surface-variant` sobre `color.action-subtle`.
+
+#### Efeitos de luz (1.4)
+
+| Token | Valor | Uso | Origem |
+| --- | --- | --- | --- |
+| `effect.shine.color` | `color.on-surface` a 12% no pico | Faixa do reflexo laminado; com 12%, o rótulo branco sobre `color.action` fica em 4,61:1 no pior instante | Novo (1.4) |
+| `effect.shine.width` | 45% da largura do botão, inclinada 20° | Largura da faixa | Novo (1.4) |
+| `effect.shine.period` | 3,6 s (passagem de 1,26 s e pausa até o próximo ciclo) | Ritmo do reflexo; botões vizinhos começam em momentos diferentes | Novo (1.4) |
+| `effect.charge.stripe` | `color.on-surface` a 12%, listras de 4 dp a cada 12 dp | Energia que corre dentro da barra do ciclo do Modo Foco | Novo (1.4) |
+| `effect.charge.speed` | 2,4 s → 1,4 s conforme o ciclo enche | Velocidade das listras (mais rápida perto do fim) | Novo (1.4) |
+| `effect.charge.aura` | `cosmicTokens.color.unlocked` a 15% → 45%, 4 → 14 dp | Aura em volta do trecho cheio, que cresce com o progresso | Novo (1.4) |
+| `effect.charge.core` | `cosmicTokens.planet.highlight` (`#EBACFF`), 8 → 12 dp, pulso de 2,4 s | Núcleo na ponta da barra; 3 faíscas de 3 dp a cada 3 s | Novo (1.4) |
+| `effect.liquid.light` | `#F1DBFF` a 55% e `color.on-surface` a 35%, desfoque de 3 dp | Os dois brilhos do anel de progresso da Tela Inicial | Novo (1.4) |
+| `effect.liquid.period` | 3,4 s e 4,6 s, alternados, `cubic-bezier(0.45, 0, 0.55, 1)` | Ritmos diferentes para a luz nunca se repetir igual | Novo (1.4) |
 
 #### Paleta ilustrativa dos planetas 3D do Cosmos (exceção)
 
