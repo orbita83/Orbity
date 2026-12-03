@@ -35,7 +35,7 @@
   3. O atalho do troféu mostra as conquistas alcançadas sobre o total e a próxima meta visível mais perto de acontecer ("Próxima: Ritmo de estudo · 9/10"), com uma barra curta. O toque abre Conquistas. A meta é sempre por ação, nunca por tempo.
   4. O anel mostra a porcentagem do dia; ao lado, "N de M atividades concluídas" e um convite acolhedor (estrela de hoje, tudo concluído ou "crie uma tarefa"). Conta tarefas avulsas e cada rotina de hoje como uma unidade ([RN-0007](../docs/02-requirements/business-rules/RN-0007.md)).
   5. **Iniciar foco** (ou **Retomar foco**, com sessão ativa) abre a sessão do Modo Foco. Sem tarefa nem rotina, o botão fica desabilitado e o motivo aparece em texto e na dica acessível.
-  6. "Para hoje" lista até cinco itens: rotinas de hoje e tarefas avulsas de hoje, sem data ou atrasadas, com as pendentes primeiro e as fixadas no topo. O círculo conclui ou desfaz pelos mesmos casos de uso de Tarefas e Rotinas (rotina: concluir ou desmarcar a ocorrência de hoje). **Ver tudo** abre Tarefas.
+  6. "Para hoje" lista até cinco itens: rotinas de hoje e tarefas avulsas de hoje, sem data ou atrasadas, primeiro as rotinas e depois as tarefas (as fixadas à frente, depois pela data e hora), com as pendentes antes das concluídas. O círculo conclui ou desfaz pelos mesmos casos de uso de Tarefas e Rotinas (rotina: concluir ou desmarcar a ocorrência de hoje). **Ver tudo** abre Tarefas.
   7. A tela recalcula ao ganhar foco, quando o app volta do segundo plano e na virada do dia, sem voltar para "carregando".
 
 - **Estados:**
