@@ -1,7 +1,10 @@
 import { CosmosUseCases } from "@/usecase/cosmosUseCases";
 import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
+import type { IOnboardingDataSource } from "@/model/datasources/iOnboardingDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
+import type { IOnboardingUseCases } from "@/usecase/iOnboardingUseCases";
+import { OnboardingUseCases } from "@/usecase/onboardingUseCases";
 import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
 import { ProfileUseCases } from "@/usecase/profileUseCases";
 
@@ -209,6 +212,7 @@ export type AppDataSources = {
   activities: IActivityDataSource;
   profile: IProfileDataSource;
   achievements: IAchievementDataSource;
+  onboarding: IOnboardingDataSource;
 };
 
 /** Serviços da aplicação. */
@@ -230,6 +234,7 @@ export type AppUseCases = {
   focus: IFocusUseCases;
   tasks: ITaskUseCases;
   profile: IProfileUseCases;
+  onboarding: IOnboardingUseCases;
   routines: IRoutineUseCases;
   categories: ICategoryUseCases;
   notifications: INotificationUseCases;
@@ -414,6 +419,10 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           clock: services.clock,
           achievements: dataSources.achievements,
         },
+      ),
+      onboarding: composeUseCase(
+        (onboarding: IOnboardingDataSource) => new OnboardingUseCases(onboarding),
+        dataSources.onboarding,
       ),
       routines: composeUseCase(
         (deps: {

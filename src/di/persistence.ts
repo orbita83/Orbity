@@ -7,6 +7,7 @@ import { SqliteAchievementDataSource } from "@/infra/datasources/sqliteAchieveme
 import { SqliteCategoryDataSource } from "@/infra/datasources/sqliteCategoryDataSource";
 import { SqliteDailyActivityDataSource } from "@/infra/datasources/sqliteDailyActivityDataSource";
 import { SqliteFocusSessionDataSource } from "@/infra/datasources/sqliteFocusSessionDataSource";
+import { SqliteOnboardingDataSource } from "@/infra/datasources/sqliteOnboardingDataSource";
 import { SqliteProfileDataSource } from "@/infra/datasources/sqliteProfileDataSource";
 import { SqliteRoutineDataSource } from "@/infra/datasources/sqliteRoutineDataSource";
 import { SqliteStarDataSource } from "@/infra/datasources/sqliteStarDataSource";
@@ -17,6 +18,7 @@ import type { IActivityDataSource } from "@/model/datasources/iActivityDataSourc
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
+import type { IOnboardingDataSource } from "@/model/datasources/iOnboardingDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
 import type { IRoutineDataSource } from "@/model/datasources/iRoutineDataSource";
 import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
@@ -33,6 +35,7 @@ export type Persistence = {
   activities: IActivityDataSource;
   profile: IProfileDataSource;
   achievements: IAchievementDataSource;
+  onboarding: IOnboardingDataSource;
 };
 
 /**
@@ -73,5 +76,6 @@ export function createPersistence(): Persistence {
     activities: new TaskActivityDataSource(tasks, routines),
     profile: new SqliteProfileDataSource(provider),
     achievements: new SqliteAchievementDataSource(provider),
+    onboarding: new SqliteOnboardingDataSource(provider),
   };
 }
