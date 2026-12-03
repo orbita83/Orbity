@@ -21,6 +21,17 @@ const LAYOUT_PACKAGES = ["react", "expo-router", "expo-status-bar", "expo-system
 const VIEWMODEL_PACKAGES = ["react", "react-native", "expo-router"];
 const SQLITE_EXECUTOR = "src/infra/database/expoSqlExecutor.ts";
 const NOTIFICATION_SERVICE = "src/infra/services/expoNotificationService.ts";
+const PLANET_THREE_FILES = [
+  "src/view/planets/mountPlanetCanvas.ts",
+  "src/view/planets/planetBuilder.ts",
+  "src/view/planets/planetTextures.ts",
+];
+const PLANET_WEBVIEW_FILE = "src/view/planets/planet-scene.tsx";
+const PLANET_WEBGL_TRY_FILES = [
+  "src/view/planets/mountPlanetCanvas.ts",
+  "src/view/planets/planetWebEntry.ts",
+  "src/view/planets/planet-scene.tsx",
+];
 const SUPPORT_SUFFIX = /\.(?:test|spec|stories|contract|fixture|factory)$/;
 // Variante por plataforma do React Native (ex.: ProceduralPlanet.web.tsx ao lado de ProceduralPlanet.tsx).
 const PLATFORM_SUFFIX = /\.(?:web|native|android|ios)$/;
@@ -172,6 +183,9 @@ function checkPackage(layer, file, pkg, node) {
       file === "src/view/components/MainTabBar.tsx" && isTypeOnly(node)) {
     return;
   }
+  // O renderizador WebGL do Cosmos é a única fronteira DOM/WebView da apresentação.
+  if (layer === "view" && PLANET_THREE_FILES.includes(file) && pkg === "three") return;
+  if (layer === "view" && file === PLANET_WEBVIEW_FILE && pkg === "react-native-webview") return;
   if (allowed && !allowed.includes(pkg)) {
     return `Pacote "${pkg}" fora das dependências permitidas em "${layer}/".`;
   }
@@ -479,7 +493,8 @@ function lintArchitecture({ rootDir = path.resolve(path.dirname(module.filename)
         report("ARCH-001", "Use um caminho de módulo literal para permitir a validação da dependência.", specifier);
       }
 
-      if (!support && layer === "view" && ts.isTryStatement(node) && node.catchClause) {
+      if (!support && layer === "view" && !PLANET_WEBGL_TRY_FILES.includes(file) &&
+          ts.isTryStatement(node) && node.catchClause) {
         report("ARCH-005", "Trate erros na ViewModel, no Use Case ou na infraestrutura.", node);
       }
       if (containerBindings.size && ts.isIdentifier(node) && !ts.isImportSpecifier(node.parent) &&

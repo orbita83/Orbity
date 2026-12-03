@@ -3,6 +3,7 @@
   "main": "expo-router/entry",
   "version": "0.1.0",
   "dependencies": {
+    "@expo/dom-webview": "57.0.1",
     "@expo/ui": "~57.0.25",
     "@shopify/react-native-skia": "2.6.2",
     "expo": "~57.0.30",
@@ -29,7 +30,9 @@
     "react-native-screens": "~4.26.0",
     "react-native-svg": "15.15.4",
     "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.10.1"
+    "react-native-webview": "13.16.1",
+    "react-native-worklets": "0.10.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.3",
@@ -39,7 +42,9 @@
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "29.5.14",
     "@types/react": "~19.2.2",
+    "@types/three": "0.187.0",
     "eas-cli": "27.5.0",
+    "esbuild": "0.28.2",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~57.0.2",
     "husky": "^9.1.7",
@@ -55,10 +60,12 @@
     "prepare": "husky",
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "build:planet-scene": "node scripts/build-planet-bundle.mjs",
+    "build:planet-posters": "node scripts/render-planet-posters.mjs",
     "lint": "expo lint",
     "lint:architecture": "node scripts/lint-architecture.mjs",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",

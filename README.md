@@ -154,7 +154,7 @@ npm ci
 
 ```bash
 npm start          # Servidor de desenvolvimento do Expo (Metro)
-npm run android    # Abre no emulador ou no aparelho conectado via adb
+npm run android    # Compila o app nativo e instala no emulador ou no aparelho via adb (exige o SDK Android)
 npm run storybook  # Catálogo de componentes em http://localhost:6006
 ```
 
@@ -166,8 +166,8 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | Script | Comando | Finalidade |
 | :--- | :--- | :--- |
 | `npm start` | `expo start` | Servidor de desenvolvimento (Metro Bundler). |
-| `npm run android` | `expo start --android` | Abre no emulador Android ou no aparelho via `adb`. |
-| `npm run ios` | `expo start --ios` | Simulador iOS (macOS + Xcode). Fora do foco atual. |
+| `npm run android` | `expo run:android` | Compila o app nativo e instala no emulador Android ou no aparelho via `adb`. Exige o SDK Android (Android Studio). Com um cliente já instalado no aparelho, use `npm start` e abra por ele. |
+| `npm run ios` | `expo run:ios` | Compila e abre no simulador iOS (macOS + Xcode). Fora do foco atual. |
 | `npm run lint` | `expo lint` | Verificação estática com ESLint. |
 | `npm run lint:architecture` | `node scripts/lint-architecture.mjs` | Verifica os limites entre as camadas da arquitetura. |
 | `npm run typecheck` | `expo customize tsconfig.json && tsc --noEmit` | Regenera rotas tipadas do Expo Router e verifica tipos TypeScript. |
@@ -175,6 +175,8 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | `npm run test:watch` | `jest --watch` | Jest em modo interativo. |
 | `npm run storybook` | `storybook dev -p 6006` | Storybook na porta 6006. |
 | `npm run build-storybook` | `storybook build` | Build estático em `storybook-static/`. |
+| `npm run build:planet-scene` | `node scripts/build-planet-bundle.mjs` | Regenera `src/view/planets/planetSceneHtml.ts` (cena 3D dos planetas) depois de alterar `src/view/planets/`. |
+| `npm run build:planet-posters` | `node scripts/render-planet-posters.mjs` | Regenera os pôsteres PNG dos planetas em `assets/cosmos/` (precisa de Chrome; `CHROME_BIN` sobrepõe). |
 
 </details>
 

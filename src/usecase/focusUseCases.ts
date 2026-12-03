@@ -33,7 +33,7 @@ const defaultGenerateId = (): string => {
 };
 
 const TARGET_REQUIRED_ERROR = "Selecione uma tarefa ou rotina para iniciar o modo foco.";
-const INVALID_DURATION_ERROR = "Escolha uma duração válida entre 5 e 30 minutos.";
+const INVALID_DURATION_ERROR = "Escolha uma duração válida entre as opções de 5 a 45 minutos.";
 const NO_ACTIVE_SESSION_ERROR = "Não há sessão de foco ativa no momento.";
 
 function buildCycleNotification(
