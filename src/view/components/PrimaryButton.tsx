@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { themes, type OrbityTheme } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
+import { ShineSweep } from "./ShineSweep";
 
 export type PrimaryButtonProps = {
   label: string;
@@ -17,6 +18,13 @@ export type PrimaryButtonProps = {
   theme?: OrbityTheme;
   /** Ícone decorativo antes do rótulo (ex.: play no Iniciar foco). */
   icon?: ReactNode;
+  /**
+   * Reflexo laminado (ODS 1.4): só no botão principal da tela e nos botões de coletar estrelas.
+   * Não aparece com o botão desabilitado nem com movimento reduzido.
+   */
+  shine?: boolean;
+  /** Atraso da primeira passada do reflexo, para botões vizinhos não brilharem juntos (ms). */
+  shineDelay?: number;
 };
 
 export const PrimaryButton = ({
@@ -29,6 +37,8 @@ export const PrimaryButton = ({
   busy = false,
   theme = themes.light,
   icon,
+  shine = false,
+  shineDelay = 0,
 }: PrimaryButtonProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const reduceMotion = useReduceMotion();
@@ -51,6 +61,7 @@ export const PrimaryButton = ({
           pressed && !reduceMotion && styles.buttonPressedScale,
         ]}
       >
+        {shine && !disabled ? <ShineSweep delay={shineDelay} /> : null}
         <View style={styles.content}>
           {icon}
           <Text allowFontScaling style={styles.label}>
