@@ -1,5 +1,5 @@
 import { LocalDate } from "@/model/entities/localDate";
-import { calculateStreak } from "@/model/entities/streak";
+import { buildStreakWeek, calculateStreak } from "@/model/entities/streak";
 
 const D = LocalDate.parse("2026-11-14");
 const day = (offset: number) => D.addDays(offset);
@@ -52,5 +52,28 @@ describe("calculateStreak", () => {
   it("conta 10 dias seguidos como 10", () => {
     const days = Array.from({ length: 10 }, (_, index) => day(-index));
     expect(calculateStreak(days, D).currentDays).toBe(10);
+  });
+});
+
+describe("buildStreakWeek (Tela Inicial, ODS 1.4)", () => {
+  it("monta a semana de segunda a domingo com os dias de estudo, sem marcar o futuro", () => {
+    // 2026-12-03 é quinta-feira.
+    const today = LocalDate.parse("2026-12-03");
+    const studied = ["2026-11-30", "2026-12-01", "2026-12-03", "2026-12-05"].map((value) => LocalDate.parse(value));
+
+    const week = buildStreakWeek(studied, today);
+
+    expect(week.map((day) => day.date.toString())).toEqual([
+      "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06",
+    ]);
+    expect(week.map((day) => day.active)).toEqual([true, true, false, true, false, false, false]);
+    expect(week.map((day) => day.isToday)).toEqual([false, false, false, true, false, false, false]);
+    expect(week.filter((day) => day.isFuture)).toHaveLength(3);
+  });
+
+  it("no domingo, a semana ainda é a que começou na segunda anterior", () => {
+    const sunday = LocalDate.parse("2026-12-06");
+    expect(buildStreakWeek([], sunday)[0].date.toString()).toBe("2026-11-30");
+    expect(buildStreakWeek([], sunday)[6].isToday).toBe(true);
   });
 });
