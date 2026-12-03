@@ -191,6 +191,9 @@ export const sizeTokens = {
   iconLg: 32,
   // Ícone central dos diálogos de confirmação e de sucesso (protótipo do Claude Design).
   dialogIcon: 96,
+  // 1.4: anel de progresso do dia na Tela Inicial (diâmetro e traço).
+  progressRing: 88,
+  progressRingStroke: 8,
 } as const;
 
 export const borderTokens = {

@@ -1,193 +1,277 @@
-import { useMemo, useState } from "react";
-import {
-  Animated,
-  PanResponder,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-  type LayoutChangeEvent,
-} from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { AchievementProgress } from "../model/entities/achievement";
 import type { HomeSummary } from "../model/entities/homeSummary";
-import type { FocusSheetStage, HomeState } from "../viewmodel/useHomeViewModel";
+import type { HomeAchievements, HomeConstellation, HomeState, HomeTodayItem } from "../viewmodel/useHomeViewModel";
+import { getCategoryHue, getCategorySymbol } from "./categoryCopy";
+import { CheckCircle } from "./components/CheckCircle";
+import { CoinIcon } from "./components/CoinIcon";
 import { CosmicSky } from "./components/CosmicSky";
-import { FocusBottomSheet } from "./components/FocusBottomSheet";
+import { IconTile } from "./components/IconTile";
 import { MaterialSymbol } from "./components/MaterialSymbol";
-import { PlanetStreakView } from "./components/PlanetStreakView";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { ProgressRing } from "./components/ProgressRing";
 import { SkeletonCards } from "./components/SkeletonCards";
-import { HOME_COPY } from "./homeCopy";
+import { StreakWeekCard } from "./components/StreakWeekCard";
+import { HOME_COPY, formatCopy, formatHomeDate, greetingFor, starsUnit } from "./homeCopy";
 import { cosmicColors, themes } from "./theme/tokens";
-import { computeHomeHeroLayout } from "./focusSheetGeometry";
-import { useFocusSheetMotion } from "./useFocusSheetMotion";
 
 const theme = themes.cosmic;
-
-/** Arraste mínimo (dp) no cenário para abrir ou reduzir o painel. */
-const HERO_SWIPE_DISTANCE = theme.space.lg;
+const MINI_BAR_HEIGHT = theme.primitive["space-4"];
+const DOT_SIZE = theme.primitive["space-8"];
 
 export type HomeScreenContentProps = {
   status: HomeState["status"];
   error: HomeState["error"];
   summary: HomeSummary | null;
-  progressLabel: string;
-  sheetStage: FocusSheetStage;
-  /** Medalhas da faixa de Conquistas do painel (#216). */
-  panelAchievements?: readonly AchievementProgress[];
+  name?: string | null;
+  balance?: number | null;
+  constellation?: HomeConstellation | null;
+  achievements?: HomeAchievements | null;
+  todayItems?: readonly HomeTodayItem[];
   reduceMotion: boolean;
   onRetry: () => void;
-  onCycleSheetStage: () => void;
-  onCollapseSheet: () => void;
-  onExpandSheet: () => void;
-  onReduceSheet: () => void;
-  onSetSheetStage: (stage: FocusSheetStage) => void;
   onStartFocus?: () => void;
   onOpenSettings?: () => void;
   onOpenAchievements?: () => void;
+  onOpenCosmos?: () => void;
+  onOpenTasks?: () => void;
+  onToggleTodayItem?: (item: HomeTodayItem) => void;
 };
 
-/** Tela Início só de apresentação: estado e ações chegam por props (testes e histórias). */
+/** Seção que entra em cascata (`motion.stagger`): sobe 12 dp e aparece. Com movimento reduzido, entra direto. */
+const Cascade = ({ index, reduceMotion, children }: { index: number; reduceMotion: boolean; children: ReactNode }) => {
+  // Só a primeira entrada anima; um recálculo depois não faz a tela piscar.
+  const [progress] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.setValue(1);
+      return undefined;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: theme.motion.durationMedium,
+      delay: index * theme.motion.stagger,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [index, progress, reduceMotion]);
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [theme.motion.staggerRise, 0] });
+  return <Animated.View style={{ opacity: progress, transform: [{ translateY }] }}>{children}</Animated.View>;
+};
+
+export const progressMessage = (summary: HomeSummary): string => {
+  const { completed, total } = summary.progress;
+  if (total === 0) return HOME_COPY["progress.empty"];
+  if (completed >= total) return HOME_COPY["progress.allDone"];
+  return summary.stars?.earnedToday ? HOME_COPY["progress.starEarnedToday"] : HOME_COPY["progress.starInvite"];
+};
+
+const lastSessionText = (summary: HomeSummary): string | null => {
+  const last = summary.focus.lastSession;
+  if (!last) return null;
+  return last.focusedMinutes < 1
+    ? formatCopy("lastSession.underOneMinute", { title: last.targetTitle })
+    : formatCopy("lastSession.summary", { minutes: last.focusedMinutes, title: last.targetTitle });
+};
+
+const CoinTile = ({
+  balance,
+  constellation,
+  onPress,
+}: {
+  balance: number | null;
+  constellation: HomeConstellation | null;
+  onPress?: () => void;
+}) => {
+  const value = balance ?? 0;
+  const balanceText = `${value} ${starsUnit(value)}`;
+  const label = constellation
+    ? formatCopy("stars.label", {
+        balance: balanceText,
+        name: constellation.name,
+        lit: constellation.lit,
+        total: constellation.total,
+        planet: constellation.planetName,
+      })
+    : balanceText;
+  return (
+    <Pressable
+      testID="home-coin-tile"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !onPress }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+    >
+      <View style={styles.tileTop}>
+        <CoinIcon size="balance" />
+        <Text allowFontScaling style={styles.tileValue}>
+          {balance ?? "–"}
+        </Text>
+      </View>
+      {constellation ? (
+        <View style={styles.tileFoot}>
+          <Text allowFontScaling numberOfLines={1} style={styles.tileCaption}>
+            {formatCopy("stars.constellation", constellation)}
+          </Text>
+          <View style={styles.dots}>
+            {Array.from({ length: constellation.total }, (_, index) => (
+              <View key={index} style={[styles.dot, index < constellation.lit && styles.dotLit]} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+};
+
+const TrophyTile = ({ achievements, onPress }: { achievements: HomeAchievements | null; onPress?: () => void }) => {
+  const next = achievements?.next ?? null;
+  const nextText = next
+    ? formatCopy("achievements.next", { title: next.definition.title, current: next.current, target: next.definition.target })
+    : HOME_COPY["achievements.allDone"];
+  const label = achievements
+    ? formatCopy("achievements.label", {
+        unlocked: achievements.unlocked,
+        total: achievements.total,
+        next: next
+          ? formatCopy("achievements.labelNext", {
+              title: next.definition.title,
+              progress: `${next.current} de ${next.definition.target}`,
+            })
+          : HOME_COPY["achievements.allDone"],
+      })
+    : HOME_COPY["achievements.title"];
+  const ratio = next ? next.current / next.definition.target : 1;
+  return (
+    <Pressable
+      testID="home-trophy-tile"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !onPress }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+    >
+      <View style={styles.tileTop}>
+        <MaterialSymbol name="emoji_events" filled color={cosmicColors.streakFlame} size={theme.size.iconLg} />
+        <Text allowFontScaling style={styles.tileValue}>
+          {achievements ? `${achievements.unlocked}/${achievements.total}` : "–"}
+        </Text>
+      </View>
+      {achievements ? (
+        <View style={styles.tileFoot}>
+          <Text allowFontScaling numberOfLines={2} style={styles.tileCaption}>
+            {nextText}
+          </Text>
+          <View style={styles.miniTrack}>
+            <View style={[styles.miniFill, { width: `${Math.round(ratio * 100)}%` }]} />
+          </View>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+};
+
+const TodayRow = ({ item, onToggle }: { item: HomeTodayItem; onToggle?: (item: HomeTodayItem) => void }) => {
+  const kind = HOME_COPY[item.kind === "task" ? "today.task" : "today.routine"];
+  const count =
+    item.taskCount === undefined
+      ? null
+      : formatCopy(item.taskCount === 1 ? "today.taskCount.one" : "today.taskCount.other", { count: item.taskCount });
+  const meta = item.timeRange ?? count;
+  return (
+    <View style={styles.todayRow}>
+      <IconTile
+        icon={item.categoryIcon ? getCategorySymbol(item.categoryIcon) : item.kind === "task" ? "assignment" : "autorenew"}
+        hue={getCategoryHue(item.categoryIcon)}
+        size="sm"
+      />
+      <View style={styles.todayText}>
+        <Text allowFontScaling numberOfLines={2} style={[styles.todayTitle, item.done && styles.todayTitleDone]}>
+          {item.title}
+        </Text>
+        <Text allowFontScaling style={styles.todayMeta}>
+          {meta ? `${kind} · ${meta}` : kind}
+        </Text>
+      </View>
+      <CheckCircle
+        checked={item.done}
+        disabled={!onToggle}
+        onToggle={() => onToggle?.(item)}
+        accessibilityLabel={formatCopy(item.done ? "today.reopen" : "today.complete", { title: item.title })}
+      />
+    </View>
+  );
+};
+
+/** Tela Início só de apresentação (ODS 1.4): estado e ações chegam por props (testes e histórias). */
 export const HomeScreenContent = ({
   status,
   error,
   summary,
-  progressLabel,
-  sheetStage,
-  panelAchievements = [],
+  name = null,
+  balance = null,
+  constellation = null,
+  achievements = null,
+  todayItems = [],
   reduceMotion,
   onRetry,
-  onCycleSheetStage,
-  onCollapseSheet,
-  onExpandSheet,
-  onReduceSheet,
-  onSetSheetStage,
   onStartFocus,
   onOpenSettings,
   onOpenAchievements,
+  onOpenCosmos,
+  onOpenTasks,
+  onToggleTodayItem,
 }: HomeScreenContentProps) => {
   const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
-  const [frame, setFrame] = useState({ width: 0, height: 0 });
-  // Até o primeiro onLayout, usa a janela como estimativa.
-  const width = frame.width || window.width;
-  const sceneHeight = frame.height || window.height;
-  const heroLayout = computeHomeHeroLayout({
-    width,
-    sceneHeight,
-    insetTop: insets.top,
-    spaceSm: theme.space.sm,
-    spaceLg: theme.space.lg,
-    targetMinSize: theme.target.minSize,
-    isLandscape: window.width > window.height || width > sceneHeight,
-  });
-
-  const sheetMotion = useFocusSheetMotion({
-    stage: sheetStage,
-    geometry: { sceneHeight, expandedTop: heroLayout.expandedTop, collapsedHeight: 0 },
-    reduceMotion,
-    timing: { duration: theme.motion.durationMedium, easing: theme.motion.easingStandard },
-    onStageChange: onSetSheetStage,
-  });
-
-  // Toque e arraste no cenário passam por um único responder. Com um Pressable por cima, ele
-  // sobrescrevia os handlers do gesto (o arraste não chegava).
-  const heroPan = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onPanResponderRelease: (_, gesture) => {
-          if (gesture.dy < -HERO_SWIPE_DISTANCE) onExpandSheet();
-          else if (gesture.dy > HERO_SWIPE_DISTANCE) onReduceSheet();
-          else if (Math.abs(gesture.dx) < theme.space.sm && Math.abs(gesture.dy) < theme.space.sm) onExpandSheet();
-        },
-      }),
-    [onExpandSheet, onReduceSheet],
-  );
-
-  const onLayout = (event: LayoutChangeEvent) => {
-    const { width: nextWidth, height: nextHeight } = event.nativeEvent.layout;
-    setFrame((current) =>
-      current.width === nextWidth && current.height === nextHeight ? current : { width: nextWidth, height: nextHeight },
-    );
-  };
-
   const ready = status === "ready" && summary !== null;
-  const { planetSize, planetTop } = heroLayout;
-  const centerInsetsStyle = {
-    paddingLeft: theme.space.lg + insets.left,
-    paddingRight: theme.space.lg + insets.right,
-  };
+  const today = summary?.week?.find((day) => day.isToday)?.date;
+  const horizontal = { paddingLeft: theme.space.md + insets.left, paddingRight: theme.space.md + insets.right };
+  const lastSession = summary ? lastSessionText(summary) : null;
+  const focusBlocked = !onStartFocus || (!summary?.focus.canStart && !summary?.focus.activeSession);
 
   return (
-    <View style={styles.screen} onLayout={onLayout}>
-      <CosmicSky glow />
-
-      {ready ? (
-        <View testID="home-hero" {...heroPan.panHandlers} style={StyleSheet.absoluteFill}>
-          <Animated.View
-            style={[
-              styles.planet,
-              // O planeta fica fixo no lugar: o painel desliza por cima sem mover nem encolher o planeta.
-              { top: planetTop },
-            ]}
-          >
-            {width > 0 ? (
-              <PlanetStreakView
-                days={summary.streak.currentDays}
-                size={planetSize}
-                focusActive={Boolean(summary.focus.activeSession)}
-                focusStage={summary.focus.activeSession ? 1 : 0}
-                reduceMotion={reduceMotion}
-              />
-            ) : null}
-          </Animated.View>
-        </View>
-      ) : null}
-
-      <View
-        style={[
-          styles.header,
-          {
-            top: insets.top,
-            paddingTop: heroLayout.headerPaddingTop,
-            paddingLeft: theme.space.md + insets.left,
-            paddingRight: theme.space.md + insets.right,
-          },
+    <View style={styles.screen}>
+      <CosmicSky />
+      <ScrollView
+        testID="home-scroll"
+        contentContainerStyle={[
+          styles.content,
+          horizontal,
+          { paddingTop: insets.top + theme.space.md, paddingBottom: theme.space.lg },
         ]}
       >
-        <Text accessibilityRole="header" allowFontScaling style={styles.brand}>
-          {HOME_COPY.brand}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={HOME_COPY.settings}
-          accessibilityState={{ disabled: !onOpenSettings }}
-          disabled={!onOpenSettings}
-          onPress={onOpenSettings}
-          style={({ pressed }) => [
-            styles.settings,
-            !onOpenSettings && styles.settingsDisabled,
-            pressed && styles.pressed,
-          ]}
-        >
-          <MaterialSymbol name="settings" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
-        </Pressable>
-      </View>
-
-      {status === "loading" ? (
-        <View style={[styles.center, centerInsetsStyle]}>
-          <View style={styles.loadingCard}>
-            <SkeletonCards count={2} accessibilityLabel={HOME_COPY.loading} />
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            {today ? (
+              <Text allowFontScaling style={styles.date}>
+                {formatHomeDate(today)}
+              </Text>
+            ) : null}
+            <Text accessibilityRole="header" allowFontScaling style={styles.greeting}>
+              {ready ? greetingFor(summary.localNow, name) : HOME_COPY.brand}
+            </Text>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={HOME_COPY.settings}
+            accessibilityState={{ disabled: !onOpenSettings }}
+            disabled={!onOpenSettings}
+            onPress={onOpenSettings}
+            style={({ pressed }) => [styles.settings, !onOpenSettings && styles.disabled, pressed && styles.pressed]}
+          >
+            <MaterialSymbol name="settings" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
+          </Pressable>
         </View>
-      ) : null}
 
-      {status === "error" && error ? (
-        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.center, centerInsetsStyle]}>
-          <View style={styles.errorCard}>
+        {status === "loading" ? <SkeletonCards count={3} accessibilityLabel={HOME_COPY.loading} /> : null}
+
+        {status === "error" && error ? (
+          <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.card}>
             <View style={styles.errorHeader}>
               <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
               <Text allowFontScaling style={styles.errorText}>
@@ -196,70 +280,124 @@ export const HomeScreenContent = ({
             </View>
             {error.retryable ? <PrimaryButton theme={theme} label={HOME_COPY["error.retry"]} onPress={onRetry} /> : null}
           </View>
-        </View>
-      ) : null}
+        ) : null}
 
-      {ready && sheetStage === "collapsed" ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}`}
-          onPress={onExpandSheet}
-          style={({ pressed }) => [styles.invite, { bottom: heroLayout.inviteBottom }, pressed && styles.pressed]}
-        >
-          <MaterialSymbol name="expand_less" color={theme.color["on-surface-variant"]} size={theme.navbar.iconSize} />
-          <Text allowFontScaling style={styles.inviteLabel}>
-            {HOME_COPY["sheet.invite"]}
-          </Text>
-        </Pressable>
-      ) : null}
+        {ready ? (
+          <>
+            <Cascade index={0} reduceMotion={reduceMotion}>
+              <StreakWeekCard days={summary.streak.currentDays} week={summary.week ?? []} reduceMotion={reduceMotion} />
+            </Cascade>
 
-      {ready ? (
-        <Animated.View
-          {...sheetMotion.panHandlers}
-          pointerEvents={sheetStage === "collapsed" ? "none" : "auto"}
-          accessibilityElementsHidden={sheetStage === "collapsed"}
-          importantForAccessibility={sheetStage === "collapsed" ? "no-hide-descendants" : "auto"}
-          style={[styles.sheetPosition, { top: sheetMotion.top }]}
-        >
-          <FocusBottomSheet
-            stage={sheetStage}
-            progressLabel={progressLabel}
-            progressRatio={summary.progress.ratio}
-            progressCompleted={summary.progress.completed}
-            progressTotal={summary.progress.total}
-            starEarnedToday={summary.stars?.earnedToday ?? false}
-            achievements={panelAchievements}
-            onOpenAchievements={onOpenAchievements}
-            focus={summary.focus}
-            onStartFocus={onStartFocus}
-            onToggleStage={onCycleSheetStage}
-            onCollapseSheet={onCollapseSheet}
-            dragging={sheetMotion.dragging}
-            onScrollOffsetChange={sheetMotion.onScrollOffsetChange}
-            onHandleTouchStart={sheetMotion.onHandleTouchStart}
-            insetLeft={insets.left}
-            insetRight={insets.right}
-          />
-        </Animated.View>
-      ) : null}
+            <Cascade index={1} reduceMotion={reduceMotion}>
+              <View style={styles.tiles}>
+                <CoinTile balance={balance} constellation={constellation} onPress={onOpenCosmos} />
+                <TrophyTile achievements={achievements} onPress={onOpenAchievements} />
+              </View>
+            </Cascade>
+
+            <Cascade index={2} reduceMotion={reduceMotion}>
+              <View
+                accessible
+                accessibilityLabel={`${HOME_COPY["progress.title"]}. ${formatCopy("progress.value", { completed: summary.progress.completed, total: summary.progress.total })}. ${progressMessage(summary)}`}
+                style={[styles.card, styles.progressCard]}
+              >
+                <ProgressRing
+                  ratio={summary.progress.ratio ?? 0}
+                  label={formatCopy("progress.percent", { percent: Math.round((summary.progress.ratio ?? 0) * 100) })}
+                  reduceMotion={reduceMotion}
+                />
+                <View style={styles.progressText}>
+                  <Text allowFontScaling style={styles.cardTitle}>
+                    {HOME_COPY["progress.title"]}
+                  </Text>
+                  <Text allowFontScaling style={styles.body}>
+                    {formatCopy("progress.value", { completed: summary.progress.completed, total: summary.progress.total })}
+                  </Text>
+                  <Text allowFontScaling style={styles.muted}>
+                    {progressMessage(summary)}
+                  </Text>
+                </View>
+              </View>
+            </Cascade>
+
+            <Cascade index={3} reduceMotion={reduceMotion}>
+              <View style={styles.card}>
+                <View style={styles.focusHead}>
+                  <MaterialSymbol name="filter_center_focus" color={cosmicColors.focus} size={theme.size.iconLg} />
+                  <View style={styles.focusText}>
+                    <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                      {HOME_COPY["focus.title"]}
+                    </Text>
+                    <Text allowFontScaling style={styles.muted}>
+                      {summary.focus.activeSession
+                        ? formatCopy("focus.activeDescription", { title: summary.focus.activeSession.targetTitle })
+                        : summary.focus.canStart
+                          ? HOME_COPY["focus.description"]
+                          : HOME_COPY["focus.blocked"]}
+                    </Text>
+                  </View>
+                </View>
+                <PrimaryButton
+                  theme={theme}
+                  shine
+                  label={HOME_COPY[summary.focus.activeSession ? "focus.resume" : "focus.start"]}
+                  disabled={focusBlocked}
+                  accessibilityHint={focusBlocked ? HOME_COPY["focus.blocked"] : undefined}
+                  onPress={() => onStartFocus?.()}
+                />
+                {lastSession ? (
+                  <Text allowFontScaling style={styles.caption}>
+                    {lastSession}
+                  </Text>
+                ) : null}
+              </View>
+            </Cascade>
+
+            <Cascade index={4} reduceMotion={reduceMotion}>
+              <View style={styles.card}>
+                <View style={styles.todayHead}>
+                  <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                    {HOME_COPY["today.title"]}
+                  </Text>
+                  {onOpenTasks ? (
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={HOME_COPY["today.seeAllLabel"]}
+                      onPress={onOpenTasks}
+                      style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}
+                    >
+                      <Text allowFontScaling style={styles.seeAllLabel}>
+                        {HOME_COPY["today.seeAll"]}
+                      </Text>
+                      <MaterialSymbol name="chevron_right" color={cosmicColors.focus} size={theme.navbar.iconSize} />
+                    </Pressable>
+                  ) : null}
+                </View>
+                {todayItems.length === 0 ? (
+                  <Text allowFontScaling style={styles.muted}>
+                    {HOME_COPY["today.empty"]}
+                  </Text>
+                ) : (
+                  todayItems.map((item) => (
+                    <TodayRow key={`${item.kind}:${item.id}`} item={item} onToggle={onToggleTodayItem} />
+                  ))
+                )}
+              </View>
+            </Cascade>
+          </>
+        ) : null}
+      </ScrollView>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.color.surface, overflow: "hidden" },
-  planet: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  header: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    paddingTop: theme.space.lg,
-    paddingHorizontal: theme.space.md,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  brand: { ...theme.font.title, color: theme.color["on-surface"] },
+  screen: { flex: 1, backgroundColor: theme.color.surface },
+  content: { gap: theme.space.md },
+  header: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
+  headerText: { flex: 1, gap: theme.primitive["space-4"] },
+  date: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
+  greeting: { ...theme.font.title, color: theme.color["on-surface"] },
   settings: {
     width: theme.target.minSize,
     height: theme.target.minSize,
@@ -270,32 +408,63 @@ const styles = StyleSheet.create({
     borderColor: theme.color["border-control"],
     backgroundColor: cosmicColors.sheet,
   },
-  settingsDisabled: { opacity: theme.button.opacityDisabled },
-  center: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", padding: theme.space.lg },
-  loadingCard: { alignSelf: "stretch" },
-  errorCard: {
-    alignSelf: "stretch",
+  disabled: { opacity: theme.button.opacityDisabled },
+  pressed: { opacity: theme.motion.opacityPressed },
+  card: {
     gap: theme.space.md,
-    padding: theme.space.lg,
+    padding: theme.space.md,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
     borderColor: theme.color["border-subtle"],
     backgroundColor: theme.color["surface-variant"],
   },
+  cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
+  body: { ...theme.font["body-sm"], color: theme.color["on-surface"] },
+  muted: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
+  caption: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
   errorHeader: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: theme.space.sm },
   errorText: { ...theme.font.body, color: theme.color["on-surface"], textAlign: "center", flexShrink: 1 },
-  invite: {
-    position: "absolute",
-    bottom: theme.space.lg,
-    alignSelf: "center",
-    alignItems: "center",
-    justifyContent: "center",
+  tiles: { flexDirection: "row", gap: theme.space.md },
+  tile: {
+    flex: 1,
     minHeight: theme.target.minSize,
-    paddingHorizontal: theme.space.lg,
-    gap: theme.primitive["space-4"],
-    borderRadius: theme.radius.md,
+    gap: theme.space.sm,
+    padding: theme.space.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-subtle"],
+    backgroundColor: theme.color["surface-variant"],
   },
-  inviteLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
-  pressed: { opacity: theme.motion.opacityPressed },
-  sheetPosition: { position: "absolute", bottom: 0, left: 0, right: 0, overflow: "hidden" },
+  tileTop: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  tileValue: { ...theme.font.title, color: theme.color["on-surface"] },
+  tileFoot: { gap: theme.space.sm },
+  tileCaption: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
+  dots: { flexDirection: "row", flexWrap: "wrap", gap: theme.primitive["space-4"] },
+  dot: {
+    width: DOT_SIZE,
+    height: DOT_SIZE,
+    borderRadius: DOT_SIZE / 2,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-control"],
+  },
+  dotLit: { backgroundColor: cosmicColors.streakFlame, borderColor: cosmicColors.streakFlame },
+  miniTrack: {
+    height: MINI_BAR_HEIGHT,
+    borderRadius: MINI_BAR_HEIGHT / 2,
+    backgroundColor: theme.color["action-subtle"],
+    overflow: "hidden",
+  },
+  miniFill: { height: MINI_BAR_HEIGHT, borderRadius: MINI_BAR_HEIGHT / 2, backgroundColor: cosmicColors.progress },
+  progressCard: { flexDirection: "row", alignItems: "center" },
+  progressText: { flex: 1, gap: theme.primitive["space-4"] },
+  focusHead: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
+  focusText: { flex: 1, gap: theme.primitive["space-4"] },
+  todayHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  seeAll: { minHeight: theme.target.minSize, flexDirection: "row", alignItems: "center", paddingLeft: theme.space.sm },
+  seeAllLabel: { ...theme.font.label, color: cosmicColors.focus },
+  todayRow: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
+  todayText: { flex: 1, gap: theme.primitive["space-4"] },
+  todayTitle: { ...theme.font.label, color: theme.color["on-surface"] },
+  todayTitleDone: { color: theme.color["on-surface-variant"], textDecorationLine: "line-through" },
+  todayMeta: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
 });

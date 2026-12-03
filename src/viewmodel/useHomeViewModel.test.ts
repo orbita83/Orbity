@@ -6,7 +6,12 @@ import type { HomeSummary } from "@/model/entities/homeSummary";
 import { DataSourceError, SchemaVersionError } from "@/model/errors";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import type { IHomeUseCases } from "@/usecase/iHomeUseCases";
-import { selectPanelAchievements, useHomeViewModel } from "@/viewmodel/useHomeViewModel";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
+import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
+import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
+import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
+import { selectCurrentConstellation, summarizeAchievements, useHomeViewModel } from "@/viewmodel/useHomeViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -170,19 +175,61 @@ describe("useHomeViewModel", () => {
     expect(result.current[0].progressLabel).toBe("1/1");
   });
 
-  it("abre e fecha o painel pelos botões", async () => {
-    const useCases = useCasesFrom(summaryWith(0));
-    const { result } = await renderHook(() => useHomeViewModel(useCases));
+  it("ODS 1.4: carrega nome, saldo, constelação, conquistas e o \"Para hoje\" pelos casos de uso", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 4 }, () => summaryWith(2, 0, 1)));
+    const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false, category: "programming" };
+    const extras = {
+      tasks: {
+        listTasks: jest.fn().mockResolvedValue([task]),
+        listCategories: jest.fn().mockResolvedValue([{ id: "programming", icon: "programming" }]),
+        todayLocal: () => today,
+        toggleTaskCompletion: jest.fn().mockResolvedValue(undefined),
+      } as unknown as ITaskUseCases,
+      routines: { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases,
+      profile: { getProfile: jest.fn().mockResolvedValue({ name: "Ana" }) } as unknown as IProfileUseCases,
+      cosmos: { load: jest.fn().mockResolvedValue({ balance: 7, lit: [] }) } as unknown as ICosmosUseCases,
+    };
+    const achievements = {
+      listAchievements: jest.fn().mockResolvedValue([]),
+    } as unknown as IAchievementUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, achievements, extras));
+
+    await waitFor(() => expect(result.current[0].todayItems).toHaveLength(1));
+    await waitFor(() => expect(result.current[0].balance).toBe(7));
+    expect(result.current[0].name).toBe("Ana");
+    expect(result.current[0].constellation?.lit).toBe(0);
+    expect(result.current[0].achievements).toEqual({ unlocked: 0, total: 0, next: null });
+    expect(result.current[0].todayItems[0]).toMatchObject({ id: "t1", kind: "task", categoryIcon: "programming" });
+
+    await act(async () => {
+      await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
+    });
+    expect(extras.tasks.toggleTaskCompletion).toHaveBeenCalledWith("t1");
+  });
+
+  it("rotina do \"Para hoje\" conclui e desfaz a ocorrência de hoje", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 4 }, () => summaryWith(0, 0, 1)));
+    const routines = {
+      listRoutines: jest.fn().mockResolvedValue([]),
+      completeOccurrence: jest.fn().mockResolvedValue(undefined),
+      reopenOccurrence: jest.fn().mockResolvedValue(undefined),
+    } as unknown as IRoutineUseCases;
+    const tasks = {
+      listTasks: jest.fn().mockResolvedValue([]),
+      listCategories: jest.fn().mockResolvedValue([]),
+      todayLocal: () => today,
+    } as unknown as ITaskUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, { tasks, routines }));
     await waitFor(() => expect(result.current[0].status).toBe("ready"));
 
-    await act(async () => result.current[1].handleExpandSheet());
-    expect(result.current[0].sheetStage).toBe("stage1_1");
-    await act(async () => result.current[1].handleExpandSheet());
-    expect(result.current[0].sheetStage).toBe("stage1_2");
-    await act(async () => result.current[1].handleReduceSheet());
-    expect(result.current[0].sheetStage).toBe("stage1_1");
-    await act(async () => result.current[1].handleCollapseSheet());
-    expect(result.current[0].sheetStage).toBe("collapsed");
+    await act(async () => {
+      await result.current[1].toggleTodayItem({ id: "r1", kind: "routine", title: "Manhã", done: false });
+    });
+    expect(routines.completeOccurrence).toHaveBeenCalledWith("r1");
+    await act(async () => {
+      await result.current[1].toggleTodayItem({ id: "r1", kind: "routine", title: "Manhã", done: true });
+    });
+    expect(routines.reopenOccurrence).toHaveBeenCalledWith("r1");
   });
 });
 
@@ -257,21 +304,28 @@ describe("useHomeViewModel (navegação)", () => {
   });
 });
 
-describe("selectPanelAchievements (#216)", () => {
-  it("mostra as alcançadas mais recentes primeiro, completa com metas e nunca revela secretas", () => {
-    const all = ACHIEVEMENT_CATALOG.map((definition) => {
-      const dates: Record<string, string> = { "first-task": "2026-11-20", "streak-3": "2026-11-25" };
-      const date = dates[definition.id];
-      return {
-        definition,
-        current: 0,
-        unlocked: Boolean(date),
-        unlockedDate: date ? LocalDate.parse(date) : null,
-      };
-    });
+describe("summarizeAchievements e selectCurrentConstellation (ODS 1.4)", () => {
+  it("conta as alcançadas, inclusive secretas, e aponta a meta visível mais perto", () => {
+    const all = ACHIEVEMENT_CATALOG.map((definition) => ({
+      definition,
+      current: definition.id === "tasks-10" ? 9 : 0,
+      unlocked: definition.id === "first-task",
+      unlockedDate: definition.id === "first-task" ? today : null,
+      collected: 0,
+    }));
 
-    const ids = selectPanelAchievements(all).map((item) => item.definition.id);
+    const summary = summarizeAchievements(all);
 
-    expect(ids).toEqual(["streak-3", "first-task", "tasks-10", "tasks-50"]);
+    expect(summary.unlocked).toBe(1);
+    expect(summary.total).toBe(ACHIEVEMENT_CATALOG.length);
+    expect(summary.next?.definition.id).toBe("tasks-10");
+    expect(summary.next?.definition.hidden).toBe(false);
+  });
+
+  it("a constelação atual é a primeira incompleta", () => {
+    const first = selectCurrentConstellation([]);
+    expect(first.lit).toBe(0);
+    expect(first.total).toBeGreaterThan(0);
+    expect(first.planetName).not.toBe("");
   });
 });
