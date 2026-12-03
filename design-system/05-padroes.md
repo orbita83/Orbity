@@ -25,79 +25,46 @@
 
 ## 2. Navegação e Modo Foco (F1, F2)
 
-- **Objetivo:** Apresentar a sequência de estudos em um planeta centralizado, permitir a navegação entre as cinco abas e reunir foco, progresso diário e conquistas em um painel de atividade deslizante.
-- **Origem:** Composição cósmica consolidada em 22/10/2026 a partir da referência visual de três estados do protótipo. As decisões de composição e interação desta tela ficam neste padrão; os componentes reutilizáveis continuam documentados em [04-componentes/](04-componentes/).
-- **Componentes:** Cabeçalho com marca e acesso a Configurações; visualizador vetorial `PlanetStreakView`, composto por `PlanetIllustration` e contador de sequência; campo de estrelas `CosmicStarfield`; painel `FocusBottomSheet` com alça; cards de Modo Foco, Seu progresso, Conquistas, Última sessão e Como funciona?; `PrimaryButton` para iniciar ou encerrar foco; navbar `NavBar` com cinco abas; ícones `CosmicIcon` e modais de detalhes. Os componentes compartilhados usam `themes.cosmic`, o mesmo tema global de Tarefas e das demais telas.
+- **Objetivo:** Mostrar de relance como está o dia do estudante (sequência, saldo de estrelas, conquistas, progresso, Modo Foco e o que há para hoje) e levar a cada área com um toque, sem painel escondido.
+- **Origem:** Nova Tela Inicial da 1.4 (protótipo "Orbity · Protótipo", página 0.4, aprovado pelo operador em 03/12/2026). Substitui a composição de planeta central e painel deslizante (1.2/1.3), registrada em [08-home-cosmica.md](08-home-cosmica.md) e no [painel deslizante](04-componentes/painel-deslizante.md), que saiu do app.
+- **Componentes:** cabeçalho com data, saudação e Configurações; [sequência com a semana](04-componentes/visualizacao-sequencia.md#sequência-com-a-semana-streakweekcard-14) (`StreakWeekCard`); atalho do saldo com a [moeda](04-componentes/moeda.md) (`CoinIcon`) e a constelação em andamento; atalho do troféu com a contagem de conquistas e a próxima meta; [anel de progresso](04-componentes/barra-progresso.md#anel-de-progresso-progressring-14) (`ProgressRing`); card do Modo Foco com `PrimaryButton` com reflexo laminado e a última sessão; lista "Para hoje" com [quadro de ícone](04-componentes/quadro-icone.md) pequeno na cor da categoria e [círculo de concluir](04-componentes/circulo-concluir.md); navbar `NavBar` com cinco abas. Tudo em `themes.cosmic`.
 - **Passos:**
 
-  1. Estudante acessa a Tela Inicial e visualiza o campo de estrelas, o planeta centralizado com a contagem textual de dias de sequência e o convite **Deslize para explorar**. O painel começa completamente recolhido.
-  2. Toque no planeta, toque no convite ou swipe para cima abre o estágio **1.1 — Intermediário**, deslocando o planeta para cima e revelando os cards de Modo Foco, Seu progresso e Conquistas.
-  3. Novo swipe para cima ou acionamento da alça abre o estágio **1.2 — Expandido**. O painel se posiciona abaixo do cabeçalho e acrescenta os cards Última sessão e Como funciona?.
-  4. Durante o arraste, o painel acompanha o dedo. A alça permite arrastar em qualquer posição de rolagem; puxar o conteúdo para baixo movimenta o painel somente quando o gesto começa no topo da lista. Se o conteúdo estiver rolado, o gesto permanece na lista.
-  5. Swipe para baixo reduz um estágio; um arraste longo pode recolher completamente. Movimentos curtos retornam à posição de origem. Toque na alça alterna os estágios, e `Escape` recolhe o painel na prévia por teclado.
-  6. A navbar permanece fixa e visível nos estágios recolhido, intermediário e expandido, com as abas **Início**, **Tarefas**, **Rotinas**, **Cosmos** e **Perfil**. Neste fluxo, somente a sessão de foco ativa oculta a navbar; a seleção múltipla de tarefas segue o padrão F6.
-  7. **Iniciar foco** apresenta cronômetro regressivo e a ação **Encerrar foco**. Ao encerrar, somente os minutos efetivamente decorridos são registrados na sessão (card Última sessão); não se acrescenta uma duração fixa fictícia. Desde a 1.2, o card **Seu progresso** (antes "Progresso de hoje") não conta minutos: conta as tarefas avulsas concluídas sobre o total geral e cada rotina de hoje como uma unidade, concluída pela ocorrência do dia ([RN-0007](../docs/02-requirements/business-rules/RN-0007.md)). O contador de sequência continua vinculado ao estado da ViewModel.
-  8. O estudante pode consultar os detalhes das conquistas, seus critérios, o resumo da última sessão e a explicação de funcionamento pelos respectivos cards. No painel, as conquistas aparecem como [caixas de conquista](04-componentes/cartao-conquista.md) sem rótulo de dias; o detalhe abre como modal (F3).
-  9. Configurações oferece a opção local de redução de movimento. As transições automáticas respeitam essa opção e a preferência do sistema. O conteúdo do painel admite rolagem quando a altura disponível ou o texto ampliado exigem.
+  1. O estudante abre o app e vê, de cima para baixo: a data e a saudação pelo horário ("Bom dia, Ana"), a sequência com a semana de segunda a domingo, os atalhos do saldo e do troféu, o progresso do dia, o Modo Foco e "Para hoje". As seções entram em cascata (`motion.stagger`), só na primeira vez.
+  2. O atalho do saldo mostra a moeda, o número de estrelas e a constelação em andamento ("Lyra 3/5", com um ponto por estrela). O toque abre o Cosmos.
+  3. O atalho do troféu mostra as conquistas alcançadas sobre o total e a próxima meta visível mais perto de acontecer ("Próxima: Ritmo de estudo · 9/10"), com uma barra curta. O toque abre Conquistas. A meta é sempre por ação, nunca por tempo.
+  4. O anel mostra a porcentagem do dia; ao lado, "N de M atividades concluídas" e um convite acolhedor (estrela de hoje, tudo concluído ou "crie uma tarefa"). Conta tarefas avulsas e cada rotina de hoje como uma unidade ([RN-0007](../docs/02-requirements/business-rules/RN-0007.md)).
+  5. **Iniciar foco** (ou **Retomar foco**, com sessão ativa) abre a sessão do Modo Foco. Sem tarefa nem rotina, o botão fica desabilitado e o motivo aparece em texto e na dica acessível.
+  6. "Para hoje" lista até cinco itens: rotinas de hoje e tarefas avulsas de hoje, sem data ou atrasadas, com as pendentes primeiro e as fixadas no topo. O círculo conclui ou desfaz pelos mesmos casos de uso de Tarefas e Rotinas (rotina: concluir ou desmarcar a ocorrência de hoje). **Ver tudo** abre Tarefas.
+  7. A tela recalcula ao ganhar foco, quando o app volta do segundo plano e na virada do dia, sem voltar para "carregando".
 
 - **Estados:**
 
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
-| **Recolhido** | Campo de estrelas vetorial, planeta centralizado, sequência no centro e convite Deslize para explorar; painel oculto e navbar visível | `cosmicTokens.color.background`, `cosmicTokens.planet`, `cosmicTokens.font.streak`, `cosmicTokens.font.streakLabel` |
-| **Intermediário — 1.1** | Planeta sobe e encolhe (190 de 320); painel a 35,4% da cena; painel com alça e cards de Modo Foco, Seu progresso e Conquistas; navbar visível | `cosmicTokens.color.sheet`, `cosmicTokens.color.card`, `cosmicTokens.radius.sheet`, `cosmicTokens.radius.card` |
-| **Expandido — 1.2** | Painel abaixo do cabeçalho, planeta oculto, com Última sessão e Como funciona? além dos cards anteriores; navbar visível | Os mesmos tokens do estágio intermediário e `cosmicTokens.font.title`, `cosmicTokens.font.body` |
-| **Sessão em andamento** | Contador regressivo, ação Encerrar foco e indicação textual de foco; navbar oculta | `cosmicTokens.color.action`, `cosmicTokens.color.text`, `cosmicTokens.font.button` |
-| **Carregando** | Esqueletos dos cards do painel e estado de carregamento anunciado | `cosmicTokens.color.card`, `cosmicTokens.color.track`, `cosmicTokens.radius.card` |
-| **Vazio** | Progresso zerado, ação Iniciar foco disponível e apresentação acolhedora da jornada | `cosmicTokens.font.title`, `cosmicTokens.font.body`, `cosmicTokens.color.muted` |
-| **Sucesso** | Contador textual de tarefas e rotinas concluídas sobre o total do dia, como "1 / 25", porcentagem no meio da barra (1.3; fora da barra na 1.2) e preenchimento proporcional exato (1.2; antes "15 / 25 min"); conquistas identificáveis por estado, ícone e nome acessível | `cosmicTokens.color.progress`, `cosmicTokens.color.progressEnd`, `cosmicTokens.color.track`, `cosmicTokens.color.unlocked` |
+| **Carregando** | Cabeçalho e esqueletos dos cards, anunciados como "Carregando seu progresso" | `color.surface-variant`, `color.action-subtle` |
+| **Vazio** | 0 dias com o convite "Sua jornada começa…", semana vazia, 0 de 0, "Crie uma tarefa ou rotina para começar", foco desabilitado com o motivo e "Nada marcado para hoje" | `font.body-sm`, `color.on-surface-variant` |
+| **Em andamento** | Dias estudados com ✓, hoje com contorno, anel preenchido com a luz líquida, botão Iniciar foco com o reflexo laminado | `color.action`, `color.focus`, `effect.liquid.*`, `effect.shine.*` |
+| **Tudo concluído** | Anel cheio, "Tudo concluído por hoje" e itens riscados no fim da lista | `color.on-surface-variant` |
+| **Erro** | Mensagem acolhedora e **Tentar de novo** (ou só a mensagem, se a versão do banco for mais nova) | `color.error` no ícone, `color.on-surface` no texto |
 
-- **Faça:** Preserve o planeta e o contador central como elementos vetoriais e textuais independentes de uma imagem de fundo; mantenha a sequência escalável e perceptível além da cor.
-- **Faça:** Mantenha a navbar visível nos três estágios do painel e ofereça abertura e recolhimento por gesto, toque e teclado, respeitando a redução de movimento.
-- **Faça:** Diferencie arrastar o painel de rolar os cards e preserve os limites dos três pontos de ancoragem.
-- **Faça:** Exponha nomes de controles, seleção das abas, valor textual do progresso e critérios das conquistas; oculte elementos decorativos do leitor de tela e siga [06-acessibilidade.md](06-acessibilidade.md).
-- **Faça (1.2):** Use a [barra de progresso](04-componentes/barra-progresso.md) com o contador "concluídas / total" e a porcentagem em texto ao lado da barra, nunca sobre o preenchimento.
-- **Faça (1.2):** Dê a cada caixa de conquista um nome acessível com posição e estado (ex.: "Conquista 2 de 6, desbloqueada"), sem rótulo visual de dias.
-- **Evite:** Exigir exclusivamente swipe, deixar o estudante sem saída, adicionar minutos fictícios ou introduzir mensagens e mecânicas punitivas.
-- **Evite:** Tratar a documentação do padrão ou a existência de histórias como comprovação de implementação e validação concluídas.
+- **Faça:** Mantenha cada número também em texto (dias, saldo, conquistas, porcentagem) e dê a cada card um nome acessível que diga tudo o que mostra ("2 dias de sequência. Sua semana: estudou quarta e quinta. Hoje é quinta.").
+- **Faça:** Use os efeitos de luz só onde o ODS permite: o reflexo laminado no botão principal (Iniciar foco) e a luz líquida no anel. Com movimento reduzido, a cascata, a onda da semana e a luz param.
+- **Faça:** Mostre dia futuro da semana vazio, nunca como falta, e use o ✓ além da cor no dia estudado.
+- **Evite:** Voltar a colocar planeta, painel deslizante, "+1 hoje" ou "Como funciona?" na Tela Inicial. A ajuda ("Como funciona?") vai para Configurações.
+- **Evite:** Mensagens ou mecânicas punitivas, minutos fictícios e metas de conquista por tempo sozinho.
 
-### Tokens da variante
-
-As cores e lacunas estão em [02-tokens.md](02-tokens.md#variante-cósmica). `themes.cosmic` exporta os papéis semânticos implementados; referências a `cosmicTokens` nesta seção descrevem também recursos ainda não implementados.
+### Tokens da tela
 
 | Grupo | Decisão |
 | --- | --- |
-| Cores | Fundo, painel, cards, texto, ação, foco, progresso, conquistas e planeta: [variante cósmica](02-tokens.md#variante-cósmica) |
-| Acessibilidade | Texto escalável; nomes de controles e estados de seleção; modal nativo para detalhes |
-| Progresso | Altura `size.progress-height` (20 dp); preenchimento proporcional exato |
-| Conquistas | Cadeado e descrição acessível |
-| Tipografia | Marca `font.title` (24/32); sequência `font.streak` (64/64); título de card `font.card-title` (16/24, 600); descrição e texto de apoio `font.body-sm` (14/20); contador e botão `font.label`; navbar conforme `navbar.*` |
-| Forma | Botão `radius.md` (12 dp); card `radius.lg` (16 dp); painel `radius.sheet` (24 dp); medalhas em caixa arredondada `achievement.size` (60 dp, `radius.lg`) |
-| Movimento | Painel `motion.duration.medium` (300 ms) com `motion.easing.standard`; atualização instantânea com movimento reduzido |
-| Visualizador | Desenho do protótipo em grade de 280 × 280 (aspecto 1); 320/390 da largura quando recolhido, 190/320 no intermediário e oculto sob o painel no expandido; sequência como texto real |
-| Swipe | Ativação após 10 dp; movimento intencional de 48 dp ou velocidade de 0,55 dp/ms; projeção de 160 ms; limites nos três pontos de ancoragem |
+| Cores | Papéis de `themes.cosmic`; chama e troféu em `cosmicColors.streakFlame`; moeda em `coin.*`; ícones de "Para hoje" em `category.*` ([02-tokens.md](02-tokens.md#cores-de-categoria-14)) |
+| Tipografia | Saudação `font.title`; data `font.caption`; títulos de card `font.card-title`; textos de apoio `font.body-sm`; valores dos atalhos `font.title` |
+| Forma | Cards `radius.lg` com `border.width-thin` em `color.border-subtle`; anel `size.progress-ring` (88 dp, traço de 8 dp) |
+| Movimento | Cascata `motion.stagger` (60 ms, 12 dp, `motion.duration.medium`); semana `motion.week.float`; anel `effect.liquid.period` |
+| Alvos | Configurações, atalhos, Ver tudo e círculos de concluir com 48 dp |
 
-No mobile, a tela ocupa a largura disponível e respeita as áreas seguras, utilizando a barra de status real do sistema (Android/iOS).
-
-### Arte e implementação de referência
-
-No protótipo de referência, o visualizador usa `react-native-svg`, já presente no projeto. `PlanetIllustration` desenha esfera, iluminação, relevo e anéis em camadas vetoriais. `PlanetStreakView` centraliza o contador e recebe a sequência da ViewModel, sem manter uma cópia independente. `CosmicStarfield` produz o campo de estrelas de forma determinística. O deslocamento do planeta acompanha o painel; não há imagem de fundo ou textura raster. A ilustração PNG da iteração anterior foi preservada como arte de referência e não é mais importada pela tela. Este protótipo não implementa rotação axial ou evolução visual por ponto de sequência.
-
-`HomeScreen` compõe a tela, `FocusBottomSheet` organiza os cards e `CosmicIcon` fornece os ícones. `useFocusSheetMotion` coordena arraste, limites, velocidade de soltura, rolagem e transições. O estado fica na ViewModel; dados e sessões usam o repositório em memória. Encerrar foco registra somente minutos efetivamente decorridos, sem adicionar os dez minutos fixos da versão anterior. Não há persistência entre recarregamentos. As outras abas permitem demonstrar a seleção, sem implementar seus módulos.
-
-Os arquivos específicos da tela e do visualizador descritos acima não estão presentes nesta branch documental. Esta seção especifica o protótipo de referência; não comprova que a integração já está disponível neste checkout.
-
-### Revisão e evidências do protótipo
-
-Na branch que disponibilizar a implementação de referência, execute `npm run storybook` e abra **Telas → Início cósmico → Referência · três estados lado a lado**. Há também histórias individuais para os estágios, foco ativo, estado vazio, carregamento e uma história com interação automatizada.
-
-O visualizador isolado fica em **Design System → Planeta e sequência**, com controle do número de dias e exemplos de 0, 12 e 365 dias.
-
-As verificações de lint, tipos e builds são registradas na entrega. A existência de uma história de interação não comprova sua execução; validação real em Android/iOS deve ser identificada separadamente.
-
-Na primeira iteração, lint, tipos, builds do Expo/Storybook e três verificações da ViewModel passaram. Na revisão do visualizador, lint, tipos e ambos os builds passaram novamente, assim como as três verificações existentes da ViewModel. Cinco verificações isoladas adicionais cobriram resolução de swipe/flick, limites em viewport pequeno, acompanhamento do dedo e recolhimento, interação com rolagem e retorno após cancelamento. Os testes usam um adaptador de animação sem duração real; não substituem a validação por toque em aparelho. O SVG do planeta foi renderizado e inspecionado visualmente de forma isolada.
-
-As verificações relatadas acima pertencem ao histórico do protótipo de referência e não foram reexecutadas nesta alteração documental. A disponibilidade dos componentes, das histórias e da rota inicial deve ser confirmada na branch de implementação.
+No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em paisagem, WCAG 1.3.4).
 
 ---
 

@@ -2,6 +2,21 @@
 
 Versões no formato `MAIOR.MENOR.CORREÇÃO`. Mudança grande = versão nova (ex.: 2.4.1 → 3.0.0).
 
+## Não publicado · 1.4.0 em preparação
+
+Versão das telas novas da página 0.4 do protótipo do Claude Design ("Orbity · Protótipo"), aprovadas pelo operador em 03/12/2026: a nova Tela Inicial, a moeda, Conquistas com Coletar, o Modo Foco mais enxuto e o som. As cores do ODS não mudam; a 1.4 só acrescenta cores e efeitos onde eles se encaixam. Inclui as mudanças da 1.3.0 abaixo, que não foram publicadas sozinhas.
+
+- **Moeda (tokens `coin.*`):** as estrelas viram a moeda do app, com o componente [moeda e saldo](04-componentes/moeda.md) (`CoinIcon`, `CoinBalance`, `CollectStarsButton`, `CoinFlight`). A moeda substitui a estrela solta e o "★" no saldo e no preço do Cosmos, no bônus de constelação, nas conquistas, no toast e no rendimento por bloco do Modo Foco.
+- **Cores de categoria (tokens `category.*`):** seis tons claros (céu, laranja, rosa, lima, esmeralda e violeta) só no ícone da categoria e no fundo dele a 12%, no [quadro de ícone](04-componentes/quadro-icone.md) de Rotinas, Detalhe da rotina, Categorias e "Para hoje". A categoria continua identificada pelo nome e pelo ícone.
+- **Efeitos de luz (tokens `effect.*`):** o reflexo laminado (`effect.shine`) no botão principal da tela e nos botões de coletar; a carga (`effect.charge`) na barra do ciclo da sessão do Modo Foco, em versão calma (sem faíscas, velocidade em três faixas, aviso de pausa num espaço fixo para nada saltar); e a luz líquida (`effect.liquid`) no anel de progresso da Tela Inicial. A regra 9 do [README](README.md) lista onde cada um pode aparecer.
+- **Movimento:** `motion.coin.flight`, `motion.coin.bump`, `motion.week.float` e `motion.stagger`. Tudo para com movimento reduzido.
+- **Tamanho:** `size.progress-ring` (88 dp, traço de 8 dp).
+- **Nova Tela Inicial ([05-padroes.md](05-padroes.md#2-navegação-e-modo-foco-f1-f2), F1/F2 reescrito):** sai o planeta central e o [painel deslizante](04-componentes/painel-deslizante.md) (removido). Entram a saudação com a data, a sequência com a semana (`StreakWeekCard`), os atalhos do saldo e do troféu, o anel de progresso (`ProgressRing`), o card do Modo Foco com a última sessão e a lista "Para hoje", que conclui tarefas e rotinas ali mesmo. "+1 hoje" e "Como funciona?" saem da Tela Inicial; a ajuda vai para Configurações.
+- **Conquistas com Coletar:** cada conquista vale estrelas pela dificuldade (1 inicial, 2 média, 3 difícil, 5 épica e 2 nas secretas) e as estrelas só entram no saldo quando o estudante toca em **Coletar** ou **Coletar tudo** ([RF-0017](../docs/02-requirements/functional/RF-0017.md), [FL-0013](../docs/04-specifications/flows/FL-0013.md)). O [cartão](04-componentes/cartao-conquista.md) mostra o valor, e o [toast](04-componentes/toast-conquista.md) diz "N estrelas para coletar". Ao coletar, a moeda soa e voa até o saldo.
+- **Modo Foco enxuto:** a configuração cabe num card só: a atividade numa linha que abre o seletor (`TaskPickerModal`), a duração num passo −/+ (papel `adjustable`) e o rendimento por bloco com a moeda. A barra do ciclo ganhou a carga (`ChargeBar`).
+- **Som:** som da moeda ao coletar, com `expo-audio` isolado na infraestrutura ([ADR-0006](../docs/05-architecture/decisions/ADR-0006.md)). Precisa de um novo build de desenvolvimento.
+- **Contraste:** `tests/ods-theme.test.cjs` passa a verificar a moeda, as cores de categoria e o pior instante do reflexo.
+
 ## Não publicado · 1.3.0 em preparação
 
 Mudanças feitas no protótipo do Claude Design ("Orbity · Protótipo Início, Tarefas, Rotinas e Perfil") e previstas para a 1.3.0, ainda em revisão pela equipe. Cada item diz quais documentos ainda precisam ser atualizados; enquanto não forem, vale o que está nos documentos.

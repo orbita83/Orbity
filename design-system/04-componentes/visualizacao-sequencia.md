@@ -2,6 +2,16 @@
 
 **Origem:** Novo; sem equivalente direto adotado do Material 3. O planeta representa a trajetória do estudante sem penalizar interrupções. O padrão da Tela Inicial está em [05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-f1-f2).
 
+## Sequência com a semana (StreakWeekCard, 1.4)
+
+Desde a 1.4, a Tela Inicial não usa mais o planeta: a sequência fica num card no topo ([05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-f1-f2)). O `PlanetStreakView` abaixo continua no Modo Foco e no onboarding.
+
+- **Topo:** chama `local_fire_department` em `cosmicColors.streakFlame`, o número em `font.title` e "dias de sequência" em `font.label`. Com 0 dias, o convite "Sua jornada começa com a primeira atividade concluída." aparece abaixo.
+- **Semana:** sete dias de segunda a domingo, com a letra em `font.caption` e um círculo de 32 dp. Dia estudado: preenchido em `color.action` com ✓; hoje: contorno `focus.ring-width` em `color.focus` e letra em negrito; dia futuro: vazio, nunca marcado como falta.
+- **Movimento:** a semana ondula devagar (`motion.week.float`: 3,2 s, 4 dp, 0,18 s entre os dias) e para com movimento reduzido.
+- **Acessibilidade:** o card é um elemento só, com o nome "N dias de sequência. Sua semana: estudou segunda e terça. Hoje é quarta.". O estado não depende só da cor: o ✓ marca o dia estudado.
+- **Código:** [StreakWeekCard.tsx](../../src/view/components/StreakWeekCard.tsx); a semana vem do domínio (`buildStreakWeek` em `streak.ts`).
+
 ## Variante cósmica da Tela Inicial
 
 - O fundo usa `cosmicTokens.color.background`. A esfera usa `cosmicTokens.planet.surface`, `light`, `highlight`, `relief`, `shadow`, `night` e `border`; o anel usa `ring` e `ringHighlight`, e o brilho decorativo usa `glow`. Os nomes abreviados pertencem a `cosmicTokens.planet`; valores em [02-tokens.md](../02-tokens.md#variante-cósmica).

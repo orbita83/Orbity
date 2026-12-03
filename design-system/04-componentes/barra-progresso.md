@@ -2,7 +2,7 @@
 
 Origem no sistema base: Material 3, Linear progress indicator. Situação: Novo (1.2). Motivo da adaptação: mostrar o avanço do dia com contador textual e porcentagem legível, sem depender da cor nem do contraste do preenchimento.
 
-Referências locais: [05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-f1-f2) (card Seu progresso), [painel-deslizante.md](painel-deslizante.md), [02-tokens.md](../02-tokens.md) e [06-acessibilidade.md](../06-acessibilidade.md).
+Referências locais: [05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-f1-f2) (card Seu progresso; desde a 1.4 a Tela Inicial usa o anel abaixo), [02-tokens.md](../02-tokens.md) e [06-acessibilidade.md](../06-acessibilidade.md).
 
 ## Quando usar
 
@@ -54,6 +54,18 @@ Referências locais: [05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-
 - **Evite:** trocar o preenchimento por uma cor mais clara que `#8648FA` sem refazer o contraste da porcentagem centralizada (precisa de 4,5:1 com `#FAF9FF`).
 - **Evite:** adicionar brilho no preenchimento.
 
+## Anel de progresso (ProgressRing, 1.4)
+
+- Substitui a barra no card "Seu progresso" da Tela Inicial. Anel de `size.progress-ring` (88 dp, traço de 8 dp): trilha `color.action-subtle`, preenchimento `cosmicColors.progress` começando no topo, sentido horário, com pontas arredondadas.
+- A porcentagem fica no centro em `font.card-title`; ao lado do anel, "N de M atividades concluídas" e o convite do dia. O card inteiro tem um nome acessível com os dois textos; o anel é decorativo.
+- **Luz líquida** (`effect.liquid.*`): dois brilhos escorrem só dentro do trecho preenchido, em ritmos de 3,4 s e 4,6 s. Com movimento reduzido, ou sem nada concluído, a luz não aparece.
+
+## Barra do ciclo com carga (ChargeBar, 1.4)
+
+- Só na sessão do Modo Foco. Trilha de `space.sm` (8 dp) com o gradiente `cosmicGradients.progress`, dentro de uma moldura que reserva a altura do núcleo maior (12 dp): a carga nunca muda a altura da barra.
+- **Carga** (`effect.charge.*`): listras a 12% correm no trecho cheio (2,4 s, 1,9 s ou 1,4 s, trocando só em três faixas do ciclo, para a animação não reiniciar a cada segundo); a aura em `cosmicColors.unlocked` cresce de 15% e 4 dp até 45% e 14 dp; o núcleo `planet.highlight` cresce de 8 a 12 dp e pulsa a cada 2,4 s. Pausada, nada corre; com movimento reduzido, as listras e o pulso somem.
+- O papel `progressbar` com o valor em texto fica no componente pai, como na barra comum. O aviso de pausa ou de ciclo concluído fica num espaço de altura fixa logo abaixo.
+
 ## Código
 
-Ainda não implementado. Os valores estão em `theme.progress` e `cosmicGradients.progress` em [tokens.ts](../../src/view/theme/tokens.ts).
+A barra comum continua sem componente próprio (valores em `theme.progress` e `cosmicGradients.progress` em [tokens.ts](../../src/view/theme/tokens.ts)). O anel está em [ProgressRing.tsx](../../src/view/components/ProgressRing.tsx) e a barra com carga em [ChargeBar.tsx](../../src/view/components/ChargeBar.tsx), com histórias em `ChargeBar.stories.tsx`.

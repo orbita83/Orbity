@@ -82,6 +82,12 @@ Os cálculos e as regras completas estão em [06-acessibilidade.md](../06-acessi
 - **Evite:** reutilizar este botão como filtro selecionável ou checkbox.
 - **Evite:** inferir cores, bordas ou medidas a partir de referências visuais; siga os tokens documentados.
 
+## Reflexo laminado (1.4)
+
+- Prop `shine` do `PrimaryButton`: uma faixa clara inclinada (`effect.shine.*`: `color.on-surface` a 12% no pico, 45% da largura, 20°) atravessa o botão a cada 3,6 s, atrás do rótulo. `shineDelay` desencontra botões vizinhos.
+- Só no botão principal da tela (Iniciar foco na Tela Inicial e na configuração do Modo Foco) e nos botões de coletar estrelas ([moeda.md](moeda.md)). Não use em botões secundários nem em vários botões da mesma tela.
+- No pior instante, o rótulo `#FAF9FF` sobre `color.action` fica em 4,61:1 (AA). Desabilitado ou com movimento reduzido, o reflexo não aparece.
+
 ## Código
 
 A implementação está em [PrimaryButton.tsx](../../src/view/components/PrimaryButton.tsx) e pode ser visualizada pelas [histórias do Storybook](../../src/view/components/PrimaryButton.stories.tsx). Execute `npm run storybook`, abra `http://localhost:6006` e use Tab para inspecionar o foco.
