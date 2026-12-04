@@ -5,6 +5,7 @@ import type { MaterialSymbolName } from "./components/MaterialSymbol";
 export const ACHIEVEMENTS_COPY = {
   title: "Conquistas",
   backLabel: "Voltar ao perfil",
+  backLabelHome: "Voltar ao início",
   subtitle: "Seu progresso fica guardado, mesmo depois de uma pausa.",
   search: "Buscar conquistas",
   loading: "Carregando suas conquistas…",
@@ -47,9 +48,12 @@ export const formatStars = (count: number): string => (count === 1 ? "1 estrela"
 export const formatCollected = (count: number): string =>
   count === 1 ? "1 estrela coletada" : `${count} estrelas coletadas`;
 
+/** "1 conquista" ou "N conquistas". */
+export const formatConquests = (count: number): string => (count === 1 ? "1 conquista" : `${count} conquistas`);
+
 /** Aviso do topo quando há o que coletar: "2 conquistas com 3 estrelas para coletar". */
 export const formatPendingBanner = (conquests: number, stars: number): string =>
-  `${conquests === 1 ? "1 conquista" : `${conquests} conquistas`} com ${formatStars(stars)} para coletar`;
+  `${formatConquests(conquests)} com ${formatStars(stars)} para coletar`;
 
 /** Anúncio ao leitor de tela depois de coletar. */
 export const formatCollectAnnouncement = (amount: number, balance: number | null): string =>

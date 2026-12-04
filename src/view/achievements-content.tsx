@@ -19,6 +19,7 @@ import {
   ACHIEVEMENTS_COPY,
   formatAchievementsCopy,
   formatCollectAnnouncement,
+  formatConquests,
   formatPendingBanner,
   formatStars,
 } from "./achievementsCopy";
@@ -38,7 +39,7 @@ import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
 const theme = themes.cosmic;
 
 export type AchievementsScreenContentProps = AchievementsState &
-  Omit<AchievementsActions, "handleReturnToProfile"> & {
+  Omit<AchievementsActions, "handleReturn"> & {
     onReturn: () => void;
   };
 
@@ -65,6 +66,7 @@ export const AchievementsScreenContent = ({
   pendingStars,
   collecting,
   lastCollect,
+  returnTo,
   collect,
   collectAll,
   setQuery,
@@ -156,7 +158,7 @@ export const AchievementsScreenContent = ({
       </View>
       <ScreenHeader
         title={ACHIEVEMENTS_COPY.title}
-        backLabel={ACHIEVEMENTS_COPY.backLabel}
+        backLabel={ACHIEVEMENTS_COPY[returnTo === "home" ? "backLabelHome" : "backLabel"]}
         onBack={onReturn}
         insetLeft={insets.left}
         insetRight={insets.right}
@@ -194,7 +196,7 @@ export const AchievementsScreenContent = ({
               label={ACHIEVEMENTS_COPY["collect.all"]}
               accessibilityLabel={formatAchievementsCopy("collect.allA11y", {
                 stars: formatStars(pendingStars),
-                count: `${pendingCount} conquistas`,
+                count: formatConquests(pendingCount),
               })}
               busy={collecting === "all"}
               disabled={collecting !== null}
@@ -282,7 +284,15 @@ export const AchievementsScreenContent = ({
         unlockedOn={selected?.unlockedDate ? formatUnlockedDate(selected.unlockedDate) : null}
         pending={selected ? pendingStarsOf(selected) : 0}
         collecting={selected !== null && collecting === selected.definition.id}
-        onCollect={selected ? () => void collect(selected.definition.id) : undefined}
+        onCollect={
+          selected
+            ? () => {
+                // As moedas voam por baixo do detalhe aberto: sem origem, a coleta não dispara o voo.
+                flightStart.current = null;
+                void collect(selected.definition.id);
+              }
+            : undefined
+        }
         onClose={closeDetail}
       />
       <CoinFlight request={flight} />

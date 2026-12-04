@@ -4,8 +4,9 @@ import SettingsScreen from "./settings";
 const createViewModel = () => ({
   policyUrl: "https://orbita83.github.io/Orbity/privacidade/",
   openingPolicy: false,
+  returnTo: "profile" as const,
   error: null as string | null,
-  handleReturnToProfile: jest.fn(),
+  handleReturn: jest.fn(),
   handleOpenPrivacyPolicy: jest.fn(async () => {}),
 });
 

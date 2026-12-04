@@ -42,6 +42,8 @@ export type AchievementsState = {
   /** Coleta em andamento (id ou `"all"`), para desabilitar o botão e evitar toque duplo. */
   collecting: string | null;
   lastCollect: AchievementCollect | null;
+  /** Tela de onde Conquistas foi aberta: o voltar leva de volta a ela (`from=home` vem do Início). */
+  returnTo: "home" | "profile";
 };
 
 export type AchievementsActions = {
@@ -55,8 +57,8 @@ export type AchievementsActions = {
   /** Fecha o detalhe e volta à lista. */
   closeDetail: () => void;
   reload: () => Promise<void>;
-  /** Volta para Meu perfil, de onde o atalho Conquistas abre. */
-  handleReturnToProfile: () => void;
+  /** Volta para a tela de origem: Início (atalho do troféu) ou Meu perfil. */
+  handleReturn: () => void;
 };
 
 /** Busca sem diferenciar maiúsculas, minúsculas e acentos (FL-0013, 3a). */
@@ -69,8 +71,8 @@ const normalize = (value: string): string =>
 
 /**
  * Tela Conquistas (UC-0013, FL-0013, issue #216). Carrega o catálogo com o progresso ao ganhar foco,
- * esconde as secretas ainda não descobertas (também da busca) e volta para Meu perfil pelo botão da
- * tela e pelo voltar do Android.
+ * esconde as secretas ainda não descobertas (também da busca) e volta para a tela de origem (Início
+ * ou Meu perfil) pelo botão da tela e pelo voltar do Android.
  */
 export const useAchievementsViewModel = (
   achievementUseCases?: IAchievementUseCases,
@@ -80,7 +82,8 @@ export const useAchievementsViewModel = (
   // Em testes que injetam só as conquistas, o saldo fica de fora.
   const cosmos =
     achievementUseCases && !cosmosUseCases ? undefined : resolveUseCase(cosmosUseCases, container.useCases.cosmos);
-  const params = useLocalSearchParams<{ highlight?: string }>();
+  const params = useLocalSearchParams<{ highlight?: string; from?: string }>();
+  const returnTo = params.from === "home" ? "home" : "profile";
   const [all, setAll] = useState<readonly AchievementProgress[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorKey, setErrorKey] = useState<AchievementsErrorKey | null>(null);
@@ -132,6 +135,7 @@ export const useAchievementsViewModel = (
         if (amount > 0) setLastCollect({ target, amount, key: ++collectKey.current });
         const [next] = await Promise.all([useCases.listAchievements(), loadBalance()]);
         setAll(next);
+        setErrorKey(null);
       } catch (error) {
         setErrorKey(error instanceof SchemaVersionError ? "error.schema" : "error.persistence");
       } finally {
@@ -145,9 +149,9 @@ export const useAchievementsViewModel = (
   const collect = useCallback((id: string) => runCollect(id, () => useCases.collectStars(id)), [runCollect, useCases]);
   const collectAll = useCallback(() => runCollect("all", () => useCases.collectAllStars()), [runCollect, useCases]);
 
-  const handleReturnToProfile = useCallback(() => {
-    router.replace("/profile");
-  }, []);
+  const handleReturn = useCallback(() => {
+    router.replace(returnTo === "home" ? "/" : "/profile");
+  }, [returnTo]);
 
   useFocusEffect(
     useCallback(() => {
@@ -160,11 +164,11 @@ export const useAchievementsViewModel = (
     useCallback(() => {
       if (Platform.OS !== "android") return;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-        handleReturnToProfile();
+        handleReturn();
         return true;
       });
       return () => subscription.remove();
-    }, [handleReturnToProfile]),
+    }, [handleReturn]),
   );
 
   const { items, secretsLeft } = useMemo(() => {
@@ -210,7 +214,8 @@ export const useAchievementsViewModel = (
       pendingStars,
       collecting,
       lastCollect,
+      returnTo,
     },
-    { collect, collectAll, setQuery, openDetail, closeDetail, reload, handleReturnToProfile },
+    { collect, collectAll, setQuery, openDetail, closeDetail, reload, handleReturn },
   ];
 };

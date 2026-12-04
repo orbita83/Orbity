@@ -5,7 +5,7 @@ import { AchievementsScreenContent } from "./achievements-content";
 const AchievementsScreen = () => {
   const [state, actions] = useAchievementsViewModel();
 
-  return <AchievementsScreenContent {...state} {...actions} onReturn={actions.handleReturnToProfile} />;
+  return <AchievementsScreenContent {...state} {...actions} onReturn={actions.handleReturn} />;
 };
 
 export default AchievementsScreen;

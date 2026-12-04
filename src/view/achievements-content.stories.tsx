@@ -44,6 +44,7 @@ const baseArgs: AchievementsScreenContentProps = {
   pendingStars: 3,
   collecting: null,
   lastCollect: null,
+  returnTo: "profile",
   collect: fn(async () => undefined),
   collectAll: fn(async () => undefined),
   setQuery: fn(),

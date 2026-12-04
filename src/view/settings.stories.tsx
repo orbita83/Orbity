@@ -6,8 +6,9 @@ import SettingsScreen from "./settings";
 const viewModel = {
   policyUrl: "https://orbita83.github.io/Orbity/privacidade/",
   openingPolicy: false,
+  returnTo: "profile" as const,
   error: null,
-  handleReturnToProfile: fn(),
+  handleReturn: fn(),
   handleOpenPrivacyPolicy: fn(async () => {}),
 };
 const meta = {

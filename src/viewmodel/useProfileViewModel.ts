@@ -149,7 +149,8 @@ export function useProfileViewModel(
   }, []);
 
   const handleOpenAchievements = useCallback((): void => {
-    router.navigate("/achievements");
+    // `from` explícito: a mesma aba pode ter sido aberta antes pelo Início (`from=home`).
+    router.navigate({ pathname: "/achievements", params: { from: "profile" } });
   }, []);
 
   const handleOpenCategories = useCallback((): void => {
@@ -157,7 +158,7 @@ export function useProfileViewModel(
   }, []);
 
   const handleOpenSettings = useCallback((): void => {
-    router.navigate("/settings");
+    router.navigate({ pathname: "/settings", params: { from: "profile" } });
   }, []);
 
   return [

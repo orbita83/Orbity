@@ -9,7 +9,11 @@ type SettingsScreenProps = { viewModel?: SettingsState & SettingsActions };
 
 const SettingsContent = ({ viewModel }: { viewModel: SettingsState & SettingsActions }) => (
   <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
-    <ScreenHeader title="Configurações" backLabel="Voltar ao perfil" onBack={viewModel.handleReturnToProfile} />
+    <ScreenHeader
+      title="Configurações"
+      backLabel={viewModel.returnTo === "home" ? "Voltar ao início" : "Voltar ao perfil"}
+      onBack={viewModel.handleReturn}
+    />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <Text accessibilityRole="header" style={styles.title}>Privacidade</Text>
       <Text style={styles.body}>Saiba como o Orbity utiliza os seus dados e como entrar em contato com a equipe.</Text>

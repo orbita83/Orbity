@@ -146,8 +146,18 @@ describe("useAchievementsViewModel", () => {
   it("volta para Meu perfil pela ação da tela", async () => {
     const stable = fakeUseCases(async () => PROGRESS);
     const { result } = await renderHook(() => useAchievementsViewModel(stable));
-    result.current[1].handleReturnToProfile();
+    expect(result.current[0].returnTo).toBe("profile");
+    result.current[1].handleReturn();
     expect(mockReplace).toHaveBeenCalledWith("/profile");
+  });
+
+  it("aberta pelo troféu do Início, volta para o Início", async () => {
+    mockParams = { from: "home" };
+    const stable = fakeUseCases(async () => PROGRESS);
+    const { result } = await renderHook(() => useAchievementsViewModel(stable));
+    expect(result.current[0].returnTo).toBe("home");
+    result.current[1].handleReturn();
+    expect(mockReplace).toHaveBeenCalledWith("/");
   });
 
   it("trata o voltar do Android enquanto a tela está aberta e remove o listener ao sair", async () => {

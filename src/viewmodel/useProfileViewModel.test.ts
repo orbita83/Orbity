@@ -286,10 +286,10 @@ describe("useProfileViewModel", () => {
 
 describe("useProfileViewModel (navegação)", () => {
   it.each([
-    ["handleOpenAchievements", "/achievements"],
+    ["handleOpenAchievements", { pathname: "/achievements", params: { from: "profile" } }],
     ["handleOpenCategories", "/categories"],
-    ["handleOpenSettings", "/settings"],
-  ] as const)("%s abre %s", async (action, path) => {
+    ["handleOpenSettings", { pathname: "/settings", params: { from: "profile" } }],
+  ] as const)("%s abre a rota certa", async (action, path) => {
     const useCases: IProfileUseCases = {
       getProfile: jest.fn(async () => ({ ...mockStudentProfile })),
       updateName: jest.fn(async (name: string) => ({ ...mockStudentProfile, name })),

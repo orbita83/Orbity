@@ -29,6 +29,7 @@ const renderScreen = (overrides: Partial<AchievementsScreenContentProps> = {}) =
     pendingStars: 2,
     collecting: null,
     lastCollect: null,
+    returnTo: "profile",
     collect: jest.fn(async () => undefined),
     collectAll: jest.fn(async () => undefined),
     setQuery: jest.fn(),
@@ -171,5 +172,10 @@ describe("AchievementsScreenContent", () => {
     const props = await renderScreen();
     await fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY.backLabel }));
     expect(props.onReturn).toHaveBeenCalledTimes(1);
+  });
+
+  it("aberta pelo Início, o cabeçalho diz que volta ao início", async () => {
+    await renderScreen({ returnTo: "home" });
+    expect(screen.getByRole("button", { name: ACHIEVEMENTS_COPY.backLabelHome })).toBeTruthy();
   });
 });
