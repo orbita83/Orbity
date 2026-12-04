@@ -115,7 +115,7 @@ describe("AchievementsScreenContent", () => {
     const props = await renderScreen({ pendingCount: 2, pendingStars: 3 });
 
     expect(screen.getByText("2 conquistas com 3 estrelas para coletar")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Coletar 3 estrelas de 2 conquistas" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Coletar tudo: 3 estrelas de 2 conquistas" }));
     expect(props.collectAll).toHaveBeenCalledTimes(1);
   });
 

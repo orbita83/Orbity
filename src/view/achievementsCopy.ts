@@ -36,7 +36,7 @@ export const ACHIEVEMENTS_COPY = {
   collect: "Coletar {stars}",
   "collect.a11y": "Coletar {stars} de {title}",
   "collect.all": "Coletar tudo",
-  "collect.allA11y": "Coletar {stars} de {count}",
+  "collect.allA11y": "Coletar tudo: {stars} de {count}",
   worth: "Vale {stars} ao concluir.",
   "reward.a11y": "Vale {stars}",
 } as const;

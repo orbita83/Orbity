@@ -52,7 +52,7 @@ export const HOME_COPY = {
   "lastSession.underOneMinute": "Última sessão: menos de 1 min em \"{title}\"",
   "today.title": "Para hoje",
   "today.seeAll": "Ver tudo",
-  "today.seeAllLabel": "Ver todas as tarefas",
+  "today.seeAllLabel": "Ver tudo: todas as tarefas",
   "today.empty": "Nada marcado para hoje. Quando quiser, planeje uma tarefa.",
   "today.task": "Tarefa",
   "today.routine": "Rotina",
