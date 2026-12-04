@@ -115,6 +115,13 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Confirmação:** o quadro de ícone `xl` da rotina, "Rotina criada!" e "{nome} já está na sua lista." com **Ver minhas rotinas**; na edição, "Rotina atualizada!", "As alterações foram salvas." e **Ver rotina**.
 - **Descartar alterações?** (edição): [modal](04-componentes/modal.md) de descarte sem ícone e sem ✕, com "A rotina continua como estava.", **Descartar** (primário) e **Continuar editando** (secundário, também o voltar do Android).
 
+### Detalhe da rotina (1.4)
+
+- **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Detalhe da rotina", em 04/12/2026. O restante da tela segue a 1.3 (resumo, contador, setas de reordenar, círculos de concluir, Excluir rotina com confirmação).
+- **Progresso:** a [barra com luz líquida](04-componentes/barra-progresso.md#barra-com-luz-líquida-progressbar-14), que anda em `motion.progress.fill` quando um passo é concluído ou desmarcado.
+- **Rotina de hoje concluída:** o aviso entra com um esmaecer de `motion.duration.medium` e é anunciado sem mover o foco.
+- **Rodapé:** **Marcar como concluída** com o reflexo de formulário (`effect.shine.period-form`); fora dos dias da rotina, desabilitado e sem reflexo.
+
 ---
 
 ## 4. Gestão de Tarefas e Ações em Lote (F5, F6)

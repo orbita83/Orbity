@@ -176,6 +176,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.flame.flicker` | 1,8 s, `ease-in-out`, contínua; escala até 1,05 × 0,96 e giro de ±2°, com a base fixa | Chama da sequência quando há dias de sequência | Novo (1.4) |
 | `motion.ring.fill`     | 800 ms, `motion.easing.standard` | Preenchimento do anel de progresso quando o valor muda | Novo (1.4) |
 | `motion.bar.fill`      | 500 ms, `motion.easing.standard` | Barra curta da próxima conquista na Tela Inicial | Novo (1.4) |
+| `motion.progress.fill` | 600 ms, `motion.easing.standard` | Barra de progresso do Detalhe da rotina quando o valor muda | Novo (1.4) |
 | `motion.form.pop`      | 320 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,6 | Ícone do quadro do formulário quando a categoria muda | Novo (1.4) |
 | `motion.form.tick`     | 240 ms, `motion.easing.standard`, subindo 6 dp | Horário de início e de término quando mudam | Novo (1.4) |
 | `motion.form.rise`     | 240 ms, `motion.easing.standard`, subindo 8 dp | Seção que aparece no formulário (Horário, descrição, erro do título) e conteúdo da grade de horas | Novo (1.4) |
@@ -210,7 +211,7 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `cosmicTokens.color.sheet`, `sheetEnd` | `#0D0D29` → `#08091D` | Gradiente do painel | Adaptado |
 | `cosmicGradients.card-selected` | `#232052` → `#141332` | Fundo do card selecionado (1.4) | Novo (1.4) |
 | `cosmicGradients.focus-card` | `#232052` → `#141332` (60%), diagonal de 135° | Fundo do card do Modo Foco na Tela Inicial, com contorno `cosmicTokens.color.sheetBorder` (1.4) | Novo (1.4) |
-| `cosmicGradients.progress-ring` | `#7137F5` → `#8A42FA` (55%) → `#D4A3FF`, diagonal | Trecho preenchido do anel de progresso (1.4) | Novo (1.4) |
+| `cosmicGradients.progress-ring` | `#7137F5` → `#8A42FA` (55%) → `#D4A3FF`, diagonal | Trecho preenchido do anel de progresso (1.4); na barra do Detalhe da rotina, horizontal e fixo na trilha inteira (o preenchimento só o revela) | Novo (1.4) |
 | `cosmicGradients.hold` | `rgba(113, 55, 245, 0.35)` → `rgba(138, 66, 250, 0.55)` | Preenchimento do toque longo, da esquerda para a direita (1.4) | Novo (1.4) |
 | `cosmicTokens.color.sheetBorder` | `#373064` | Contorno do painel | Adaptado |
 | `cosmicTokens.color.card`, `cardEnd` | `#141332` → `#0D0E26` | Gradiente dos cards | Adaptado |
@@ -290,6 +291,8 @@ Sem categoria, o ícone continua em `color.on-surface-variant` sobre `color.acti
 | `effect.charge.core` | `cosmicTokens.planet.highlight` (`#EBACFF`), 8 → 12 dp, pulso de 2,4 s | Núcleo na ponta da barra, sem faíscas (versão calma: nada salta nem muda o tamanho da barra) | Novo (1.4) |
 | `effect.liquid.light` | `#F1DBFF` a 55% e `color.on-surface` a 35%, desfoque de 3 dp | Os dois brilhos do anel de progresso da Tela Inicial | Novo (1.4) |
 | `effect.liquid.period` | 3,4 s e 4,6 s, alternados, `cubic-bezier(0.45, 0, 0.55, 1)` | Ritmos diferentes para a luz nunca se repetir igual | Novo (1.4) |
+| `effect.liquid.bar` | `#F1DBFF` a 45% (28 dp) e `color.on-surface` a 30% (20 dp), desfoque de 4 dp, 6 dp além da trilha em cima e embaixo | Os dois brilhos da barra de progresso do Detalhe da rotina, nos ritmos de `effect.liquid.period` (o segundo começa 1,2 s adiantado) | Novo (1.4) |
+| `effect.progress-label.halo` | `cosmicTokens.color.background`, raio de 4 dp, sem deslocamento | Sombra escura sob a porcentagem no meio da barra, para a luz líquida não derrubar o contraste (decisão do operador em 04/12/2026) | Novo (1.4) |
 
 #### Paleta ilustrativa dos planetas 3D do Cosmos (exceção)
 
