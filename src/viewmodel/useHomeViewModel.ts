@@ -57,6 +57,8 @@ export type HomeState = {
    * A View mostra o aviso e anima o saldo quando o número muda (ODS 1.4, passo 7).
    */
   starCelebration: number;
+  /** A aba está em foco; fora dela, as animações contínuas param (as abas continuam montadas). */
+  focused: boolean;
 };
 
 export type HomeActions = {
@@ -145,14 +147,22 @@ export const useHomeViewModel = (
   const [achievements, setAchievements] = useState<HomeAchievements | null>(null);
   const [todayItems, setTodayItems] = useState<readonly HomeTodayItem[]>([]);
   const [starCelebration, setStarCelebration] = useState(0);
+  const [focused, setFocused] = useState(false);
   const latestSummary = useRef<HomeSummary | null>(null);
   const hasSummary = useRef(false);
   const latestRequest = useRef(0);
+  const latestAgenda = useRef(0);
+  const latestExtras = useRef(0);
+  const inFlight = useRef<Promise<void> | null>(null);
   const mounted = useRef(true);
 
   const handleOpenFocus = useCallback(() => router.navigate("/focus-session"), []);
-  const handleOpenSettings = useCallback(() => router.navigate("/settings"), []);
-  const handleOpenAchievements = useCallback(() => router.navigate("/achievements"), []);
+  // `from` diz para onde o voltar de Configurações e de Conquistas leva (aqui, de volta ao Início).
+  const handleOpenSettings = useCallback(() => router.navigate({ pathname: "/settings", params: { from: "home" } }), []);
+  const handleOpenAchievements = useCallback(
+    () => router.navigate({ pathname: "/achievements", params: { from: "home" } }),
+    [],
+  );
   const handleOpenCosmos = useCallback(() => router.navigate("/cosmos"), []);
   const handleOpenTasks = useCallback(() => router.navigate("/tasks"), []);
 
@@ -180,9 +190,11 @@ export const useHomeViewModel = (
 
   const fetchAgenda = useCallback((): Promise<void> => {
     if (!resolvedTasks || !resolvedRoutines) return Promise.resolve();
+    // Só a leitura mais recente vale: uma resposta antiga não desfaz a marcação de um toque novo.
+    const request = ++latestAgenda.current;
     return Promise.all([resolvedTasks.listTasks(), resolvedRoutines.listRoutines(), resolvedTasks.listCategories()]).then(
       ([tasks, routines, categories]) => {
-        if (!mounted.current) return;
+        if (!mounted.current || request !== latestAgenda.current) return;
         const today = resolvedTasks.todayLocal();
         setTodayItems(
           selectTodayAgenda(tasks, routines, today).map((item) => ({
@@ -197,27 +209,34 @@ export const useHomeViewModel = (
   }, [resolvedRoutines, resolvedTasks]);
 
   const fetchExtras = useCallback((): void => {
+    const request = ++latestExtras.current;
+    const isCurrent = () => mounted.current && request === latestExtras.current;
     resolvedProfile?.getProfile().then(
-      (profile) => mounted.current && setName(profile.name),
+      (profile) => isCurrent() && setName(profile.name),
       () => undefined,
     );
     resolvedCosmos?.load().then(
       (snapshot) => {
-        if (!mounted.current) return;
+        if (!isCurrent()) return;
         setBalance(snapshot.balance);
         setConstellation(selectCurrentConstellation(snapshot.lit));
       },
       () => undefined,
     );
     resolvedAchievements?.listAchievements().then(
-      (all) => mounted.current && setAchievements(summarizeAchievements(all)),
+      (all) => isCurrent() && setAchievements(summarizeAchievements(all)),
       () => undefined,
     );
   }, [resolvedAchievements, resolvedCosmos, resolvedProfile]);
 
   const refreshAll = useCallback((): Promise<void> => {
     fetchExtras();
-    return Promise.all([fetchHome(), fetchAgenda()]).then(() => undefined);
+    const reading = Promise.all([fetchHome(), fetchAgenda()]).then(() => undefined);
+    inFlight.current = reading;
+    void reading.then(() => {
+      if (inFlight.current === reading) inFlight.current = null;
+    });
+    return reading;
   }, [fetchAgenda, fetchExtras, fetchHome]);
 
   useEffect(() => {
@@ -244,9 +263,13 @@ export const useHomeViewModel = (
   }, [handleOpenFocus, refreshAll, resolvedFocus, useCases]);
 
   // Recalcula ao voltar para a aba, para refletir o que mudou em Tarefas, Rotinas, Cosmos e Conquistas.
+  // O primeiro foco chega logo depois da montagem: com uma leitura em andamento, não lê tudo de novo.
+  // Fora de foco, a View para as animações contínuas (as abas continuam montadas).
   useFocusEffect(
     useCallback(() => {
-      void refreshAll();
+      setFocused(true);
+      if (!inFlight.current) void refreshAll();
+      return () => setFocused(false);
     }, [refreshAll]),
   );
 
@@ -294,6 +317,7 @@ export const useHomeViewModel = (
       achievements,
       todayItems,
       starCelebration,
+      focused,
     },
     {
       retry,

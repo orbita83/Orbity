@@ -275,6 +275,31 @@ describe("useHomeViewModel (navegação)", () => {
     expect(useCases.loadHome).toHaveBeenCalledTimes(2);
   });
 
+  it("o primeiro foco, com a leitura da montagem em andamento, não lê tudo de novo", async () => {
+    let finish!: (summary: HomeSummary) => void;
+    const useCases = useCasesFrom();
+    (useCases.loadHome as jest.Mock)
+      .mockImplementationOnce(() => new Promise<HomeSummary>((resolve) => { finish = resolve; }))
+      .mockResolvedValueOnce(summaryWith(2));
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    expect(result.current[0].focused).toBe(false);
+    await act(async () => {
+      focusScreen();
+    });
+    expect(result.current[0].focused).toBe(true);
+    expect(useCases.loadHome).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish(summaryWith(1));
+    });
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+    // Terminada a leitura, um foco novo volta a recalcular.
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(2));
+    expect(useCases.loadHome).toHaveBeenCalledTimes(2);
+  });
+
   it("handleOpenFocus navega para /focus-session e toque na notificação de ciclo abre a sessão", async () => {
     let notificationHandler: (() => void) | undefined;
     const focusUseCases: IFocusUseCases = {

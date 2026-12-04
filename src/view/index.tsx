@@ -18,6 +18,7 @@ const HomeScreen = () => {
       achievements={state.achievements}
       todayItems={state.todayItems}
       starCelebration={state.starCelebration}
+      paused={!state.focused}
       reduceMotion={reduceMotion}
       onRetry={() => void actions.retry()}
       onStartFocus={actions.handleOpenFocus}

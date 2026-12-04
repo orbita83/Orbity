@@ -54,6 +54,8 @@ export type HomeScreenContentProps = {
   onToggleTodayItem?: (item: HomeTodayItem) => void;
   /** Sobe quando concluir rende a estrela de hoje: mostra o aviso e anima o saldo (passo 7). */
   starCelebration?: number;
+  /** Tela fora de foco: param as animações contínuas (chama, semana, anel e brilho do botão). */
+  paused?: boolean;
 };
 
 /** Seção que entra em cascata (`motion.stagger`): sobe 12 dp e aparece. Com movimento reduzido, entra direto. */
@@ -127,15 +129,19 @@ const CoinTile = ({
 }) => {
   const value = balance ?? 0;
   const balanceText = `${value} ${starsUnit(value)}`;
-  const label = constellation
-    ? formatCopy("stars.label", {
-        balance: balanceText,
-        name: constellation.name,
-        lit: constellation.lit,
-        total: constellation.total,
-        planet: constellation.planetName,
-      })
-    : balanceText;
+  // Enquanto o saldo carrega, a tela mostra "–" e o leitor de tela diz que está carregando, não "0".
+  const label =
+    balance === null
+      ? HOME_COPY["stars.loading"]
+      : constellation
+        ? formatCopy("stars.label", {
+            balance: balanceText,
+            name: constellation.name,
+            lit: constellation.lit,
+            total: constellation.total,
+            planet: constellation.planetName,
+          })
+        : balanceText;
   // A estrela do dia: a moeda dá uma volta (`motion.coin.flip`) e o número pula (`motion.coin.bump`).
   const flip = useCelebration(celebration, reduceMotion, motion.coinFlip, STANDARD);
   const bump = useCelebration(celebration, reduceMotion, motion.coinBump, BUMP_EASING);
@@ -229,7 +235,7 @@ const TrophyTile = ({
         next: next
           ? formatCopy("achievements.labelNext", {
               title: next.definition.title,
-              progress: `${next.current} de ${next.definition.target}`,
+              progress: formatCopy("achievements.progress", { current: next.current, target: next.definition.target }),
             })
           : HOME_COPY["achievements.allDone"],
       })
@@ -334,6 +340,7 @@ export const HomeScreenContent = ({
   onOpenTasks,
   onToggleTodayItem,
   starCelebration = 0,
+  paused = false,
 }: HomeScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const ready = status === "ready" && summary !== null;
@@ -398,7 +405,12 @@ export const HomeScreenContent = ({
         {ready ? (
           <>
             <Cascade index={0} reduceMotion={reduceMotion}>
-              <StreakWeekCard days={summary.streak.currentDays} week={summary.week ?? []} reduceMotion={reduceMotion} />
+              <StreakWeekCard
+                days={summary.streak.currentDays}
+                week={summary.week ?? []}
+                reduceMotion={reduceMotion}
+                paused={paused}
+              />
             </Cascade>
 
             <Cascade index={1} reduceMotion={reduceMotion}>
@@ -425,6 +437,7 @@ export const HomeScreenContent = ({
                   ratio={summary.progress.ratio ?? 0}
                   label={formatCopy("progress.percent", { percent: Math.round((summary.progress.ratio ?? 0) * 100) })}
                   reduceMotion={reduceMotion}
+                  paused={paused}
                 />
                 <View style={styles.progressText}>
                   <Text allowFontScaling style={styles.cardTitle}>
@@ -468,7 +481,7 @@ export const HomeScreenContent = ({
                 </View>
                 <PrimaryButton
                   theme={theme}
-                  shine
+                  shine={!paused}
                   icon={<MaterialSymbol name="play_arrow" filled color={theme.button.label} size={theme.navbar.iconSize} />}
                   label={HOME_COPY[summary.focus.activeSession ? "focus.resume" : "focus.start"]}
                   disabled={focusBlocked}

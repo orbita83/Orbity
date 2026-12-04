@@ -18,6 +18,8 @@ export type StreakWeekCardProps = {
   days: number;
   week: readonly StreakWeekDay[];
   reduceMotion: boolean;
+  /** Tela fora de foco: a chama e a flutuação param, sem repetir o pulo de entrada ao voltar. */
+  paused?: boolean;
 };
 
 /** Rótulo único do card para o leitor de tela: sequência, dias estudados e o dia de hoje. */
@@ -68,12 +70,22 @@ const Flame = ({ lit, reduceMotion }: { lit: boolean; reduceMotion: boolean }) =
   );
 };
 
-const WeekDay = ({ day, index, reduceMotion }: { day: StreakWeekDay; index: number; reduceMotion: boolean }) => {
+const WeekDay = ({
+  day,
+  index,
+  reduceMotion,
+  paused,
+}: {
+  day: StreakWeekDay;
+  index: number;
+  reduceMotion: boolean;
+  paused: boolean;
+}) => {
   const [offset] = useState(() => new Animated.Value(0));
   const [pop] = useState(() => new Animated.Value(day.active && !reduceMotion ? 0 : 1));
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || paused) {
       offset.setValue(0);
       return undefined;
     }
@@ -90,7 +102,7 @@ const WeekDay = ({ day, index, reduceMotion }: { day: StreakWeekDay; index: numb
       clearTimeout(timer);
       loop.stop();
     };
-  }, [index, offset, reduceMotion]);
+  }, [index, offset, paused, reduceMotion]);
 
   // O dia estudado entra com um pulo (`motion.pop`), em cascata pela semana.
   useEffect(() => {
@@ -139,11 +151,11 @@ const WeekDay = ({ day, index, reduceMotion }: { day: StreakWeekDay; index: numb
  * futuro fica vazio, nunca como falta. A chama tremula, os dias estudados pulam ao entrar e a semana
  * flutua devagar; tudo para com movimento reduzido.
  */
-export const StreakWeekCard = ({ days, week, reduceMotion }: StreakWeekCardProps) => (
+export const StreakWeekCard = ({ days, week, reduceMotion, paused = false }: StreakWeekCardProps) => (
   <View accessible accessibilityLabel={describeStreakWeek(days, week)} style={styles.card}>
     <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
     <View style={styles.top}>
-      <Flame lit={days > 0} reduceMotion={reduceMotion} />
+      <Flame lit={days > 0} reduceMotion={reduceMotion || paused} />
       <Text allowFontScaling style={styles.count}>
         {days}
       </Text>
@@ -153,7 +165,7 @@ export const StreakWeekCard = ({ days, week, reduceMotion }: StreakWeekCardProps
     </View>
     <View style={styles.week}>
       {week.map((day, index) => (
-        <WeekDay key={day.date.toString()} day={day} index={index} reduceMotion={reduceMotion} />
+        <WeekDay key={day.date.toString()} day={day} index={index} reduceMotion={reduceMotion} paused={paused} />
       ))}
     </View>
   </View>

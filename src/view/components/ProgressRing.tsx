@@ -39,6 +39,8 @@ export type ProgressRingProps = {
   /** Texto do centro (ex.: "60%"). */
   label: string;
   reduceMotion: boolean;
+  /** Tela fora de foco: a luz para (ela roda na thread de JS, então não pode correr escondida). */
+  paused?: boolean;
 };
 
 const useLiquidLoop = (period: number, enabled: boolean): Animated.Value => {
@@ -67,11 +69,11 @@ const useLiquidLoop = (period: number, enabled: boolean): Animated.Value => {
  * (`effect.liquid.*`): dois brilhos que escorrem só dentro dele, em ritmos diferentes. É decorativo;
  * o número fica em texto no centro e ao lado. Com movimento reduzido, a luz para.
  */
-export const ProgressRing = ({ ratio, label, reduceMotion }: ProgressRingProps) => {
+export const ProgressRing = ({ ratio, label, reduceMotion, paused = false }: ProgressRingProps) => {
   const clamped = Math.max(0, Math.min(1, ratio));
   const filled = CIRCUMFERENCE * clamped;
   const glow = Math.min(CIRCUMFERENCE * GLOW_RATIO, filled / 2);
-  const animate = !reduceMotion && glow > 0;
+  const animate = !reduceMotion && !paused && glow > 0;
   const a = useLiquidLoop(liquid.periodA, animate);
   const b = useLiquidLoop(liquid.periodB, animate);
   // O brilho anda de 0 até o fim do trecho preenchido (offset negativo avança no sentido do traço).
