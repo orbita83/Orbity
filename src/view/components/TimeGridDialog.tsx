@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { EnterTransition } from "./EnterTransition";
@@ -6,7 +7,15 @@ import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
 const DIALOG_MAX_WIDTH = theme.size.dialogIcon * 5;
-const HOUR_COLUMNS = 6;
+// Até 6 colunas de horas; em telas estreitas, menos colunas, para cada círculo manter 48 dp (target.min-size).
+const HOUR_COLUMN_CHOICES = [6, 4, 3] as const;
+const CELL_GAP = theme.space.sm;
+
+/** Maior número de colunas em que cada hora ainda tem a largura mínima de toque. */
+export const hourColumnsFor = (width: number): number =>
+  HOUR_COLUMN_CHOICES.find(
+    (columns) => columns * theme.target.minSize + (columns - 1) * CELL_GAP <= width,
+  ) ?? HOUR_COLUMN_CHOICES[HOUR_COLUMN_CHOICES.length - 1];
 const MINUTE_COLUMNS = 2;
 
 export type TimeGridOption = {
@@ -21,7 +30,7 @@ export type TimeGridDialogProps = {
   visible: boolean;
   /** "Que horas começa?" na grade de horas; "Começa às 08:" na de minutos. */
   title: string;
-  /** `hour`: grade de 6 colunas com as horas; `minute`: grade de 2 colunas com os quartos de hora. */
+  /** `hour`: grade de até 6 colunas com as horas (menos em telas estreitas); `minute`: 2 colunas com os quartos de hora. */
   mode: "hour" | "minute";
   options: readonly TimeGridOption[];
   onPick: (value: number) => void;
@@ -54,7 +63,9 @@ export const TimeGridDialog = ({
 }: TimeGridDialogProps) => {
   const reduceMotion = useReduceMotion();
   const hours = mode === "hour";
-  const columns = hours ? HOUR_COLUMNS : MINUTE_COLUMNS;
+  // Sem a largura medida ainda, começa com 4 colunas, que cabem nos telefones estreitos.
+  const [gridWidth, setGridWidth] = useState(0);
+  const columns = hours ? (gridWidth > 0 ? hourColumnsFor(gridWidth) : HOUR_COLUMN_CHOICES[1]) : MINUTE_COLUMNS;
   const rows = chunk(options, columns);
   const pressedStyles = (pressed: boolean) => [pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale];
   return (
@@ -98,7 +109,12 @@ export const TimeGridDialog = ({
               </Pressable>
             </View>
             <EnterTransition key={mode} style={styles.grid}>
-              <View accessibilityRole="radiogroup" accessibilityLabel={title} style={styles.gridInner}>
+              <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel={title}
+                onLayout={(event: LayoutChangeEvent) => setGridWidth(event.nativeEvent.layout.width)}
+                style={styles.gridInner}
+              >
                 {rows.map((row) => (
                   <View key={row[0]?.value} style={styles.row}>
                     {row.map((option) => (
@@ -179,8 +195,8 @@ const styles = StyleSheet.create({
   back: { marginLeft: -theme.space.md + theme.primitive["space-4"] },
   title: { ...theme.font["card-title"], color: theme.color["on-surface"], flex: 1 },
   grid: { paddingRight: theme.space.sm },
-  gridInner: { gap: theme.space.sm },
-  row: { flexDirection: "row", gap: theme.space.sm },
+  gridInner: { gap: CELL_GAP },
+  row: { flexDirection: "row", gap: CELL_GAP },
   hour: { ...cell, minHeight: theme.target.minSize, borderRadius: theme.target.minSize / 2 },
   minute: { ...cell, minHeight: theme.size.dialogIcon - theme.space.lg - theme.space.sm, borderRadius: theme.radius.lg },
   optionSelected: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.action, backgroundColor: theme.color.action },
