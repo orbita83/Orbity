@@ -65,10 +65,46 @@ export const TASKS_COPY = {
   "form.editTitle": "Editar tarefa",
   "form.editClose": "Fechar sem salvar",
   "form.name": "Título da tarefa",
-  "form.name.placeholder": "Ex.: Revisar SOLID",
+  "form.name.placeholder": "O que você vai estudar?",
+  "form.name.label": "Título",
   "form.name.error": "Dê um título para a tarefa.",
   "form.description": "Descrição",
-  "form.description.placeholder": "Ex.: Revisar o princípio da responsabilidade única",
+  "form.description.placeholder": "Detalhes, links, páginas…",
+  "form.description.add": "Adicionar descrição",
+  "form.when": "Quando",
+  "form.day": "Dia",
+  "form.day.none": "Sem data",
+  "form.day.none.top": "Sem",
+  "form.day.none.main": "data",
+  "form.day.today": "Hoje",
+  "form.day.tomorrow": "Amanhã",
+  "form.day.other": "Outra data",
+  "form.day.other.top": "Outra",
+  "form.day.long": "{name}, {day} de {month}",
+  "form.schedule": "Horário",
+  "form.schedule.none": "Sem horário",
+  "form.period.morning": "Manhã",
+  "form.period.afternoon": "Tarde",
+  "form.period.night": "Noite",
+  "form.period.other": "Outro",
+  "form.period.long": "{label}, {time}",
+  "form.time.earlier": "Começar 15 minutos antes",
+  "form.time.later": "Começar 15 minutos depois",
+  "form.time.startButton": "Início, {time}. Escolher outro horário",
+  "form.time.endButton": "Término, {time}. Escolher outro horário",
+  "form.time.range": "Das {start} às {end}",
+  "form.duration": "Duração",
+  "form.duration.minutes": "{n} min",
+  "form.duration.hours": "{h} h",
+  "form.duration.hoursMinutes": "{h} h {m}",
+  "form.reminderAt": "Lembrete às {time}",
+  "timeGrid.start.title": "Que horas começa?",
+  "timeGrid.start.minutes": "Começa às {hour}:",
+  "timeGrid.end.title": "Que horas termina?",
+  "timeGrid.end.minutes": "Termina às {hour}:",
+  "timeGrid.back": "Voltar para as horas",
+  "timeGrid.close": "Fechar",
+  "timeGrid.hour": "{h} horas",
   "form.start": "Início",
   "form.end": "Término",
   "form.date": "Data",
@@ -96,6 +132,9 @@ export const TASKS_COPY = {
   "form.editSubmit": "Salvar alterações",
   "created.title": "Tarefa criada!",
   "created.message": "Sua tarefa foi adicionada à lista de tarefas.",
+  "created.fallbackTitle": "Sua tarefa",
+  "created.when": "{title} · {day}",
+  "created.whenTime": "{title} · {day} às {time}",
   "created.action": "Ver minhas tarefas",
   "updated.title": "Tarefa atualizada!",
   "updated.message": "As alterações da sua tarefa foram salvas.",
@@ -112,4 +151,43 @@ export type TasksCopyKey = keyof typeof TASKS_COPY;
 /** Troca os marcadores `{nome}` pelos valores. */
 export function formatTasksCopy(key: TasksCopyKey, values: Record<string, string | number> = {}): string {
   return TASKS_COPY[key].replace(/\{(\w+)\}/g, (match, name: string) => (name in values ? String(values[name]) : match));
+}
+
+const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
+const WEEKDAY_LONG = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"] as const;
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"] as const;
+
+/** Dia do formulário de tarefa, como a ViewModel entrega (`StripDay`). */
+type FormDay = { readonly offset: number; readonly weekday: number; readonly day: number; readonly month: number };
+
+/** Linha de cima do chip do dia: "Hoje", "Amanhã" ou "Qui". */
+export function formatDayChipTop(day: FormDay): string {
+  if (day.offset === 0) return TASKS_COPY["form.day.today"];
+  if (day.offset === 1) return TASKS_COPY["form.day.tomorrow"];
+  return WEEKDAY_SHORT[day.weekday];
+}
+
+/** Nome curto do dia: "Hoje", "Amanhã" ou "Sáb, 5". */
+export function formatDayName(day: FormDay): string {
+  return day.offset === 0 || day.offset === 1 ? formatDayChipTop(day) : `${WEEKDAY_SHORT[day.weekday]}, ${day.day}`;
+}
+
+/** Resumo do "Quando": "Hoje, 3 de dezembro" ou "Sáb, 5 de dezembro". */
+export function formatDaySummary(day: FormDay): string {
+  return formatTasksCopy("form.day.long", { name: formatDayChipTop(day), day: day.day, month: MONTHS[day.month - 1] });
+}
+
+/** Nome acessível do chip: "Hoje, 3 de dezembro" ou "sábado, 5 de dezembro". */
+export function formatDayLong(day: FormDay): string {
+  const name = day.offset === 0 || day.offset === 1 ? formatDayChipTop(day) : WEEKDAY_LONG[day.weekday];
+  return formatTasksCopy("form.day.long", { name, day: day.day, month: MONTHS[day.month - 1] });
+}
+
+/** Duração em texto: "25 min", "1 h", "1 h 30". */
+export function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return formatTasksCopy("form.duration.minutes", { n: rest });
+  if (rest === 0) return formatTasksCopy("form.duration.hours", { h: hours });
+  return formatTasksCopy("form.duration.hoursMinutes", { h: hours, m: String(rest).padStart(2, "0") });
 }
