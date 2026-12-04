@@ -29,6 +29,8 @@ export type NewRoutineState = {
   discardVisible: boolean;
   /** Categorias salvas no DataSource para o seletor de ícone da rotina (issue #213). */
   categories?: readonly Category[];
+  /** Descrição aberta: pelo botão "Adicionar descrição" ou porque a rotina já tem descrição (ODS 1.4). */
+  descriptionOpen: boolean;
 };
 
 export type NewRoutineActions = {
@@ -36,8 +38,12 @@ export type NewRoutineActions = {
   setIcon: (icon: RoutineIcon) => void;
   setDescription: (value: string) => void;
   toggleDay: (day: number) => void;
+  /** Atalho de dias (Todo dia, Seg a Sex, Fim de semana): troca os dias marcados pelos do atalho. */
+  setDays: (days: readonly number[]) => void;
   setDraft: (value: string) => void;
   addTask: () => void;
+  /** Adiciona um passo sugerido; um passo que já está na lista não se repete. */
+  addSuggestedTask: (title: string) => void;
   removeTask: (index: number) => void;
   moveTaskUp: (index: number) => void;
   submit: () => void;
@@ -46,6 +52,7 @@ export type NewRoutineActions = {
   requestLeave: () => boolean;
   /** "Continuar editando": fecha a confirmação. */
   cancelLeave: () => void;
+  openDescription: () => void;
   /** Limpa o formulário e sai: para o detalhe na edição, para a lista na criação (FL-0007, passo 4). */
   handleLeave: () => void;
 };
@@ -96,6 +103,7 @@ export const useNewRoutineViewModel = (
   const [created, setCreated] = useState(false);
   const [loading, setLoading] = useState(editing);
   const [discardVisible, setDiscardVisible] = useState(false);
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const mounted = useRef(true);
 
@@ -111,6 +119,7 @@ export const useNewRoutineViewModel = (
     setCreated(false);
     setLoading(Boolean(editingId));
     setDiscardVisible(false);
+    setDescriptionExpanded(false);
   }
 
   useEffect(() => {
@@ -197,6 +206,19 @@ export const useNewRoutineViewModel = (
     [update],
   );
 
+  const setDays = useCallback(
+    (days: readonly number[]) => update((current) => ({ ...current, days: [...days].sort((a, b) => a - b) })),
+    [update],
+  );
+
+  const addSuggestedTask = useCallback(
+    (title: string) =>
+      update((current) =>
+        current.items.some((item) => item.title === title) ? current : { ...current, items: [...current.items, { title }] },
+      ),
+    [update],
+  );
+
   const addTask = useCallback(() => {
     const title = draft.trim();
     if (title === "") return;
@@ -257,6 +279,7 @@ export const useNewRoutineViewModel = (
     setSubmitting(false);
     setCreated(false);
     setDiscardVisible(false);
+    setDescriptionExpanded(false);
   }, []);
 
   const dirty = snapshotOf(fields) !== baseline || draft.trim() !== "";
@@ -269,6 +292,7 @@ export const useNewRoutineViewModel = (
     return true;
   }, [created, dirty, editing]);
   const cancelLeave = useCallback(() => setDiscardVisible(false), []);
+  const openDescription = useCallback(() => setDescriptionExpanded(true), []);
 
   const tasks = useMemo(() => fields.items.map((item) => item.title), [fields.items]);
 
@@ -299,20 +323,24 @@ export const useNewRoutineViewModel = (
       loading,
       discardVisible,
       categories,
+      descriptionOpen: descriptionExpanded || fields.description.length > 0,
     },
     {
       setName,
       setIcon,
       setDescription,
       toggleDay,
+      setDays,
       setDraft,
       addTask,
+      addSuggestedTask,
       removeTask,
       moveTaskUp,
       submit,
       reset,
       requestLeave,
       cancelLeave,
+      openDescription,
       handleLeave,
     },
   ];
