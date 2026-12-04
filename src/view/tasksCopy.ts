@@ -42,10 +42,13 @@ export const TASKS_COPY = {
   "details.start": "Início",
   "details.end": "Término",
   "details.none": "Sem data",
-  "details.category": "Categoria",
   "details.complete": "Marcar como concluída",
   "details.reopen": "Desmarcar conclusão",
-  "details.deleteHint": "Para excluir, use o \"•••\" ou o toque longo na lista de tarefas.",
+  "details.status.pending": "Pendente",
+  "details.status.done": "Concluída",
+  "details.setDate": "Definir data",
+  "details.moment": "{label}: {day}",
+  "details.moment.time": "{label}: {day}, {time}",
   "details.missing.title": "Tarefa não encontrada",
   "details.missing.message": "Ela pode ter sido excluída. Volte para a lista de tarefas.",
   "delete.title.one": "Excluir tarefa?",
@@ -181,6 +184,18 @@ export function formatDaySummary(day: FormDay): string {
 export function formatDayLong(day: FormDay): string {
   const name = day.offset === 0 || day.offset === 1 ? formatDayChipTop(day) : WEEKDAY_LONG[day.weekday];
   return formatTasksCopy("form.day.long", { name, day: day.day, month: MONTHS[day.month - 1] });
+}
+
+type Moment = { readonly weekday: number; readonly day: number; readonly month: number; readonly year: number };
+
+/** Dia de uma ponta do detalhe: "ter, 20 de outubro". */
+export function formatMomentDay(moment: Moment): string {
+  return `${WEEKDAY_SHORT[moment.weekday].toLowerCase()}, ${moment.day} de ${MONTHS[moment.month - 1]}`;
+}
+
+/** Dia por extenso para o leitor de tela: "terça, 20 de outubro de 2026". */
+export function formatMomentDayLong(moment: Moment): string {
+  return `${WEEKDAY_LONG[moment.weekday].replace("-feira", "")}, ${moment.day} de ${MONTHS[moment.month - 1]} de ${moment.year}`;
 }
 
 /** Duração em texto: "25 min", "1 h", "1 h 30". */
