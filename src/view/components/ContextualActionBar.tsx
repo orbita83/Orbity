@@ -227,7 +227,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
     minHeight: theme.size.dockAction,
     flexDirection: "row",
+    // Com quebra de linha, o Yoga gruda as linhas no topo (alignContent padrão `flex-start`): sem o
+    // `alignContent`, ícone, rótulo e selo ficam altos dentro dos 56 dp do botão.
     flexWrap: "wrap",
+    alignContent: "center",
     alignItems: "center",
     justifyContent: "center",
     gap: theme.space.sm,
