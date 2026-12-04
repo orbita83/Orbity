@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
@@ -405,23 +405,29 @@ const detailsProps = (overrides: Partial<RoutineDetailsScreenContentProps> = {})
 
 describe("RoutineDetailsScreenContent", () => {
   it("#220: a largura do preenchimento da barra acompanha as tarefas concluídas, de 0% a 100%", async () => {
+    // A largura anda em motion.progress.fill (600 ms): o relógio falso leva a barra até o valor final.
+    jest.useFakeTimers();
+    const settle = () => act(() => jest.advanceTimersByTime(themes.cosmic.motion.progressFill + 100));
     const total = PROTOTYPE_ROUTINE_DETAILS.tasks.length;
     await inSafeArea(<RoutineDetailsScreenContent {...detailsProps({ completedCount: 0 })} />);
-    expect(screen.queryByTestId("routine-progress-fill")).toBeNull();
+    expect(screen.queryByTestId("progress-bar-fill")).toBeNull();
 
     await screen.rerender(
       <SafeAreaProvider initialMetrics={metrics}>
         <RoutineDetailsScreenContent {...detailsProps({ completedCount: 1 })} />
       </SafeAreaProvider>,
     );
-    expect(screen.getByTestId("routine-progress-fill")).toHaveStyle({ width: `${(1 / total) * 100}%` });
+    await settle();
+    expect(screen.getByTestId("progress-bar-fill")).toHaveStyle({ width: `${(1 / total) * 100}%` });
 
     await screen.rerender(
       <SafeAreaProvider initialMetrics={metrics}>
         <RoutineDetailsScreenContent {...detailsProps({ completedCount: total })} />
       </SafeAreaProvider>,
     );
-    expect(screen.getByTestId("routine-progress-fill")).toHaveStyle({ width: "100%" });
+    await settle();
+    expect(screen.getByTestId("progress-bar-fill")).toHaveStyle({ width: "100%" });
+    jest.useRealTimers();
   });
 
   it("3.2: resumo, progresso, tarefas e Marcar como concluída", async () => {

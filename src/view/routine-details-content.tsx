@@ -6,7 +6,9 @@ import { ConfirmDialog } from "./components/ConfirmDialog";
 import { GradientSurface } from "./components/GradientSurface";
 import { IconTile } from "./components/IconTile";
 import { MaterialSymbol, type MaterialSymbolName } from "./components/MaterialSymbol";
+import { EnterTransition } from "./components/EnterTransition";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { ProgressBar } from "./components/ProgressBar";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
 import {
@@ -201,26 +203,15 @@ export const RoutineDetailsScreenContent = ({
               </Text>
             </View>
           </View>
-          <View
-            accessible
-            accessibilityRole="progressbar"
+          <ProgressBar
+            now={completedCount}
+            max={total}
             accessibilityLabel={ROUTINES_COPY["details.progress.label"]}
-            accessibilityValue={{ min: 0, max: total, now: completedCount, text: progressText }}
-            style={styles.track}
-          >
-            {percent > 0 ? (
-              <View testID="routine-progress-fill" style={[styles.fill, { width: `${percent}%` }]}>
-                <GradientSurface from={cosmicGradients.progress[0]} to={cosmicGradients.progress[1]} horizontal />
-              </View>
-            ) : null}
-            {percentLabel !== null ? (
-              <View pointerEvents="none" style={styles.percent}>
-                <Text allowFontScaling style={styles.percentLabel}>
-                  {formatRoutinesCopy("details.progress.percent", { percent: percentLabel })}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+            valueText={progressText}
+            centerLabel={
+              percentLabel === null ? undefined : formatRoutinesCopy("details.progress.percent", { percent: percentLabel })
+            }
+          />
 
           {routine.tasks.map((task, index) => (
             <View key={task.id} style={styles.task}>
@@ -282,12 +273,14 @@ export const RoutineDetailsScreenContent = ({
           ) : null}
 
           {doneToday ? (
-            <View accessible accessibilityRole="text" accessibilityLiveRegion="polite" style={styles.celebration}>
-              <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
-              <Text allowFontScaling style={styles.celebrationText}>
-                {ROUTINES_COPY["details.allDone"]}
-              </Text>
-            </View>
+            <EnterTransition variant="fade">
+              <View accessible accessibilityRole="text" accessibilityLiveRegion="polite" style={styles.celebration}>
+                <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
+                <Text allowFontScaling style={styles.celebrationText}>
+                  {ROUTINES_COPY["details.allDone"]}
+                </Text>
+              </View>
+            </EnterTransition>
           ) : null}
         </View>
 
@@ -346,6 +339,8 @@ export const RoutineDetailsScreenContent = ({
             }
             onPress={completeAll}
             disabled={inactive}
+            shine
+            shineCalm
           />
         )}
       </View>
@@ -430,18 +425,8 @@ const styles = StyleSheet.create({
     paddingVertical: theme.primitive["space-4"],
     paddingHorizontal: theme.space.sm,
   },
-  percent: { alignItems: "center", justifyContent: "center", paddingHorizontal: theme.space.sm },
-  percentLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   sectionTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   counter: { ...theme.font.label, color: theme.color["on-surface"] },
-  track: {
-    minHeight: theme.progress.height,
-    justifyContent: "center",
-    borderRadius: theme.progress.height / 2,
-    backgroundColor: theme.progress.track,
-    overflow: "hidden",
-  },
-  fill: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: theme.progress.height / 2, overflow: "hidden" },
   task: {
     flexDirection: "row",
     alignItems: "center",
