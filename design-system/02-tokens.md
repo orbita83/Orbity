@@ -75,6 +75,7 @@
 | `font.caption`| Roboto | 12 px   | 400  | 16 px           | Texto de apoio e legendas | Novo (1.2) |
 | `font.card-title`| Roboto | 16 px | 600 | 24 px          | Título de card do painel da Tela Inicial | Novo (1.2) |
 | `font.body-sm`| Roboto | 14 px   | 400  | 20 px           | Descrição de card e texto de apoio do painel | Novo (1.2) |
+| `font.count` | Roboto  | 32 px   | 700  | 40 px           | Número de selecionadas no cabeçalho da seleção (algarismos tabulares) | Novo (1.4) |
 
 ### Espaço, forma e elevação
 
@@ -93,6 +94,9 @@
 | `focus.ring-offset`| 2 dp    | Distância entre foco e componente   | Herdado  |
 | `size.progress-height` | 20 dp | Altura da barra de progresso        | Novo (1.2) |
 | `size.handle-width` / `size.handle-height` | 40 × 4 dp | Alça do painel deslizante (1.2; antes 40 × 5, fora da grade) | Novo (1.2) |
+| `size.selection-mark` | 28 dp (✓ de 18 dp) | Marca de seleção dos cards | Novo (1.4) |
+| `size.dock-action` | 56 dp | Altura dos botões do dock da seleção | Novo (1.4) |
+| `size.dock-clearance` | 112 dp | Espaço no fim da lista para o dock não cobrir o último card | Novo (1.4) |
 | `size.achievement-badge` | 60 dp | Caixa da conquista no painel      | Novo (1.2) |
 | `size.achievement-badge-list` | 56 dp | Caixa da conquista na lista da tela Conquistas (#216) | Novo (1.4, proposta) |
 | `size.achievement-medal` | 120 dp | Medalha da conquista no toast ampliado e no detalhe (#216, #333) | Novo (1.4, proposta) |
@@ -122,6 +126,7 @@ Com movimento reduzido, os três somem e fica a cor sólida.
 | `shadow.bar` | `0 -8px 24px rgba(3, 4, 23, 0.6)` | NavBar, barra de ações contextuais e barra do botão Criar | Novo (1.2) |
 | `shadow.bar-top` | `0 8px 24px rgba(3, 4, 23, 0.6)` | Cabeçalho fixo | Novo (1.2) |
 | `shadow.sheet` | `0 -12px 32px rgba(3, 4, 23, 0.7)` | Painel deslizante | Novo (1.2) |
+| `shadow.dock` | `0 16px 40px rgba(3, 4, 23, 0.8)` | Dock flutuante da seleção | Novo (1.4) |
 | `shadow.button` | `0 4px 12px rgba(3, 4, 23, 0.5)` | Botão principal (substitui o halo roxo) | Novo (1.2) |
 | `shadow.modal` | `0 24px 64px rgba(3, 4, 23, 0.8)` | Modais | Novo (1.2) |
 | `shadow.glow-planet` | `0 0 72px rgba(130, 54, 217, 0.55)` | Somente a ilustração do planeta | Novo (1.2) |
@@ -160,6 +165,10 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.week.float`    | 3,2 s, `ease-in-out`, 4 dp, 0,18 s entre os dias | Onda suave da semana da sequência na Tela Inicial | Novo (1.4) |
 | `motion.stagger`       | 60 ms                          | Atraso entre seções que entram em cascata na Tela Inicial (`motion.duration.medium`, 12 dp de subida) | Novo (1.4) |
 | `motion.sheet.enter`   | 320 ms, `motion.easing.standard` | Subida da folha de confirmação de exclusão a partir do rodapé | Novo (1.4) |
+| `motion.selection.header` | 280 ms, `motion.easing.standard`, descendo 16 dp | Entrada do cabeçalho da seleção | Novo (1.4) |
+| `motion.selection.dock` | 320 ms, `cubic-bezier(0.34, 1.3, 0.64, 1)`, subindo 32 dp | Entrada do dock da seleção | Novo (1.4) |
+| `motion.selection.pop` | 280 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,4 | Pulo do número e das marcas a cada mudança na seleção | Novo (1.4) |
+| `motion.selection.card` | 200 ms, `motion.easing.standard` | Troca de fundo e borda do card ao selecionar | Novo (1.4) |
 | `motion.sheet.item`    | 360 ms, `cubic-bezier(0.34, 1.3, 0.64, 1)`, de 12 dp abaixo e escala 0,96 | Entrada em cascata (`motion.stagger`) dos itens listados na folha de confirmação | Novo (1.4) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
@@ -187,6 +196,8 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `cosmicTokens.color.background` | `#030417` | Fundo global de telas | Adaptado |
 | `cosmicTokens.color.desktop` | `#07081F` | Área externa da prévia | Adaptado |
 | `cosmicTokens.color.sheet`, `sheetEnd` | `#0D0D29` → `#08091D` | Gradiente do painel | Adaptado |
+| `cosmicGradients.card-selected` | `#232052` → `#141332` | Fundo do card selecionado (1.4) | Novo (1.4) |
+| `cosmicGradients.hold` | `rgba(113, 55, 245, 0.35)` → `rgba(138, 66, 250, 0.55)` | Preenchimento do toque longo, da esquerda para a direita (1.4) | Novo (1.4) |
 | `cosmicTokens.color.sheetBorder` | `#373064` | Contorno do painel | Adaptado |
 | `cosmicTokens.color.card`, `cardEnd` | `#141332` → `#0D0E26` | Gradiente dos cards | Adaptado |
 | `cosmicTokens.color.cardBorder` | `#232044` | Contorno dos cards | Adaptado |

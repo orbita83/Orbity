@@ -47,6 +47,10 @@ Origem no sistema base: Material 3, Checkbox. Situação: Adaptado (1.2). Motivo
 
 Implementado em [CheckCircle.tsx](../../src/view/components/CheckCircle.tsx). O `TaskCard` passa a usá-lo na tela de Tarefas.
 
+## Marca de seleção (1.4)
+
+Na seleção da 1.4, a marca cresce para `size.selection-mark` (28 dp, dentro de um alvo de 48 dp) e o ✓ para 18 dp. Selecionada: preenchida em `color.action`, ✓ em `color.on-action`. Não selecionada: fundo `navbar.bg` e aro de 2 dp em `color.border-control` (4,37:1). A cada mudança na seleção, as marcas preenchidas dão um pulo com `motion.selection.pop` (de 40% ao tamanho final). Com movimento reduzido, não pulam. Na seleção, o card esconde o `CheckCircle` de concluir e o "•••".
+
 ## Marca de seleção (1.3)
 
 Na seleção múltipla de tarefas (2.3) e de rotinas (3.5), a marca de cada card usa o mesmo desenho do `CheckCircle`: preenchida em `color.action` com ✓ em `color.on-action` quando selecionado, e só o aro de 2 dp em `color.action` quando não. Antes (1.2), a marca da seleção era lavanda (`color.focus`) e `inactive`, diferente do círculo das listas.

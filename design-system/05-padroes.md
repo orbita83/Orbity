@@ -100,7 +100,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
   2. Abas filtram a visualização da lista por status (*Todos / Pendentes / Concluídas*). **Não há filtro por categoria nesta iteração** (issue #25): a categoria só aparece no card. Um filtro por categoria, se vier, precisa de especificação própria.
   3. Toque no card abre o **detalhe da tarefa** (2.4, 1.3), com Editar e "Marcar como concluída".
   4. O "•••" abre o [menu de opções](04-componentes/menu-opcoes.md) para **uma** tarefa: Editar, Fixar (ou Desafixar) e Excluir, que pede confirmação ("Excluir tarefa?") (1.3).
-  5. *Long-press* (com o preenchimento de `motion.duration.hold`, 1.3) entra no modo de seleção múltipla (2.3), para **várias** tarefas; navbar é substituída por:
+  5. *Long-press* (com o preenchimento de `motion.duration.hold`, 1.3) entra no modo de seleção múltipla (2.3), para **várias** tarefas. **Desde a 1.4** (protótipo 0.4), a seleção tem o cabeçalho com o número grande, "selecionadas" e Selecionar todas/Limpar, e o dock flutuante com Fixar e Excluir com selo ([barra-acoes-contextuais.md](04-componentes/barra-acoes-contextuais.md#anatomia-14)); o card selecionado ganha o fundo em gradiente ([card-tarefa.md](04-componentes/card-tarefa.md#seleção-14)). Até a 1.3, a navbar era substituída por:
      - Topo: cabeçalho fixo "✕ · N selecionadas" (`font.title` desde a 1.3; `font.label` na 1.2), com fio `color.border-subtle` e `shadow.bar-top` (1.2).
      - Barra inferior: **Fixar**, **Marcar todas** (ícones em `color.on-surface-variant` desde a 1.3) e **Excluir (n)** com ícone em `color.error` e rótulo legível em `color.on-surface` (`font.label`), no lugar exato da navbar, com fio `color.border-subtle` e `shadow.bar` (1.2).
   6. "✕" cancela a seleção e restaura a navbar. Editar não aparece na seleção (1.3): é sempre de uma tarefa só.
@@ -126,7 +126,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Objetivo:** Cumprir hábitos diários com tarefas reordenáveis e controle flexível.
 - **Componentes:** Cards de turno (`radius.lg`, `elevation.card`, `space.md`, `font.title`), Botões de mover para cima (`arrow_upward`) (`color.on-surface-variant`, `space.sm`), Botão "Marcar como concluída" (`button.bg`, `button.label`, `button.radius`), Botão secundário "Desmarcar todos" (`color.action`, `font.label`, `button.radius`).
 - **Passos:**
-  1. Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Fixar, Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez.
+  1. Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Fixar, Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez. Na 1.4, a seleção de rotinas usa o mesmo cabeçalho e o mesmo dock de Tarefas, só com Excluir.
   2. Tarefas podem ser reordenadas via botão "Mover para cima" (`arrow_upward`).
   3. Conclusão pode ser individual (item a item) ou total ("Marcar como concluída").
   4. Estado concluído risca itens e exibe "Desmarcar todos" para reversão.

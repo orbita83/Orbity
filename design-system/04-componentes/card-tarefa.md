@@ -94,3 +94,9 @@ Desde a tela de Tarefas (protótipo 2 e 2.3):
 - Formato de prazo "19/10 · 08:00–09:00".
 
 **Implementação pendente:** `TaskCard.tsx` continua com superfície sólida `color.surface-variant` até existir um componente de gradiente.
+
+## Seleção (1.4)
+
+- **Selecionado:** fundo em gradiente `cosmicGradients.card-selected` (`color.action-subtle` → `color.surface-variant`, de cima para baixo) e borda de 2 dp em `color.action`; a troca de fundo e de borda leva `motion.selection.card` (200 ms). A borda tem 3,45:1 sobre o fundo da tela; por dentro, sobre o topo do gradiente, 2,55:1. Por isso a seleção nunca depende só da borda: a marca preenchida com ✓ e o contador do cabeçalho também a mostram (WCAG 1.4.1 e 1.4.11).
+- **Na seleção**, o card mostra a marca, o título, a tag, o prazo e o alfinete de fixada; o `CheckCircle` e o "•••" somem. O card inteiro é um `checkbox` "Selecionar tarefa: <título>".
+- **Toque longo:** o preenchimento de `motion.duration.hold` passa a ser o gradiente `cosmicGradients.hold` (`color.action` a 35% → `#8A42FA` a 55%, da esquerda para a direita), com a borda em `color.action`. O mesmo vale para o card de rotina.
