@@ -147,6 +147,15 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 
 ---
 
+### Detalhe da tarefa (1.4)
+
+- **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Detalhe da tarefa (proposta)", em 04/12/2026.
+- **Cabeçalho:** seta "Voltar para Tarefas", "Tarefa" em `font.title` e, à direita, o [botão de texto](04-componentes/botao.md#texto-14) **Editar** com o ícone `edit` de 20 dp em `color.focus`.
+- **Resumo:** card com `cosmicGradients.card`, padding `space.lg` em cima e embaixo e `space.md` dos lados; contorno `cosmicBorders.card` (concluída: `color.action`). Na primeira linha, o [quadro de ícone](04-componentes/quadro-icone.md) `md` da categoria (sem categoria, o neutro com `label`) e, à direita, o selo de estado: "Pendente" com um círculo vazio de 20 dp em `color.focus` (fundo `navbar.bg`, contorno `cosmicTokens.color.sheetBorder`) ou "Concluída" com o ✓ num círculo `color.action` (fundo `color.action-subtle`, contorno `color.action`), anunciado sem mover o foco. Embaixo, o título em `font.title` (concluída: `color.on-surface-variant` e riscado), a descrição em `font.body` e `color.on-surface-variant` e a [tag de categoria](04-componentes/tag-categoria.md) com tom (1.4); sem categoria, "Sem categoria" em `font.body-sm`.
+- **Quando:** card sólido (`color.surface-variant`, contorno `cosmicBorders.card`). Título "Quando" e, à direita, a duração ("1 h") num selo `color.action-subtle` com o ícone `timer` de 16 dp em `color.focus`, quando início e término têm hora. Linha do tempo decorativa: ponto cheio de 12 dp em `color.focus`, fio de 2 dp em `cosmicTokens.color.sheetBorder` e anel de 12 dp. Cada ponta mostra o rótulo ("Início", "Término") em `font.body-sm` e `color.on-surface-variant`, o dia ("ter, 20 de outubro") em `font.body` e a hora em `font.title` com algarismos de largura fixa; o leitor de tela ouve tudo junto ("Início: terça, 20 de outubro de 2026, 14:00"). Sem data, o ícone de calendário, "Sem data" e o botão de texto **Definir data**, que abre a edição.
+- **Rodapé:** pendente, **Marcar como concluída** com ✓ e o reflexo de formulário; concluída, **Desmarcar conclusão** com o ícone de desfazer no [botão secundário tonal](04-componentes/botao.md#secundário-tonal-14).
+- **Evite:** texto explicando onde excluir; a exclusão continua no "•••" e no toque longo da lista.
+
 ## 5. Execução e Conclusão de Rotina (F8)
 
 - **Objetivo:** Cumprir hábitos diários com tarefas reordenáveis e controle flexível.
