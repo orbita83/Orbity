@@ -1,5 +1,5 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { cosmicBorders, themes } from "../theme/tokens";
+import { themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { EnterTransition } from "./EnterTransition";
 import { MaterialSymbol } from "./MaterialSymbol";
@@ -145,7 +145,8 @@ const cell = {
   alignItems: "center",
   justifyContent: "center",
   borderWidth: theme.border.widthThin,
-  borderColor: cosmicBorders.sheet,
+  // Contorno de controle: ≥ 3:1 sobre o fundo da opção e o do diálogo (WCAG 1.4.11).
+  borderColor: theme.color["border-control"],
   backgroundColor: theme.navbar.bg,
 } as const;
 

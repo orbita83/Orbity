@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
+import { cosmicColors, themes } from "../theme/tokens";
 import { EnterTransition } from "./EnterTransition";
 import { MaterialSymbol } from "./MaterialSymbol";
 
@@ -24,7 +24,7 @@ export type HeroTitleFieldProps = {
  */
 export const HeroTitleField = ({ label, accessibilityLabel, value, onChangeText, placeholder, error }: HeroTitleFieldProps) => {
   const [focused, setFocused] = useState(false);
-  const lineColor = error ? theme.color.error : focused ? cosmicColors.focus : cosmicBorders.sheet;
+  const lineColor = error ? theme.color.error : focused ? cosmicColors.focus : theme.color["border-control"];
   return (
     <View style={styles.root}>
       <Text allowFontScaling style={styles.label} importantForAccessibility="no">
