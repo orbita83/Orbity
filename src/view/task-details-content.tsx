@@ -367,8 +367,10 @@ const styles = StyleSheet.create({
     borderColor: cosmicBorders.card,
     backgroundColor: theme.color["surface-variant"],
   },
+  // Com fonte ampliada ou duração longa, o selo desce para a linha de baixo em vez de sair do card.
   whenHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: theme.space.sm,
