@@ -59,6 +59,8 @@ export type HomeState = {
   starCelebration: number;
   /** A aba está em foco; fora dela, as animações contínuas param (as abas continuam montadas). */
   focused: boolean;
+  /** Concluir ou desfazer um item de "Para hoje" não foi salvo: a marcação voltou e a tela oferece tentar de novo. */
+  toggleFailed: boolean;
 };
 
 export type HomeActions = {
@@ -66,6 +68,8 @@ export type HomeActions = {
   refresh: () => Promise<void>;
   /** Conclui ou desfaz um item de "Para hoje" pelos mesmos casos de uso de Tarefas e Rotinas. */
   toggleTodayItem: (item: HomeTodayItem) => Promise<void>;
+  /** Repete o último toque de "Para hoje" que não foi salvo. */
+  retryToggle: () => Promise<void>;
   handleOpenFocus: () => void;
   handleOpenSettings: () => void;
   handleOpenAchievements: () => void;
@@ -148,6 +152,7 @@ export const useHomeViewModel = (
   const [todayItems, setTodayItems] = useState<readonly HomeTodayItem[]>([]);
   const [starCelebration, setStarCelebration] = useState(0);
   const [focused, setFocused] = useState(false);
+  const [failedToggle, setFailedToggle] = useState<HomeTodayItem | null>(null);
   const latestSummary = useRef<HomeSummary | null>(null);
   const hasSummary = useRef(false);
   const latestRequest = useRef(0);
@@ -282,8 +287,11 @@ export const useHomeViewModel = (
   const toggleTodayItem = useCallback(
     async (item: HomeTodayItem): Promise<void> => {
       const earnedBefore = latestSummary.current?.stars?.earnedToday ?? false;
-      // Marca na hora (feedback imediato); a releitura confirma ou volta ao estado salvo.
-      setTodayItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, done: !entry.done } : entry)));
+      const isItem = (entry: HomeTodayItem) => entry.kind === item.kind && entry.id === item.id;
+      setFailedToggle(null);
+      // Marca na hora (feedback imediato); a releitura confirma o estado salvo.
+      setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: !item.done } : entry)));
+      let saved = true;
       try {
         if (item.kind === "task") {
           await resolvedTasks?.toggleTaskCompletion(item.id);
@@ -293,15 +301,25 @@ export const useHomeViewModel = (
           await resolvedRoutines?.completeOccurrence(item.id);
         }
       } catch {
-        // A releitura abaixo devolve o estado salvo; a tela de Tarefas/Rotinas mostra o erro detalhado.
+        saved = false;
+        // Volta a marcação na hora, sem depender da releitura (que também pode falhar), e oferece tentar de novo.
+        if (mounted.current) {
+          setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: item.done } : entry)));
+          setFailedToggle(item);
+        }
       }
       await refreshAll();
       // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
-      if (mounted.current && !item.done && !earnedBefore && latestSummary.current?.stars?.earnedToday) {
+      if (saved && mounted.current && !item.done && !earnedBefore && latestSummary.current?.stars?.earnedToday) {
         setStarCelebration((current) => current + 1);
       }
     },
     [refreshAll, resolvedRoutines, resolvedTasks],
+  );
+
+  const retryToggle = useCallback(
+    (): Promise<void> => (failedToggle ? toggleTodayItem(failedToggle) : Promise.resolve()),
+    [failedToggle, toggleTodayItem],
   );
 
   const progress = summary?.progress;
@@ -318,11 +336,13 @@ export const useHomeViewModel = (
       todayItems,
       starCelebration,
       focused,
+      toggleFailed: failedToggle !== null,
     },
     {
       retry,
       refresh: refreshAll,
       toggleTodayItem,
+      retryToggle,
       handleOpenFocus,
       handleOpenSettings,
       handleOpenAchievements,

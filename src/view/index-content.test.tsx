@@ -170,6 +170,21 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     expect(screen.getByRole("alert", { name: HOME_COPY["starEarned.notice"] })).toBeTruthy();
   });
 
+  it("NIE-9: quando um toque em \"Para hoje\" não é salvo, o aviso oferece tentar de novo", async () => {
+    const onRetryToggle = jest.fn();
+    const view = await renderContent(propsWith());
+    expect(screen.queryByText(HOME_COPY["error.toggle"])).toBeNull();
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HomeScreenContent {...propsWith({ toggleFailed: true, onRetryToggle })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText(HOME_COPY["error.toggle"])).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: HOME_COPY["error.retry"] }));
+    expect(onRetryToggle).toHaveBeenCalledTimes(1);
+  });
+
   it("CUJ 4: carregando mostra esqueleto acessível", async () => {
     await renderContent(propsWith({ status: "loading", summary: null }));
 

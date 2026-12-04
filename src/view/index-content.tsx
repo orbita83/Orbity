@@ -15,6 +15,7 @@ import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { ProgressRing } from "./components/ProgressRing";
 import { SkeletonCards } from "./components/SkeletonCards";
+import { Snackbar } from "./components/Snackbar";
 import { StreakWeekCard } from "./components/StreakWeekCard";
 import { HOME_COPY, formatCopy, formatHomeDate, greetingFor, starsUnit } from "./homeCopy";
 import { cosmicBorders, cosmicColors, cosmicGradientStops, cosmicGradients, themes } from "./theme/tokens";
@@ -56,6 +57,9 @@ export type HomeScreenContentProps = {
   starCelebration?: number;
   /** Tela fora de foco: param as animações contínuas (chama, semana, anel e brilho do botão). */
   paused?: boolean;
+  /** Um toque em "Para hoje" não foi salvo: mostra o aviso com "Tentar de novo". */
+  toggleFailed?: boolean;
+  onRetryToggle?: () => void;
 };
 
 /** Seção que entra em cascata (`motion.stagger`): sobe 12 dp e aparece. Com movimento reduzido, entra direto. */
@@ -341,6 +345,8 @@ export const HomeScreenContent = ({
   onToggleTodayItem,
   starCelebration = 0,
   paused = false,
+  toggleFailed = false,
+  onRetryToggle,
 }: HomeScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const ready = status === "ready" && summary !== null;
@@ -533,12 +539,27 @@ export const HomeScreenContent = ({
           </>
         ) : null}
       </ScrollView>
+      {toggleFailed ? (
+        <View
+          style={[
+            styles.snackbar,
+            {
+              bottom: insets.bottom + theme.space.md,
+              left: theme.space.md + insets.left,
+              right: theme.space.md + insets.right,
+            },
+          ]}
+        >
+          <Snackbar message={HOME_COPY["error.toggle"]} actionLabel={HOME_COPY["error.retry"]} onAction={onRetryToggle} />
+        </View>
+      ) : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.surface },
+  snackbar: { position: "absolute" },
   content: { gap: GAP },
   header: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   headerText: { flex: 1 },

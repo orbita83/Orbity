@@ -232,6 +232,39 @@ describe("useHomeViewModel", () => {
     expect(routines.reopenOccurrence).toHaveBeenCalledWith("r1");
   });
 
+  it("NOR-3 e NIE-9: se concluir e a releitura falham, a marcação volta e dá para tentar de novo", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 6 }, () => summaryWith(1, 0, 1)));
+    const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false, startDate: "14/11/2026" };
+    const tasks = {
+      listTasks: jest
+        .fn()
+        .mockResolvedValueOnce([task])
+        .mockRejectedValueOnce(new DataSourceError("leitura"))
+        .mockResolvedValue([{ ...task, completed: true }]),
+      listCategories: jest.fn().mockResolvedValue([]),
+      todayLocal: () => today,
+      toggleTaskCompletion: jest.fn().mockRejectedValueOnce(new DataSourceError("gravação")).mockResolvedValue(undefined),
+    } as unknown as ITaskUseCases;
+    const routines = { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, { tasks, routines }));
+    await waitFor(() => expect(result.current[0].todayItems).toHaveLength(1));
+    expect(result.current[0].toggleFailed).toBe(false);
+
+    await act(async () => {
+      await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
+    });
+    expect(result.current[0].todayItems[0].done).toBe(false);
+    expect(result.current[0].toggleFailed).toBe(true);
+    expect(result.current[0].starCelebration).toBe(0);
+
+    await act(async () => {
+      await result.current[1].retryToggle();
+    });
+    expect(tasks.toggleTaskCompletion).toHaveBeenCalledTimes(2);
+    expect(result.current[0].toggleFailed).toBe(false);
+    expect(result.current[0].todayItems[0].done).toBe(true);
+  });
+
   it("ODS 1.4, passo 7: celebra só quando concluir rende a estrela de hoje", async () => {
     const withStar = (earnedToday: boolean): HomeSummary => ({ ...summaryWith(1, earnedToday ? 1 : 0, 2), stars: { total: 3, earnedToday } });
     const useCases = useCasesFrom(withStar(false), withStar(true), withStar(true), withStar(true), withStar(true));

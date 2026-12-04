@@ -21,6 +21,7 @@ export const HOME_COPY = {
   "error.persistence": "Não conseguimos carregar seus dados agora.",
   "error.retry": "Tentar de novo",
   "error.schema": "Atualize o Orbity para ver seus dados.",
+  "error.toggle": "Não deu para salvar agora. A marcação voltou como estava.",
   "focus.title": "Modo Foco",
   "focus.description": "Concentre-se no que importa.",
   "focus.activeDescription": "Sessão ativa em \"{title}\".",
