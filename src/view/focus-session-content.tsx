@@ -329,9 +329,9 @@ export const FocusSessionScreenContent = ({
 
               <View style={styles.divider} />
 
-              <View style={styles.setupRow}>
+              <View style={[styles.setupRow, styles.durationRow]}>
                 <MaterialSymbol name="timer" color={cosmicColors.focus} size={theme.navbar.iconSize} />
-                <View style={styles.targetTexts}>
+                <View style={[styles.targetTexts, styles.durationTexts]}>
                   <Text allowFontScaling style={styles.rowCaption}>
                     {FOCUS_COPY["duration.title"]}
                   </Text>
@@ -581,10 +581,19 @@ const styles = StyleSheet.create({
     height: theme.divider.width,
     backgroundColor: cosmicBorders.sheet,
   },
+  // Com fonte grande, o seletor desce para uma linha própria, alinhado à direita, sem cortar nada.
+  durationRow: {
+    flexWrap: "wrap",
+    rowGap: theme.space.sm,
+  },
+  durationTexts: {
+    minWidth: theme.target.minSize + theme.space.lg,
+  },
   stepper: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.primitive["space-4"],
+    marginLeft: "auto",
   },
   stepButton: {
     width: theme.target.minSize,
