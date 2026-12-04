@@ -157,7 +157,7 @@ export const OnboardingScreenContent = ({
           bounces={false}
         >
           <Animated.View style={[styles.slide, slide]}>
-            <OnboardingIllustration step={step} reduceMotion={reduceMotion} />
+            <OnboardingIllustration step={step} />
             <View style={styles.copy}>
               <Text
                 accessibilityRole="header"

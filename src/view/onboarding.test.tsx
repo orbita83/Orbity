@@ -36,12 +36,19 @@ describe("OnboardingScreen", () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it("com a preferência de movimento pendente, o planeta fica parado e a troca de passo não desliza", async () => {
+  it("não desenha o planeta animado em nenhum passo, como o protótipo 0.4", async () => {
+    const view = await render(screen());
+    for (const step of [2, 3, 4]) {
+      mockState.step = step;
+      await view.rerender(screen());
+    }
+
+    expect(mockPlanetProps).toHaveLength(0);
+  });
+
+  it("com a preferência de movimento pendente, a troca de passo não desliza", async () => {
     const timing = jest.spyOn(Animated, "timing");
     const view = await render(screen());
-
-    expect(mockPlanetProps.length).toBeGreaterThan(0);
-    expect(mockPlanetProps.every((props) => props.still === true)).toBe(true);
 
     mockState.step = 2;
     await view.rerender(screen());

@@ -1,23 +1,18 @@
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ONBOARDING_COPY } from "../onboardingCopy";
-import { PLANET_SPHERE_RATIO } from "../proceduralPlanetShader";
 import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
 import { CosmicIcon } from "./CosmicIcon";
 import { MaterialSymbol } from "./MaterialSymbol";
-import { PLANET_SPHERE } from "./PlanetIllustration";
+import { PlanetIllustration } from "./PlanetIllustration";
 import { PlanetStreakView } from "./PlanetStreakView";
-import { ProceduralPlanet } from "./ProceduralPlanet";
 
 const theme = themes.cosmic;
 const ARTBOARD = 280;
-// Mesmo planeta em 2.5D (shader) da Início e do passo 3; o quadro cresce para a esfera ficar do tamanho da arte.
-const PLANET_SIDE = Math.round((PLANET_SPHERE.r * 2) / PLANET_SPHERE_RATIO);
 
 export type OnboardingIllustrationProps = {
   /** Passo do onboarding (1 a 4); cada um tem a sua ilustração. */
   step: number;
-  reduceMotion?: boolean;
 };
 
 type TaskExampleProps = { title: string; detail: string; done?: boolean };
@@ -34,9 +29,10 @@ const TaskExample = ({ title, detail, done = false }: TaskExampleProps) => (
   </View>
 );
 
-const WelcomeIllustration = ({ reduceMotion }: { reduceMotion: boolean }) => (
-  <View pointerEvents="none" style={styles.welcomePlanet}>
-    <ProceduralPlanet size={PLANET_SIDE} still={reduceMotion} />
+// Planeta parado do protótipo (0.4): sem shader e sem movimento, só o planeta com o anel.
+const WelcomeIllustration = () => (
+  <View pointerEvents="none" style={styles.frame}>
+    <PlanetIllustration bare />
   </View>
 );
 
@@ -59,11 +55,11 @@ const PlanIllustration = () => {
   );
 };
 
-const StreakIllustration = ({ reduceMotion }: { reduceMotion: boolean }) => {
+const StreakIllustration = () => {
   const { weekdays, activeDays } = ONBOARDING_COPY.streak;
   return (
     <View style={styles.artboard}>
-      <PlanetStreakView days={activeDays} size={ARTBOARD - theme.space.lg * 2 - theme.space.sm * 2} reduceMotion={reduceMotion} />
+      <PlanetStreakView days={activeDays} size={ARTBOARD - theme.space.lg * 2 - theme.space.sm * 2} still />
       <View style={styles.week}>
         {weekdays.map((label, index) => (
           <View key={`${label}-${index}`} style={styles.weekDay}>
@@ -112,7 +108,7 @@ const CosmosIllustration = () => (
  * Ilustração de cada passo do onboarding (telas 0.1 a 0.4 do protótipo). Decorativa: o significado vai no
  * título e no texto do passo; o resumo do exemplo é lido pelo leitor de tela.
  */
-export const OnboardingIllustration = ({ step, reduceMotion = false }: OnboardingIllustrationProps) => {
+export const OnboardingIllustration = ({ step }: OnboardingIllustrationProps) => {
   if (step === 2) {
     return (
       // Os cartões têm texto que cresce com a fonte: o quadro tem altura mínima, não fixa (WCAG 1.4.4).
@@ -124,7 +120,7 @@ export const OnboardingIllustration = ({ step, reduceMotion = false }: Onboardin
   if (step === 3) {
     return (
       <View style={styles.frame}>
-        <StreakIllustration reduceMotion={reduceMotion} />
+        <StreakIllustration />
       </View>
     );
   }
@@ -137,7 +133,7 @@ export const OnboardingIllustration = ({ step, reduceMotion = false }: Onboardin
   }
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={ONBOARDING_COPY.welcome} style={styles.frame}>
-      <WelcomeIllustration reduceMotion={reduceMotion} />
+      <WelcomeIllustration />
     </View>
   );
 };
@@ -146,11 +142,6 @@ const styles = StyleSheet.create({
   frame: { width: ARTBOARD, height: ARTBOARD },
   textFrame: { width: ARTBOARD, minHeight: ARTBOARD },
   artboard: { width: ARTBOARD, height: ARTBOARD, alignItems: "center", justifyContent: "center" },
-  welcomePlanet: {
-    position: "absolute",
-    left: (ARTBOARD - PLANET_SIDE) / 2,
-    top: (ARTBOARD - PLANET_SIDE) / 2,
-  },
   planList: { flex: 1, justifyContent: "center", gap: theme.space.sm },
   exampleCard: {
     flexDirection: "row",

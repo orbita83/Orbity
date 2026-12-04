@@ -3,6 +3,15 @@ import { PlanetStreakView } from "@/view/components/PlanetStreakView";
 import { HOME_COPY } from "@/view/homeCopy";
 
 describe("PlanetStreakView (issue #297 e RN-0006)", () => {
+  it("com still, desenha o planeta parado do protótipo no lugar do procedural (onboarding 0.3)", async () => {
+    await render(<PlanetStreakView days={3} size={216} still />);
+
+    expect(screen.getByTestId("planet-illustration-layer")).toBeTruthy();
+    expect(screen.queryByTestId("planet-procedural-layer")).toBeNull();
+    expect(screen.getByText("3")).toBeTruthy();
+    expect(screen.getByLabelText("3 dias de sequência")).toBeTruthy();
+  });
+
   it("renderiza o planeta procedural fora de sessão sem ativar a sobreposição de foco (RN-0006 CA-03)", async () => {
     await render(<PlanetStreakView days={12} size={280} focusActive={false} focusStage={0} reduceMotion />);
 
