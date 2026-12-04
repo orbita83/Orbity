@@ -28,6 +28,7 @@ Referências locais: [05-padroes.md](../05-padroes.md#6-conquistas-f3), [cartao-
 | Detalhe | Conquista | Anatomia acima |
 | Sucesso | Confirmação de criação ("Tarefa criada!") | Mesmos tokens; ícone `check` de `size.dialog-icon` em círculo com borda `color.success`; uma ação principal e, opcionalmente, uma ação secundária abaixo dela, no estilo secundário da variante Confirmação (ex.: "Permitir alarmes e lembretes", #293) (`SuccessDialog.tsx`) |
 | Seleção | Escolher data, horário ou categoria | Mesmos tokens; lista de opções em `radiogroup` ([seletor-opcoes.md](seletor-opcoes.md), `TaskPickerModal.tsx`) |
+| Descarte (1.4) | "Descartar alterações?" ao sair da edição de uma rotina com alterações | Diálogo centralizado da variante Confirmação, sem o ícone de 96 dp e sem ✕: título, mensagem, **Descartar** (primário) e **Continuar editando** (secundário, também o voltar do Android). Padding `space.lg` em toda a volta (`ConfirmDialog.tsx`, sem `icon` e com `dismissible={false}`) |
 | Confirmação (folha, 1.4) | Ação destrutiva nas listas: excluir tarefas ou rotinas, uma ou várias, pelo "•••" ou pela seleção múltipla | Ver "Confirmação em folha (1.4)" abaixo. Substitui o diálogo centralizado com ícone de 96 dp e `PrimaryButton` da 1.3 |
 
 ### Confirmação em folha (1.4)
@@ -66,7 +67,7 @@ Aprovada no protótipo do Claude Design (página 0.4, telas Tarefas e Rotinas) e
 
 ## Faça e evite
 
-- **Faça:** ofereça sempre o "✕" visível. Exceção (1.4): a folha de confirmação não tem "✕"; Cancelar faz esse papel, ao lado do Excluir.
+- **Faça:** ofereça sempre o "✕" visível. Exceção (1.4): a folha de confirmação e o descarte de alterações não têm "✕"; Cancelar ou Continuar editando fazem esse papel.
 - **Faça:** mostre na folha de confirmação o que vai ser excluído, para o estudante conferir antes de tocar em Excluir.
 - **Evite:** brilho em volta da superfície; use `shadow.modal`.
 

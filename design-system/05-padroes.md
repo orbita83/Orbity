@@ -103,6 +103,18 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Confirmação:** "Tarefa criada!" com o quadro de ícone `xl` da categoria no lugar do ✓, a mensagem com o título e o dia ("Revisar SOLID · Hoje às 08:00") e **Ver minhas tarefas**. O aviso de notificações desligadas e o convite de alarmes exatos (#293) continuam como antes.
 - **Dados:** o formulário continua gravando data e hora de início e de término; o término passa a ficar no mesmo dia do início. Tarefas antigas com término em outro dia mantêm o que foi salvo até o estudante mudar o dia ou o horário.
 
+### Nova rotina (1.4)
+
+- **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Nova rotina (proposta)", com quatro decisões do operador em 04/12/2026: a descrição continua, recolhida em **Adicionar descrição**; a seta de reordenar sai do formulário (a ordem é a da inclusão); as tarefas da rotina se chamam **Passos** no formulário; o erro de dia leva ícone.
+- **Cabeçalho:** ✕ "Fechar sem criar" (na edição, "Fechar sem salvar") e o título em `font.card-title` com `color.on-surface-variant`, como na Nova tarefa. Na edição com alterações, o ✕ abre "Descartar alterações?".
+- **Topo:** [quadro de ícone](04-componentes/quadro-icone.md) `lg` com o ícone escolhido, que pula ao trocar; o [título em destaque](04-componentes/campos-formulario.md) ("Nome" pequeno, campo grande "Nome da rotina", erro "Dê um nome para a rotina."); e a escolha do ícone em círculos de 48 dp, igual à categoria da Nova tarefa: Geral (neutro, `color.focus`) e as categorias do estudante, cada uma no seu tom.
+- **Quando:** card com `cosmicGradients.card`. Título "Quando" e, à direita, o resumo ("Todo dia", "Seg a Sex", "Fim de semana", "Seg, Qua e Sex"; sem dia, "Nenhum dia"), anunciado sem mover o foco. Os sete dias em círculos de segunda a domingo (letras S T Q Q S S D, nome acessível por extenso, papel `checkbox`): marcado em `color.action` com contorno de 2 dp e negrito; desmarcado em `navbar.bg` com contorno `color.border-control`. Abaixo, três atalhos (Todo dia, Seg a Sex e Fim de semana) em chips de 32 dp com área de toque de 48 dp: o atalho que bate com os dias marcados fica em `color.action-subtle` com contorno `color.action`. Sem dia ao criar, o resumo vira "Escolha ao menos um dia" com o ícone de erro de 20 dp, como alerta.
+- **Passos:** card com o título "Passos" e a contagem ("3 passos"). Cada passo entra com `motion.form.rise` numa linha de 48 dp: círculo vazio de 20 dp em `color.border-control`, o nome e o ✕ "Remover {passo}" em `cosmicTokens.color.inactive`. A última linha é o campo "Adicionar passo" com o botão "+" de 24 dp em `color.action` (área de 48 dp); Enter também adiciona. Abaixo, até três sugestões pelo ícone escolhido, em chips tracejados (`color.border-control`) com "+" em `color.focus`, que somem quando já viraram passo; categorias criadas pelo estudante não têm sugestões.
+- **Descrição:** "+ Adicionar descrição", como na Nova tarefa; já aberta quando a rotina tem descrição.
+- **Rodapé:** "Criar rotina" (na edição, "Salvar") com o reflexo de formulário (`effect.shine.period-form`).
+- **Confirmação:** o quadro de ícone `xl` da rotina, "Rotina criada!" e "{nome} já está na sua lista." com **Ver minhas rotinas**; na edição, "Rotina atualizada!", "As alterações foram salvas." e **Ver rotina**.
+- **Descartar alterações?** (edição): [modal](04-componentes/modal.md) de descarte sem ícone e sem ✕, com "A rotina continua como estava.", **Descartar** (primário) e **Continuar editando** (secundário, também o voltar do Android).
+
 ---
 
 ## 4. Gestão de Tarefas e Ações em Lote (F5, F6)
