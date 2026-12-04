@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { fn } from "storybook/test";
 import { ROUTINES_COPY, formatRoutinesCopy } from "../routinesCopy";
-import { TASKS_COPY, formatTasksCopy } from "../tasksCopy";
 import { themes } from "../theme/tokens";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ContextualActionBar, ContextualHeader } from "./ContextualActionBar";
@@ -39,26 +38,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-export const ExclusaoTarefaIndividual: Story = {
-  name: "ConfirmDialog · exclusão individual de tarefa",
-  args: {
-    title: TASKS_COPY["delete.title.one"],
-    message: TASKS_COPY["delete.message"],
-    cancelLabel: TASKS_COPY["delete.cancel"],
-    confirmLabel: TASKS_COPY["delete.confirm"],
-  },
-};
-
-export const ExclusaoTarefasMultiplas: Story = {
-  name: "ConfirmDialog · exclusão múltipla de tarefas",
-  args: {
-    title: formatTasksCopy("delete.title.other", { n: 2 }),
-    message: TASKS_COPY["delete.message"],
-    cancelLabel: TASKS_COPY["delete.cancel"],
-    confirmLabel: TASKS_COPY["delete.confirm"],
-  },
-};
 
 export const ConfirmacaoDestrutiva: Story = {
   name: "ConfirmDialog · exclusão de rotina",

@@ -45,7 +45,13 @@ export type RoutinesState = {
   selectionMode: boolean;
   selectedIds: string[];
   /** Rotinas que a confirmação vai excluir, com o total de tarefas que saem junto; `null` sem confirmação aberta. */
-  pendingDelete: { ids: string[]; title: string; taskCount: number } | null;
+  pendingDelete: {
+    ids: string[];
+    title: string;
+    taskCount: number;
+    /** Rotinas que a folha de confirmação lista (ODS 1.4), na ordem da lista. */
+    items: { id: string; title: string; icon: RoutineIcon; taskCount: number }[];
+  } | null;
 };
 
 export type RoutinesActions = {
@@ -280,6 +286,7 @@ export const useRoutinesViewModel = (
       ids: deleteIds,
       title: targets.length === 1 ? targets[0].title : "",
       taskCount: targets.reduce((sum, routine) => sum + routine.taskCount, 0),
+      items: targets.map(({ id, title, icon, taskCount }) => ({ id, title, icon, taskCount })),
     };
   }, [deleteIds, routines]);
 

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Category } from "@/model/entities/category";
 import type { RoutineListItem, RoutinesActions, RoutinesState } from "../viewmodel/useRoutinesViewModel";
 import { CheckCircle } from "./components/CheckCircle";
-import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { IconTile } from "./components/IconTile";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
@@ -332,33 +332,30 @@ export const RoutinesScreenContent = ({
         }
       />
 
-      <ConfirmDialog
+      <DeleteConfirmSheet
         visible={pendingDelete !== null}
-        icon="delete_outline"
-        title={
-          deleteCount === 1
-            ? formatRoutinesCopy("delete.title", { name: pendingDelete?.title ?? "" })
-            : formatRoutinesCopy("delete.title.many", { n: deleteCount })
-        }
+        title={deleteCount === 1 ? ROUTINES_COPY["sheet.title.one"] : formatRoutinesCopy("delete.title.many", { n: deleteCount })}
         message={
-          deleteCount === 1
-            ? deleteTasks === 1
-              ? ROUTINES_COPY["delete.message.one"]
-              : formatRoutinesCopy("delete.message.other", { n: deleteTasks })
-            : formatRoutinesCopy("delete.message.many", { n: deleteTasks })
+          deleteTasks === 0
+            ? ROUTINES_COPY["sheet.message.none"]
+            : deleteTasks === 1
+              ? ROUTINES_COPY["sheet.message.one"]
+              : formatRoutinesCopy("sheet.message.other", { n: deleteTasks })
         }
-        cancelLabel={ROUTINES_COPY["delete.cancel"]}
-        confirmLabel={deleteCount === 1 ? ROUTINES_COPY["delete.confirm"] : formatRoutinesCopy("selection.delete", { n: deleteCount })}
+        items={(pendingDelete?.items ?? []).map((routine) => ({
+          key: routine.id,
+          title: routine.title,
+          detail: taskCountLabel(routine.taskCount),
+          icon: getRoutineIconSymbol(routine.icon, categories),
+          hue: getRoutineIconHue(routine.icon, categories),
+        }))}
+        moreLabel={deleteCount - 3 === 1 ? ROUTINES_COPY["sheet.more.one"] : formatRoutinesCopy("sheet.more.other", { n: deleteCount - 3 })}
+        itemsLabel={ROUTINES_COPY["sheet.items"]}
+        cancelLabel={ROUTINES_COPY["sheet.cancel"]}
+        confirmLabel={ROUTINES_COPY["sheet.confirm"]}
         onCancel={cancelDelete}
         onConfirm={confirmDelete}
-      >
-        <View style={styles.note}>
-          <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
-          <Text allowFontScaling style={styles.noteText}>
-            {ROUTINES_COPY["delete.note"]}
-          </Text>
-        </View>
-      </ConfirmDialog>
+      />
 
       {lastDeleted ? (
         <View
@@ -439,8 +436,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   selectionMarkOn: { backgroundColor: theme.color.action },
-  note: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  noteText: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"], flex: 1 },
   cardMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: theme.space.md, borderRadius: theme.radius.md },
   cardText: { flex: 1, minWidth: 0 },
   cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },

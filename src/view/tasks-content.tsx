@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TaskFilter, TasksActions, TasksState } from "../viewmodel/useTasksViewModel";
 import { TaskCard } from "./components/TaskCard";
-import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
 import { FilterChips, type FilterChipOption } from "./components/FilterChips";
@@ -60,6 +60,7 @@ export const TasksScreenContent = ({
   allSelectedPinned,
   confirmDeleteVisible,
   deleteCount,
+  deleteItems,
   deletedTasksNotice,
   categories,
   loading,
@@ -235,11 +236,13 @@ export const TasksScreenContent = ({
         }
       />
 
-      <ConfirmDialog
+      <DeleteConfirmSheet
         visible={confirmDeleteVisible}
-        icon="delete_outline"
         title={deleteCount === 1 ? TASKS_COPY["delete.title.one"] : formatTasksCopy("delete.title.other", { n: deleteCount })}
         message={TASKS_COPY["delete.message"]}
+        items={deleteItems.map(({ id, title }) => ({ key: id, title }))}
+        moreLabel={deleteItems.length - 3 === 1 ? TASKS_COPY["delete.more.one"] : formatTasksCopy("delete.more.other", { n: deleteItems.length - 3 })}
+        itemsLabel={TASKS_COPY["delete.items"]}
         cancelLabel={TASKS_COPY["delete.cancel"]}
         confirmLabel={TASKS_COPY["delete.confirm"]}
         onCancel={cancelDelete}

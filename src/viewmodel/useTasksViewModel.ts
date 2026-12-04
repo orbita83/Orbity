@@ -41,6 +41,8 @@ export type TasksState = {
   confirmDeleteVisible: boolean;
   /** Quantas tarefas a confirmação vai excluir (uma, pelo "•••", ou as selecionadas). */
   deleteCount: number;
+  /** Tarefas que a folha de confirmação lista (ODS 1.4), na ordem da lista. */
+  deleteItems: { id: string; title: string }[];
   /** Aviso curto de exclusão recente com opção de desfazer (#317). */
   deletedTasksNotice: DeletedTasksNotice | null;
   /** Categorias salvas no DataSource para exibir nome e ícone atualizados nos cards (issue #213). */
@@ -236,6 +238,11 @@ export const useTasksViewModel = (
   }, [isPrototypeMode, useCases]);
 
   const visibleTasks = useMemo(() => filterAndSortTasks(items, filter), [filter, items]);
+  const deleteItems = useMemo(() => {
+    if (!confirmDeleteVisible) return [];
+    const ids = new Set(deleteTargetId ? [deleteTargetId] : (selectedIds ?? []));
+    return items.filter((task) => ids.has(task.id)).map(({ id, title }) => ({ id, title }));
+  }, [confirmDeleteVisible, deleteTargetId, items, selectedIds]);
 
   const allSelectedPinned = useMemo(() => {
     if (!selectedIds || selectedIds.length === 0) {
@@ -468,6 +475,7 @@ export const useTasksViewModel = (
       allSelectedPinned,
       confirmDeleteVisible,
       deleteCount: deleteTargetId ? 1 : (selectedIds ?? []).length,
+      deleteItems,
       deletedTasksNotice,
       categories,
       loading,

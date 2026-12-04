@@ -23,6 +23,7 @@ const listProps = (overrides: Partial<TasksScreenContentProps> = {}): TasksScree
   allSelectedPinned: false,
   confirmDeleteVisible: false,
   deleteCount: 0,
+  deleteItems: [],
   loading: false,
   errorKey: null,
   selectFilter: jest.fn(),
@@ -147,18 +148,22 @@ describe("TasksScreenContent", () => {
 
   });
 
-  it("a confirmação de exclusão individual e múltipla destaca Excluir como primário e Cancelar como secundário", async () => {
-    const singleProps = listProps({ selectionMode: true, selectedIds: ["a"], confirmDeleteVisible: true, deleteCount: 1 });
+  it("ODS 1.4: a folha de exclusão lista as tarefas e mostra Excluir destrutivo ao lado de Cancelar", async () => {
+    const titles = (ids: string[]) => PROTOTYPE_TASKS.filter((task) => ids.includes(task.id)).map(({ id, title }) => ({ id, title }));
+    const singleProps = listProps({ selectionMode: true, selectedIds: ["a"], confirmDeleteVisible: true, deleteCount: 1, deleteItems: titles(["a"]) });
     const view = await renderInSafeArea(<TasksScreenContent {...singleProps} />);
 
     expect(screen.getByRole("header", { name: TASKS_COPY["delete.title.one"] })).toBeTruthy();
+    expect(screen.getByText(TASKS_COPY["delete.message"])).toBeTruthy();
+    // A tarefa aparece no card da lista e de novo na folha.
+    expect(screen.getAllByText("Estudar para a prova de Cálculo")).toHaveLength(2);
     const singleConfirm = screen.getByRole("button", { name: TASKS_COPY["delete.confirm"] });
     const singleCancel = screen.getByRole("button", { name: TASKS_COPY["delete.cancel"] });
-    expect(StyleSheet.flatten(singleConfirm.props.style).backgroundColor).toBe(themes.cosmic.button.bg);
+    expect(StyleSheet.flatten(singleConfirm.props.style).backgroundColor).toBe(themes.cosmic.button.bgDestructive);
     expect(StyleSheet.flatten(singleCancel.props.style).backgroundColor).toBeUndefined();
     expect(StyleSheet.flatten(singleCancel.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 
-    const props = listProps({ selectionMode: true, selectedIds: ["a", "b"], confirmDeleteVisible: true, deleteCount: 2 });
+    const props = listProps({ selectionMode: true, selectedIds: ["a", "b"], confirmDeleteVisible: true, deleteCount: 2, deleteItems: titles(["a", "b"]) });
     await view.rerender(
       <SafeAreaProvider initialMetrics={metrics}>
         <TasksScreenContent {...props} />
@@ -168,7 +173,7 @@ describe("TasksScreenContent", () => {
     expect(screen.getByRole("header", { name: "Excluir 2 tarefas?" })).toBeTruthy();
     const batchConfirm = screen.getByRole("button", { name: TASKS_COPY["delete.confirm"] });
     const batchCancel = screen.getByRole("button", { name: TASKS_COPY["delete.cancel"] });
-    expect(StyleSheet.flatten(batchConfirm.props.style).backgroundColor).toBe(themes.cosmic.button.bg);
+    expect(StyleSheet.flatten(batchConfirm.props.style).backgroundColor).toBe(themes.cosmic.button.bgDestructive);
     expect(StyleSheet.flatten(batchCancel.props.style).backgroundColor).toBeUndefined();
     expect(StyleSheet.flatten(batchCancel.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 

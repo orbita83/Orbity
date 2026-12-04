@@ -6,7 +6,7 @@ import { LocalDate } from "@/model/entities/localDate";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINE_DETAILS, PROTOTYPE_ROUTINES } from "@/view/__fixtures__/routines.fixture";
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "@/view/new-routine-content";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
-import { ROUTINES_COPY, formatRoutineReturn } from "@/view/routinesCopy";
+import { ROUTINES_COPY, formatRoutineReturn, formatRoutinesCopy } from "@/view/routinesCopy";
 import { RoutinesScreenContent, type RoutinesScreenContentProps } from "@/view/routines-content";
 import { themes } from "@/view/theme/tokens";
 
@@ -177,17 +177,29 @@ describe("RoutinesScreenContent", () => {
     expect(props.requestDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("3.5: a confirmação de várias rotinas soma as tarefas que saem junto", async () => {
+  it("ODS 1.4: a folha de exclusão lista as rotinas e soma as tarefas que saem junto", async () => {
     const props = listProps({
       selectionMode: true,
       selectedIds: ["mat", "ing"],
-      pendingDelete: { ids: ["mat", "ing"], title: "", taskCount: 5 },
+      pendingDelete: {
+        ids: ["mat", "ing"],
+        title: "",
+        taskCount: 5,
+        items: [
+          { id: "mat", title: "Matemática", icon: "mathematics", taskCount: 3 },
+          { id: "ing", title: "Inglês", icon: "languages", taskCount: 2 },
+        ],
+      },
     });
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
-    expect(screen.getByText("Excluir 2 rotinas?")).toBeTruthy();
-    expect(screen.getByText(/As 5 tarefas delas também serão excluídas/)).toBeTruthy();
-    expect(screen.getByText(ROUTINES_COPY["delete.note"])).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Excluir 2 rotinas?" })).toBeTruthy();
+    expect(screen.getByText(formatRoutinesCopy("sheet.message.other", { n: 5 }))).toBeTruthy();
+    expect(screen.getByText("3 tarefas")).toBeTruthy();
+    expect(screen.queryByText(ROUTINES_COPY["delete.note"])).toBeNull();
+    expect(screen.getByRole("button", { name: ROUTINES_COPY["sheet.cancel"] })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["sheet.confirm"] }));
+    expect(props.confirmDelete).toHaveBeenCalledTimes(1);
   });
 });
 

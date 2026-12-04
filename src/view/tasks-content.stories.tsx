@@ -65,6 +65,8 @@ const createStoryTaskUseCases = (): ITaskUseCases => ({
   deleteTasks: async () => undefined,
 });
 
+const pickTitles = (ids: string[]) => PROTOTYPE_TASKS.filter((task) => ids.includes(task.id)).map(({ id, title }) => ({ id, title }));
+
 const baseArgs: TasksScreenContentProps = {
   visibleTasks: [...PROTOTYPE_TASKS],
   pendingCount: 3,
@@ -75,6 +77,7 @@ const baseArgs: TasksScreenContentProps = {
   allSelectedPinned: false,
   confirmDeleteVisible: false,
   deleteCount: 0,
+  deleteItems: [],
   loading: false,
   errorKey: null,
   selectFilter: fn(),
@@ -124,11 +127,11 @@ export const Selecao: Story = {
 };
 export const ConfirmarExclusaoIndividual: Story = {
   name: "2.3 · Confirmar exclusão individual",
-  args: { selectionMode: true, selectedIds: ["a"], confirmDeleteVisible: true, deleteCount: 1 },
+  args: { selectionMode: true, selectedIds: ["a"], confirmDeleteVisible: true, deleteCount: 1, deleteItems: pickTitles(["a"]) },
 };
 export const ConfirmarExclusao: Story = {
   name: "2.3 · Confirmar exclusão múltipla",
-  args: { selectionMode: true, selectedIds: ["a", "b"], confirmDeleteVisible: true, deleteCount: 2 },
+  args: { selectionMode: true, selectedIds: ["a", "b"], confirmDeleteVisible: true, deleteCount: 2, deleteItems: pickTitles(["a", "b"]) },
 };
 
 const InteractiveList = () => {
