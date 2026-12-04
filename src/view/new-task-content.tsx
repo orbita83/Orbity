@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
@@ -10,7 +10,6 @@ import {
   View,
   type StyleProp,
   type TextStyle,
-  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -27,7 +26,7 @@ import { CategoryChooser, type CategoryChoice } from "./components/CategoryChoos
 import { DayStrip, type DayChip } from "./components/DayStrip";
 import { DayTimeBar } from "./components/DayTimeBar";
 import { EnterTransition } from "./components/EnterTransition";
-import { GradientSurface } from "./components/GradientSurface";
+import { FormCard } from "./components/FormCard";
 import { HeroTitleField } from "./components/HeroTitleField";
 import { IconTile } from "./components/IconTile";
 import { MaterialSymbol, type MaterialSymbolName } from "./components/MaterialSymbol";
@@ -36,6 +35,7 @@ import { SafeInputArea } from "./components/SafeInputArea";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SuccessDialog } from "./components/SuccessDialog";
 import { TaskPickerModal } from "./components/TaskPickerModal";
+import { TextButton } from "./components/TextButton";
 import { TimeGridDialog, type TimeGridOption } from "./components/TimeGridDialog";
 import { NO_CATEGORY_SYMBOL, getCategoryHue, resolveCategoryDisplay } from "./categoryCopy";
 import {
@@ -47,7 +47,7 @@ import {
   formatDuration,
   formatTasksCopy,
 } from "./tasksCopy";
-import { categoryColors, cosmicBorders, cosmicColors, cosmicGradients, themes, type CategoryHue } from "./theme/tokens";
+import { categoryColors, cosmicBorders, cosmicColors, themes, type CategoryHue } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
@@ -66,14 +66,6 @@ export type NewTaskScreenContentProps = NewTaskState &
     /** Depois do sucesso: limpa o formulário e volta para a lista. */
     onFinish: () => void;
   };
-
-/** Card do formulário: gradiente `cosmicGradients.card`, borda `cosmicBorders.card` e raio de 16 dp. */
-const FormCard = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
-  <View style={[styles.card, style]}>
-    <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
-    {children}
-  </View>
-);
 
 /** Valor que sobe 6 dp e aparece quando muda (`motion.form.tick`); parado com movimento reduzido. */
 const TickText = ({ value, style }: { value: string; style: StyleProp<TextStyle> }) => {
@@ -140,25 +132,6 @@ const PeriodButton = ({ label, sub, icon, color, dashed = false, accessibilityLa
           </Text>
         ) : null}
       </View>
-    </Pressable>
-  );
-};
-
-type TextButtonProps = { label: string; icon?: MaterialSymbolName; onPress: () => void; style?: StyleProp<ViewStyle> };
-
-const TextButton = ({ label, icon, onPress, style }: TextButtonProps) => {
-  const reduceMotion = useReduceMotion();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.textButton, style, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
-    >
-      {icon ? <MaterialSymbol name={icon} color={cosmicColors.focus} size={SMALL_ICON} /> : null}
-      <Text allowFontScaling style={styles.textButtonLabel}>
-        {label}
-      </Text>
     </Pressable>
   );
 };
@@ -607,14 +580,6 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   form: { gap: theme.space.lg, paddingTop: theme.space.sm, paddingBottom: theme.space.lg },
   hero: { alignItems: "center", gap: theme.space.md, paddingTop: theme.space.sm },
-  card: {
-    gap: theme.space.md,
-    padding: theme.space.md,
-    borderRadius: theme.radius.lg,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.card,
-    overflow: "hidden",
-  },
   // "Quando": sem padding à direita, para a faixa de dias sair pela borda do card.
   cardFlushRight: { paddingRight: 0, gap: theme.space.sm + theme.primitive["space-4"] },
   cardHeader: {
@@ -700,15 +665,6 @@ const styles = StyleSheet.create({
   durationLabelSelected: { fontWeight: theme.font.title.fontWeight },
   reminder: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   reminderText: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"], flexShrink: 1 },
-  textButton: {
-    minHeight: theme.target.minSize,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.sm,
-    paddingHorizontal: theme.space.sm,
-    borderRadius: theme.radius.md,
-  },
-  textButtonLabel: { ...theme.font.label, color: cosmicColors.focus },
   addDescription: { alignSelf: "flex-start", marginLeft: -theme.space.sm },
   description: {
     ...theme.font.body,

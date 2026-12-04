@@ -20,13 +20,15 @@ export type CategoryChooserProps = {
   options: readonly CategoryChoice[];
   selectedId: string;
   onSelect: (id: string) => void;
+  /** Mostra o nome da escolhida embaixo (padrão). A Nova rotina não mostra: o nome da rotina já ocupa o topo. */
+  showLabel?: boolean;
 };
 
 /**
  * Escolha de categoria em círculos de 48 dp (ODS 1.4, "Nova tarefa"): grupo de opções exclusivas, com o
  * nome da escolhida embaixo. A escolhida fica preenchida no tom dela; a categoria nunca depende só da cor.
  */
-export const CategoryChooser = ({ accessibilityLabel, options, selectedId, onSelect }: CategoryChooserProps) => {
+export const CategoryChooser = ({ accessibilityLabel, options, selectedId, onSelect, showLabel = true }: CategoryChooserProps) => {
   const reduceMotion = useReduceMotion();
   const current = options.find((option) => option.id === selectedId) ?? options[0];
   const currentColor = current?.hue ? categoryColors[current.hue] : theme.color["on-surface-variant"];
@@ -55,7 +57,7 @@ export const CategoryChooser = ({ accessibilityLabel, options, selectedId, onSel
           );
         })}
       </View>
-      {current ? (
+      {showLabel && current ? (
         <Text allowFontScaling style={[styles.label, { color: currentColor }]}>
           {current.label}
         </Text>

@@ -15,8 +15,13 @@ export type ConfirmDialogProps = {
   title: string;
   /** Mensagem explicativa centralizada (`font.body`). */
   message: string;
-  /** Ícone central de 96 dp. Em confirmações destrutivas, aparece em `color.error`. */
-  icon: MaterialSymbolName;
+  /** Ícone central de 96 dp, em `color.error`. Sem ícone na variante Descarte (modal.md, 1.4). */
+  icon?: MaterialSymbolName;
+  /**
+   * Mostra o ✕ (padrão). `false` na variante Descarte (1.4): a ação secundária ("Continuar editando") e o
+   * voltar do Android fazem o papel dele.
+   */
+  dismissible?: boolean;
   /** Rótulo da ação secundária de cancelamento (ex.: "Manter rotina", "Cancelar"). Também é o que o ✕ e o voltar fazem. */
   cancelLabel: string;
   /** Rótulo da ação primária de confirmação (ex.: "Excluir", "Excluir rotina"). Recebe o destaque de `PrimaryButton`. */
@@ -44,6 +49,7 @@ export const ConfirmDialog = ({
   onCancel,
   onConfirm,
   children,
+  dismissible = true,
 }: ConfirmDialogProps) => {
   const reduceMotion = useReduceMotion();
   return (
@@ -63,7 +69,8 @@ export const ConfirmDialog = ({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View accessibilityViewIsModal accessibilityRole="alert" aria-modal style={styles.surface}>
+          <View accessibilityViewIsModal accessibilityRole="alert" aria-modal style={[styles.surface, !dismissible && styles.surfacePlain]}>
+          {dismissible ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Fechar"
@@ -72,9 +79,12 @@ export const ConfirmDialog = ({
           >
             <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
           </Pressable>
-          <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.icon}>
-            <MaterialSymbol name={icon} color={theme.color.error} size={theme.size.dialogIcon / 2} />
-          </View>
+          ) : null}
+          {icon ? (
+            <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.icon}>
+              <MaterialSymbol name={icon} color={theme.color.error} size={theme.size.dialogIcon / 2} />
+            </View>
+          ) : null}
           <View style={styles.texts}>
             <Text accessibilityRole="header" allowFontScaling style={styles.title}>
               {title}
@@ -131,6 +141,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color["surface-variant"],
     boxShadow: theme.shadow.modal,
   },
+  // Variante Descarte (1.4): sem ✕, o padding de cima volta a `space.lg`.
+  surfacePlain: { paddingTop: theme.space.lg },
   close: {
     alignSelf: "flex-end",
     width: theme.target.minSize,
