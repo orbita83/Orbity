@@ -130,7 +130,15 @@ export const TaskCard = ({
               : undefined
         }
         onPress={onPress}
-        onLongPress={onLongPress}
+        onLongPress={
+          onLongPress
+            ? () => {
+                // A seleção troca o card de forma antes de o dedo soltar: o preenchimento zera aqui.
+                hold.reset();
+                onLongPress();
+              }
+            : undefined
+        }
         onPressIn={onLongPress ? hold.start : undefined}
         onPressOut={onLongPress ? hold.end : undefined}
         delayLongPress={theme.motion.durationHold}

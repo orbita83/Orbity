@@ -52,8 +52,21 @@ export const useHoldFill = () => {
     Animated.timing(progress, { toValue: 0, duration: motionTokens.durationShort, useNativeDriver: true }).start();
   };
 
+  /**
+   * Zera na hora, sem animar. Chamado quando o toque longo ativa a seleção: o card troca de forma e o
+   * "soltar" do dedo não chega mais, então o preenchimento ficaria cheio ao sair da seleção.
+   */
+  const reset = () => {
+    cancelTimer();
+    begun.current = false;
+    setHolding(false);
+    progress.stopAnimation();
+    progress.setValue(0);
+  };
+
   return {
     holding,
+    reset,
     /** Pronto para medir: o preenchimento só aparece depois que a largura do card é conhecida. */
     ready: width > 0,
     onLayout: (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width),

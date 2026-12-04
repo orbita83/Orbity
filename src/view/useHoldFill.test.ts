@@ -29,4 +29,19 @@ describe("useHoldFill", () => {
     });
     expect(result.current.holding).toBe(false);
   });
+
+  it("ao ativar a seleção, zera sem depender do dedo soltar", async () => {
+    const { result } = await renderHook(() => useHoldFill());
+    await act(async () => {
+      result.current.start();
+      jest.advanceTimersByTime(motionTokens.durationHold);
+    });
+    expect(result.current.holding).toBe(true);
+    // O card vira o modo de seleção e o "soltar" não chega: só o reset limpa.
+    await act(async () => {
+      result.current.reset();
+      jest.advanceTimersByTime(motionTokens.durationHold);
+    });
+    expect(result.current.holding).toBe(false);
+  });
 });

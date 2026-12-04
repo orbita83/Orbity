@@ -140,7 +140,11 @@ const RoutineCard = ({
         accessibilityLabel={formatRoutinesCopy("card.open", { name: routine.title, detail: openDetail })}
         accessibilityHint={ROUTINES_COPY["card.hint"]}
         onPress={onOpen}
-        onLongPress={onLongPress}
+        onLongPress={() => {
+          // A seleção troca o card de forma antes de o dedo soltar: o preenchimento zera aqui.
+          hold.reset();
+          onLongPress();
+        }}
         onPressIn={hold.start}
         onPressOut={hold.end}
         delayLongPress={theme.motion.durationHold}
