@@ -5,7 +5,7 @@ Origem no sistema base: [Menu do Material 3](https://m3.material.io/components/m
 ## Quando usar
 
 - Use no "•••" do [CardTarefa](card-tarefa.md) para agir sobre uma única tarefa: Editar, Fixar (ou Desafixar) e Excluir.
-- Use no "•••" do card de rotina, com as mesmas ações (protótipo 3 · Rotinas). Excluir abre a confirmação da 3.3 ("Excluir a rotina X?", "Excluir rotina" e "Manter rotina").
+- Use no "•••" do card de rotina, com as mesmas ações (protótipo 3 · Rotinas). Excluir abre a folha de confirmação do [modal](modal.md#confirmação-em-folha-14) (1.4; na 1.3, "Excluir a rotina X?", "Excluir rotina" e "Manter rotina").
 - Use quando as ações valem só para o item de onde o menu saiu.
 
 ## Quando não usar
@@ -37,7 +37,7 @@ Ordem dos itens: **Editar**, **Fixar** (vira "Desafixar" quando a tarefa já est
 
 - **Editar:** abre a edição da tarefa. A tela ainda não existe (lacuna já registrada no detalhe da tarefa, 2.4).
 - **Fixar / Desafixar:** a tarefa fixada sobe para o topo da lista e mostra o `push_pin` de 16 dp em `color.on-surface-variant` no fim do card, logo antes do "•••", com o nome acessível "Fixada". O ícone não fica antes do título, para não empurrar o texto e manter os títulos alinhados entre cards fixados e não fixados.
-- **Excluir:** abre a confirmação do [modal](modal.md) para uma tarefa: "Excluir tarefa?", com o título da tarefa no texto, "Excluir" (`PrimaryButton`) e "Manter tarefa" (secundário com contorno), como no `ConfirmDialog` (issue #151).
+- **Excluir:** abre a [folha de confirmação](modal.md#confirmação-em-folha-14) para uma tarefa (1.4): "Excluir tarefa?", a tarefa listada, "Cancelar" e "Excluir" no [botão destrutivo](botao.md#destrutivo-14). Na 1.3 eram "Excluir" (`PrimaryButton`) e "Manter tarefa" (issue #151).
 
 ## Acessibilidade
 

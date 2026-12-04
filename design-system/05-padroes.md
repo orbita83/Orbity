@@ -115,7 +115,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Faça (1.2):** Divida a linha de filtros em colunas de largura igual, alinhadas ao botão Criar e aos cards; escreva prazos no formato "19/10 · 08:00–09:00".
 - **Faça (#25):** Mostre a categoria da tarefa como [tag](04-componentes/tag-categoria.md), com ícone e rótulo, antes do prazo na linha de metadados do card. Tarefa sem categoria não mostra tag. Com texto ampliado, tag e prazo quebram de linha, e o título nunca é truncado.
 - **Evite (#25):** Colar o rótulo da categoria ao prazo como texto solto, ou distinguir categorias só por cor.
-- **Faça:** Exija confirmação antes de apagar itens (individual ou em lote) com a variante Confirmação do [modal](04-componentes/modal.md), mantendo o botão "Excluir" no estilo primário existente (`PrimaryButton`) e "Manter tarefas" no estilo secundário existente.
+- **Faça (1.4):** Exija confirmação antes de apagar itens (individual ou em lote) com a folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14): título "Excluir tarefa?" ou "Excluir N tarefas?", "Dá para desfazer logo depois.", até 3 tarefas listadas, "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14). Depois de excluir, o `Snackbar` oferece "Desfazer".
 - **Evite:** Mensagens ou alertas punitivos ao desmarcar tarefas concluídas.
 
 ---
@@ -137,7 +137,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | **Vazio** | "Nenhuma tarefa nesta rotina" com atalho para adicionar | `font.body`, `button.bg`, `button.label`, `space.md` |
 | **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 
-- **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão da rotina pelo [modal](04-componentes/modal.md) compartilhado (`ConfirmDialog`), com "Excluir rotina" no estilo primário existente (`PrimaryButton`), "Manter rotina" no estilo secundário existente e aviso com "Desfazer" após excluir.
+- **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão da rotina pela folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14) (1.4), com as rotinas listadas e quantas tarefas saem junto ("5 tarefas saem junto. Dá para desfazer."), "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14), e aviso com "Desfazer" após excluir.
 - **Evite:** Bloquear a reorganização de hábitos na rotina.
 
 ---

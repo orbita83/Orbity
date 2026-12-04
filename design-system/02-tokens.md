@@ -299,6 +299,8 @@ Regras da exceção:
 | `button.bg-disabled`      | cósmico `color.action-subtle` (`#232052`, 1.2); legados: lacuna, mantém `button.bg` | Adaptado |
 | `button.label-disabled`   | cósmico `color.on-surface-variant` (`#BBB6E3`, 7,80:1, 1.2); legados: lacuna, mantém `button.label` | Adaptado |
 | `button.opacity-disabled` | `0.6` — não usado no cósmico, onde o desabilitado é sólido; opacidade 0,5 daria 3,08:1 | Novo     |
+| `button.bg-destructive`   | `color.error` (`#EF4444`); só no Excluir da folha de confirmação (1.4) | Novo (1.4) |
+| `button.label-destructive` | cósmico `color.surface` (`#030417`, 5,40:1, 1.4); legados: lacuna | Novo (1.4) |
 | `navbar.bg`               | `color.surface`                              | Adaptado |
 | `navbar.item-active`      | `color.action`                               | Adaptado |
 | `navbar.item-inactive`    | `color.on-surface`                           | Adaptado |

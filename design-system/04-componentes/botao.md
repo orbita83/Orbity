@@ -15,7 +15,7 @@ Aplicação no Orbity: o componente corresponde à ação “+ Nova tarefa” do
 - Não use para os filtros “Todos”, “Pendentes” e “Concluídas”: eles representam seleção.
 - Não use para marcar uma tarefa como concluída, abrir o menu de opções ou compor a navegação inferior.
 - Não use a mesma ênfase para várias ações concorrentes na mesma tela.
-- Não use nos controles de tela que apenas abrem uma confirmação de exclusão; dentro do diálogo de confirmação ([modal.md](modal.md)), o estilo primário existente é aplicado à ação explícita de confirmação, sem criar variante destrutiva vermelha.
+- Não use nos controles de tela que apenas abrem uma confirmação de exclusão. Dentro da folha de confirmação ([modal.md](modal.md)), a ação de excluir usa a variante [Destrutivo](#destrutivo-14), desde a 1.4.
 
 ## Anatomia
 
@@ -35,6 +35,7 @@ No React Native, os números de dimensão representam unidades lógicas independ
 | --- | --- | --- |
 | Primário com texto | Ação principal cujo rótulo é suficiente | `button.bg`, `button.label`, `button.radius`, `button.min-height`, `button.min-width`, `font.label`, `space.sm`, `space.md` |
 | Primário com ícone e texto | “Nova tarefa”; o ícone reforça a ação | Os mesmos tokens, com `space.sm` entre ícone e texto; token de tamanho do ícone pendente |
+| Destrutivo (1.4) | Só o "Excluir" da folha de confirmação | `button.bg-destructive`, `button.label-destructive`, `button.radius`, `button.min-height`, `font.label` em peso 700, ícone `delete_outline` de 20 dp; ver [Destrutivo](#destrutivo-14) |
 
 ### Tema cósmico global
 
@@ -81,6 +82,14 @@ Os cálculos e as regras completas estão em [06-acessibilidade.md](../06-acessi
 - **Evite:** fixar a altura do botão ou truncar seu rótulo.
 - **Evite:** reutilizar este botão como filtro selecionável ou checkbox.
 - **Evite:** inferir cores, bordas ou medidas a partir de referências visuais; siga os tokens documentados.
+
+## Destrutivo (1.4)
+
+- Fundo `button.bg-destructive` (`color.error`) e rótulo e ícone em `button.label-destructive` (cósmico `color.surface`, `#030417`): **5,40:1**. O limite do botão fica em 4,77:1 sobre `#141332` e 5,04:1 sobre `#0D0E26`, acima dos 3:1 de controle (WCAG 1.4.11).
+- Só na ação de confirmar a exclusão, dentro da folha de confirmação ([modal.md](modal.md)), sempre ao lado de "Cancelar". Nunca como botão principal da tela, nos controles que só abrem a confirmação (o "Excluir" da barra de seleção e do menu continua com ícone em `color.error` e rótulo em `color.on-surface`) nem com o reflexo laminado.
+- O vermelho não é o único sinal: o rótulo diz "Excluir" e o ícone de lixeira acompanha.
+- Pressionado e foco iguais aos do primário. Nos temas legados, a combinação fica pendente (lacuna, como o desabilitado).
+- Desfaz a decisão da 1.3 (issue #151), que mantinha a confirmação no `PrimaryButton` sem variante destrutiva.
 
 ## Reflexo laminado (1.4)
 
