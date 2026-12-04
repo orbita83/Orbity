@@ -184,7 +184,7 @@ Administrar o repositório GitHub **não** confere, automaticamente, propriedade
 
 **Alteração destas definições:** qualquer mudança de proprietário, responsável ou identificador deve ser proposta por Pull Request que atualize este documento, aprovada conforme o fluxo de revisão do [`CONTRIBUTING.md`](../../CONTRIBUTING.md) e registrada na [Seção 10](#10-registro-de-decisões).
 
-**Dados pessoais:** este documento identifica responsáveis apenas por seus usuários GitHub. E-mails, telefones, documentos pessoais e dados de pagamento não devem ser registrados no repositório.
+**Dados pessoais:** este documento identifica responsáveis por seus usuários GitHub e, quando expressamente autorizado pelo responsável e registrado neste documento, pelo nome público. E-mails, telefones, documentos pessoais e dados de pagamento não devem ser registrados no repositório.
 
 ## 8. Segurança e controle de acesso
 
