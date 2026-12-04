@@ -28,6 +28,8 @@ export type AchievementListItemProps = {
   pending?: number;
   /** Coleta desta conquista em andamento. */
   collecting?: boolean;
+  /** Alguma coleta em andamento: o botão Coletar fica desabilitado. */
+  collectDisabled?: boolean;
   /** Atraso do reflexo do botão Coletar, para não brilharem todos juntos (ms). */
   shineDelay?: number;
   /** Abre o detalhe da conquista (#333). */
@@ -43,7 +45,7 @@ export type AchievementListItemProps = {
  * embaixo (ODS 1.4). O estado tem sempre mais de um sinal além da cor (06-acessibilidade.md).
  */
 export const AchievementListItem = forwardRef<View, AchievementListItemProps>(function AchievementListItem(
-  { item, unlockedOn, highlighted = false, pending = 0, collecting = false, shineDelay = 0, onPress, onCollect },
+  { item, unlockedOn, highlighted = false, pending = 0, collecting = false, collectDisabled = false, shineDelay = 0, onPress, onCollect },
   ref,
 ) {
   const reduceMotion = useReduceMotion();
@@ -127,6 +129,7 @@ export const AchievementListItem = forwardRef<View, AchievementListItemProps>(fu
             collected={collected}
             title={definition.title}
             busy={collecting}
+            disabled={collectDisabled}
             shineDelay={shineDelay}
             onCollect={(event) => onCollect?.(event)}
           />

@@ -14,6 +14,8 @@ export type CollectStarsButtonProps = {
   /** Título da conquista, para o rótulo acessível ("Coletar 2 estrelas de Ritmo de estudo"). */
   title: string;
   busy?: boolean;
+  /** Outra coleta em andamento: o botão fica desabilitado sem se mostrar ocupado. */
+  disabled?: boolean;
   /** Atraso do reflexo laminado, para botões vizinhos não brilharem juntos (ms). */
   shineDelay?: number;
   onCollect: (event?: GestureResponderEvent) => void;
@@ -28,6 +30,7 @@ export const CollectStarsButton = ({
   collected,
   title,
   busy = false,
+  disabled = false,
   shineDelay = 0,
   onCollect,
 }: CollectStarsButtonProps) => {
@@ -50,7 +53,7 @@ export const CollectStarsButton = ({
       accessibilityLabel={formatAchievementsCopy("collect.a11y", { stars, title })}
       icon={<CoinIcon size="button" />}
       busy={busy}
-      disabled={busy}
+      disabled={busy || disabled}
       shine
       shineDelay={shineDelay}
       onPress={onCollect}

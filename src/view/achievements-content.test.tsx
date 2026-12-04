@@ -104,6 +104,14 @@ describe("AchievementsScreenContent", () => {
     expect(props.collect).toHaveBeenCalledWith("night-owl");
   });
 
+  it("ODS 1.4: durante uma coleta, as outras coletas ficam desabilitadas", async () => {
+    await renderScreen({ selected: items[2], collecting: "first-task" });
+
+    for (const button of screen.getAllByRole("button", { name: "Coletar 2 estrelas de Coruja do cosmos" })) {
+      expect(button.props.accessibilityState.disabled).toBe(true);
+    }
+  });
+
   it("ODS 1.4: mostra o saldo no topo e o valor de cada conquista", async () => {
     await renderScreen();
 

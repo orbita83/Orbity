@@ -28,6 +28,8 @@ export type AchievementDetailDialogProps = {
   /** Estrelas que faltam coletar desta conquista (ODS 1.4). */
   pending?: number;
   collecting?: boolean;
+  /** Alguma coleta em andamento: o botão Coletar fica desabilitado. */
+  collectDisabled?: boolean;
   /** Coleta as estrelas pelo próprio detalhe. */
   onCollect?: () => void;
 };
@@ -45,6 +47,7 @@ export const AchievementDetailDialog = ({
   onClose,
   pending = 0,
   collecting = false,
+  collectDisabled = false,
   onCollect,
 }: AchievementDetailDialogProps) => {
   const reduceMotion = useReduceMotion();
@@ -141,6 +144,7 @@ export const AchievementDetailDialog = ({
                       collected={item.collected}
                       title={definition.title}
                       busy={collecting}
+                      disabled={collectDisabled}
                       onCollect={onCollect}
                     />
                   ) : null}

@@ -254,6 +254,7 @@ export const AchievementsScreenContent = ({
                 highlighted={item.definition.id === highlightId}
                 pending={pendingStarsOf(item)}
                 collecting={collecting === item.definition.id}
+                collectDisabled={collecting !== null}
                 // Botões vizinhos brilham em momentos diferentes (effect.shine.period).
                 shineDelay={(index * theme.motion.durationMedium) % theme.motion.coinFlight}
                 onPress={() => openDetail(item.definition.id)}
@@ -284,6 +285,7 @@ export const AchievementsScreenContent = ({
         unlockedOn={selected?.unlockedDate ? formatUnlockedDate(selected.unlockedDate) : null}
         pending={selected ? pendingStarsOf(selected) : 0}
         collecting={selected !== null && collecting === selected.definition.id}
+        collectDisabled={collecting !== null}
         onCollect={
           selected
             ? () => {
