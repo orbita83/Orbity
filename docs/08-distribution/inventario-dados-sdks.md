@@ -59,7 +59,7 @@ A busca estática por `fetch`, `XMLHttpRequest`, `WebSocket` e URLs no código T
 
 ### Evidências ainda necessárias para concluir a #176
 
-- Confirmar o nome público do desenvolvedor/titular e o público-alvo antes de alterar essas declarações na política.
+- Nome público e público-alvo confirmados pelo operador em 04/12: Cássio Sampaio; estudantes a partir de 13 anos, incluindo adolescentes e adultos. Manutenção pela equipe de desenvolvimento do Orbity. Decisões incorporadas ao HTML nesta revisão.
 - Confirmar recebimento de mensagem de teste e acompanhamento do canal de suporte; nenhum e-mail foi enviado nesta atividade.
 - Revisar o HTML com os dados atuais acima, mantendo o conteúdo da inscrição de testadores já integrado em 02/12; conferir separadamente a operação desse formulário e dos provedores.
 - Registrar navegação Android com build/commit identificado, aparelho, Android, data e resultado; não usar somente o número nominal `0.1.0`.
