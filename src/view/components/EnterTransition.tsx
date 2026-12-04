@@ -11,8 +11,9 @@ export type EnterTransitionProps = {
   /**
    * `rise` (`motion.form.rise`): sobe 8 dp e aparece, para um bloco que surge no formulário.
    * `pop` (`motion.form.pop`): cresce de 60% com um leve passo além, para a ilustração de uma confirmação.
+   * `fade` (`motion.duration.medium`): só esmaece, para um aviso que aparece no lugar (ex.: rotina concluída).
    */
-  variant?: "rise" | "pop";
+  variant?: "rise" | "pop" | "fade";
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
@@ -29,7 +30,7 @@ export const EnterTransition = ({ variant = "rise", style, children }: EnterTran
     const pop = variant === "pop";
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: pop ? motion.formPop : motion.formRise,
+      duration: pop ? motion.formPop : variant === "fade" ? motion.durationMedium : motion.formRise,
       easing: pop ? POP_EASING : STANDARD,
       useNativeDriver: true,
     });
@@ -40,7 +41,9 @@ export const EnterTransition = ({ variant = "rise", style, children }: EnterTran
   const transform =
     variant === "pop"
       ? [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [motion.formPopFrom, 1] }) }]
-      : [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [motion.formRiseDistance, 0] }) }];
+      : variant === "fade"
+        ? []
+        : [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [motion.formRiseDistance, 0] }) }];
   const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" });
 
   return <Animated.View style={[style, { opacity, transform }]}>{children}</Animated.View>;
