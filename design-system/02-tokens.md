@@ -275,7 +275,7 @@ Cada ícone de categoria ganha um tom claro, usado **só** no ícone e no fundo 
 | `category.violet` | `#C4B5FD` | `music`, `tag`, `shapes` | 9,73:1 / 7,74:1 |
 | `category.tint-opacity` | 0.12 | Fundo do ícone da categoria (`IconTile`), sobre o card | — |
 
-Sem categoria, o ícone continua em `color.on-surface-variant` sobre `color.action-subtle`.
+Sem categoria, o ícone continua em `color.focus` sobre `color.action-subtle`, como no [quadro de ícone](04-componentes/quadro-icone.md).
 
 #### Efeitos de luz (1.4)
 
