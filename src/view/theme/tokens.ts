@@ -78,6 +78,9 @@ export const cosmicGradients = {
   sheet: ["#0D0D29", "#08091D"],
   card: [cosmicColors.card, "#0D0E26"],
   progress: [cosmicColors.progress, cosmicColors.progressEnd],
+  // 1.4: card selecionado (de cima para baixo) e preenchimento do toque longo (da esquerda para a direita).
+  cardSelected: [cosmicColors.track, cosmicColors.card],
+  hold: ["rgba(113, 55, 245, 0.35)", "rgba(138, 66, 250, 0.55)"],
 } as const;
 
 export const cosmicBorders = {
@@ -144,6 +147,8 @@ export const shadowTokens = {
   button: "0 4px 12px rgba(3, 4, 23, 0.5)",
   modal: "0 24px 64px rgba(3, 4, 23, 0.8)",
   glowPlanet: "0 0 72px rgba(130, 54, 217, 0.55)",
+  // 1.4: dock flutuante da seleção.
+  dock: "0 16px 40px rgba(3, 4, 23, 0.8)",
 } as const;
 
 export const motionTokens = {
@@ -183,6 +188,15 @@ export const motionTokens = {
   sheetItemEnter: 360,
   sheetItemEasing: [0.34, 1.3, 0.64, 1] as const,
   sheetItemScale: 0.96,
+  // 1.4: modo de seleção (motion.selection.*).
+  selectionHeader: 280,
+  selectionHeaderDrop: 16,
+  selectionDock: 320,
+  selectionDockRise: 32,
+  selectionPop: 280,
+  selectionPopEasing: [0.34, 1.56, 0.64, 1] as const,
+  selectionPopFrom: 0.4,
+  selectionCard: 200,
 } as const;
 
 export const sizeTokens = {
@@ -200,6 +214,11 @@ export const sizeTokens = {
   // 1.4: anel de progresso do dia na Tela Inicial (diâmetro e traço).
   progressRing: 88,
   progressRingStroke: 8,
+  // 1.4: seleção (marca de 28 dp com ✓ de 18 dp, botões do dock e espaço no fim da lista).
+  selectionMark: 28,
+  selectionCheck: 18,
+  dockAction: 56,
+  dockClearance: 112,
 } as const;
 
 export const borderTokens = {
@@ -308,6 +327,14 @@ function createTheme(mode: ThemeMode, cosmic = false) {
         fontSize: 14,
         fontWeight: "400",
         lineHeight: 20,
+      } satisfies TextStyle,
+      // 1.4: número de selecionadas no cabeçalho da seleção.
+      count: {
+        fontFamily: "Roboto",
+        fontSize: 32,
+        fontWeight: "700",
+        lineHeight: 40,
+        fontVariant: ["tabular-nums"],
       } satisfies TextStyle,
     },
     button: {
