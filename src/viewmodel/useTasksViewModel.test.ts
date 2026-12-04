@@ -129,7 +129,12 @@ describe("useTasksViewModel", () => {
 
     await act(async () => result.current[1].cancelDelete());
     expect(result.current[0].totalCount).toBe(4);
+    // Cancelar a exclusão sai da seleção: nada fica marcado.
+    expect(result.current[0].confirmDeleteVisible).toBe(false);
+    expect(result.current[0].selectionMode).toBe(false);
+    expect(result.current[0].selectedIds).toEqual([]);
 
+    await act(async () => result.current[1].startSelection("a"));
     await act(async () => result.current[1].requestDelete());
     await act(async () => result.current[1].confirmDelete());
     expect(result.current[0].totalCount).toBe(3);

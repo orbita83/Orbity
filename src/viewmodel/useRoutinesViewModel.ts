@@ -272,7 +272,11 @@ export const useRoutinesViewModel = (
     },
     [selectedIds],
   );
-  const cancelDelete = useCallback(() => setDeleteIds(null), []);
+  // Cancelar a exclusão (Cancelar, véu ou voltar) também sai da seleção: nada fica marcado.
+  const cancelDelete = useCallback(() => {
+    setDeleteIds(null);
+    setSelectedIds(null);
+  }, []);
   const confirmDelete = useCallback(() => {
     const ids = deleteIds ?? [];
     setDeleteIds(null);

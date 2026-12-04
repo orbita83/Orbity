@@ -291,6 +291,20 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     expect(result.current[0].selectionMode).toBe(false);
   });
 
+  it("cancelar a exclusão sai da seleção, sem rotina marcada", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES]));
+
+    await act(async () => result.current[1].startSelection("mat"));
+    await act(async () => result.current[1].requestDelete());
+    expect(result.current[0].pendingDelete?.ids).toEqual(["mat"]);
+
+    await act(async () => result.current[1].cancelDelete());
+    expect(result.current[0].pendingDelete).toBeNull();
+    expect(result.current[0].selectionMode).toBe(false);
+    expect(result.current[0].selectedIds).toEqual([]);
+    expect(result.current[0].visibleRoutines).toHaveLength(PROTOTYPE_ROUTINES.length);
+  });
+
   it("\"•••\" → Excluir uma rotina mantém o Desfazer", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES]));
 

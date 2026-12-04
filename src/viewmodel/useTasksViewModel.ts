@@ -365,9 +365,11 @@ export const useTasksViewModel = (
     setDeleteTargetId(id);
     setConfirmDeleteVisible(true);
   }, []);
+  // Cancelar a exclusão (Cancelar, véu ou voltar) também sai da seleção: nada fica marcado.
   const cancelDelete = useCallback(() => {
     setConfirmDeleteVisible(false);
     setDeleteTargetId(null);
+    setSelectedIds(null);
   }, []);
 
   const commitPendingDelete = useCallback(
