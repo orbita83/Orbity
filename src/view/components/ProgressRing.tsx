@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
-import { cosmicColors, effectTokens, themes } from "../theme/tokens";
+import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
+import { cosmicGradientStops, cosmicGradients, effectTokens, themes } from "../theme/tokens";
 
 const theme = themes.cosmic;
 const liquid = effectTokens.liquid;
@@ -13,6 +13,25 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const GLOW_RATIO = 0.18;
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const STANDARD = Easing.bezier(...theme.motion.easingStandard);
+const GRADIENT_ID = "orbity-progress-ring";
+const [RING_START, RING_MIDDLE, RING_END] = cosmicGradients.progressRing;
+
+/** O trecho preenchido cresce ou encolhe até o novo valor (`motion.ring.fill`); com movimento reduzido, troca direto. */
+const useAnimatedRatio = (ratio: number, reduceMotion: boolean): Animated.Value => {
+  const [value] = useState(() => new Animated.Value(ratio));
+  useEffect(() => {
+    if (reduceMotion) {
+      value.setValue(ratio);
+      return undefined;
+    }
+    // As props do SVG não rodam no driver nativo.
+    const animation = Animated.timing(value, { toValue: ratio, duration: theme.motion.ringFill, easing: STANDARD, useNativeDriver: false });
+    animation.start();
+    return () => animation.stop();
+  }, [ratio, reduceMotion, value]);
+  return value;
+};
 
 export type ProgressRingProps = {
   /** De 0 a 1. */
@@ -44,7 +63,7 @@ const useLiquidLoop = (period: number, enabled: boolean): Animated.Value => {
 };
 
 /**
- * Anel de progresso do dia (ODS 1.4, `size.progress-ring`). O trecho preenchido tem a luz líquida
+ * Anel de progresso do dia (ODS 1.4, `size.progress-ring`), preenchido em `cosmicGradients.progress-ring`. O trecho tem a luz líquida
  * (`effect.liquid.*`): dois brilhos que escorrem só dentro dele, em ritmos diferentes. É decorativo;
  * o número fica em texto no centro e ao lado. Com movimento reduzido, a luz para.
  */
@@ -60,20 +79,30 @@ export const ProgressRing = ({ ratio, label, reduceMotion }: ProgressRingProps) 
   const offsetA = a.interpolate({ inputRange: [0, 1], outputRange: [0, -travel] });
   const offsetB = b.interpolate({ inputRange: [0, 1], outputRange: [-travel, 0] });
   const center = SIZE / 2;
+  const shown = useAnimatedRatio(clamped, reduceMotion);
+  const fillOffset = shown.interpolate({ inputRange: [0, 1], outputRange: [CIRCUMFERENCE, 0] });
 
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.box}>
       <Svg width={SIZE} height={SIZE} style={styles.svg}>
+        <Defs>
+          <LinearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset={0} stopColor={RING_START} />
+            <Stop offset={cosmicGradientStops.progressRingMiddle} stopColor={RING_MIDDLE} />
+            <Stop offset={1} stopColor={RING_END} />
+          </LinearGradient>
+        </Defs>
         <Circle cx={center} cy={center} r={RADIUS} stroke={theme.color["action-subtle"]} strokeWidth={STROKE} fill="none" />
         {filled > 0 ? (
-          <Circle
+          <AnimatedCircle
             cx={center}
             cy={center}
             r={RADIUS}
-            stroke={cosmicColors.progress}
+            stroke={`url(#${GRADIENT_ID})`}
             strokeWidth={STROKE}
             strokeLinecap="round"
-            strokeDasharray={`${filled} ${CIRCUMFERENCE}`}
+            strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+            strokeDashoffset={fillOffset}
             fill="none"
           />
         ) : null}
@@ -130,5 +159,5 @@ const styles = StyleSheet.create({
   box: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" },
   // Começa no topo do anel e segue no sentido horário.
   svg: { position: "absolute", top: 0, left: 0, transform: [{ rotate: "-90deg" }] },
-  label: { ...theme.font["card-title"], color: theme.color["on-surface"] },
+  label: { ...theme.font.body, fontWeight: theme.font.title.fontWeight, color: theme.color["on-surface"] },
 });

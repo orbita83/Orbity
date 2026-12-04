@@ -231,6 +231,32 @@ describe("useHomeViewModel", () => {
     });
     expect(routines.reopenOccurrence).toHaveBeenCalledWith("r1");
   });
+
+  it("ODS 1.4, passo 7: celebra só quando concluir rende a estrela de hoje", async () => {
+    const withStar = (earnedToday: boolean): HomeSummary => ({ ...summaryWith(1, earnedToday ? 1 : 0, 2), stars: { total: 3, earnedToday } });
+    const useCases = useCasesFrom(withStar(false), withStar(true), withStar(true), withStar(true), withStar(true));
+    const tasks = {
+      listTasks: jest.fn().mockResolvedValue([]),
+      listCategories: jest.fn().mockResolvedValue([]),
+      todayLocal: () => today,
+      toggleTaskCompletion: jest.fn().mockResolvedValue(undefined),
+    } as unknown as ITaskUseCases;
+    const routines = { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, { tasks, routines }));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+    expect(result.current[0].starCelebration).toBe(0);
+
+    await act(async () => {
+      await result.current[1].toggleTodayItem({ id: "t1", kind: "task", title: "Cálculo", done: false });
+    });
+    expect(result.current[0].starCelebration).toBe(1);
+
+    // Com a estrela já ganha, concluir outra atividade não repete o aviso.
+    await act(async () => {
+      await result.current[1].toggleTodayItem({ id: "t2", kind: "task", title: "SOLID", done: false });
+    });
+    expect(result.current[0].starCelebration).toBe(1);
+  });
 });
 
 describe("useHomeViewModel (navegação)", () => {

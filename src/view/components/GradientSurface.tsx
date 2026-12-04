@@ -6,6 +6,10 @@ type GradientSurfaceProps = {
   from: string;
   to: string;
   horizontal?: boolean;
+  /** Diagonal, do canto de cima à esquerda ao de baixo à direita (ex.: `cosmicGradients.focus-card`, 135°). */
+  diagonal?: boolean;
+  /** Onde a cor final começa, de 0 a 1 (padrão 1). */
+  toOffset?: number;
   /** Com cores translúcidas (ex.: `cosmicGradients.hold`), sem o fundo sólido de espera, que dobraria a opacidade. */
   translucent?: boolean;
   testID?: string;
@@ -13,7 +17,7 @@ type GradientSurfaceProps = {
 
 type Size = { width: number; height: number };
 
-export const GradientSurface = ({ from, to, horizontal = false, translucent = false, testID }: GradientSurfaceProps) => {
+export const GradientSurface = ({ from, to, horizontal = false, diagonal = false, toOffset = 1, translucent = false, testID }: GradientSurfaceProps) => {
   const gradientId = useId().replace(/:/g, "");
   const [size, setSize] = useState<Size | null>(null);
 
@@ -30,9 +34,15 @@ export const GradientSurface = ({ from, to, horizontal = false, translucent = fa
       {size && size.width > 0 && size.height > 0 ? (
         <Svg testID={testID ? `${testID}-svg` : undefined} width={size.width} height={size.height}>
           <Defs>
-            <LinearGradient id={gradientId} x1="0" y1="0" x2={horizontal ? "100%" : "0"} y2={horizontal ? "0" : "100%"}>
+            <LinearGradient
+              id={gradientId}
+              x1="0"
+              y1="0"
+              x2={horizontal || diagonal ? "100%" : "0"}
+              y2={horizontal && !diagonal ? "0" : "100%"}
+            >
               <Stop offset="0" stopColor={from} />
-              <Stop offset="1" stopColor={to} />
+              <Stop offset={toOffset} stopColor={to} />
             </LinearGradient>
           </Defs>
           <Rect width={size.width} height={size.height} fill={`url(#${gradientId})`} />

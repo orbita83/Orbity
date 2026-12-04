@@ -52,6 +52,11 @@ export type HomeState = {
   constellation: HomeConstellation | null;
   achievements: HomeAchievements | null;
   todayItems: readonly HomeTodayItem[];
+  /**
+   * Sobe a cada vez que concluir um item rende a estrela de hoje (0: ainda não rendeu nesta visita).
+   * A View mostra o aviso e anima o saldo quando o número muda (ODS 1.4, passo 7).
+   */
+  starCelebration: number;
 };
 
 export type HomeActions = {
@@ -139,6 +144,8 @@ export const useHomeViewModel = (
   const [constellation, setConstellation] = useState<HomeConstellation | null>(null);
   const [achievements, setAchievements] = useState<HomeAchievements | null>(null);
   const [todayItems, setTodayItems] = useState<readonly HomeTodayItem[]>([]);
+  const [starCelebration, setStarCelebration] = useState(0);
+  const latestSummary = useRef<HomeSummary | null>(null);
   const hasSummary = useRef(false);
   const latestRequest = useRef(0);
   const mounted = useRef(true);
@@ -157,6 +164,7 @@ export const useHomeViewModel = (
       (next) => {
         if (!isCurrent()) return;
         hasSummary.current = true;
+        latestSummary.current = next;
         setSummary(next);
         setError(null);
         setStatus("ready");
@@ -250,6 +258,7 @@ export const useHomeViewModel = (
 
   const toggleTodayItem = useCallback(
     async (item: HomeTodayItem): Promise<void> => {
+      const earnedBefore = latestSummary.current?.stars?.earnedToday ?? false;
       // Marca na hora (feedback imediato); a releitura confirma ou volta ao estado salvo.
       setTodayItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, done: !entry.done } : entry)));
       try {
@@ -264,6 +273,10 @@ export const useHomeViewModel = (
         // A releitura abaixo devolve o estado salvo; a tela de Tarefas/Rotinas mostra o erro detalhado.
       }
       await refreshAll();
+      // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
+      if (mounted.current && !item.done && !earnedBefore && latestSummary.current?.stars?.earnedToday) {
+        setStarCelebration((current) => current + 1);
+      }
     },
     [refreshAll, resolvedRoutines, resolvedTasks],
   );
@@ -280,6 +293,7 @@ export const useHomeViewModel = (
       constellation,
       achievements,
       todayItems,
+      starCelebration,
     },
     {
       retry,

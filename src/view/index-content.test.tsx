@@ -58,7 +58,9 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     await renderContent(propsWith());
 
     expect(screen.getByText("0")).toBeTruthy();
-    expect(screen.getByText(HOME_COPY["streak.empty"])).toBeTruthy();
+    // ODS 1.4 (revisto em 04/12/2026): o convite de 0 dias fica só no nome acessível do card.
+    expect(screen.queryByText(HOME_COPY["streak.empty"])).toBeNull();
+    expect(screen.getByLabelText(new RegExp(HOME_COPY["streak.empty"]))).toBeTruthy();
     expect(screen.getByText(formatCopy("progress.value", { completed: 0, total: 0 }))).toBeTruthy();
     expect(screen.getByText(HOME_COPY["progress.empty"])).toBeTruthy();
 
@@ -154,6 +156,18 @@ describe("HomeScreenContent (ODS 1.4)", () => {
 
     await fireEvent.press(screen.getByRole("link", { name: HOME_COPY["today.seeAllLabel"] }));
     expect(onOpenTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it("ODS 1.4, passo 7: o aviso da estrela do dia aparece só depois do ganho", async () => {
+    const view = await renderContent(propsWith());
+    expect(screen.queryByText(HOME_COPY["starEarned.notice"])).toBeNull();
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HomeScreenContent {...propsWith({ starCelebration: 1 })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole("alert", { name: HOME_COPY["starEarned.notice"] })).toBeTruthy();
   });
 
   it("CUJ 4: carregando mostra esqueleto acessível", async () => {

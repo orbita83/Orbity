@@ -28,6 +28,7 @@ export const HOME_COPY = {
   "focus.resume": "Retomar foco",
   "focus.blocked": "Para iniciar o foco, crie uma tarefa ou rotina primeiro.",
   "progress.title": "Seu progresso",
+  "starEarned.notice": "Você conquistou uma nova estrela no seu cosmos hoje.",
   "progress.starEarnedToday": "A estrela de hoje já está no seu cosmos.",
   "progress.starInvite": "Conclua uma atividade e ganhe a estrela de hoje.",
   "progress.allDone": "Tudo concluído por hoje.",

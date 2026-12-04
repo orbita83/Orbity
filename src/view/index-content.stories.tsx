@@ -89,6 +89,16 @@ export const ProgressoCompleto: Story = {
   name: "Progresso · 100% (5/5)",
   args: { summary: summaryWith(4, 5, 5), balance: 15, todayItems: todayItems.map((item) => ({ ...item, done: true })) },
 };
+export const EstrelaDoDia: Story = {
+  name: "Estrela do dia · aviso, saldo e moeda",
+  args: {
+    summary: summaryWith(4, 1, 5),
+    balance: 13,
+    constellation: { name: "Lyra", lit: 3, total: 5, planetName: "Aurora" },
+    todayItems,
+    starCelebration: 1,
+  },
+};
 export const MovimentoReduzido: Story = {
   name: "Movimento reduzido",
   args: { summary: summaryWith(4, 1, 5), todayItems, reduceMotion: true },

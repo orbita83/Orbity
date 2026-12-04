@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import type { StreakWeekDay } from "../../model/entities/streak";
 import { HOME_COPY, WEEK_LETTERS, formatCopy, joinNames, shortWeekday, streakUnit } from "../homeCopy";
-import { cosmicColors, themes } from "../theme/tokens";
+import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "../theme/tokens";
+import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
+const motion = theme.motion;
 const DAY_SIZE = theme.space.lg + theme.space.sm;
+/** Chama de 36 dp, maior que o `size.icon-lg`. */
+const FLAME_SIZE = theme.size.iconLg + theme.primitive["space-4"];
+const POP_EASING = Easing.bezier(...motion.popEasing);
+const FLOAT_EASING = Easing.inOut(Easing.ease);
 
 export type StreakWeekCardProps = {
   days: number;
@@ -22,37 +28,94 @@ export function describeStreakWeek(days: number, week: readonly StreakWeekDay[])
     days: studied.length > 0 ? formatCopy("streak.weekStudied", { days: joinNames(studied) }) : HOME_COPY["streak.weekEmpty"],
     today: today ? shortWeekday(today.date) : "",
   });
-  return `${days} ${streakUnit(days)}. ${weekText}`;
+  // Com 0 dias, o convite fica só no nome acessível (ODS 1.4, revisto em 04/12/2026).
+  const invite = days === 0 ? ` ${HOME_COPY["streak.empty"]}` : "";
+  return `${days} ${streakUnit(days)}.${invite} ${weekText}`;
 }
+
+/** Chama da sequência: tremula (`motion.flame.flicker`) com a base fixa; com 0 dias, fica apagada e parada. */
+const Flame = ({ lit, reduceMotion }: { lit: boolean; reduceMotion: boolean }) => {
+  const [progress] = useState(() => new Animated.Value(0));
+  const animate = lit && !reduceMotion;
+  useEffect(() => {
+    if (!animate) {
+      progress.setValue(0);
+      return undefined;
+    }
+    const loop = Animated.loop(
+      Animated.timing(progress, { toValue: 1, duration: motion.flameFlicker, easing: Easing.linear, useNativeDriver: true }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [animate, progress]);
+  const steps = [0, 0.35, 0.7, 1];
+  const transform = animate
+    ? [
+        { rotate: progress.interpolate({ inputRange: steps, outputRange: ["0deg", "-2deg", "2deg", "0deg"] }) },
+        { scaleX: progress.interpolate({ inputRange: steps, outputRange: [1, 1.05, 0.97, 1] }) },
+        { scaleY: progress.interpolate({ inputRange: steps, outputRange: [1, 0.96, 1.04, 1] }) },
+      ]
+    : [];
+  return (
+    <Animated.View style={[styles.flame, { transform }]}>
+      <MaterialSymbol
+        name="local_fire_department"
+        filled
+        color={lit ? cosmicColors.streakFlame : cosmicBorders.sheet}
+        size={FLAME_SIZE}
+      />
+    </Animated.View>
+  );
+};
 
 const WeekDay = ({ day, index, reduceMotion }: { day: StreakWeekDay; index: number; reduceMotion: boolean }) => {
   const [offset] = useState(() => new Animated.Value(0));
+  const [pop] = useState(() => new Animated.Value(day.active && !reduceMotion ? 0 : 1));
 
   useEffect(() => {
     if (reduceMotion) {
       offset.setValue(0);
       return undefined;
     }
-    const half = theme.motion.weekFloat / 2;
-    const easing = Easing.inOut(Easing.ease);
+    const half = motion.weekFloat / 2;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(offset, { toValue: 1, duration: half, easing, useNativeDriver: true }),
-        Animated.timing(offset, { toValue: 0, duration: half, easing, useNativeDriver: true }),
+        Animated.timing(offset, { toValue: 1, duration: half, easing: FLOAT_EASING, useNativeDriver: true }),
+        Animated.timing(offset, { toValue: 0, duration: half, easing: FLOAT_EASING, useNativeDriver: true }),
       ]),
     );
     // Cada dia começa um pouco depois do anterior: a semana ondula em vez de pular junta.
-    const timer = setTimeout(() => loop.start(), index * theme.motion.weekFloatStagger);
+    const timer = setTimeout(() => loop.start(), index * motion.weekFloatStagger);
     return () => {
       clearTimeout(timer);
       loop.stop();
     };
   }, [index, offset, reduceMotion]);
 
-  const translateY = offset.interpolate({ inputRange: [0, 1], outputRange: [0, -theme.motion.weekFloatDistance] });
+  // O dia estudado entra com um pulo (`motion.pop`), em cascata pela semana.
+  useEffect(() => {
+    if (!day.active || reduceMotion) {
+      pop.setValue(1);
+      return undefined;
+    }
+    pop.setValue(0);
+    const animation = Animated.timing(pop, {
+      toValue: 1,
+      duration: motion.pop,
+      delay: motion.popDelay + index * motion.popStep,
+      easing: POP_EASING,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [day.active, index, pop, reduceMotion]);
+
+  const translateY = offset.interpolate({ inputRange: [0, 1], outputRange: [0, -motion.weekFloatDistance] });
+  const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [motion.popFrom, 1] });
+  const pendingToday = day.isToday && !day.active;
 
   return (
-    <View style={styles.day}>
+    <Animated.View style={[styles.day, { transform: [{ translateY }] }]}>
       <Text allowFontScaling style={[styles.dayLetter, day.isToday && styles.dayLetterToday]}>
         {WEEK_LETTERS[index]}
       </Text>
@@ -60,26 +123,27 @@ const WeekDay = ({ day, index, reduceMotion }: { day: StreakWeekDay; index: numb
         style={[
           styles.dayDot,
           day.active && styles.dayDotActive,
-          day.isToday && styles.dayDotToday,
-          day.isFuture && styles.dayDotFuture,
-          { transform: [{ translateY }] },
+          pendingToday && styles.dayDotToday,
+          day.active && { opacity: pop, transform: [{ scale }] },
         ]}
       >
-        {day.active ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
+        {day.active ? <MaterialSymbol name="check" color={theme.color.surface} size={theme.space.md} /> : null}
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 };
 
 /**
  * Sequência da Tela Inicial (ODS 1.4): chama, número de dias e a semana de segunda a domingo.
- * Dia estudado tem preenchimento e ✓ (não só cor); hoje tem contorno; dia futuro fica vazio, nunca
- * como falta. A semana flutua devagar (`motion.week.float`) e para com movimento reduzido.
+ * Dia estudado fica dourado com ✓ (não só cor); hoje ainda sem estudo tem contorno tracejado; dia
+ * futuro fica vazio, nunca como falta. A chama tremula, os dias estudados pulam ao entrar e a semana
+ * flutua devagar; tudo para com movimento reduzido.
  */
 export const StreakWeekCard = ({ days, week, reduceMotion }: StreakWeekCardProps) => (
   <View accessible accessibilityLabel={describeStreakWeek(days, week)} style={styles.card}>
+    <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
     <View style={styles.top}>
-      <MaterialSymbol name="local_fire_department" filled color={cosmicColors.streakFlame} size={theme.size.iconLg} />
+      <Flame lit={days > 0} reduceMotion={reduceMotion} />
       <Text allowFontScaling style={styles.count}>
         {days}
       </Text>
@@ -87,11 +151,6 @@ export const StreakWeekCard = ({ days, week, reduceMotion }: StreakWeekCardProps
         {streakUnit(days)}
       </Text>
     </View>
-    {days === 0 ? (
-      <Text allowFontScaling style={styles.empty}>
-        {HOME_COPY["streak.empty"]}
-      </Text>
-    ) : null}
     <View style={styles.week}>
       {week.map((day, index) => (
         <WeekDay key={day.date.toString()} day={day} index={index} reduceMotion={reduceMotion} />
@@ -102,32 +161,31 @@ export const StreakWeekCard = ({ days, week, reduceMotion }: StreakWeekCardProps
 
 const styles = StyleSheet.create({
   card: {
-    gap: theme.space.md,
+    overflow: "hidden",
+    gap: theme.space.sm + theme.primitive["space-4"],
     padding: theme.space.md,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: theme.color["border-subtle"],
-    backgroundColor: theme.color["surface-variant"],
+    borderColor: cosmicBorders.card,
   },
   top: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexWrap: "wrap" },
-  count: { ...theme.font.title, color: theme.color["on-surface"] },
+  // A base da chama fica parada enquanto ela tremula.
+  flame: { transformOrigin: "50% 85%" },
+  count: { ...theme.font.count, color: theme.color["on-surface"] },
   unit: { ...theme.font.label, color: theme.color["on-surface-variant"], flexShrink: 1 },
-  empty: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
-  week: { flexDirection: "row", justifyContent: "space-between" },
-  day: { alignItems: "center", gap: theme.primitive["space-4"] },
-  dayLetter: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
+  week: { flexDirection: "row", justifyContent: "space-between", gap: theme.primitive["space-4"] },
+  day: { flex: 1, alignItems: "center", gap: theme.primitive["space-4"] },
+  dayLetter: { ...theme.font.caption, fontWeight: theme.font.label.fontWeight, color: cosmicColors.inactive },
   dayLetterToday: { color: theme.color["on-surface"], fontWeight: theme.font.title.fontWeight },
   dayDot: {
     width: DAY_SIZE,
     height: DAY_SIZE,
     borderRadius: DAY_SIZE / 2,
     borderWidth: theme.border.widthThin,
-    borderColor: theme.color["border-control"],
-    backgroundColor: theme.color["action-subtle"],
+    borderColor: cosmicBorders.sheet,
     alignItems: "center",
     justifyContent: "center",
   },
-  dayDotActive: { backgroundColor: theme.color.action, borderColor: theme.color.action },
-  dayDotToday: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.focus },
-  dayDotFuture: { backgroundColor: "transparent", borderColor: theme.color["border-subtle"] },
+  dayDotActive: { backgroundColor: cosmicColors.streakFlame, borderColor: cosmicColors.streakFlame },
+  dayDotToday: { borderWidth: theme.focus.ringWidth, borderStyle: "dashed", borderColor: cosmicColors.streakFlame },
 });
