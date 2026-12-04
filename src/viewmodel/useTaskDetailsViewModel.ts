@@ -5,7 +5,8 @@ import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import type { Task, TaskCategoryId } from "@/model/entities/task";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
-import { parseDisplayDate, parseMinutes } from "@/viewmodel/useNewTaskViewModel";
+import { parseDisplayDate, parseMinutes } from "@/model/entities/displayDate";
+import { weekdayOf } from "@/model/entities/routine";
 
 /** Uma ponta do "Quando" (ODS 1.4): o dia já separado e, se houver, a hora `hh:mm`. */
 export type TaskMoment = {
@@ -53,7 +54,7 @@ export type TaskDetailsActions = {
 const toMoment = (date?: string, time?: string): TaskMoment | undefined => {
   const parsed = date ? parseDisplayDate(date) : null;
   if (!parsed) return undefined;
-  const weekday = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)).getUTCDay();
+  const weekday = weekdayOf(parsed);
   const minutes = time ? parseMinutes(time) : null;
   return { weekday, day: parsed.day, month: parsed.month, year: parsed.year, time: minutes === null ? undefined : time };
 };

@@ -2,7 +2,9 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
-import { LocalDate } from "@/model/entities/localDate";
+import { formatMinutes, parseDisplayDate, parseMinutes, toDisplayDate } from "@/model/entities/displayDate";
+import type { LocalDate } from "@/model/entities/localDate";
+import { weekdayOf } from "@/model/entities/routine";
 import { type TaskCategoryId } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
@@ -138,29 +140,8 @@ const LAST_START = 23 * 60 + 45;
 /** O término fica no mesmo dia do início. */
 export const LAST_MINUTE = 23 * 60 + 59;
 
-const weekdayOf = (date: LocalDate): number => new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay();
-
-/** `dd/mm/aaaa` → data, ou `null` se não for uma data completa. */
-export function parseDisplayDate(value: string): LocalDate | null {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
-  if (!match) return null;
-  try {
-    return LocalDate.parse(`${match[3]}-${match[2]}-${match[1]}`);
-  } catch {
-    return null;
-  }
-}
-
-/** `hh:mm` → minutos desde a meia-noite, ou `null`. */
-export function parseMinutes(value: string): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
-}
-
-export const formatMinutes = (minutes: number): string => `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
+// A tela de Nova tarefa formata os horários pela própria ViewModel (a View não importa funções do model).
+export { formatMinutes };
 
 export function toStripDay(date: LocalDate, today: LocalDate): StripDay {
   const offset = Math.round(
@@ -193,8 +174,6 @@ const PICKER_DAYS = 14;
 
 const pad2 = (value: number): string => String(value).padStart(2, "0");
 
-const toDisplayDate = (date: LocalDate): string => `${pad2(date.day)}/${pad2(date.month)}/${date.year}`;
-
 /** Gera opções de data a partir da data local atual (Hoje, Amanhã e próximos dias). */
 export function buildDatePickerOptions(today: LocalDate, days = PICKER_DAYS): readonly TaskPickerOption[] {
   const options: TaskPickerOption[] = [{ id: "clear", label: "Sem data", value: "" }];
@@ -206,7 +185,7 @@ export function buildDatePickerOptions(today: LocalDate, days = PICKER_DAYS): re
     } else if (offset === 1) {
       options.push({ id: "tomorrow", label: "Amanhã", hint: display, value: display });
     } else {
-      const weekday = WEEKDAYS_PT[new Date(Date.UTC(candidate.year, candidate.month - 1, candidate.day)).getUTCDay()];
+      const weekday = WEEKDAYS_PT[weekdayOf(candidate)];
       options.push({
         id: candidate.toString(),
         label: `${weekday}, ${display.slice(0, 5)}`,
@@ -363,10 +342,14 @@ export const useNewTaskViewModel = (
     loadCategories();
   }, [loadCategories]);
 
+  // A aba fica montada: ao voltar a ela, "Hoje" da faixa de dias acompanha a data do aparelho.
+  const [today, setToday] = useState<LocalDate>(() => useCases.todayLocal());
   useFocusEffect(
     useCallback(() => {
       loadCategories();
-    }, [loadCategories]),
+      const current = useCases.todayLocal();
+      setToday((previous) => (previous.equals(current) ? previous : current));
+    }, [loadCategories, useCases]),
   );
 
   useEffect(() => {
@@ -402,7 +385,6 @@ export const useNewTaskViewModel = (
     };
   }, [normalizedTaskId, useCases]);
 
-  const today = useMemo(() => useCases.todayLocal(), [useCases]);
   const dateOptions = useMemo(() => buildDatePickerOptions(today, OTHER_DATE_DAYS), [today]);
   const dayStrip = useMemo(
     () => Array.from({ length: DAY_STRIP_DAYS }, (_, offset) => toStripDay(today.addDays(offset), today)),

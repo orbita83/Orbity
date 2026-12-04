@@ -1,4 +1,5 @@
 import type { CategoryId } from "@/model/entities/category";
+import { parseDisplayDate } from "@/model/entities/displayDate";
 import type { LocalDate } from "@/model/entities/localDate";
 import type { RoutineOverview } from "@/model/entities/routine";
 import { isStandaloneTask, type Task } from "@/model/entities/task";
@@ -20,11 +21,9 @@ export type TodayAgendaItem = {
 /** Itens que cabem no card "Para hoje"; o resto fica em Tarefas e Rotinas ("Ver tudo"). */
 export const TODAY_AGENDA_LIMIT = 5;
 
-/** `dd/mm/aaaa` (formato das tarefas, taskInputValidation) para `aaaa-mm-dd`, que ordena como texto. */
-const isoKeyOf = (displayDate?: string): string | undefined => {
-  const match = displayDate ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(displayDate) : null;
-  return match ? `${match[3]}-${match[2]}-${match[1]}` : undefined;
-};
+/** `dd/mm/aaaa` (formato das tarefas) para `aaaa-mm-dd`, que ordena como texto. */
+const isoKeyOf = (displayDate?: string): string | undefined =>
+  (displayDate ? parseDisplayDate(displayDate) : null)?.toString();
 
 const timeRangeOf = (task: Task): string | undefined => {
   if (!task.startTime) return undefined;
