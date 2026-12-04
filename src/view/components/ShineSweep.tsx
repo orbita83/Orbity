@@ -10,6 +10,8 @@ const shine = effectTokens.shine;
 export type ShineSweepProps = {
   /** Atraso antes da primeira passada, para botões vizinhos não brilharem juntos (ms). */
   delay?: number;
+  /** Ritmo de formulário (`effect.shine.period-form`, 6 s): passagem mais espaçada nos botões de criar e salvar. */
+  calm?: boolean;
 };
 
 /**
@@ -17,7 +19,8 @@ export type ShineSweepProps = {
  * `period`. Só no botão principal da tela e nos botões de coletar. Decorativo, fica atrás do rótulo e
  * some com movimento reduzido.
  */
-export const ShineSweep = ({ delay = 0 }: ShineSweepProps) => {
+export const ShineSweep = ({ delay = 0, calm = false }: ShineSweepProps) => {
+  const period = calm ? shine.periodForm : shine.period;
   const reduceMotion = useReduceMotion();
   const gradientId = `shine${useId().replace(/:/g, "")}`;
   const [width, setWidth] = useState(0);
@@ -34,7 +37,7 @@ export const ShineSweep = ({ delay = 0 }: ShineSweepProps) => {
           easing: Easing.bezier(0.4, 0, 0.2, 1),
           useNativeDriver: true,
         }),
-        Animated.delay(shine.period - shine.sweep),
+        Animated.delay(period - shine.sweep),
         Animated.timing(progress, { toValue: 0, duration: 0, useNativeDriver: true }),
       ]),
     );
@@ -43,7 +46,7 @@ export const ShineSweep = ({ delay = 0 }: ShineSweepProps) => {
       clearTimeout(timer);
       loop.stop();
     };
-  }, [delay, progress, reduceMotion, width]);
+  }, [delay, period, progress, reduceMotion, width]);
 
   if (reduceMotion) return null;
 

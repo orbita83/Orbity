@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { themes, type OrbityTheme } from "../theme/tokens";
+import { effectTokens, themes, type OrbityTheme } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { ShineSweep } from "./ShineSweep";
 
@@ -25,6 +25,8 @@ export type PrimaryButtonProps = {
   shine?: boolean;
   /** Atraso da primeira passada do reflexo, para botões vizinhos não brilharem juntos (ms). */
   shineDelay?: number;
+  /** Reflexo no ritmo de formulário (6 s, 0,4 s depois de abrir), nos botões de criar e salvar. */
+  shineCalm?: boolean;
 };
 
 export const PrimaryButton = ({
@@ -39,6 +41,7 @@ export const PrimaryButton = ({
   icon,
   shine = false,
   shineDelay = 0,
+  shineCalm = false,
 }: PrimaryButtonProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const reduceMotion = useReduceMotion();
@@ -61,7 +64,7 @@ export const PrimaryButton = ({
           pressed && !reduceMotion && styles.buttonPressedScale,
         ]}
       >
-        {shine && !disabled ? <ShineSweep delay={shineDelay} /> : null}
+        {shine && !disabled ? <ShineSweep calm={shineCalm} delay={shineCalm ? effectTokens.shine.delayForm + shineDelay : shineDelay} /> : null}
         <View style={styles.content}>
           {icon}
           <Text allowFontScaling style={styles.label}>

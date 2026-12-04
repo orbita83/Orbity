@@ -125,7 +125,8 @@ export const CATEGORY_TINT_OPACITY = 0.12;
 
 // Efeitos de luz (02-tokens.md, "Efeitos de luz (1.4)"), cada um só no lugar documentado.
 export const effectTokens = {
-  shine: { peakOpacity: 0.12, widthRatio: 0.45, skewDeg: 20, period: 3600, sweep: 1260 },
+  // `periodForm`/`delayForm`: reflexo mais calmo nos botões de criar e salvar dos formulários (1.4).
+  shine: { peakOpacity: 0.12, widthRatio: 0.45, skewDeg: 20, period: 3600, sweep: 1260, periodForm: 6000, delayForm: 400 },
   charge: {
     stripeOpacity: 0.12,
     stripeWidth: 4,
@@ -217,6 +218,14 @@ export const motionTokens = {
   ringFill: 800,
   barFill: 500,
   coinFlip: 700,
+  // 1.4: formulários de tarefa e rotina (motion.form.*).
+  formPop: 320,
+  formPopFrom: 0.6,
+  formTick: 240,
+  formTickRise: 6,
+  formRise: 240,
+  formRiseDistance: 8,
+  formBlock: 400,
   coinFlipScale: 1.25,
 } as const;
 
@@ -233,6 +242,13 @@ export const sizeTokens = {
   // Ícone central dos diálogos de confirmação e de sucesso (protótipo do Claude Design).
   dialogIcon: 96,
   // 1.4: anel de progresso do dia na Tela Inicial (diâmetro e traço).
+  // 1.4: formulários (quadro do topo, chips de dia e faixa do dia).
+  formTile: 88,
+  formTileIcon: 44,
+  dayChipWidth: 56,
+  dayChipHeight: 72,
+  timeBar: 24,
+  timeBarInset: 3,
   progressRing: 80,
   progressRingStroke: 10,
   // 1.4: seleção (marca de 28 dp com ✓ de 18 dp, botões do dock e espaço no fim da lista).
