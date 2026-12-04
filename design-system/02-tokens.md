@@ -159,6 +159,8 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.coin.bump`     | 480 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, escala 1,2 | Pulo do saldo e do contador quando o valor muda | Novo (1.4) |
 | `motion.week.float`    | 3,2 s, `ease-in-out`, 4 dp, 0,18 s entre os dias | Onda suave da semana da sequência na Tela Inicial | Novo (1.4) |
 | `motion.stagger`       | 60 ms                          | Atraso entre seções que entram em cascata na Tela Inicial (`motion.duration.medium`, 12 dp de subida) | Novo (1.4) |
+| `motion.sheet.enter`   | 320 ms, `motion.easing.standard` | Subida da folha de confirmação de exclusão a partir do rodapé | Novo (1.4) |
+| `motion.sheet.item`    | 360 ms, `cubic-bezier(0.34, 1.3, 0.64, 1)`, de 12 dp abaixo e escala 0,96 | Entrada em cascata (`motion.stagger`) dos itens listados na folha de confirmação | Novo (1.4) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
 
