@@ -82,7 +82,8 @@ const SheetItem = ({ item, index, reduceMotion, play }: SheetItemProps) => {
     <Animated.View style={[styles.item, item.icon ? styles.itemWithTile : null, animated]}>
       {item.icon ? <IconTile icon={item.icon} hue={item.hue} size="sm" /> : <View style={styles.ring} />}
       <View style={styles.itemText}>
-        <Text allowFontScaling numberOfLines={1} style={styles.itemTitle}>
+        {/* Título inteiro: numa exclusão, a parte que diferencia os itens não pode ficar escondida. */}
+        <Text allowFontScaling style={styles.itemTitle}>
           {item.title}
         </Text>
         {item.detail ? (
