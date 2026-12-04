@@ -28,16 +28,17 @@
 
 - **Objetivo:** Mostrar de relance como está o dia do estudante (sequência, saldo de estrelas, conquistas, progresso, Modo Foco e o que há para hoje) e levar a cada área com um toque, sem painel escondido.
 - **Origem:** Nova Tela Inicial da 1.4 (protótipo "Orbity · Protótipo", página 0.4, aprovado pelo operador em 03/12/2026). Substitui a composição de planeta central e painel deslizante (1.2/1.3), registrada em [08-home-cosmica.md](08-home-cosmica.md) e no [painel deslizante](04-componentes/painel-deslizante.md), que saiu do app.
-- **Componentes:** cabeçalho com data, saudação e Configurações; [sequência com a semana](04-componentes/visualizacao-sequencia.md#sequência-com-a-semana-streakweekcard-14) (`StreakWeekCard`); atalho do saldo com a [moeda](04-componentes/moeda.md) (`CoinIcon`) e a constelação em andamento; atalho do troféu com a contagem de conquistas e a próxima meta; [anel de progresso](04-componentes/barra-progresso.md#anel-de-progresso-progressring-14) (`ProgressRing`); card do Modo Foco com `PrimaryButton` com reflexo laminado e a última sessão; lista "Para hoje" com [quadro de ícone](04-componentes/quadro-icone.md) pequeno na cor da categoria e [círculo de concluir](04-componentes/circulo-concluir.md); navbar `NavBar` com cinco abas. Tudo em `themes.cosmic`.
+- **Componentes:** cabeçalho com data, saudação e Configurações; [sequência com a semana](04-componentes/visualizacao-sequencia.md#sequência-com-a-semana-streakweekcard-14) (`StreakWeekCard`); atalho do saldo com a [moeda](04-componentes/moeda.md) (`CoinIcon`) e a constelação em andamento; atalho do troféu com a contagem de conquistas e a próxima meta; [anel de progresso](04-componentes/barra-progresso.md#anel-de-progresso-progressring-14) (`ProgressRing`); card do Modo Foco com `PrimaryButton` com ▶ e reflexo laminado e a última sessão; lista "Para hoje", uma linha-card por item, com [círculo de concluir](04-componentes/circulo-concluir.md) à esquerda e [quadro de ícone](04-componentes/quadro-icone.md) pequeno na cor da categoria; aviso da estrela do dia; navbar `NavBar` com cinco abas. Tudo em `themes.cosmic`.
 - **Passos:**
 
   1. O estudante abre o app e vê, de cima para baixo: a data e a saudação pelo horário ("Bom dia, Ana"), a sequência com a semana de segunda a domingo, os atalhos do saldo e do troféu, o progresso do dia, o Modo Foco e "Para hoje". As seções entram em cascata (`motion.stagger`), só na primeira vez.
-  2. O atalho do saldo mostra a moeda, o número de estrelas e a constelação em andamento ("Lyra 3/5", com um ponto por estrela). O toque abre o Cosmos.
-  3. O atalho do troféu mostra as conquistas alcançadas sobre o total e a próxima meta visível mais perto de acontecer ("Próxima: Ritmo de estudo · 9/10"), com uma barra curta. O toque abre Conquistas. A meta é sempre por ação, nunca por tempo.
+  2. O atalho do saldo mostra, de cima para baixo, a moeda, o número de estrelas com a palavra "estrelas" e a constelação em andamento (um ponto por estrela e "Lyra 3/5"). O toque abre o Cosmos.
+  3. O atalho do troféu mostra, de cima para baixo, o troféu em `color.focus`, as conquistas alcançadas sobre o total ("6/16 conquistas", com o "/16" menor) e a próxima meta visível mais perto de acontecer ("Próxima: Ritmo de estudo · 9/10"), com uma barra curta em `color.focus`. O toque abre Conquistas. A meta é sempre por ação, nunca por tempo.
   4. O anel mostra a porcentagem do dia; ao lado, "N de M atividades concluídas" e um convite acolhedor (estrela de hoje, tudo concluído ou "crie uma tarefa"). Conta tarefas avulsas e cada rotina de hoje como uma unidade ([RN-0007](../docs/02-requirements/business-rules/RN-0007.md)).
   5. **Iniciar foco** (ou **Retomar foco**, com sessão ativa) abre a sessão do Modo Foco. Sem tarefa nem rotina, o botão fica desabilitado e o motivo aparece em texto e na dica acessível.
-  6. "Para hoje" lista até cinco itens: rotinas de hoje e tarefas avulsas de hoje, sem data ou atrasadas, primeiro as rotinas e depois as tarefas (as fixadas à frente, depois pela data e hora), com as pendentes antes das concluídas. O círculo conclui ou desfaz pelos mesmos casos de uso de Tarefas e Rotinas (rotina: concluir ou desmarcar a ocorrência de hoje). **Ver tudo** abre Tarefas.
-  7. A tela recalcula ao ganhar foco, quando o app volta do segundo plano e na virada do dia, sem voltar para "carregando".
+  6. "Para hoje" fica fora de card: o título e **Ver tudo** em cima e cada item numa linha-card própria (círculo de concluir à esquerda, quadro de ícone, título em `font.body` e o tipo com o horário embaixo). Lista até cinco itens: rotinas de hoje e tarefas avulsas de hoje, sem data ou atrasadas, primeiro as rotinas e depois as tarefas (as fixadas à frente, depois pela data e hora), com as pendentes antes das concluídas. O círculo conclui ou desfaz pelos mesmos casos de uso de Tarefas e Rotinas (rotina: concluir ou desmarcar a ocorrência de hoje). **Ver tudo** abre Tarefas. Ao concluir, o ✓ pula (`motion.pop`) e o item desce para o fim da lista.
+  7. Quando a primeira atividade do dia rende a estrela de hoje, o número do saldo pula (`motion.coin.bump`), a moeda dá uma volta (`motion.coin.flip`) e um aviso aparece sob o cabeçalho por `motion.toast.visible`: moeda de 20 dp e "Você conquistou uma nova estrela no seu cosmos hoje." em `font.label`, fundo `color.action-subtle`, contorno `cosmicColors.streakFlame`, `radius.md`. O aviso é anunciado sem mover o foco (região ao vivo educada) e não se repete ao reabrir a tela. Não é o "+1 hoje" antigo: só aparece no momento do ganho.
+  8. A tela recalcula ao ganhar foco, quando o app volta do segundo plano e na virada do dia, sem voltar para "carregando".
 
 - **Estados:**
 
@@ -50,7 +51,7 @@
 | **Erro** | Mensagem acolhedora e **Tentar de novo** (ou só a mensagem, se a versão do banco for mais nova) | `color.error` no ícone, `color.on-surface` no texto |
 
 - **Faça:** Mantenha cada número também em texto (dias, saldo, conquistas, porcentagem) e dê a cada card um nome acessível que diga tudo o que mostra ("2 dias de sequência. Sua semana: estudou quarta e quinta. Hoje é quinta.").
-- **Faça:** Use os efeitos de luz só onde o ODS permite: o reflexo laminado no botão principal (Iniciar foco) e a luz líquida no anel. Com movimento reduzido, a cascata, a onda da semana e a luz param.
+- **Faça:** Use os efeitos de luz só onde o ODS permite: o reflexo laminado no botão principal (Iniciar foco) e a luz líquida no anel. Com movimento reduzido, a cascata, a chama, a onda e o pulo da semana, a luz, o preenchimento do anel e os pulos e o giro da estrela do dia param; o aviso aparece sem animar.
 - **Faça:** Mostre dia futuro da semana vazio, nunca como falta, e use o ✓ além da cor no dia estudado.
 - **Evite:** Voltar a colocar planeta, painel deslizante, "+1 hoje" ou "Como funciona?" na Tela Inicial. A ajuda ("Como funciona?") vai para Configurações.
 - **Evite:** Mensagens ou mecânicas punitivas, minutos fictícios e metas de conquista por tempo sozinho.
@@ -59,10 +60,10 @@
 
 | Grupo | Decisão |
 | --- | --- |
-| Cores | Papéis de `themes.cosmic`; chama e troféu em `cosmicColors.streakFlame`; moeda em `coin.*`; ícones de "Para hoje" em `category.*` ([02-tokens.md](02-tokens.md#cores-de-categoria-14)) |
-| Tipografia | Saudação `font.title`; data `font.caption`; títulos de card `font.card-title`; textos de apoio `font.body-sm`; valores dos atalhos `font.title` |
-| Forma | Cards `radius.lg` com `border.width-thin` em `color.border-subtle`; anel `size.progress-ring` (88 dp, traço de 8 dp) |
-| Movimento | Cascata `motion.stagger` (60 ms, 12 dp, `motion.duration.medium`); semana `motion.week.float`; anel `effect.liquid.period` |
+| Cores | Papéis de `themes.cosmic`; chama e dias estudados em `cosmicColors.streakFlame`; troféu, barra da próxima conquista e ícone do Foco em `color.focus` (revisto em 04/12/2026: o troféu era `streakFlame`); moeda em `coin.*`; ícones de "Para hoje" em `category.*` ([02-tokens.md](02-tokens.md#cores-de-categoria-14)) |
+| Tipografia | Saudação `font.title`; data `font.label`; número da sequência `font.count`; títulos de card `font.card-title`; textos de apoio `font.body-sm`; valores dos atalhos `font.title`; título dos itens de "Para hoje" `font.body` |
+| Forma | Cards com `cosmicGradients.card`, contorno `cosmicBorders.card` e `radius.lg`; card do Foco com `cosmicGradients.focus-card`, contorno `cosmicTokens.color.sheetBorder`, órbita decorativa no canto e o ícone num quadro de 48 dp sobre `color.surface`; linhas de "Para hoje" com fundo sólido `color.surface-variant`; anel `size.progress-ring` (80 dp, traço de 10 dp) com `cosmicGradients.progress-ring`; 12 dp (`space.sm` + 4) entre as seções |
+| Movimento | Cascata `motion.stagger` (60 ms, 12 dp, `motion.duration.medium`); chama `motion.flame.flicker`; semana `motion.week.float` e `motion.pop`; anel `motion.ring.fill` e `effect.liquid.period`; barra da conquista `motion.bar.fill`; estrela do dia `motion.coin.bump`, `motion.coin.flip` e `motion.toast.visible` |
 | Alvos | Configurações, atalhos, Ver tudo e círculos de concluir com 48 dp |
 
 No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em paisagem, WCAG 1.3.4).

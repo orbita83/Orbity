@@ -104,7 +104,7 @@
 | `size.header-height` | 64 dp | Altura do cabeçalho da Tela Inicial | Novo (1.2) |
 | `size.icon-lg` | 32 dp | Ícones grandes dos cards e da conquista no painel | Novo (1.2) |
 | `size.dialog-icon` | 96 dp | Ícone central dos diálogos de confirmação e de sucesso, em círculo | Novo (1.2) |
-| `size.progress-ring` | 88 dp, traço de 8 dp | Anel de progresso do dia na Tela Inicial | Novo (1.4) |
+| `size.progress-ring` | 80 dp, traço de 10 dp | Anel de progresso do dia na Tela Inicial (revisto em 04/12/2026; antes 88 dp e traço de 8 dp) | Novo (1.4) |
 | `border.width-thin` | 1 dp | Contorno fino de cards e do painel (traço, fora da grade de espaço) | Novo (1.2) |
 
 Tamanhos, espaços e raios novos usam múltiplos de 4. Cantos de pílula não têm token: o raio é metade do tamanho que já é token (`progress.height / 2`, `achievement.size / 2`).
@@ -169,6 +169,11 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.selection.dock` | 320 ms, `cubic-bezier(0.34, 1.3, 0.64, 1)`, subindo 32 dp | Entrada do dock da seleção | Novo (1.4) |
 | `motion.selection.pop` | 280 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,4 | Pulo do número e das marcas a cada mudança na seleção | Novo (1.4) |
 | `motion.selection.card` | 200 ms, `motion.easing.standard` | Troca de fundo e borda do card ao selecionar | Novo (1.4) |
+| `motion.pop`           | 360 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,4 | Dia estudado da semana ao entrar (200 ms + 50 ms por dia) e ✓ do círculo de concluir em "Para hoje" | Novo (1.4) |
+| `motion.flame.flicker` | 1,8 s, `ease-in-out`, contínua; escala até 1,05 × 0,96 e giro de ±2°, com a base fixa | Chama da sequência quando há dias de sequência | Novo (1.4) |
+| `motion.ring.fill`     | 800 ms, `motion.easing.standard` | Preenchimento do anel de progresso quando o valor muda | Novo (1.4) |
+| `motion.bar.fill`      | 500 ms, `motion.easing.standard` | Barra curta da próxima conquista na Tela Inicial | Novo (1.4) |
+| `motion.coin.flip`     | 700 ms, `motion.easing.standard`; volta inteira no eixo vertical, crescendo até 1,25 no meio | Moeda do atalho do saldo quando a estrela do dia é ganha | Novo (1.4) |
 | `motion.sheet.item`    | 360 ms, `cubic-bezier(0.34, 1.3, 0.64, 1)`, de 12 dp abaixo e escala 0,96 | Entrada em cascata (`motion.stagger`) dos itens listados na folha de confirmação | Novo (1.4) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
@@ -197,6 +202,8 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `cosmicTokens.color.desktop` | `#07081F` | Área externa da prévia | Adaptado |
 | `cosmicTokens.color.sheet`, `sheetEnd` | `#0D0D29` → `#08091D` | Gradiente do painel | Adaptado |
 | `cosmicGradients.card-selected` | `#232052` → `#141332` | Fundo do card selecionado (1.4) | Novo (1.4) |
+| `cosmicGradients.focus-card` | `#232052` → `#141332` (60%), diagonal de 135° | Fundo do card do Modo Foco na Tela Inicial, com contorno `cosmicTokens.color.sheetBorder` (1.4) | Novo (1.4) |
+| `cosmicGradients.progress-ring` | `#7137F5` → `#8A42FA` (55%) → `#D4A3FF`, diagonal | Trecho preenchido do anel de progresso (1.4) | Novo (1.4) |
 | `cosmicGradients.hold` | `rgba(113, 55, 245, 0.35)` → `rgba(138, 66, 250, 0.55)` | Preenchimento do toque longo, da esquerda para a direita (1.4) | Novo (1.4) |
 | `cosmicTokens.color.sheetBorder` | `#373064` | Contorno do painel | Adaptado |
 | `cosmicTokens.color.card`, `cardEnd` | `#141332` → `#0D0E26` | Gradiente dos cards | Adaptado |

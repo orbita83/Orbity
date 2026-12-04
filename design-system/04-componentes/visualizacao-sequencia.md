@@ -6,10 +6,11 @@
 
 Desde a 1.4, a Tela Inicial não usa mais o planeta: a sequência fica num card no topo ([05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-f1-f2)). O `PlanetStreakView` abaixo continua no Modo Foco e no onboarding. No onboarding (1.4), ele usa a prop `still`: desenha o planeta parado do protótipo (`PlanetIllustration`) no lugar do planeta animado (`ProceduralPlanet`).
 
-- **Topo:** chama `local_fire_department` em `cosmicColors.streakFlame`, o número em `font.title` e "dias de sequência" em `font.label`. Com 0 dias, o convite "Sua jornada começa com a primeira atividade concluída." aparece abaixo.
-- **Semana:** sete dias de segunda a domingo, com a letra em `font.caption` e um círculo de 32 dp. Dia estudado: preenchido em `color.action` com ✓; hoje: contorno `focus.ring-width` em `color.focus` e letra em negrito; dia futuro: vazio, nunca marcado como falta.
-- **Movimento:** a semana ondula devagar (`motion.week.float`: 3,2 s, 4 dp, 0,18 s entre os dias) e para com movimento reduzido.
-- **Acessibilidade:** o card é um elemento só, com o nome "N dias de sequência. Sua semana: estudou segunda e terça. Hoje é quarta.". O estado não depende só da cor: o ✓ marca o dia estudado.
+- **Card:** fundo `cosmicGradients.card`, contorno `cosmicBorders.card`, `radius.lg` e 12 dp entre o topo e a semana.
+- **Topo:** chama `local_fire_department` de 36 dp em `cosmicColors.streakFlame` (com 0 dias, apagada em `cosmicTokens.color.sheetBorder`), o número em `font.count` e "dias de sequência" em `font.label` com `color.on-surface-variant`. Com 0 dias, o convite "Sua jornada começa com a primeira atividade concluída." vai só para o nome acessível (revisto em 04/12/2026: antes aparecia abaixo).
+- **Semana:** sete dias de segunda a domingo, com a letra em `font.caption` de peso 500 e `cosmicColors.inactive` (hoje: `color.on-surface` em negrito) e um círculo de 32 dp. Dia estudado: preenchido em `cosmicColors.streakFlame` com ✓ em `color.surface` (revisto em 04/12/2026: antes `color.action`); hoje ainda sem estudo: contorno tracejado de 2 dp em `cosmicColors.streakFlame`; os outros dias, inclusive os futuros: contorno de 1 dp em `cosmicTokens.color.sheetBorder`, vazio, nunca marcado como falta.
+- **Movimento:** a chama tremula (`motion.flame.flicker`) quando há sequência; os dias estudados entram com `motion.pop` (200 ms + 50 ms por dia); a semana inteira, letra e círculo, ondula devagar (`motion.week.float`: 3,2 s, 4 dp, 0,18 s entre os dias). Tudo para com movimento reduzido.
+- **Acessibilidade:** o card é um elemento só, com o nome "N dias de sequência. Sua semana: estudou segunda e terça. Hoje é quarta.". O estado não depende só da cor: o ✓ marca o dia estudado, e o tracejado marca hoje.
 - **Código:** [StreakWeekCard.tsx](../../src/view/components/StreakWeekCard.tsx); a semana vem do domínio (`buildStreakWeek` em `streak.ts`).
 
 ## Variante cósmica da Tela Inicial
