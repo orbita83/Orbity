@@ -2,6 +2,21 @@
 
 Origem: [#176](https://github.com/orbita83/Orbity/issues/176). Refs [#79](https://github.com/orbita83/Orbity/issues/79), sem encerramento automático. Registro de 28/11/2026. Revisão humana e publicação ainda pendentes.
 
+## Decisões e revisão de 04/12/2026 — conclusão da #176 em andamento
+
+O operador confirmou nesta atividade:
+
+- Nome público do desenvolvedor: **Cássio Sampaio**. Não é uma declaração adicional de razão social, identidade jurídica ou encarregado.
+- Manutenção: **equipe de desenvolvimento do Orbity**.
+- Público-alvo: **estudantes a partir de 13 anos**, incluindo adolescentes e adultos, com foco em organização acadêmica, produtividade e gerenciamento de tarefas e rotinas.
+- E-mail oficial de suporte: **suporte.orbity@gmail.com**. A confirmação do endereço não comprova recebimento de mensagem de teste ou acompanhamento da caixa; essas evidências continuam pendentes.
+
+O HTML foi atualizado com essas decisões e com dados de conquistas, Cosmos e apresentação inicial, além das bibliotecas gráficas do recorte `4f98355a890d826297c3bb044f6614e513f403db`. O [complemento do inventário](./inventario-dados-sdks.md#complemento-de-04122026--preparação-da-conclusão-da-176) registra os campos e as 31 dependências diretas de execução resolvidas no lockfile. A seção de inscrição de testadores integrada em 02/12 foi preservada.
+
+A faixa etária é decisão de produto; não comprova preenchimento de Público-alvo e conteúdo, classificação indicativa, enquadramento de todas as jurisdições ou aprovação no Play Console. Esses registros ficam na #177/#79. Foram consultadas em 04/12/2026 as fontes oficiais de [Dados do usuário](https://support.google.com/googleplay/android-developer/answer/10144311) e [Público-alvo e conteúdo](https://support.google.com/googleplay/android-developer/answer/9867159); não se presume dispensa de requisitos apenas pela idade mínima de 13 anos.
+
+Ainda faltam teste Android com build/commit identificado, confirmação operacional do suporte, verificação pertinente do artefato na #79 e revisão/publicação desta atualização. As limitações do artefato permanecem explícitas; nenhuma inspeção de binário, captura de tráfego, restauração, envio de e-mail ou alteração do Console foi realizada. A #176 permanece aberta.
+
 ## Decisões aprovadas pelo operador
 
 - Hospedagem: GitHub Pages, em `https://orbita83.github.io/Orbity/privacidade/`.
