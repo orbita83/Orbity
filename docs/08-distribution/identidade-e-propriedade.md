@@ -246,6 +246,17 @@ Atualização confirmada pelo operador em 24/11/2026 e aprovada e integrada pelo
 | Proprietário Google Play atual | Conta pessoal, titular @Cassiosampaio2016; substitui a atribuição histórica a @MateusARJ | Aprovado | @Cassiosampaio2016 | 25/11/2026 |
 | Administração de publicação atual | Aprovação de releases e submissões por @Cassiosampaio2016, confirmada separadamente pelo operador | Aprovado | @Cassiosampaio2016 | 25/11/2026 |
 
+### 10.1. Identidade pública e manutenção da política — 04/12/2026
+
+Decisões confirmadas expressamente pelo operador @Cassiosampaio2016 na atividade da #176 e aplicadas à revisão do HTML no PR #361. O status `Proposto` abaixo indica que a formalização pela revisão da equipe ainda está pendente; não indica ausência de autorização do operador para preparar a alteração.
+
+| Decisão | Valor | Status | Responsável | Data |
+| ------- | ----- | ------ | ----------- | ---- |
+| Nome público do desenvolvedor | Cássio Sampaio | Proposto | @Cassiosampaio2016; revisão pela equipe | 04/12/2026 |
+| Manutenção da política de privacidade | Equipe de desenvolvimento do Orbity | Proposto | Equipe Orbity | 04/12/2026 |
+
+O nome público não redefine a titularidade administrativa da Seção 5 nem declara razão social, CNPJ ou encarregado. A identificação na ficha da loja e a publicação da revisão ainda precisam ser verificadas; não foram alteradas no Console nesta atividade. O procedimento operacional de manutenção e revisão semestral permanece em [política de privacidade](./politica-de-privacidade.md#manutenção).
+
 ## 11. Pendências para desbloquear as próximas tarefas
 
 | Tarefa | Situação em relação à T0009 | Pendências restantes |

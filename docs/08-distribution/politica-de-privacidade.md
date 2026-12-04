@@ -22,8 +22,7 @@ A confirmação de 04/12 não altera a data nem a versão desconhecida do relato
 
 O operador confirmou nesta atividade:
 
-- Nome público do desenvolvedor: **Cássio Sampaio**. Não é uma declaração adicional de razão social, identidade jurídica ou encarregado.
-- Manutenção: **equipe de desenvolvimento do Orbity**.
+- Nome público do desenvolvedor e responsabilidade de manutenção: decisões centralizadas em [identidade e propriedade, Seção 10.1](./identidade-e-propriedade.md#101-identidade-pública-e-manutenção-da-política--04122026), com confirmação do operador e revisão formal da equipe pendente.
 - Público-alvo: **estudantes a partir de 13 anos**, incluindo adolescentes e adultos, com foco em organização acadêmica, produtividade e gerenciamento de tarefas e rotinas.
 - E-mail oficial de suporte: **suporte.orbity@gmail.com**. A confirmação do endereço não comprova recebimento de mensagem de teste ou acompanhamento da caixa; essas evidências continuam pendentes.
 
@@ -37,7 +36,7 @@ O relato do teste Android no versionCode 2 e a rastreabilidade do build constam 
 
 - Hospedagem: GitHub Pages, em `https://orbita83.github.io/Orbity/privacidade/`.
 - Contato: `suporte.orbity@gmail.com`, informado como criado, configurado e disponível; nenhum e-mail de teste foi enviado nesta tarefa.
-- Manutenção: equipe de desenvolvimento do Orbity; aprovação pelos revisores da equipe.
+- Responsabilidade de manutenção: consultar [identidade e propriedade, Seção 10.1](./identidade-e-propriedade.md#101-identidade-pública-e-manutenção-da-política--04122026); aprovação pelos revisores da equipe.
 - Revisão a cada seis meses e sempre que mudarem práticas de dados, permissões, SDKs ou serviços externos.
 - Processo: Issue → implementação → Pull Request → revisão → publicação.
 - Histórico: commits, PRs e data da última atualização no texto. Mudanças relevantes devem ser comunicadas aos usuários; definir o canal na respectiva atualização, pois não existe comunicação automática implementada.
