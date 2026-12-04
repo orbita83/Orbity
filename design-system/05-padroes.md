@@ -18,6 +18,7 @@
 | **Vazio** | Primeiro slide com ilustração de boas-vindas e introdução | `font.title`, `font.body`, `space.lg` |
 | **Sucesso** | Transição imediata e fluida para Tela Inicial | `motion.duration.medium`, `motion.easing.standard` |
 
+- **Ilustrações (1.4):** como no protótipo do Claude Design (página 0.4), o planeta das boas-vindas e o do passo da sequência são parados (`PlanetIllustration`, vetorial). O das boas-vindas só tem o planeta e o anel, sem lua nem asteroides; o da sequência mostra o contador e as bolinhas da semana. O planeta animado (`ProceduralPlanet`) não aparece no onboarding.
 - **Faça:** Permita pular o onboarding a qualquer momento.
 - **Evite:** Bloquear o estudante com cadastros obrigatórios antes da tela inicial.
 
