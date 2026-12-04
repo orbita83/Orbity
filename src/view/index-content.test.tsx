@@ -112,17 +112,15 @@ describe("HomeScreenContent (ODS 1.4)", () => {
       }),
     );
 
-    const coin = screen.getByTestId("home-coin-tile");
-    expect(coin.props.accessibilityLabel).toBe(
-      "Saldo de 12 estrelas. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
-    );
+    const coin = screen.getByRole("button", {
+      name: "Saldo de 12 estrelas. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
+    });
     expect(screen.getByText("Lyra 3/5")).toBeTruthy();
     await fireEvent.press(coin);
     expect(onOpenCosmos).toHaveBeenCalledTimes(1);
 
-    const trophy = screen.getByTestId("home-trophy-tile");
+    const trophy = screen.getByRole("button", { name: /^Conquistas: 2 de 20 alcançadas/ });
     expect(screen.getByText("2/20")).toBeTruthy();
-    expect(trophy.props.accessibilityLabel).toContain("Conquistas: 2 de 20 alcançadas");
     await fireEvent.press(trophy);
     expect(onOpenAchievements).toHaveBeenCalledTimes(1);
   });
