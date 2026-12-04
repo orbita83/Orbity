@@ -40,6 +40,8 @@ assert.equal(themes.cosmic.button.opacityDisabled, 0.6);
 assert.equal(themes.cosmic.border.widthThin, 1);
 assert.equal(themes.cosmic.button.bgDisabled, '#232052');
 assert.equal(themes.cosmic.button.labelDisabled, '#BBB6E3');
+assert.equal(themes.cosmic.button.bgDestructive, '#EF4444');
+assert.equal(themes.cosmic.button.labelDestructive, '#030417');
 assert.equal(themes.light.button.bgDisabled, themes.light.button.bg);
 assert.deepEqual([themes.cosmic.font.brand.fontSize, themes.cosmic.font.brand.lineHeight], [28, 36]);
 assert.deepEqual([themes.cosmic.font.caption.fontSize, themes.cosmic.font.caption.lineHeight], [12, 16]);
@@ -70,6 +72,10 @@ for (const [foreground, background, minimum] of [
   [themes.cosmic.color['on-surface-variant'], themes.cosmic.color['surface-variant'], 4.5],
   [themes.cosmic.color['on-action'], themes.cosmic.color.action, 4.5],
   [themes.cosmic.button.labelDisabled, themes.cosmic.button.bgDisabled, 4.5],
+  // 1.4: rótulo do botão destrutivo (5,40:1) e limite dele sobre a folha (4,77:1 e 5,04:1, controle 3:1).
+  [themes.cosmic.button.labelDestructive, themes.cosmic.button.bgDestructive, 4.5],
+  [themes.cosmic.button.bgDestructive, '#141332', 3],
+  [themes.cosmic.button.bgDestructive, '#0D0E26', 3],
   [themes.cosmic.color.action, themes.cosmic.color.surface, 3],
   [themes.cosmic.color.action, themes.cosmic.color['surface-variant'], 3],
   [themes.cosmic.navbar.itemActive, themes.cosmic.navbar.indicatorBg, 4.5],

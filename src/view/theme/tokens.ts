@@ -177,6 +177,12 @@ export const motionTokens = {
   weekFloatStagger: 180,
   stagger: 60,
   staggerRise: 12,
+  // 1.4: folha de confirmação de exclusão (modal.md). A folha sobe do rodapé; os itens entram em cascata
+  // com um leve passo além do ponto final (motion.sheet.*).
+  sheetEnter: 320,
+  sheetItemEnter: 360,
+  sheetItemEasing: [0.34, 1.3, 0.64, 1] as const,
+  sheetItemScale: 0.96,
 } as const;
 
 export const sizeTokens = {
@@ -312,6 +318,9 @@ function createTheme(mode: ThemeMode, cosmic = false) {
       // Opacidade de controles desabilitados sem cor própria (barra contextual).
       opacityDisabled: 0.6,
       labelDisabled: cosmic ? color["on-surface-variant"] : color["on-action"],
+      // 1.4: variante destrutiva, só no Excluir da folha de confirmação (botao.md). Nos legados, lacuna.
+      bgDestructive: color.error,
+      labelDestructive: cosmic ? color.surface : color["on-action"],
       radius: sharedTokens.radius.md,
       minHeight: sharedTokens.target.minSize,
       minWidth: sharedTokens.target.minSize,
