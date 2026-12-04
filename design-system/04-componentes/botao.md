@@ -93,8 +93,8 @@ Os cálculos e as regras completas estão em [06-acessibilidade.md](../06-acessi
 
 ## Reflexo laminado (1.4)
 
-- Prop `shine` do `PrimaryButton`: uma faixa clara inclinada (`effect.shine.*`: `color.on-surface` a 12% no pico, 45% da largura, 20°) atravessa o botão a cada 3,6 s, atrás do rótulo. `shineDelay` desencontra botões vizinhos.
-- Só no botão principal da tela (Iniciar foco na Tela Inicial e na configuração do Modo Foco) e nos botões de coletar estrelas ([moeda.md](moeda.md)). Não use em botões secundários nem em vários botões da mesma tela.
+- Prop `shine` do `PrimaryButton`: uma faixa clara inclinada (`effect.shine.*`: `color.on-surface` a 12% no pico, 45% da largura, 20°) atravessa o botão a cada 3,6 s, atrás do rótulo. `shineDelay` desencontra botões vizinhos. Nos botões de criar e salvar dos formulários (Nova tarefa, Nova rotina), a passagem é mais espaçada: a cada 6 s (`effect.shine.period-form`), começando 0,4 s depois de abrir.
+- Só no botão principal da tela (Iniciar foco na Tela Inicial e na configuração do Modo Foco, Criar tarefa e Salvar alterações) e nos botões de coletar estrelas ([moeda.md](moeda.md)). Não use em botões secundários nem em vários botões da mesma tela.
 - No pior instante, o rótulo `#FAF9FF` sobre `color.action` fica em 4,61:1 (AA). Desabilitado ou com movimento reduzido, o reflexo não aparece.
 
 ## Código

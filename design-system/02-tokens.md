@@ -104,6 +104,9 @@
 | `size.header-height` | 64 dp | Altura do cabeçalho da Tela Inicial | Novo (1.2) |
 | `size.icon-lg` | 32 dp | Ícones grandes dos cards e da conquista no painel | Novo (1.2) |
 | `size.dialog-icon` | 96 dp | Ícone central dos diálogos de confirmação e de sucesso, em círculo | Novo (1.2) |
+| `size.form-tile` | 88 dp, cantos `radius.sheet`, ícone de 44 dp | Quadro de ícone no topo dos formulários de tarefa e rotina | Novo (1.4) |
+| `size.day-chip` | 56 × 72 dp, cantos `radius.lg` | Dia da faixa "Quando" e atalhos de período do Horário (72 dp de altura) | Novo (1.4) |
+| `size.time-bar` | 24 dp, bloco a 3 dp da borda | Faixa do dia, das 6h à meia-noite, no Horário da Nova tarefa | Novo (1.4) |
 | `size.progress-ring` | 80 dp, traço de 10 dp | Anel de progresso do dia na Tela Inicial (revisto em 04/12/2026; antes 88 dp e traço de 8 dp) | Novo (1.4) |
 | `border.width-thin` | 1 dp | Contorno fino de cards e do painel (traço, fora da grade de espaço) | Novo (1.2) |
 
@@ -173,6 +176,10 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.flame.flicker` | 1,8 s, `ease-in-out`, contínua; escala até 1,05 × 0,96 e giro de ±2°, com a base fixa | Chama da sequência quando há dias de sequência | Novo (1.4) |
 | `motion.ring.fill`     | 800 ms, `motion.easing.standard` | Preenchimento do anel de progresso quando o valor muda | Novo (1.4) |
 | `motion.bar.fill`      | 500 ms, `motion.easing.standard` | Barra curta da próxima conquista na Tela Inicial | Novo (1.4) |
+| `motion.form.pop`      | 320 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,6 | Ícone do quadro do formulário quando a categoria muda | Novo (1.4) |
+| `motion.form.tick`     | 240 ms, `motion.easing.standard`, subindo 6 dp | Horário de início e de término quando mudam | Novo (1.4) |
+| `motion.form.rise`     | 240 ms, `motion.easing.standard`, subindo 8 dp | Seção que aparece no formulário (Horário, descrição, erro do título) e conteúdo da grade de horas | Novo (1.4) |
+| `motion.form.block`    | 400 ms, `motion.easing.standard` | Bloco da faixa do dia quando o horário ou a duração mudam | Novo (1.4) |
 | `motion.coin.flip`     | 700 ms, `motion.easing.standard`; volta inteira no eixo vertical, crescendo até 1,25 no meio | Moeda do atalho do saldo quando a estrela do dia é ganha | Novo (1.4) |
 | `motion.sheet.item`    | 360 ms, `cubic-bezier(0.34, 1.3, 0.64, 1)`, de 12 dp abaixo e escala 0,96 | Entrada em cascata (`motion.stagger`) dos itens listados na folha de confirmação | Novo (1.4) |
 
@@ -276,6 +283,7 @@ Sem categoria, o ícone continua em `color.on-surface-variant` sobre `color.acti
 | `effect.shine.color` | `color.on-surface` a 12% no pico | Faixa do reflexo laminado; com 12%, o rótulo branco sobre `color.action` fica em 4,61:1 no pior instante | Novo (1.4) |
 | `effect.shine.width` | 45% da largura do botão, inclinada 20° | Largura da faixa | Novo (1.4) |
 | `effect.shine.period` | 3,6 s (passagem de 1,26 s e pausa até o próximo ciclo) | Ritmo do reflexo; botões vizinhos começam em momentos diferentes | Novo (1.4) |
+| `effect.shine.period-form` | 6 s (mesma passagem de 1,26 s), começando 0,4 s depois de abrir | Reflexo mais calmo nos botões de criar e salvar dos formulários | Novo (1.4) |
 | `effect.charge.stripe` | `color.on-surface` a 12%, listras de 4 dp a cada 12 dp | Energia que corre dentro da barra do ciclo do Modo Foco | Novo (1.4) |
 | `effect.charge.speed` | 2,4 s → 1,9 s → 1,4 s em três faixas do ciclo (até 50%, até 85% e o fim) | Velocidade das listras (mais rápida perto do fim) | Novo (1.4) |
 | `effect.charge.aura` | `cosmicTokens.color.unlocked` a 15% → 45%, 4 → 14 dp | Aura em volta do trecho cheio, que cresce com o progresso | Novo (1.4) |

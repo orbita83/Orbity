@@ -27,6 +27,7 @@ Referências locais: [05-padroes.md](../05-padroes.md#3-criação-de-tarefas-e-r
 | Texto | Título, descrição | Anatomia acima |
 | Data e hora | Prazo e intervalo | Mesmos tokens, grade de colunas iguais |
 | Seleção | Categoria, repetição | Mesmos tokens com ícone `expand_more` (glifo pendente em `MaterialSymbol.tsx`) |
+| Título em destaque (1.4) | Título da Nova tarefa e nome da Nova rotina, no topo do formulário | Rótulo visível pequeno e centralizado em `font.caption` com `color.on-surface-variant` ("Título"); campo sem caixa, texto em `font.title` centralizado, linha inferior de 2 dp em `cosmicTokens.color.sheetBorder` (com erro, `color.error`; em foco, `color.focus`); placeholder em `cosmicColors.inactive`. O rótulo pequeno é exigência do ODS (WCAG 3.3.2): o protótipo não o mostrava |
 
 ## Estados
 
