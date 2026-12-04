@@ -143,6 +143,10 @@ export const effectTokens = {
     corePulse: 2400,
   },
   liquid: { light: "#F1DBFF", lightOpacity: 0.55, softOpacity: 0.35, blur: 3, periodA: 3400, periodB: 4600 },
+  // 1.4: brilhos da barra do Detalhe da rotina (effect.liquid.bar); o segundo começa `barLeadB` adiantado.
+  liquidBar: { lightOpacity: 0.45, softOpacity: 0.3, spotA: 28, spotB: 20, blur: 4, bleed: 6, leadB: 1200 },
+  // 1.4: sombra escura sob a porcentagem no meio da barra (effect.progress-label.halo).
+  progressLabel: { halo: cosmicColors.background, haloRadius: 4 },
 } as const;
 
 export const accessibilityTokens = {
@@ -217,6 +221,8 @@ export const motionTokens = {
   flameFlicker: 1800,
   ringFill: 800,
   barFill: 500,
+  // 1.4: barra de progresso do Detalhe da rotina (motion.progress.fill).
+  progressFill: 600,
   coinFlip: 700,
   // 1.4: formulários de tarefa e rotina (motion.form.*).
   formPop: 320,

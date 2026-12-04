@@ -191,4 +191,18 @@ const shinePeak = mix(themes.cosmic.color.action, themes.cosmic.color['on-surfac
 const shineContrast = contrast(themes.cosmic.color['on-action'], shinePeak);
 console.log(`Reflexo laminado no pico, rótulo sobre a ação: ${shineContrast.toFixed(4)}:1`);
 assert.ok(shineContrast >= 4.5, 'Reflexo laminado derruba o rótulo abaixo de 4,5:1');
+// Barra do Detalhe da rotina: o gradiente do anel fica fixo na trilha, e a porcentagem no meio (de 45% a 55%
+// da largura, com folga para o texto) continua acima de 4,5:1.
+const { cosmicGradients, cosmicGradientStops } = moduleExports;
+const [ringStart, ringMiddle, ringEnd] = cosmicGradients.progressRing;
+const ringAt = (t) =>
+  t <= cosmicGradientStops.progressRingMiddle
+    ? mix(ringStart, ringMiddle, t / cosmicGradientStops.progressRingMiddle)
+    : mix(ringMiddle, ringEnd, (t - cosmicGradientStops.progressRingMiddle) / (1 - cosmicGradientStops.progressRingMiddle));
+let barLabelLowest = Infinity;
+for (let step = 450; step <= 550; step += 1) {
+  barLabelLowest = Math.min(barLabelLowest, contrast(themes.cosmic.color['on-surface'], ringAt(step / 1000)));
+}
+console.log(`Porcentagem no meio da barra do Detalhe da rotina: ${barLabelLowest.toFixed(4)}:1`);
+assert.ok(barLabelLowest >= 4.5, 'Porcentagem da barra do Detalhe da rotina abaixo de 4,5:1');
 console.log('Moeda, cores de categoria e reflexo (1.4): OK');
