@@ -1,30 +1,52 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, type LayoutChangeEvent } from "react-native";
 import { motionTokens } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 /**
  * Preenchimento do toque longo (ODS 1.3, fill-on-hold) dos cards de Tarefas e Rotinas: cresce da
- * esquerda para a direita durante `motion.duration.hold` e volta em `motion.duration.short` ao
- * soltar antes. Com movimento reduzido, não anima: fica só o contorno em `color.action`.
+ * esquerda para a direita enquanto o dedo segura e volta em `motion.duration.short` ao soltar antes.
+ * Um toque rápido não mostra nada: o preenchimento e o contorno só aparecem depois de
+ * `motion.duration.short` com o dedo parado, e o resto de `motion.duration.hold` completa o
+ * preenchimento junto com a ativação da seleção. Com movimento reduzido, não anima: fica só o
+ * contorno em `color.action`.
  */
 export const useHoldFill = () => {
   const reduceMotion = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(0));
   const [holding, setHolding] = useState(false);
   const [width, setWidth] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const begun = useRef(false);
+
+  const cancelTimer = () => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+
+  useEffect(() => cancelTimer, []);
 
   const start = () => {
-    setHolding(true);
-    if (reduceMotion) return;
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: motionTokens.durationHold,
-      easing: Easing.linear,
-      useNativeDriver: true,
-    }).start();
+    cancelTimer();
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      begun.current = true;
+      setHolding(true);
+      if (reduceMotion) return;
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: motionTokens.durationHold - motionTokens.durationShort,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }).start();
+    }, motionTokens.durationShort);
   };
   const end = () => {
+    cancelTimer();
+    if (!begun.current) return;
+    begun.current = false;
     setHolding(false);
     if (reduceMotion) return;
     Animated.timing(progress, { toValue: 0, duration: motionTokens.durationShort, useNativeDriver: true }).start();
