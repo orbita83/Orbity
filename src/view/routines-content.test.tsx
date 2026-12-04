@@ -219,43 +219,83 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   editing: false,
   loading: false,
   discardVisible: false,
+  descriptionOpen: false,
   setName: jest.fn(),
   setIcon: jest.fn(),
   setDescription: jest.fn(),
   toggleDay: jest.fn(),
+  setDays: jest.fn(),
   setDraft: jest.fn(),
   addTask: jest.fn(),
+  addSuggestedTask: jest.fn(),
   removeTask: jest.fn(),
   moveTaskUp: jest.fn(),
   submit: jest.fn(),
   reset: jest.fn(),
   requestLeave: jest.fn(() => true),
   cancelLeave: jest.fn(),
+  openDescription: jest.fn(),
   onBack: jest.fn(),
   onFinish: jest.fn(),
   ...overrides,
 });
 
 describe("NewRoutineScreenContent", () => {
-  it("3.1: ícone em grupo de rádio, dias como caixas de seleção e tarefas reordenáveis", async () => {
+  it("ODS 1.4: nome em destaque, ícone em círculos, dias de segunda a domingo, atalhos e passos", async () => {
     const props = formProps();
     await inSafeArea(<NewRoutineScreenContent {...props} />);
+
+    expect(screen.getByText(ROUTINES_COPY["form.name.label"])).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(ROUTINES_COPY["form.name"]), "Matemática");
+    expect(props.setName).toHaveBeenCalledWith("Matemática");
 
     expect(screen.getAllByRole("radio")).toHaveLength(7);
     await fireEvent.press(screen.getByRole("radio", { name: "Ciências" }));
     expect(props.setIcon).toHaveBeenCalledWith("science");
 
-    expect(screen.getAllByRole("checkbox")).toHaveLength(7);
+    const week = screen.getAllByRole("checkbox");
+    expect(week.map((day) => day.props.accessibilityLabel)).toEqual([
+      "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo",
+    ]);
     await fireEvent.press(screen.getByRole("checkbox", { name: "segunda-feira" }));
     expect(props.toggleDay).toHaveBeenCalledWith(1);
+    expect(screen.getByText(ROUTINES_COPY["form.days.none"])).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.days.weekend"] }));
+    expect(props.setDays).toHaveBeenCalledWith([0, 6]);
 
-    await fireEvent.press(screen.getByRole("button", { name: "Mover Finalizar anotações da aula para cima" }));
-    expect(props.moveTaskUp).toHaveBeenCalledWith(1);
+    expect(screen.getByRole("header", { name: ROUTINES_COPY["form.steps"] })).toBeTruthy();
+    expect(screen.getByText("2 passos")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mover Finalizar anotações da aula para cima" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Remover Revisar conteúdo de cálculo" }));
     expect(props.removeTask).toHaveBeenCalledWith(0);
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.steps.add"] }));
+    expect(props.addTask).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Adicionar o passo Fazer exercícios" }));
+    expect(props.addSuggestedTask).toHaveBeenCalledWith("Fazer exercícios");
+
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.description.add"] }));
+    expect(props.openDescription).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.submit"] }));
     expect(props.submit).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.back"] }));
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("resumo e atalho marcado acompanham os dias; sugestões já adicionadas somem", async () => {
+    await inSafeArea(
+      <NewRoutineScreenContent
+        {...formProps({ days: [1, 2, 3, 4, 5], icon: "mathematics", tasks: ["Resolver exercícios"], descriptionOpen: true, description: "Cap. 2" })}
+      />,
+    );
+
+    expect(screen.getAllByText("Seg a Sex")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: ROUTINES_COPY["form.days.weekdays"] }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole("checkbox", { name: "sábado" }).props.accessibilityState.checked).toBe(false);
+    expect(screen.getByText("1 passo")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Adicionar o passo Resolver exercícios" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Adicionar o passo Revisar fórmulas" })).toBeTruthy();
+    expect(screen.getByLabelText(ROUTINES_COPY["form.description"]).props.value).toBe("Cap. 2");
   });
 
   it("falha ao salvar: mostra o aviso e bloqueia o envio enquanto salva", async () => {
@@ -268,16 +308,17 @@ describe("NewRoutineScreenContent", () => {
     });
   });
 
-  it("F7, passo 4: depois de criar, mostra Rotina criada! e volta para a lista", async () => {
-    const props = formProps({ created: true });
+  it("F7, passo 4: depois de criar, mostra Rotina criada! com o nome e volta para a lista", async () => {
+    const props = formProps({ created: true, name: "Matemática" });
     await inSafeArea(<NewRoutineScreenContent {...props} />);
 
     expect(screen.getByRole("header", { name: ROUTINES_COPY["created.title"] })).toBeTruthy();
+    expect(screen.getByText("Matemática já está na sua lista.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["created.action"] }));
     expect(props.onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it("#137: na edição, mostra Editar rotina e Salvar alterações, e confirma antes de descartar", async () => {
+  it("#137: na edição, mostra Editar rotina e Salvar, e confirma antes de descartar", async () => {
     const props = formProps({ editing: true, requestLeave: jest.fn(() => false) });
     const view = await inSafeArea(<NewRoutineScreenContent {...props} />);
 
@@ -293,6 +334,7 @@ describe("NewRoutineScreenContent", () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByRole("header", { name: ROUTINES_COPY["discard.title"] })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Fechar" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["discard.confirm"] }));
     expect(props.cancelLeave).toHaveBeenCalled();
     expect(props.onBack).toHaveBeenCalledTimes(1);
