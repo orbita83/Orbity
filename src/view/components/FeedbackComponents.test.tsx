@@ -142,32 +142,57 @@ describe("Snackbar", () => {
 });
 
 describe("Barra de ações contextuais", () => {
-  it("o ✕ cancela a seleção e o contador aparece", async () => {
+  it("o ✕ sai da seleção, o número aparece com a palavra e o botão de texto alterna", async () => {
     const onCancel = jest.fn();
-    await render(<ContextualHeader countLabel="2 selecionadas" onCancel={onCancel} />);
+    const onToggleAll = jest.fn();
+    await render(
+      <ContextualHeader
+        count={2}
+        countWord="selecionadas"
+        toggleAllLabel="Selecionar todas"
+        onToggleAll={onToggleAll}
+        onCancel={onCancel}
+        popKey="a,b"
+      />,
+    );
 
-    expect(screen.getByText("2 selecionadas")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Cancelar seleção" }));
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(screen.getByText("selecionadas")).toBeTruthy();
+    expect(screen.getByLabelText("2 selecionadas")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Selecionar todas" }));
+    expect(onToggleAll).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Sair da seleção" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("cada ação tem rótulo, e a desabilitada não dispara", async () => {
+  it("cada ação tem rótulo, o Excluir mostra o selo, e a desabilitada não dispara", async () => {
     const pin = jest.fn();
     const remove = jest.fn();
-    await render(
+    const { rerender } = await render(
       <ContextualActionBar
+        accessibilityLabel="Ações das tarefas selecionadas"
         actions={[
-          { id: "pin", label: "Fixar", icon: "push_pin", onPress: pin },
-          { id: "delete", label: "Excluir (0)", icon: "delete_outline", onPress: remove, destructive: true, disabled: true },
+          { id: "pin", label: "Fixar", icon: "push_pin", onPress: pin, variant: "tonal" },
+          { id: "delete", label: "Excluir", accessibilityLabel: "Excluir 3 tarefas", icon: "delete_outline", onPress: remove, variant: "destructive", badge: 3 },
         ]}
       />,
     );
 
     await fireEvent.press(screen.getByRole("button", { name: "Fixar" }));
     expect(pin).toHaveBeenCalledTimes(1);
-    const del = screen.getByRole("button", { name: "Excluir (0)" });
+    expect(screen.getByText("3")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Excluir 3 tarefas" }));
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    await rerender(
+      <ContextualActionBar
+        accessibilityLabel="Ações das tarefas selecionadas"
+        actions={[{ id: "delete", label: "Excluir", icon: "delete_outline", onPress: remove, variant: "destructive", disabled: true }]}
+      />,
+    );
+    const del = screen.getByRole("button", { name: "Excluir" });
     expect(del.props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(del);
-    expect(remove).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 });

@@ -79,6 +79,16 @@ export const ComCategoriaCosmico: Story = {
   args: { category: { label: "Programação", symbol: "code" }, dueDate: "19/10 · 08:00–09:00" },
   render: (args) => <TaskCard {...args} theme={themes.cosmic} />,
 };
+export const SelecaoCosmico: Story = {
+  name: "Seleção (cósmico, ODS 1.4)",
+  args: { category: { label: "Programação", symbol: "code" }, dueDate: "19/10 · 08:00–09:00" },
+  render: (args) => (
+    <View style={{ gap: themes.cosmic.space.sm }}>
+      <TaskCard {...args} theme={themes.cosmic} selectionMode selected pinned selectionKey="a" onToggleSelected={fn()} />
+      <TaskCard {...args} title="Estudar para PDM" theme={themes.cosmic} selectionMode selected={false} selectionKey="a" onToggleSelected={fn()} />
+    </View>
+  ),
+};
 export const SoCategoria: Story = {
   name: "Só categoria, sem prazo",
   args: { category: { label: "Música", symbol: "music_note" }, dueDate: undefined },

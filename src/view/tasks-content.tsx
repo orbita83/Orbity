@@ -58,6 +58,7 @@ export const TasksScreenContent = ({
   selectionMode,
   selectedIds,
   allSelectedPinned,
+  allSelected,
   confirmDeleteVisible,
   deleteCount,
   deleteItems,
@@ -70,7 +71,7 @@ export const TasksScreenContent = ({
   startSelection,
   toggleSelected,
   cancelSelection,
-  selectAll,
+  toggleSelectAll,
   pinSelected,
   togglePinTask,
   requestDelete,
@@ -85,6 +86,8 @@ export const TasksScreenContent = ({
 }: TasksScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const selectedCount = selectedIds.length;
+  // Muda a cada mudança na seleção: o número e as marcas preenchidas pulam (motion.selection.pop).
+  const selectionKey = selectedIds.join(",");
   // Menu do "•••" (menu-opcoes.md): uma tarefa por vez; a âncora é só posição na tela.
   const [menu, setMenu] = useState<{ id: string; anchor: OptionsMenuAnchor | null } | null>(null);
   const menuTask = menu ? visibleTasks.find((task) => task.id === menu.id) : undefined;
@@ -95,8 +98,12 @@ export const TasksScreenContent = ({
       <CosmicSky />
       {selectionMode ? (
         <ContextualHeader
-          countLabel={selectedCount === 1 ? TASKS_COPY["selection.one"] : formatTasksCopy("selection.other", { n: selectedCount })}
+          count={selectedCount}
+          countWord={selectedCount === 1 ? TASKS_COPY["selection.word.one"] : TASKS_COPY["selection.word.other"]}
+          toggleAllLabel={allSelected ? TASKS_COPY["selection.clear"] : TASKS_COPY["selection.selectAll"]}
+          onToggleAll={toggleSelectAll}
           onCancel={cancelSelection}
+          popKey={selectionKey}
         />
       ) : null}
 
@@ -108,14 +115,12 @@ export const TasksScreenContent = ({
             paddingLeft: theme.space.md + insets.left,
             paddingRight: theme.space.md + insets.right,
           },
-          !selectionMode && { paddingTop: insets.top + theme.primitive["space-32"] },
+          selectionMode
+            ? { paddingTop: theme.space.sm, paddingBottom: theme.size.dockClearance + insets.bottom }
+            : { paddingTop: insets.top + theme.primitive["space-32"] },
         ]}
       >
-        {selectionMode ? (
-          <Text allowFontScaling style={styles.summary}>
-            {TASKS_COPY["selection.hint"]}
-          </Text>
-        ) : (
+        {selectionMode ? null : (
           <>
             <View style={styles.heading}>
               <Text accessibilityRole="header" allowFontScaling style={styles.title}>
@@ -177,6 +182,7 @@ export const TasksScreenContent = ({
               onOptionsPress={(anchor) => setMenu({ id: task.id, anchor })}
               selectionMode={selectionMode}
               selected={selectedIds.includes(task.id)}
+              selectionKey={selectionKey}
               onToggleSelected={() => toggleSelected(task.id)}
             />
           ))}
@@ -188,21 +194,32 @@ export const TasksScreenContent = ({
 
       {selectionMode ? (
         <ContextualActionBar
+          accessibilityLabel={TASKS_COPY["selection.actions"]}
           actions={[
             {
               id: "pin",
               label: allSelectedPinned ? TASKS_COPY["action.unpin"] : TASKS_COPY["action.pin"],
+              accessibilityLabel: allSelectedPinned
+                ? selectedCount === 1
+                  ? TASKS_COPY["selection.unpin.one"]
+                  : formatTasksCopy("selection.unpin.other", { n: selectedCount })
+                : selectedCount === 1
+                  ? TASKS_COPY["selection.pin.one"]
+                  : formatTasksCopy("selection.pin.other", { n: selectedCount }),
               icon: "push_pin",
+              variant: "tonal",
               onPress: pinSelected,
               disabled: selectedCount === 0,
             },
-            { id: "all", label: TASKS_COPY["action.selectAll"], icon: "done_all", onPress: selectAll },
             {
               id: "delete",
-              label: formatTasksCopy("action.delete", { n: selectedCount }),
+              label: TASKS_COPY["menu.delete"],
+              accessibilityLabel:
+                selectedCount === 1 ? TASKS_COPY["selection.delete.one"] : formatTasksCopy("selection.delete.other", { n: selectedCount }),
               icon: "delete_outline",
+              variant: "destructive",
+              badge: selectedCount,
               onPress: requestDelete,
-              destructive: true,
               disabled: selectedCount === 0,
             },
           ]}

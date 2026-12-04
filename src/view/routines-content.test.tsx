@@ -33,7 +33,8 @@ const listProps = (overrides: Partial<RoutinesScreenContentProps> = {}): Routine
   startSelection: jest.fn(),
   toggleSelected: jest.fn(),
   cancelSelection: jest.fn(),
-  selectAll: jest.fn(),
+  allSelected: false,
+  toggleSelectAll: jest.fn(),
   requestDelete: jest.fn(),
   cancelDelete: jest.fn(),
   confirmDelete: jest.fn(),
@@ -163,17 +164,17 @@ describe("RoutinesScreenContent", () => {
     expect(props.startSelection).toHaveBeenCalledWith("ing");
   });
 
-  it("3.5: na seleção, mostra o contador, Marcar todas e Excluir (n)", async () => {
+  it("3.5: na seleção, mostra o número, Selecionar todas e o Excluir com selo", async () => {
     const props = listProps({ selectionMode: true, selectedIds: ["mat", "ing"] });
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
-    expect(screen.getByText("2 selecionadas")).toBeTruthy();
+    expect(screen.getByLabelText("2 selecionadas")).toBeTruthy();
     expect(screen.queryByRole("button", { name: ROUTINES_COPY.new })).toBeNull();
     expect(screen.getByRole("checkbox", { name: "Selecionar rotina Matemática" }).props.accessibilityState.checked).toBe(true);
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["selection.selectAll"] }));
-    expect(props.selectAll).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole("button", { name: "Excluir (2)" }));
+    expect(props.toggleSelectAll).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Excluir 2 rotinas" }));
     expect(props.requestDelete).toHaveBeenCalledTimes(1);
   });
 

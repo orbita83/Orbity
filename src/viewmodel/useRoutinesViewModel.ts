@@ -44,6 +44,8 @@ export type RoutinesState = {
   /** Seleção múltipla aberta pelo toque longo (protótipo 3.5). */
   selectionMode: boolean;
   selectedIds: string[];
+  /** Verdadeiro quando todas as rotinas visíveis estão selecionadas: "Selecionar todas" vira "Limpar". */
+  allSelected: boolean;
   /** Rotinas que a confirmação vai excluir, com o total de tarefas que saem junto; `null` sem confirmação aberta. */
   pendingDelete: {
     ids: string[];
@@ -64,7 +66,8 @@ export type RoutinesActions = {
   startSelection: (id: string) => void;
   toggleSelected: (id: string) => void;
   cancelSelection: () => void;
-  selectAll: () => void;
+  /** "Selecionar todas" marca todas as visíveis; "Limpar", com todas marcadas, desmarca todas (ODS 1.4). */
+  toggleSelectAll: () => void;
   /** "•••" → Excluir uma rotina, ou Excluir (n) na seleção: abre a confirmação. */
   requestDelete: (ids?: readonly string[]) => void;
   cancelDelete: () => void;
@@ -253,7 +256,14 @@ export const useRoutinesViewModel = (
     setSelectedIds(null);
     setDeleteIds(null);
   }, []);
-  const selectAll = useCallback(() => setSelectedIds(visibleRoutines.map((routine) => routine.id)), [visibleRoutines]);
+  const allSelected = useMemo(
+    () => visibleRoutines.length > 0 && visibleRoutines.every((routine) => (selectedIds ?? []).includes(routine.id)),
+    [selectedIds, visibleRoutines],
+  );
+  const toggleSelectAll = useCallback(
+    () => setSelectedIds(allSelected ? [] : visibleRoutines.map((routine) => routine.id)),
+    [allSelected, visibleRoutines],
+  );
 
   const requestDelete = useCallback(
     (ids?: readonly string[]) => {
@@ -331,6 +341,7 @@ export const useRoutinesViewModel = (
       errorKey,
       selectionMode,
       selectedIds: selectedIds ?? [],
+      allSelected,
       pendingDelete,
     },
     {
@@ -343,7 +354,7 @@ export const useRoutinesViewModel = (
       startSelection,
       toggleSelected,
       cancelSelection,
-      selectAll,
+      toggleSelectAll,
       requestDelete,
       cancelDelete,
       confirmDelete,

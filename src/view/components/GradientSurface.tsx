@@ -6,12 +6,14 @@ type GradientSurfaceProps = {
   from: string;
   to: string;
   horizontal?: boolean;
+  /** Com cores translúcidas (ex.: `cosmicGradients.hold`), sem o fundo sólido de espera, que dobraria a opacidade. */
+  translucent?: boolean;
   testID?: string;
 };
 
 type Size = { width: number; height: number };
 
-export const GradientSurface = ({ from, to, horizontal = false, testID }: GradientSurfaceProps) => {
+export const GradientSurface = ({ from, to, horizontal = false, translucent = false, testID }: GradientSurfaceProps) => {
   const gradientId = useId().replace(/:/g, "");
   const [size, setSize] = useState<Size | null>(null);
 
@@ -24,7 +26,7 @@ export const GradientSurface = ({ from, to, horizontal = false, testID }: Gradie
 
   return (
     // A cor de fundo é a de início do gradiente: a área nunca fica sem cor antes da medição.
-    <View testID={testID} pointerEvents="none" accessible={false} onLayout={handleLayout} style={[StyleSheet.absoluteFill, { backgroundColor: from }]}>
+    <View testID={testID} pointerEvents="none" accessible={false} onLayout={handleLayout} style={[StyleSheet.absoluteFill, { backgroundColor: translucent ? undefined : from }]}>
       {size && size.width > 0 && size.height > 0 ? (
         <Svg testID={testID ? `${testID}-svg` : undefined} width={size.width} height={size.height}>
           <Defs>

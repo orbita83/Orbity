@@ -38,6 +38,8 @@ export type TasksState = {
   selectedIds: string[];
   /** Verdadeiro quando todas as selecionadas estão fixadas; a ação passa a desafixar. */
   allSelectedPinned: boolean;
+  /** Verdadeiro quando todas as tarefas visíveis estão selecionadas: "Selecionar todas" vira "Limpar". */
+  allSelected: boolean;
   confirmDeleteVisible: boolean;
   /** Quantas tarefas a confirmação vai excluir (uma, pelo "•••", ou as selecionadas). */
   deleteCount: number;
@@ -57,7 +59,8 @@ export type TasksActions = {
   startSelection: (id: string) => void;
   toggleSelected: (id: string) => void;
   cancelSelection: () => void;
-  selectAll: () => void;
+  /** "Selecionar todas" marca todas as visíveis; "Limpar", com todas marcadas, desmarca todas (ODS 1.4). */
+  toggleSelectAll: () => void;
   pinSelected: () => void;
   /** "•••" → Fixar ou Desafixar uma tarefa (menu-opcoes.md). */
   togglePinTask: (id: string) => void;
@@ -288,7 +291,14 @@ export const useTasksViewModel = (
     setSelectedIds(null);
     setConfirmDeleteVisible(false);
   }, []);
-  const selectAll = useCallback(() => setSelectedIds(visibleTasks.map((task) => task.id)), [visibleTasks]);
+  const allSelected = useMemo(
+    () => visibleTasks.length > 0 && visibleTasks.every((task) => (selectedIds ?? []).includes(task.id)),
+    [selectedIds, visibleTasks],
+  );
+  const toggleSelectAll = useCallback(
+    () => setSelectedIds(allSelected ? [] : visibleTasks.map((task) => task.id)),
+    [allSelected, visibleTasks],
+  );
 
   const pinSelected = useCallback(() => {
     const ids = selectedIds ?? [];
@@ -473,6 +483,7 @@ export const useTasksViewModel = (
       selectionMode,
       selectedIds: selectedIds ?? [],
       allSelectedPinned,
+      allSelected,
       confirmDeleteVisible,
       deleteCount: deleteTargetId ? 1 : (selectedIds ?? []).length,
       deleteItems,
@@ -487,7 +498,7 @@ export const useTasksViewModel = (
       startSelection,
       toggleSelected,
       cancelSelection,
-      selectAll,
+      toggleSelectAll,
       pinSelected,
       togglePinTask,
       requestDelete,

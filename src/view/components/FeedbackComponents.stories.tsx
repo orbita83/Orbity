@@ -63,13 +63,20 @@ export const SelecaoMultipla: Story = {
   name: "ContextualHeader e ContextualActionBar",
   render: () => (
     <View style={styles.selection}>
-      <ContextualHeader countLabel="2 selecionadas" onCancel={fn()} />
+      <ContextualHeader
+        count={2}
+        countWord="selecionadas"
+        toggleAllLabel="Selecionar todas"
+        onToggleAll={fn()}
+        onCancel={fn()}
+        popKey="a,b"
+      />
       <View style={styles.spacer} />
       <ContextualActionBar
+        accessibilityLabel="Ações das tarefas selecionadas"
         actions={[
-          { id: "pin", label: "Fixar", icon: "push_pin", onPress: fn() },
-          { id: "all", label: "Marcar todas", icon: "done_all", onPress: fn() },
-          { id: "delete", label: "Excluir (2)", icon: "delete_outline", onPress: fn(), destructive: true },
+          { id: "pin", label: "Fixar", accessibilityLabel: "Fixar 2 tarefas", icon: "push_pin", onPress: fn(), variant: "tonal" },
+          { id: "delete", label: "Excluir", accessibilityLabel: "Excluir 2 tarefas", icon: "delete_outline", onPress: fn(), variant: "destructive", badge: 2 },
         ]}
       />
     </View>

@@ -279,7 +279,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     expect(result.current[0].selectionMode).toBe(true);
     expect(mockSetOptions).toHaveBeenLastCalledWith({ tabBarStyle: { display: "none" } });
 
-    await act(async () => result.current[1].selectAll());
+    await act(async () => result.current[1].toggleSelectAll());
     expect(result.current[0].selectedIds).toHaveLength(PROTOTYPE_ROUTINES.length);
 
     await act(async () => result.current[1].requestDelete());

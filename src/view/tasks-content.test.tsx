@@ -31,7 +31,8 @@ const listProps = (overrides: Partial<TasksScreenContentProps> = {}): TasksScree
   startSelection: jest.fn(),
   toggleSelected: jest.fn(),
   cancelSelection: jest.fn(),
-  selectAll: jest.fn(),
+  allSelected: false,
+  toggleSelectAll: jest.fn(),
   pinSelected: jest.fn(),
   togglePinTask: jest.fn(),
   requestDeleteTask: jest.fn(),
@@ -127,10 +128,10 @@ describe("TasksScreenContent", () => {
     const props = listProps({ selectionMode: true, selectedIds: ["a"] });
     await renderInSafeArea(<TasksScreenContent {...props} />);
 
-    expect(screen.getByText("1 selecionada")).toBeTruthy();
+    expect(screen.getByLabelText("1 selecionada")).toBeTruthy();
     expect(screen.queryByRole("button", { name: TASKS_COPY.new })).toBeNull();
     expect(screen.getByRole("checkbox", { name: "Selecionar tarefa: Estudar para a prova de Cálculo" }).props.accessibilityState.checked).toBe(true);
-    expect(screen.getByRole("button", { name: TASKS_COPY["action.pin"] })).toBeTruthy();
+    expect(screen.getByRole("button", { name: TASKS_COPY["selection.pin.one"] })).toBeTruthy();
 
     // ODS 1.3: editar é sempre de uma tarefa só; sai da barra de seleção e fica no "•••" e no detalhe.
     expect(screen.queryByRole("button", { name: TASKS_COPY["action.edit"] })).toBeNull();
@@ -138,13 +139,19 @@ describe("TasksScreenContent", () => {
     await fireEvent.press(screen.getByRole("checkbox", { name: "Selecionar tarefa: Estudar para PDM" }));
     expect(props.toggleSelected).toHaveBeenCalledWith("b");
 
-    await fireEvent.press(screen.getByRole("button", { name: "Excluir (1)" }));
+    await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY["selection.delete.one"] }));
     expect(props.requestDelete).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole("button", { name: "Cancelar seleção" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Sair da seleção" }));
     expect(props.cancelSelection).toHaveBeenCalledTimes(1);
 
     await renderInSafeArea(<TasksScreenContent {...listProps({ selectionMode: true, selectedIds: ["a"], allSelectedPinned: true })} />);
-    expect(screen.getByRole("button", { name: TASKS_COPY["action.unpin"] })).toBeTruthy();
+    expect(screen.getByRole("button", { name: TASKS_COPY["selection.unpin.one"] })).toBeTruthy();
+
+    // Com todas marcadas, o botão de texto vira "Limpar" e a mesma ação desmarca tudo.
+    const allProps = listProps({ selectionMode: true, selectedIds: ["a", "b"], allSelected: true });
+    await renderInSafeArea(<TasksScreenContent {...allProps} />);
+    await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY["selection.clear"] }));
+    expect(allProps.toggleSelectAll).toHaveBeenCalledTimes(1);
 
   });
 
