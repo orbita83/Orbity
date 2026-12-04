@@ -24,17 +24,22 @@ const loadEffectSource = (effect: SoundEffect): number => {
  */
 export class ExpoAudioSoundService implements ISoundService {
   private readonly players = new Map<SoundEffect, AudioPlayer>();
-  private configured = false;
+  /** Configuração do modo de áudio em andamento ou concluída, compartilhada entre os toques. */
+  private configuring: Promise<void> | null = null;
 
   constructor(private readonly loadModule: () => ExpoAudioModule = loadAudioModule) {}
 
   async play(effect: SoundEffect): Promise<void> {
     try {
       const audio = this.loadModule();
-      if (!this.configured) {
-        this.configured = true;
-        await audio.setAudioModeAsync({ playsInSilentMode: false, interruptionMode: "mixWithOthers" });
-      }
+      // Sem o modo configurado (silencioso e mistura, ADR-0006), não toca; a próxima coleta tenta de novo.
+      this.configuring ??= audio
+        .setAudioModeAsync({ playsInSilentMode: false, interruptionMode: "mixWithOthers" })
+        .catch((error: unknown) => {
+          this.configuring = null;
+          throw error;
+        });
+      await this.configuring;
       let player = this.players.get(effect);
       if (!player) {
         player = audio.createAudioPlayer(loadEffectSource(effect));
