@@ -57,7 +57,9 @@ const styles = StyleSheet.create({
     borderColor: theme.color["border-control"],
     backgroundColor: theme.color["action-subtle"],
   },
+  // Limitado à largura do botão: com fonte ampliada, o rótulo quebra em vez de sair do botão.
   content: {
+    alignSelf: "stretch",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -65,6 +67,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...theme.font.label,
+    flexShrink: 1,
     color: theme.color["on-surface"],
     textAlign: "center",
   },
