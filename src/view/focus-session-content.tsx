@@ -308,7 +308,7 @@ export const FocusSessionScreenContent = ({
                       : FOCUS_COPY["targets.chooseA11y"]
                   }
                   onPress={() => setPickerVisible(true)}
-                  style={({ pressed }) => [styles.setupRow, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.setupRow, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
                 >
                   <MaterialSymbol
                     name={selectedTarget?.kind === "routine" ? "autorenew" : "assignment"}
@@ -365,6 +365,7 @@ export const FocusSessionScreenContent = ({
                       styles.stepButton,
                       durationIndex <= 0 && styles.stepDisabled,
                       pressed && styles.pressed,
+                      pressed && !reduceMotion && styles.pressedScale,
                     ]}
                   >
                     <MaterialSymbol name="remove" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
@@ -382,6 +383,7 @@ export const FocusSessionScreenContent = ({
                       styles.stepButton,
                       durationIndex >= FOCUS_DURATIONS.length - 1 && styles.stepDisabled,
                       pressed && styles.pressed,
+                      pressed && !reduceMotion && styles.pressedScale,
                     ]}
                   >
                     <MaterialSymbol name="add" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
@@ -678,6 +680,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: theme.motion.opacityPressed,
+  },
+  // Com movimento reduzido, só a opacidade marca o toque (03-fundamentos.md).
+  pressedScale: {
     transform: [{ scale: theme.motion.scalePressed }],
   },
 });
