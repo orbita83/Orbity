@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { LocalDate } from "@/model/entities/localDate";
 import type { HomeSummary } from "@/model/entities/homeSummary";
@@ -56,12 +57,28 @@ describe("HomeScreenContent", () => {
     expect(screen.getByText(HOME_COPY["achievements.title"])).toBeTruthy();
   });
 
-  it("D23: o cabeçalho mostra a marca e o botão de Configurações, ainda sem ação", async () => {
-    await renderContent(propsWith());
+  it("D23: o cabeçalho mostra a marca e o botão de Configurações ativo quando onOpenSettings existe", async () => {
+    const onOpenSettings = jest.fn();
+    const view = await renderContent(propsWith({ onOpenSettings }));
 
     expect(screen.getByRole("header", { name: HOME_COPY.brand })).toBeTruthy();
     const settings = screen.getByRole("button", { name: HOME_COPY.settings });
-    expect(settings.props.accessibilityState.disabled).toBe(true);
+    expect(settings.props.accessibilityState.disabled).toBe(false);
+    await fireEvent.press(settings);
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HomeScreenContent {...propsWith({ onOpenSettings: undefined })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole("button", { name: HOME_COPY.settings }).props.accessibilityState.disabled).toBe(true);
+  });
+
+  it("CUJ 4: carregando mostra esqueleto acessível", async () => {
+    await renderContent(propsWith({ status: "loading", summary: null }));
+
+    expect(screen.getByLabelText(HOME_COPY.loading)).toBeTruthy();
   });
 
   it("CUJ 4: erro com nova tentativa mostra a mensagem e o botão, sem o número", async () => {
@@ -74,7 +91,7 @@ describe("HomeScreenContent", () => {
     expect(screen.queryByText("0")).toBeNull();
     expect(screen.queryByText("0/0")).toBeNull();
 
-    fireEvent.press(screen.getByRole("button", { name: HOME_COPY["error.retry"] }));
+    await fireEvent.press(screen.getByRole("button", { name: HOME_COPY["error.retry"] }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -99,11 +116,13 @@ describe("HomeScreenContent", () => {
     expect(screen.getByRole("button", { name: HOME_COPY["sheet.close"] })).toBeTruthy();
   });
 
-  it("com o painel recolhido, o convite abre o painel", async () => {
+  it("com o painel recolhido, o convite inclui o texto visível no rótulo acessível e abre o painel", async () => {
     const onExpandSheet = jest.fn();
     await renderContent(propsWith({ sheetStage: "collapsed", onExpandSheet }));
 
-    fireEvent.press(screen.getByRole("button", { name: HOME_COPY["sheet.open"] }));
+    const invite = screen.getByRole("button", { name: `${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}` });
+    expect(invite.props.accessibilityLabel).toContain(HOME_COPY["sheet.invite"]);
+    await fireEvent.press(invite);
     expect(onExpandSheet).toHaveBeenCalled();
   });
 
@@ -181,5 +200,27 @@ describe("HomeScreenContent", () => {
     await renderContent(propsWith());
     const text = allText().toLocaleLowerCase("pt-BR");
     for (const term of PUNITIVE_TERMS) expect(text).not.toContain(term);
+  });
+
+  it("WCAG 1.3.4: adapta cabeçalho, planeta e convite para paisagem com área segura horizontal", async () => {
+    const landscapeMetrics = {
+      frame: { x: 0, y: 0, width: 844, height: 310 },
+      insets: { top: 24, bottom: 0, left: 44, right: 44 },
+    };
+
+    await render(
+      <SafeAreaProvider initialMetrics={landscapeMetrics}>
+        <HomeScreenContent {...propsWith({ sheetStage: "collapsed", onOpenSettings: jest.fn() })} />
+      </SafeAreaProvider>,
+    );
+
+    const brand = screen.getByRole("header", { name: HOME_COPY.brand });
+    const headerView = brand.parent;
+    const headerStyle = StyleSheet.flatten(headerView?.props.style);
+    expect(headerStyle.paddingLeft).toBe(16 + 44);
+    expect(headerStyle.paddingRight).toBe(16 + 44);
+    expect(screen.getByRole("button", { name: HOME_COPY.settings })).toBeTruthy();
+    expect(screen.getByText("0")).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}` })).toBeTruthy();
   });
 });

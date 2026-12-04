@@ -25,6 +25,7 @@ import type {
   NotificationPermissionStatus,
   ScheduleNotificationInput,
 } from "@/model/services/iNotificationService";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
 import {
   normalizeDisplayDate,
@@ -51,6 +52,7 @@ const resolveOptionalPatch = (patch: string | null | undefined, current: string 
   const trimmed = patch.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 };
+
 
 export const TASK_REMINDER_NOTIFICATION_TITLE = "Hora de estudar";
 
@@ -89,6 +91,7 @@ export class TaskUseCases implements ITaskUseCases {
     private readonly categoryDataSource?: ICategoryDataSource,
     private readonly notificationService?: INotificationService,
     private readonly focusSessionDataSource?: IFocusSessionDataSource,
+    private readonly achievements?: IAchievementUseCases,
   ) {}
 
   /**
@@ -204,6 +207,7 @@ export class TaskUseCases implements ITaskUseCases {
       const today = this.clock.todayLocal();
       await this.dailyActivityDataSource.recordDay(today, now);
       await this.starDataSource?.awardIfNew(createStreakStar(today, now));
+      await this.achievements?.checkAfterAction({ kind: "task", at: now });
     }
 
     await this.syncTaskReminder(updated);
@@ -230,6 +234,7 @@ export class TaskUseCases implements ITaskUseCases {
       const today = this.clock.todayLocal();
       await this.dailyActivityDataSource.recordDay(today, now);
       await this.starDataSource?.awardIfNew(createStreakStar(today, now));
+      await this.achievements?.checkAfterAction({ kind: "task", at: now });
     }
 
     await this.syncTaskReminder(updated);

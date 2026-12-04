@@ -25,10 +25,10 @@ describe("DatabaseProvider", () => {
     executor.close();
   });
 
-  it("aplica todas as migrações num banco novo e grava user_version = 8", async () => {
+  it("aplica todas as migrações num banco novo e grava a versão atual", async () => {
     await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(8);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(tableExists(executor, "daily_activity")).toBe(true);
     expect(tableExists(executor, "tasks")).toBe(true);
     expect(tableExists(executor, "routines")).toBe(true);
@@ -38,6 +38,9 @@ describe("DatabaseProvider", () => {
     expect(tableExists(executor, "categories")).toBe(true);
     expect(tableExists(executor, "focus_sessions")).toBe(true);
     expect(tableExists(executor, "student_profile")).toBe(true);
+    expect(tableExists(executor, "achievements")).toBe(true);
+    expect(tableExists(executor, "achievement_daily_counts")).toBe(true);
+    expect(tableExists(executor, "app_state")).toBe(true);
   });
 
   it("rotinas.md: atualiza um banco na v2 para a v3 e as tarefas existentes continuam avulsas", async () => {
@@ -156,6 +159,20 @@ describe("DatabaseProvider", () => {
     ).toEqual({ total: 2 });
   });
 
+  it("issue #216: atualiza da v8 para a v9 mantendo as estrelas e criando as conquistas vazias", async () => {
+    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 8)).get();
+    executor.database.exec(`
+      INSERT INTO stars (id, source_type, event_key, earned_date, created_at) VALUES
+        ('star-streak-2026-11-30', 'streak', 'streak:2026-11-30', '2026-11-30', '2026-11-30T08:00:00-03:00');
+    `);
+
+    await new DatabaseProvider(async () => executor).get();
+
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
+    expect(executor.database.prepare("SELECT COUNT(*) AS total FROM stars").get()).toEqual({ total: 1 });
+    expect(executor.database.prepare("SELECT COUNT(*) AS total FROM achievements").get()).toEqual({ total: 0 });
+  });
+
   it("issue #280: atualiza da v7 para a v8 mantendo as tarefas e criando o perfil vazio", async () => {
     await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 7)).get();
     executor.database.exec(`
@@ -165,10 +182,40 @@ describe("DatabaseProvider", () => {
 
     await new DatabaseProvider(async () => executor).get();
 
-    expect(userVersion(executor)).toBe(8);
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
     expect(tableExists(executor, "student_profile")).toBe(true);
     expect(executor.database.prepare("SELECT COUNT(*) AS total FROM student_profile").get()).toEqual({ total: 0 });
     expect(executor.database.prepare("SELECT id FROM tasks").all()).toEqual([{ id: "t-1" }]);
+  });
+
+  it("atualiza da v10 para a v11 mantendo o perfil e criando o estado do app vazio", async () => {
+    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 10)).get();
+    executor.database.exec("INSERT INTO student_profile (id, name) VALUES ('local-student', 'Ana')");
+
+    await new DatabaseProvider(async () => executor).get();
+
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
+    expect(executor.database.prepare("SELECT name FROM student_profile").all()).toEqual([{ name: "Ana" }]);
+    expect(executor.database.prepare("SELECT COUNT(*) AS total FROM app_state").get()).toEqual({ total: 0 });
+  });
+
+  it("recupera um banco de desenvolvimento que ficou na v9 com app_state e sem as conquistas", async () => {
+    // A branch do onboarding chegou a gravar a v9 com `app_state` antes de a v9 ser das conquistas.
+    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 8)).get();
+    executor.database.exec(`
+      INSERT INTO student_profile (id, name) VALUES ('local-student', 'Ana');
+      CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      INSERT INTO app_state (key, value) VALUES ('onboarding_completed', 'true');
+      PRAGMA user_version = 9;
+    `);
+
+    await new DatabaseProvider(async () => executor).get();
+
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
+    expect(tableExists(executor, "achievements")).toBe(true);
+    expect(tableExists(executor, "achievement_daily_counts")).toBe(true);
+    expect(executor.database.prepare("SELECT name FROM student_profile").all()).toEqual([{ name: "Ana" }]);
+    expect(executor.database.prepare("SELECT value FROM app_state").all()).toEqual([{ value: "true" }]);
   });
 
   it("chamar get() duas vezes roda as migrações pendentes uma vez só", async () => {

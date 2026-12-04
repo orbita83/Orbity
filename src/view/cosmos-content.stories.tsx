@@ -1,0 +1,45 @@
+import { constellations, worlds } from "../model/entities/cosmos";
+import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { fn } from "storybook/test";
+import { CosmosContent } from "./cosmos-content";
+
+const meta = {
+  title: "Telas/Cosmos",
+  component: CosmosContent,
+  parameters: { layout: "fullscreen", cosmicHome: true },
+  decorators: [
+    (Story) => (
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 0, left: 0, right: 0, bottom: 0 },
+        }}
+      >
+        <Story />
+      </SafeAreaProvider>
+    ),
+  ],
+  args: {
+    constellations, worlds, visible: true,
+    message: "",
+    busy: false,
+    actions: { reload: fn(), equip: fn(), purchase: fn(async () => true) },
+  },
+} satisfies Meta<typeof CosmosContent>;
+export default meta;
+export const EmProgresso: StoryObj<typeof meta> = {
+  args: {
+    snapshot: {
+      balance: 6,
+      lit: ["lyra-1", "lyra-2"],
+      equipped: "default-observatory",
+    },
+  },
+};
+
+export const Carregando: StoryObj<typeof meta> = {
+  args: {
+    snapshot: null,
+  },
+};

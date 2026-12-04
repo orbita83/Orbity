@@ -52,7 +52,7 @@ export const MainTabBar = ({ state, navigation, descriptors }: MainTabBarProps) 
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: insets.bottom }]}>
+    <View style={[styles.container, { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <NavBar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}

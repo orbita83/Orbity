@@ -16,7 +16,7 @@ Referências locais: [05-padroes.md](../05-padroes.md) (F1/F2 e F3), [modal.md](
 
 ## Anatomia
 
-1. Caixa: `achievement.size` (60 × 60 dp) no painel, cantos `achievement.radius` (`radius.lg`), alvo de toque mínimo de 48 dp garantido pela própria caixa.
+1. Caixa: `achievement.size` (60 × 60 dp) no painel, `achievement.list-size` (56 dp) na lista da tela Conquistas e `target.min-size` (48 dp) no [toast de conquista](toast-conquista.md), cantos `achievement.radius` (`radius.lg`), alvo de toque mínimo de 48 dp garantido pela própria caixa.
 2. Ícone central de 24 dp (`navbar.icon-size`): símbolo da conquista. Quando bloqueada, o símbolo usa `achievementPendingIcon` e ganha um selo de cadeado centrado na borda inferior (círculo de `space.lg` com contorno `achievementPendingBorder` sobre `color.surface-variant`).
 3. Sem rótulo visual de dias abaixo da caixa (1.2). O nome acessível carrega posição e estado.
 4. No detalhe, a medalha cresce para 120 dp com `radius.xl` (28 dp).
@@ -52,9 +52,9 @@ Referências locais: [05-padroes.md](../05-padroes.md) (F1/F2 e F3), [modal.md](
 
 ## Lacunas
 
-- Tipos de conquista além de dias de sequência. Cada conquista desbloqueada dá uma estrela no Cosmos (RF-0017; ver [grafo-constelacao.md](grafo-constelacao.md)).
+- Resolvido na #216: o catálogo tem conquistas de tarefas, rotinas, foco, estrelas e sequência, além de cinco secretas. Cada conquista desbloqueada dá uma estrela no Cosmos (RF-0017; ver [grafo-constelacao.md](grafo-constelacao.md)).
 - Carrossel automático com pausa ou rolagem pelo dedo (até decidir, rolagem pelo dedo).
 
 ## Código
 
-Ainda não implementado. Os valores estão em `theme.achievement` em [tokens.ts](../../src/view/theme/tokens.ts).
+Implementado em [AchievementBadge.tsx](../../src/view/components/AchievementBadge.tsx) (issue #216), usado no painel da Início, na lista de Conquistas ([AchievementListItem.tsx](../../src/view/components/AchievementListItem.tsx)) e no toast. Os valores estão em `theme.achievement` em [tokens.ts](../../src/view/theme/tokens.ts). Na lista, a conquista ainda não alcançada mostra também o progresso "x de y" em texto e numa barra de `achievement.progress-height` (8 dp), e a secreta descoberta ganha o selo "Secreta". Tocar no item da lista abre o detalhe em [modal](modal.md), com a medalha de `achievement.medal-size` (120 dp, `radius.xl`), implementado em [AchievementDetailDialog.tsx](../../src/view/components/AchievementDetailDialog.tsx) (#333).

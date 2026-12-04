@@ -1,4 +1,5 @@
-import { renderHook } from "@testing-library/react-native";
+import { act, renderHook } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
 import { NotificationUseCases } from "@/usecase/notificationUseCases";
 import { useAppLifecycleViewModel } from "@/viewmodel/useAppLifecycleViewModel";
@@ -14,11 +15,27 @@ jest.mock("expo-router", () => ({
 const createNotificationUseCases = (): jest.Mocked<INotificationUseCases> => ({
   startForegroundPresentation: jest.fn(),
   onTaskReminderPress: jest.fn((_onPress: (taskId?: string) => void) => () => undefined),
+  shouldAskForExactReminders: jest.fn(async () => false),
+  openExactReminderSettings: jest.fn(async () => undefined),
+  refreshExactReminders: jest.fn(async () => undefined),
 });
+
+const captureAppState = () => {
+  const captured: { listener?: (state: AppStateStatus) => void; remove: jest.Mock } = { remove: jest.fn() };
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+    captured.listener = listener;
+    return { remove: captured.remove };
+  });
+  return captured;
+};
 
 describe("useAppLifecycleViewModel", () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it("issue #269: configura a apresentação dos lembretes em primeiro plano ao montar", async () => {
@@ -75,5 +92,58 @@ describe("useAppLifecycleViewModel", () => {
     notifications.emitNotificationResponse({ route: "/tasks", taskId: "t-1" });
 
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("issue #293: confere os alarmes exatos ao montar e cada vez que o app volta ao primeiro plano", async () => {
+    const appState = captureAppState();
+    const useCases = createNotificationUseCases();
+
+    const { unmount } = await renderHook(() => useAppLifecycleViewModel(useCases));
+    expect(useCases.refreshExactReminders).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      appState.listener?.("background");
+    });
+    expect(useCases.refreshExactReminders).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      appState.listener?.("active");
+    });
+    expect(useCases.refreshExactReminders).toHaveBeenCalledTimes(2);
+
+    await unmount();
+    expect(appState.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("issue #293: reagenda como exato o lembrete futuro quando o estudante permite alarmes exatos", async () => {
+    const appState = captureAppState();
+    const notifications = new FakeNotificationService();
+    notifications.exactSchedulingStatus = "denied";
+    await notifications.schedule({
+      id: "task-reminder:t-1",
+      title: "Hora de estudar",
+      body: "Revisar SOLID",
+      triggerAt: "2099-01-01T10:00:00-03:00",
+      data: { route: "/tasks", taskId: "t-1" },
+    });
+    const clock = { now: () => "2026-11-29T09:00:00-03:00", todayLocal: jest.fn() };
+    const useCases = new NotificationUseCases(notifications, clock);
+
+    await renderHook(() => useAppLifecycleViewModel(useCases));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const afterStart = notifications.scheduleCalls;
+
+    notifications.exactSchedulingStatus = "granted";
+    await act(async () => {
+      appState.listener?.("active");
+      await useCases.refreshExactReminders();
+    });
+
+    expect(notifications.scheduleCalls).toBe(afterStart + 1);
+    expect(await notifications.listScheduled()).toEqual([
+      expect.objectContaining({ id: "task-reminder:t-1", data: { route: "/tasks", taskId: "t-1" } }),
+    ]);
   });
 });

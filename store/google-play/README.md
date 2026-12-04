@@ -2,7 +2,7 @@
 
 Imagens da ficha do Orbity na Google Play. Estes arquivos não entram no build do app; são enviados manualmente no Play Console, conforme `docs/08-distribution/submissao-google-play.md`.
 
-> **Situação atual:** o ícone da loja, o gráfico de destaque e as seis capturas de celular estão prontos e aguardam a aprovação da equipe na #197. Os materiais devem mostrar o app real e ser aprovados antes do envio (#177).
+> **Situação atualizada em 01/12/2026:** o ícone da loja, o gráfico de destaque e as seis capturas de celular foram [aprovados pela equipe na #197 em 25/11/2026](https://github.com/orbita83/Orbity/issues/197#issuecomment-7176754691). Antes do envio pela #177, reconferir se as capturas de 23–25/11 ainda representam a versão final. Os textos da ficha estão em preparação em [preparacao-google-play-console.md](../../docs/08-distribution/preparacao-google-play-console.md#31-proposta-de-ficha-em-pt-br); testes distribuídos aguardam a conclusão da versão.
 
 Assets do build (ícone do app e splash) ficam em `assets/app/`.
 
@@ -45,7 +45,7 @@ Nenhuma imagem desta pasta foi gerada por IA.
   - **Barra de status:** limpa com o *demo mode* do Android (9:41, bateria cheia, sem notificações).
   - **Dados:** fictícios, de estudante. Nenhum nome, e-mail ou dado pessoal real. No Perfil, o nome é "Bia" e a sequência de 1 dia vem de uma tarefa concluída no próprio dia, como na tela inicial da `01-inicio.png`. Conquistas e horas de estudo aparecem zeradas porque o app ainda não as calcula.
   - **Moldura:** 1080×1920, fundo em degradê de `#0D0D29` a `#030417`, legenda em Roboto Bold de 60 px em `#FAF9FF` (duas linhas) e a captura reduzida, com cantos de 32 px. Montada por script (resvg), sem edição da tela.
-  - **Legendas:** as sugeridas na #197, a aprovar pela equipe.
+  - **Legendas:** aprovadas pela equipe na #197, conforme o registro de encerramento de 25/11/2026.
 
 | Arquivo | Tela | Legenda |
 | :--- | :--- | :--- |

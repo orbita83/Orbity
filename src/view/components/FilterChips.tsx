@@ -133,7 +133,7 @@ const createChipStyles = (
       paddingVertical: theme.space.sm,
     },
     chipPressed: {
-      opacity: 0.85,
+      opacity: theme.motion.opacityPressed,
     },
     label: {
       ...theme.font.label,

@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createFocusSessionFixture } from "@/model/__fixtures__/focusSession.fixture";
@@ -7,6 +8,7 @@ import {
   FocusSessionScreenContent,
   type FocusSessionScreenContentProps,
 } from "@/view/focus-session-content";
+import { cosmicColors, themes } from "@/view/theme/tokens";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -29,6 +31,7 @@ const propsWith = (
   targets: sampleTargets,
   selectedTarget: sampleTargets[0],
   selectedDuration: 15,
+  starsPerBlock: 2,
   activeSession: null,
   lastEndedSession: null,
   lastEndedFocusedMinutes: null,
@@ -113,18 +116,140 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     );
 
     expect(screen.getByText("Estudar Cálculo II")).toBeTruthy();
+    expect(screen.getByTestId("focus-linked-target-pill")).toBeTruthy();
+    expect(screen.getByTestId("focus-controls-dock")).toBeTruthy();
+    expect(screen.getByTestId("planet-procedural-layer")).toBeTruthy();
     expect(screen.getByTestId("planet-focus-aura")).toBeTruthy();
     expect(screen.getByTestId("planet-focus-stage-3")).toBeTruthy();
+    expect(screen.queryByText("7")).toBeNull();
+    expect(screen.queryByText("Ciclo de foco · 1 de 4")).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["status.running"])).toBeNull();
+    expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
+      "Ciclo de foco · 1 de 4, Em andamento",
+    );
 
     const timerNode = screen.getByTestId("focus-timer-display");
     expect(timerNode).toHaveTextContent("11:24");
     expect(timerNode.props.accessibilityLiveRegion).toBeUndefined();
+    expect(StyleSheet.flatten(timerNode.props.style).fontVariant).toEqual(["tabular-nums"]);
+
+    expect(screen.queryByRole("button", { name: /Avançar ciclo/i })).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["controls.pause"])).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["controls.end"])).toBeNull();
+
+    const toggleBtn = screen.getByTestId("focus-toggle-button");
+    expect(toggleBtn.props.accessibilityLabel).toBe(FOCUS_COPY["controls.pause"]);
+    const flattenedToggleStyle = StyleSheet.flatten(toggleBtn.props.style);
+    expect(flattenedToggleStyle.width).toBe(themes.cosmic.target.minSize);
+    expect(flattenedToggleStyle.height).toBe(themes.cosmic.target.minSize);
+
+    const endBtn = screen.getByTestId("focus-end-button");
+    expect(endBtn.props.accessibilityLabel).toBe(FOCUS_COPY["controls.end"]);
+    const flattenedEndStyle = StyleSheet.flatten(endBtn.props.style);
+    expect(flattenedEndStyle.width).toBe(themes.cosmic.target.minSize);
+    expect(flattenedEndStyle.height).toBe(themes.cosmic.target.minSize);
+    expect(flattenedToggleStyle.width).toBe(flattenedEndStyle.width);
+    expect(flattenedToggleStyle.height).toBe(flattenedEndStyle.height);
 
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.pause"] }));
     expect(pause).toHaveBeenCalledTimes(1);
+    expect(requestEnd).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.end"] }));
     expect(requestEnd).toHaveBeenCalledTimes(1);
+    expect(pause).toHaveBeenCalledTimes(1);
+  });
+
+  it("sessão pausada (issues #298 e #304): exibe Retomar e Encerrar foco como controles quadrados apenas com ícone e feedback isolado", async () => {
+    const resume = jest.fn().mockResolvedValue(undefined);
+    const requestEnd = jest.fn();
+    const active = createFocusSessionFixture({
+      targetTitle: "Rotina Matinal",
+      targetKind: "routine",
+      phase: "focus",
+      status: "paused",
+    });
+
+    const { rerender } = await renderScreen(
+      propsWith({
+        activeSession: active,
+        timerLabel: "06:00",
+        cycleCompleted: false,
+        phaseProgress: 0.6,
+        planetFocusStage: 3,
+        resume,
+        requestEnd,
+      }),
+    );
+
+    expect(screen.queryByRole("button", { name: /Avançar ciclo/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: FOCUS_COPY["controls.pause"] })).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["controls.resume"])).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["controls.end"])).toBeNull();
+    expect(screen.queryByText("Ciclo de foco · 1 de 4")).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["status.paused"])).toBeNull();
+    expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
+      "Ciclo de foco · 1 de 4, Pausado",
+    );
+
+    const toggleBtn = screen.getByTestId("focus-toggle-button");
+    const endBtn = screen.getByTestId("focus-end-button");
+    expect(toggleBtn.props.accessibilityLabel).toBe(FOCUS_COPY["controls.resume"]);
+    expect(StyleSheet.flatten(toggleBtn.props.style).width).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(toggleBtn.props.style).height).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(endBtn.props.style).width).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(endBtn.props.style).height).toBe(themes.cosmic.target.minSize);
+
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.resume"] }));
+    expect(resume).toHaveBeenCalledTimes(1);
+    expect(requestEnd).not.toHaveBeenCalled();
+
+    // Durante processamento assíncrono (submitting=true), o botão vizinho Encerrar foco não muda de aparência.
+    await rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FocusSessionScreenContent
+          {...propsWith({
+            activeSession: active,
+            submitting: true,
+            timerLabel: "06:00",
+            cycleCompleted: false,
+            phaseProgress: 0.6,
+            planetFocusStage: 3,
+            resume,
+            requestEnd,
+          })}
+        />
+      </SafeAreaProvider>,
+    );
+
+    expect(screen.getByTestId("focus-paused-hint")).toBeTruthy();
+    expect(screen.getByText(FOCUS_COPY["session.pausedHint"])).toBeTruthy();
+
+    const endBtnWhileSubmitting = screen.getByTestId("focus-end-button");
+    expect(StyleSheet.flatten(endBtnWhileSubmitting.props.style).backgroundColor).toBe(
+      cosmicColors.sheet,
+    );
+
+    await rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FocusSessionScreenContent
+          {...propsWith({
+            activeSession: active,
+            submitting: false,
+            timerLabel: "06:00",
+            cycleCompleted: false,
+            phaseProgress: 0.6,
+            planetFocusStage: 3,
+            resume,
+            requestEnd,
+          })}
+        />
+      </SafeAreaProvider>,
+    );
+
+    await fireEvent.press(screen.getByTestId("focus-end-button"));
+    expect(requestEnd).toHaveBeenCalledTimes(1);
+    expect(resume).toHaveBeenCalledTimes(1);
   });
 
   it("ciclo concluído no 4º ciclo oferece Iniciar pausa longa e permissão negada mostra aviso não bloqueante", async () => {
@@ -149,10 +274,43 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     );
 
     expect(screen.getByText(FOCUS_COPY["notice.permission"])).toBeTruthy();
+    expect(screen.getByTestId("focus-cycle-completed-banner")).toBeTruthy();
+    expect(screen.getByText(FOCUS_COPY["session.completedBanner"])).toBeTruthy();
+    expect(screen.queryByText("Ciclo de foco · 4 de 4")).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["status.completed"])).toBeNull();
+    expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
+      "Ciclo de foco · 4 de 4, Ciclo concluído",
+    );
     await fireEvent.press(
       screen.getByRole("button", { name: FOCUS_COPY["controls.nextLongBreak"] }),
     );
     expect(advanceCycle).toHaveBeenCalledTimes(1);
+  });
+
+  it("fase de pausa longa omite badges visuais acima da tarefa e preserva resumo acessível", async () => {
+    const active = createFocusSessionFixture({
+      targetTitle: "Estudar Cálculo II",
+      phase: "long-break",
+      status: "running",
+      completedFocusCycles: 4,
+      cycleDurationMs: 15 * 60_000,
+    });
+
+    await renderScreen(
+      propsWith({
+        activeSession: active,
+        timerLabel: "14:10",
+        phaseProgress: 0.06,
+        planetFocusStage: 1,
+        currentCycleInSet: 4,
+      }),
+    );
+
+    expect(screen.queryByText("Pausa longa · 15 min")).toBeNull();
+    expect(screen.queryByText(FOCUS_COPY["status.running"])).toBeNull();
+    expect(screen.getByTestId("focus-session-status-a11y").props.accessibilityLabel).toBe(
+      "Pausa longa · 15 min, Em andamento",
+    );
   });
 
   it("EC-0007 e RNF-0002: diálogo de encerramento antecipado não contém nenhum termo punitivo", async () => {

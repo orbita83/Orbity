@@ -26,7 +26,7 @@ Referências locais: [05-padroes.md](../05-padroes.md#6-conquistas-f3), [cartao-
 | Variante | Uso | Tokens |
 | --- | --- | --- |
 | Detalhe | Conquista | Anatomia acima |
-| Sucesso | Confirmação de criação ("Tarefa criada!") | Mesmos tokens; ícone `check` de `size.dialog-icon` em círculo com borda `color.success`; uma ação principal (`SuccessDialog.tsx`) |
+| Sucesso | Confirmação de criação ("Tarefa criada!") | Mesmos tokens; ícone `check` de `size.dialog-icon` em círculo com borda `color.success`; uma ação principal e, opcionalmente, uma ação secundária abaixo dela, no estilo secundário da variante Confirmação (ex.: "Permitir alarmes e lembretes", #293) (`SuccessDialog.tsx`) |
 | Seleção | Escolher data, horário ou categoria | Mesmos tokens; lista de opções em `radiogroup` ([seletor-opcoes.md](seletor-opcoes.md), `TaskPickerModal.tsx`) |
 | Confirmação | Ação destrutiva (excluir tarefa individual ou em lote, excluir rotina) e confirmações reutilizáveis | Mesmos tokens; ícone central de `size.dialog-icon` (96 dp) em círculo com borda `color.error`; título e texto centralizados; ações empilhadas: a confirmação recebe destaque primário (`PrimaryButton`) e o cancelamento usa o estilo secundário com borda `cosmicBorders.sheet` e texto `color.on-surface` |
 
@@ -53,7 +53,7 @@ Referências locais: [05-padroes.md](../05-padroes.md#6-conquistas-f3), [cartao-
 
 ## Código
 
-A variante Confirmação está em [ConfirmDialog.tsx](../../src/view/components/ConfirmDialog.tsx) (`Modal` do React Native com `transparent`), com histórias em `FeedbackComponents.stories.tsx` para exclusão individual de tarefa, exclusão múltipla de tarefas e exclusão de rotina. O componente recebe título, mensagem, rótulos e callbacks configuráveis, permitindo reutilização em futuras telas sem duplicação. O botão de confirmação (`confirmLabel`) utiliza `PrimaryButton`, enquanto o cancelamento (`cancelLabel`), o ✕ e o voltar do Android acionam `onCancel`. A variante Detalhe da conquista ainda não está implementada.
+A variante Confirmação está em [ConfirmDialog.tsx](../../src/view/components/ConfirmDialog.tsx) (`Modal` do React Native com `transparent`), com histórias em `FeedbackComponents.stories.tsx` para exclusão individual de tarefa, exclusão múltipla de tarefas e exclusão de rotina. O componente recebe título, mensagem, rótulos e callbacks configuráveis, permitindo reutilização em futuras telas sem duplicação. O botão de confirmação (`confirmLabel`) utiliza `PrimaryButton`, enquanto o cancelamento (`cancelLabel`), o ✕ e o voltar do Android acionam `onCancel`. A variante Detalhe da conquista está em [AchievementDetailDialog.tsx](../../src/view/components/AchievementDetailDialog.tsx) (#333): medalha de 120 dp, nome em `font.title`, critério em `font.body` e um quadro de estado. Na conquista alcançada, o quadro mostra "Conquista concluída", a data e "+1 estrela na sua constelação". Na ainda não alcançada, mostra a medalha pendente, o progresso "x de y" em texto e barra e quanto falta, em tom de convite. Fecha pelo ✕, pelo voltar do Android e pelo toque no véu, e o foco do leitor de tela volta à conquista de origem. O botão Compartilhar entra na #219.
 
 ```tsx
 <ConfirmDialog

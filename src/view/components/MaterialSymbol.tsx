@@ -13,6 +13,8 @@ export type MaterialSymbolName =
   | "star"
   | "person"
   | "add"
+  | "remove"
+  | "filter_center_focus"
   | "settings"
   | "timer"
   | "play_arrow"
@@ -35,6 +37,7 @@ export type MaterialSymbolName =
   | "check"
   | "close"
   | "arrow_back"
+  | "arrow_upward"
   | "search"
   | "drag_indicator"
   | "more_horiz"
@@ -119,6 +122,16 @@ const SYMBOL_PATHS: Record<
   add: {
     outlined: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
     filled: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  },
+  remove: {
+    outlined: "M19 13H5v-2h14v2z",
+    filled: "M19 13H5v-2h14v2z",
+  },
+  filter_center_focus: {
+    outlined:
+      "M5 15H3v4c0 1.1.9 2 2 2h4v-2H5v-4zM5 5h4V3H5c-1.1 0-2 .9-2 2v4h2V5zm14-2h-4v2h4v4h2V5c0-1.1-.9-2-2-2zm0 16h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zM12 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
+    filled:
+      "M5 15H3v4c0 1.1.9 2 2 2h4v-2H5v-4zM5 5h4V3H5c-1.1 0-2 .9-2 2v4h2V5zm14-2h-4v2h4v4h2V5c0-1.1-.9-2-2-2zm0 16h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zM12 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z",
   },
   settings: {
     outlined:
@@ -307,6 +320,10 @@ const SYMBOL_PATHS: Record<
   expand_less: {
     outlined: "M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",
     filled: "M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",
+  },
+  arrow_upward: {
+    outlined: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
+    filled: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
   },
   local_fire_department: {
     outlined:

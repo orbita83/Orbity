@@ -94,6 +94,9 @@
 | `size.progress-height` | 20 dp | Altura da barra de progresso        | Novo (1.2) |
 | `size.handle-width` / `size.handle-height` | 40 × 4 dp | Alça do painel deslizante (1.2; antes 40 × 5, fora da grade) | Novo (1.2) |
 | `size.achievement-badge` | 60 dp | Caixa da conquista no painel      | Novo (1.2) |
+| `size.achievement-badge-list` | 56 dp | Caixa da conquista na lista da tela Conquistas (#216) | Novo (1.4, proposta) |
+| `size.achievement-medal` | 120 dp | Medalha da conquista no toast ampliado e no detalhe (#216, #333) | Novo (1.4, proposta) |
+| `size.achievement-progress-height` | 8 dp | Barra de progresso da meta de uma conquista (#216) | Novo (1.4, proposta) |
 | `size.header-height` | 64 dp | Altura do cabeçalho da Tela Inicial | Novo (1.2) |
 | `size.icon-lg` | 32 dp | Ícones grandes dos cards e da conquista no painel | Novo (1.2) |
 | `size.dialog-icon` | 96 dp | Ícone central dos diálogos de confirmação e de sucesso, em círculo | Novo (1.2) |
@@ -103,7 +106,7 @@ Tamanhos, espaços e raios novos usam múltiplos de 4. Cantos de pílula não t�
 
 ### Sombras (1.2)
 
-**Regra 1.2 — destaque sem brilho.** No Orbity, o destaque vem da superfície, da borda e da cor sólida, nunca de halos coloridos. Brilhos em volta de botões, conquistas, chips e checkbox foram testados no protótipo e descartados porque competiam com o conteúdo. As sombras abaixo são escuras (cor do fundo cósmico) e servem apenas para separar camadas. O único brilho colorido permitido é `glow-planet`, que pertence à ilustração do planeta.
+**Regra 1.2 — destaque sem brilho.** No Orbity, o destaque vem da superfície, da borda e da cor sólida, nunca de halos coloridos. Brilhos em volta de botões, conquistas, chips e checkbox foram testados no protótipo e descartados porque competiam com o conteúdo. As sombras abaixo são escuras (cor do fundo cósmico) e servem apenas para separar camadas. Os únicos brilhos coloridos permitidos são `glow-planet`, que pertence à ilustração do planeta, e o halo ilustrativo das estrelas e arestas acesas no mapa do Cosmos ([grafo-constelacao.md](04-componentes/grafo-constelacao.md)), que reutiliza os tokens existentes `cosmicTokens.color.streakFlame` (`#FFB52E`) e `cosmicTokens.color.streakFlameCore` (`#FFE48A`).
 
 | Token | Valor | Uso | Origem |
 | --- | --- | --- | --- |
@@ -142,6 +145,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.ambient.twinkle-min` / `twinkle-max` | 2,6 s a 7 s | Ritmo do cintilar de cada estrela, sorteado por estrela | Novo (1.4, proposta) |
 | `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
 | `motion.ambient.shooting-duration` | 1,1 s              | Tempo de uma estrela cadente atravessar a tela | Novo (1.4, proposta) |
+| `motion.toast.visible` | 4 s                            | Tempo visível de cada toast de conquista na fila (#216); a entrada e a saída usam `motion.duration.medium` | Novo (1.4, proposta) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
 
@@ -201,6 +205,24 @@ No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore
 
 **Lacunas:** o estado pressionado da ação cósmica foi resolvido na 1.2 por escala e opacidade (ver Movimento). O estado desabilitado ainda precisa de validação visual e de contraste. Os gradientes de ação, painel, card e progresso estão exportados em `cosmicGradients`, mas ainda não são desenhados pelos componentes. O teste `tests/ods-theme.test.cjs` amostra os gradientes de ação e de progresso; os de painel e card não carregam texto direto.
 
+#### Paleta ilustrativa dos planetas 3D do Cosmos (exceção)
+
+Os mundos do Cosmos são modelos 3D procedurais desenhados com Three.js fora da árvore de componentes. Como na paleta do planeta da Tela Inicial ([08-home-cosmica.md](08-home-cosmica.md)), suas cores são ilustração, não papéis de interface: aprovada pelo operador em 03/12/2026, esta exceção permite valores hexadecimais literais **somente** nestes pontos:
+
+| Onde | O que | Por que fica literal |
+| --- | --- | --- |
+| `src/view/planets/planetBuilder.ts` | Materiais, emissivos, anéis, cristais, luas e detritos | Cor de material 3D (albedo, emissivo, PBR), sem equivalente semântico no ODS |
+| `src/view/planets/planetTextures.ts` | Rampas e canais RGB das texturas procedurais | Pintadas pixel a pixel em canvas, fora do React Native |
+| `src/view/planets/mountPlanetCanvas.ts` | Luzes direcional, de contorno e hemisférica | Iluminação da cena, compartilhada pela cena ao vivo e pelos pôsteres |
+| `src/model/entities/cosmos.ts` (`auraAccent`) | Acento de cada mundo no catálogo | Identidade do mundo, consumida só pela ilustração 3D |
+
+Regras da exceção:
+
+- Nenhum desses valores pode colorir texto, ícone, borda ou superfície de componente. A interface ao redor do planeta continua só com tokens.
+- A informação do planeta (nome e etapa de formação) chega pelo rótulo da imagem (`FocusWorldPlanet`) e pelo texto da tela, nunca só pela cor; as cores da ilustração não precisam cumprir os contrastes de 1.4.3 e 1.4.11.
+- Alterar essas cores exige regerar a cena e os pôsteres (`npm run build:planet-scene` e `npm run build:planet-posters`).
+- Uma cor que passe a ter papel de interface sai da exceção e vira token nesta página.
+
 ## 3. Tokens de componente (onde é usado)
 
 | Token | Referência | Origem |
@@ -242,6 +264,8 @@ No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore
 | `achievement.unlocked-bg` | `color.action-subtle` (1.2)                  | Novo     |
 | `achievement.unlocked-border` | cósmico `cosmicColors.unlocked`; legados `color.action` (1.2) | Novo |
 | `achievement.locked-border` | `color.border-subtle` (1.2)                | Novo     |
+| `achievement.list-size` / `achievement.medal-size` | `size.achievement-badge-list` / `size.achievement-medal` (#216) | Novo (1.4, proposta) |
+| `achievement.progress-height` | `size.achievement-progress-height`, trilha `progress.track` e preenchimento `progress.fill` (#216) | Novo (1.4, proposta) |
 | `constellation.bg`        | `color.surface` (cósmico `#030417`, 1.3)     | Novo     |
 | `constellation.node-streak` | `color.on-surface-variant` (cósmico `#BBB6E3`, 10,56:1, 1.3) | Novo |
 | `constellation.node-achievement` | cósmico `#D4A3FF` (mesmo valor de `color.focus`, 10,14:1, 1.3) | Novo |
@@ -274,7 +298,7 @@ Esta matriz registra os temas legados `themes.light` e `themes.dark` de 1.0. Par
 | `color.on-surface` | `neutral-900` (`#1B1B1F`) | `neutral-0` (`#FFFFFF`) | **17,17:1** em ambos os modos sobre `color.surface`. Destinado a títulos de tela (`font.title`), textos corridos (`font.body`) e ícones principais. |
 | `color.on-surface-variant` | `neutral-600` (`#5F6673`) | `neutral-200` (`#E5E7EB`) | **5,78:1** no claro sobre `color.surface` (`#FFFFFF`), **5,25:1** sobre `color.surface-variant` (`#F3F4F6`) e **13,46:1** no escuro (sobre `#1B1B1F`). Corrigido na 1.2: o valor anterior, `neutral-500` (`#6B7280`), dava 4,83:1 sobre branco, mas só 4,39:1 sobre `#F3F4F6` e reprovava o WCAG 1.4.3 dentro de cards e campos. |
 | `color.border` | `neutral-200` (`#E5E7EB`) | `neutral-500` (`#6B7280`) | Bordas divisórias de cards e separadores de listas. Delimita áreas sem criar ruído visual. |
-| `color.focus` | `blue-600` (`#4F46E5`) | `purple-400` (`#C084FC`) | **6,29:1** no claro e **6,50:1** no escuro sobre o fundo adjacente. Supera o mínimo de 3,0:1 exigido pela WCAG 2.4.11 para anéis de foco visíveis. |
+| `color.focus` | `blue-600` (`#4F46E5`) | `purple-400` (`#C084FC`) | **6,29:1** no claro e **6,50:1** no escuro sobre o fundo adjacente. Supera o mínimo de 3,0:1 exigido pela WCAG 1.4.11 (contraste não textual) para anéis de foco visíveis. |
 | `color.error` | `error-500` (`#EF4444`) | `error-500` (`#EF4444`) | Sinalização de falhas e erros de validação. No modo claro (3,76:1), deve sempre acompanhar ícone de alerta e mensagem textual em `color.on-surface`. No modo escuro (4,56:1), atinge conformidade total. |
 | `color.success` | `success-700` (`#15803D`) | `success-500` (`#22C55E`) | Celebração de metas, conclusão de hábitos e feedback positivo. Aplicado a ícones e badges, sempre acompanhado de texto em `color.on-surface`. |
 | `color.warning` | `warning-700` (`#B45309`) | `warning-500` (`#F59E0B`) | Avisos de pendência e prazos próximos. Sempre associado a ícones semânticos de alerta. |

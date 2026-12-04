@@ -1,0 +1,45 @@
+import { renderHook, waitFor } from "@testing-library/react-native";
+import { useOnboardingGateViewModel } from "@/viewmodel/useOnboardingGateViewModel";
+
+const mockReplace = jest.fn();
+jest.mock("expo-router", () => ({
+  router: { replace: (...args: unknown[]) => mockReplace(...args) },
+}));
+
+describe("useOnboardingGateViewModel", () => {
+  beforeEach(() => {
+    mockReplace.mockClear();
+  });
+
+  it("leva ao onboarding na primeira abertura", async () => {
+    const useCases = { shouldShow: jest.fn().mockResolvedValue(true), complete: jest.fn() };
+    const { result } = await renderHook(() => useOnboardingGateViewModel(useCases));
+
+    await waitFor(() => expect(result.current[0].checking).toBe(false));
+    expect(mockReplace).toHaveBeenCalledWith("/onboarding");
+  });
+
+  it("fica verificando enquanto a consulta não termina", async () => {
+    const useCases = { shouldShow: jest.fn(() => new Promise<boolean>(() => undefined)), complete: jest.fn() };
+    const { result } = await renderHook(() => useOnboardingGateViewModel(useCases));
+
+    expect(result.current[0].checking).toBe(true);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("não navega quando o onboarding já foi visto", async () => {
+    const useCases = { shouldShow: jest.fn().mockResolvedValue(false), complete: jest.fn() };
+    const { result } = await renderHook(() => useOnboardingGateViewModel(useCases));
+
+    await waitFor(() => expect(result.current[0].checking).toBe(false));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("segue para a Início se a consulta falhar", async () => {
+    const useCases = { shouldShow: jest.fn().mockRejectedValue(new Error("falha")), complete: jest.fn() };
+    const { result } = await renderHook(() => useOnboardingGateViewModel(useCases));
+
+    await waitFor(() => expect(result.current[0].checking).toBe(false));
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+});

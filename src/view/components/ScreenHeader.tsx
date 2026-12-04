@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
@@ -11,28 +12,49 @@ export type ScreenHeaderProps = {
   variant?: "back" | "close";
   /** Nome do botão no leitor de tela (ex.: "Voltar para Rotinas", "Fechar sem criar"). */
   backLabel: string;
+  /** Respiro horizontal para recortes de tela em paisagem. */
+  insetLeft?: number;
+  insetRight?: number;
 };
 
 /** Cabeçalho das telas que abrem por cima de uma aba: botão de 48 dp e título da tela. */
-export const ScreenHeader = ({ title, onBack, variant = "back", backLabel }: ScreenHeaderProps) => (
-  <View style={styles.header}>
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={backLabel}
-      onPress={onBack}
-      style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+export const ScreenHeader = ({
+  title,
+  onBack,
+  variant = "back",
+  backLabel,
+  insetLeft = 0,
+  insetRight = 0,
+}: ScreenHeaderProps) => {
+  const reduceMotion = useReduceMotion();
+  return (
+    <View
+      style={[
+        styles.header,
+        {
+          paddingLeft: theme.primitive["space-4"] + insetLeft,
+          paddingRight: theme.space.md + insetRight,
+        },
+      ]}
     >
-      <MaterialSymbol
-        name={variant === "close" ? "close" : "arrow_back"}
-        color={theme.color["on-surface"]}
-        size={theme.navbar.iconSize}
-      />
-    </Pressable>
-    <Text accessibilityRole="header" allowFontScaling numberOfLines={2} style={styles.title}>
-      {title}
-    </Text>
-  </View>
-);
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={backLabel}
+        onPress={onBack}
+        style={({ pressed }) => [styles.back, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
+      >
+        <MaterialSymbol
+          name={variant === "close" ? "close" : "arrow_back"}
+          color={theme.color["on-surface"]}
+          size={theme.navbar.iconSize}
+        />
+      </Pressable>
+      <Text accessibilityRole="header" allowFontScaling style={styles.title}>
+        {title}
+      </Text>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   header: {
@@ -51,6 +73,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
   },
-  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
   title: { ...theme.font.title, color: theme.color["on-surface"], flex: 1 },
 });

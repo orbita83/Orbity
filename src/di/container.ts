@@ -1,4 +1,10 @@
+import { CosmosUseCases } from "@/usecase/cosmosUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
+import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
+import type { IOnboardingDataSource } from "@/model/datasources/iOnboardingDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
+import type { IOnboardingUseCases } from "@/usecase/iOnboardingUseCases";
+import { OnboardingUseCases } from "@/usecase/onboardingUseCases";
 import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
 import { ProfileUseCases } from "@/usecase/profileUseCases";
 
@@ -13,6 +19,8 @@ import { ProfileUseCases } from "@/usecase/profileUseCases";
  * View -> ViewModel -> Use Cases -> Domínio (Model) <- Infraestrutura
  */
 
+import { MemoryAchievementEvents } from "@/infra/services/memoryAchievementEvents";
+import { MemoryCosmosEvents } from "@/infra/services/memoryCosmosEvents";
 import { ExpoNotificationService } from "@/infra/services/expoNotificationService";
 import { NativeExternalLinkService } from "@/infra/services/nativeExternalLinkService";
 import type { IExternalLinkService } from "@/model/services/iExternalLinkService";
@@ -20,6 +28,7 @@ import type { IPrivacyUseCases } from "@/usecase/iPrivacyUseCases";
 import { PrivacyUseCases } from "@/usecase/privacyUseCases";
 import { SystemClockService } from "@/infra/services/systemClockService";
 import { SystemDayChangeService } from "@/infra/services/systemDayChangeService";
+import type { IAchievementDataSource } from "@/model/datasources/iAchievementDataSource";
 import type { IActivityDataSource } from "@/model/datasources/iActivityDataSource";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
@@ -27,12 +36,16 @@ import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionD
 import type { IRoutineDataSource } from "@/model/datasources/iRoutineDataSource";
 import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { ITaskDataSource } from "@/model/datasources/iTaskDataSource";
+import type { IAchievementEvents } from "@/model/services/iAchievementEvents";
+import type { ICosmosEvents } from "@/model/services/iCosmosEvents";
 import type { IClockService } from "@/model/services/iClockService";
 import type { IDayChangeService } from "@/model/services/iDayChangeService";
 import type { INotificationService } from "@/model/services/iNotificationService";
+import { AchievementUseCases } from "@/usecase/achievementUseCases";
 import { CategoryUseCases } from "@/usecase/categoryUseCases";
 import { FocusUseCases } from "@/usecase/focusUseCases";
 import { HomeUseCases } from "@/usecase/homeUseCases";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { ICategoryUseCases } from "@/usecase/iCategoryUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import type { IHomeUseCases } from "@/usecase/iHomeUseCases";
@@ -189,6 +202,7 @@ export function createContainer<
 
 /** DataSources da aplicação. */
 export type AppDataSources = {
+  cosmos: ICosmosDataSource;
   dailyActivity: IDailyActivityDataSource;
   stars: IStarDataSource;
   tasks: ITaskDataSource;
@@ -197,6 +211,8 @@ export type AppDataSources = {
   focusSessions: IFocusSessionDataSource;
   activities: IActivityDataSource;
   profile: IProfileDataSource;
+  achievements: IAchievementDataSource;
+  onboarding: IOnboardingDataSource;
 };
 
 /** Serviços da aplicação. */
@@ -205,20 +221,64 @@ export type AppServices = {
   clock: IClockService;
   dayChange: IDayChangeService;
   notifications: INotificationService;
+  achievementEvents: IAchievementEvents;
+  cosmosEvents: ICosmosEvents;
 };
 
 /** Casos de uso expostos às ViewModels. */
 export type AppUseCases = {
+  cosmos: ICosmosUseCases;
   privacy: IPrivacyUseCases;
   streak: IStreakUseCases;
   home: IHomeUseCases;
   focus: IFocusUseCases;
   tasks: ITaskUseCases;
   profile: IProfileUseCases;
+  onboarding: IOnboardingUseCases;
   routines: IRoutineUseCases;
   categories: ICategoryUseCases;
   notifications: INotificationUseCases;
+  achievements: IAchievementUseCases;
 };
+
+/**
+ * Conquistas (conquistas.md D9): compostas antes dos outros casos de uso, porque as ações de
+ * tarefas, rotinas, foco e sequência verificam as conquistas logo depois de acontecer.
+ */
+function composeAchievementUseCases(dataSources: AppDataSources, services: AppServices): IAchievementUseCases {
+  return composeUseCase(
+    (deps: {
+      achievements: IAchievementDataSource;
+      stars: IStarDataSource;
+      tasks: ITaskDataSource;
+      routines: IRoutineDataSource;
+      focusSessions: IFocusSessionDataSource;
+      dailyActivity: IDailyActivityDataSource;
+      clock: IClockService;
+      events: IAchievementEvents;
+    }) =>
+      new AchievementUseCases(
+        deps.achievements,
+        deps.stars,
+        deps.tasks,
+        deps.routines,
+        deps.focusSessions,
+        deps.dailyActivity,
+        deps.clock,
+        deps.events,
+      ),
+    {
+      achievements: dataSources.achievements,
+      stars: dataSources.stars,
+      tasks: dataSources.tasks,
+      routines: dataSources.routines,
+      focusSessions: dataSources.focusSessions,
+      dailyActivity: dataSources.dailyActivity,
+      clock: services.clock,
+      events: services.achievementEvents,
+    },
+  );
+}
 
 /**
  * Definição do composition root da aplicação. Criar o container não abre o banco:
@@ -234,9 +294,20 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
         clock,
         dayChange: new SystemDayChangeService(clock),
         notifications: new ExpoNotificationService(),
+        achievementEvents: new MemoryAchievementEvents(),
+        cosmosEvents: new MemoryCosmosEvents(),
       };
     },
-    useCases: ({ dataSources, services }: InfrastructureDependencies<AppDataSources, AppServices>) => ({
+    useCases: (
+      { dataSources, services }: InfrastructureDependencies<AppDataSources, AppServices>,
+      achievements = composeAchievementUseCases(dataSources, services),
+    ) => ({
+      achievements,
+      cosmos: composeUseCase(
+        (deps: { store: ICosmosDataSource; events: ICosmosEvents }) =>
+          new CosmosUseCases(deps.store, deps.events),
+        { store: dataSources.cosmos, events: services.cosmosEvents },
+      ),
       privacy: composeUseCase(
         (externalLinks: IExternalLinkService) => new PrivacyUseCases(externalLinks),
         services.externalLinks,
@@ -250,7 +321,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           dailyActivity: IDailyActivityDataSource;
           clock: IClockService;
           stars: IStarDataSource;
-        }) => new StreakUseCases(dailyActivity, clock, stars),
+        }) => new StreakUseCases(dailyActivity, clock, stars, achievements),
         { dailyActivity: dataSources.dailyActivity, clock: services.clock, stars: dataSources.stars },
       ),
       home: composeUseCase(
@@ -294,6 +365,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
             deps.notifications,
             undefined,
             deps.dailyActivity,
+            achievements,
           ),
         {
           focusSessions: dataSources.focusSessions,
@@ -322,6 +394,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
             deps.categories,
             deps.notifications,
             deps.focusSessions,
+            achievements,
           ),
         {
           tasks: dataSources.tasks,
@@ -334,9 +407,22 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
         },
       ),
       profile: composeUseCase(
-        (deps: { profile: IProfileDataSource; dailyActivity: IDailyActivityDataSource; clock: IClockService }) =>
-          new ProfileUseCases(deps.profile, deps.dailyActivity, deps.clock),
-        { profile: dataSources.profile, dailyActivity: dataSources.dailyActivity, clock: services.clock },
+        (deps: {
+          profile: IProfileDataSource;
+          dailyActivity: IDailyActivityDataSource;
+          clock: IClockService;
+          achievements: IAchievementDataSource;
+        }) => new ProfileUseCases(deps.profile, deps.dailyActivity, deps.clock, deps.achievements),
+        {
+          profile: dataSources.profile,
+          dailyActivity: dataSources.dailyActivity,
+          clock: services.clock,
+          achievements: dataSources.achievements,
+        },
+      ),
+      onboarding: composeUseCase(
+        (onboarding: IOnboardingDataSource) => new OnboardingUseCases(onboarding),
+        dataSources.onboarding,
       ),
       routines: composeUseCase(
         (deps: {
@@ -361,6 +447,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
             deps.categories,
             deps.focusSessions,
             deps.notifications,
+            achievements,
           ),
         {
           routines: dataSources.routines,
@@ -380,8 +467,9 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
         { categories: dataSources.categories, clock: services.clock },
       ),
       notifications: composeUseCase(
-        (deps: { notifications: INotificationService }) => new NotificationUseCases(deps.notifications),
-        { notifications: services.notifications },
+        (deps: { notifications: INotificationService; clock: IClockService }) =>
+          new NotificationUseCases(deps.notifications, deps.clock),
+        { notifications: services.notifications, clock: services.clock },
       ),
     }),
   });

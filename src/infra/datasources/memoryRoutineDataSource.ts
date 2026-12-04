@@ -75,6 +75,10 @@ export class MemoryRoutineDataSource implements IRoutineDataSource {
     }
   }
 
+  async countCompletedOccurrences(): Promise<number> {
+    return this.occurrences.size;
+  }
+
   async listCompletedOn(date: LocalDate): Promise<string[]> {
     const day = date.toString();
     return [...this.occurrences.keys()]

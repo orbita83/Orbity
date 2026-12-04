@@ -8,7 +8,7 @@
 - Em qualquer tela, use o tema escolhido pelo estudante e os mesmos papéis semânticos. Para a identidade escura cósmica, propague `themes.cosmic` a todos os componentes; os temas anteriores continuam disponíveis para migração. (Adaptado)
 - Fundo, card, texto, ação e foco usam os papéis globais de [02-tokens.md](02-tokens.md#variante-cósmica). Gradientes e cores decorativas são contratos separados; o planeta é específico de sua composição. (Adaptado)
 - Estados de ação ainda não definidos e contrastes de gradientes exigem validação antes de serem declarados prontos. (Novo)
-- Crie destaque com superfície, borda e cor sólida, nunca com brilho colorido em volta de botões, chips, conquistas ou checkbox. O único brilho permitido é `shadow.glow-planet`, na ilustração do planeta. (Novo, 1.2)
+- Crie destaque com superfície, borda e cor sólida, nunca com brilho colorido em volta de botões, chips, conquistas ou checkbox. Os únicos brilhos permitidos são `shadow.glow-planet`, na ilustração do planeta, e o halo das estrelas e arestas acesas no mapa do Cosmos ([grafo-constelacao.md](04-componentes/grafo-constelacao.md)). (Novo, 1.2)
 - Em qualquer aparência, associe texto ou ícone aos estados e verifique o contraste dos pares utilizados. (Herdado)
 
 Para componentes em qualquer tema:

@@ -154,7 +154,7 @@ npm ci
 
 ```bash
 npm start          # Servidor de desenvolvimento do Expo (Metro)
-npm run android    # Abre no emulador ou no aparelho conectado via adb
+npm run android    # Compila o app nativo e instala no emulador ou no aparelho via adb (exige o SDK Android)
 npm run storybook  # Catálogo de componentes em http://localhost:6006
 ```
 
@@ -166,8 +166,8 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | Script | Comando | Finalidade |
 | :--- | :--- | :--- |
 | `npm start` | `expo start` | Servidor de desenvolvimento (Metro Bundler). |
-| `npm run android` | `expo start --android` | Abre no emulador Android ou no aparelho via `adb`. |
-| `npm run ios` | `expo start --ios` | Simulador iOS (macOS + Xcode). Fora do foco atual. |
+| `npm run android` | `expo run:android` | Compila o app nativo e instala no emulador Android ou no aparelho via `adb`. Exige o SDK Android (Android Studio). Com um cliente já instalado no aparelho, use `npm start` e abra por ele. |
+| `npm run ios` | `expo run:ios` | Compila e abre no simulador iOS (macOS + Xcode). Fora do foco atual. |
 | `npm run lint` | `expo lint` | Verificação estática com ESLint. |
 | `npm run lint:architecture` | `node scripts/lint-architecture.mjs` | Verifica os limites entre as camadas da arquitetura. |
 | `npm run typecheck` | `expo customize tsconfig.json && tsc --noEmit` | Regenera rotas tipadas do Expo Router e verifica tipos TypeScript. |
@@ -175,6 +175,8 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | `npm run test:watch` | `jest --watch` | Jest em modo interativo. |
 | `npm run storybook` | `storybook dev -p 6006` | Storybook na porta 6006. |
 | `npm run build-storybook` | `storybook build` | Build estático em `storybook-static/`. |
+| `npm run build:planet-scene` | `node scripts/build-planet-bundle.mjs` | Regenera `src/view/planets/planetSceneHtml.ts` (cena 3D dos planetas) depois de alterar `src/view/planets/`. |
+| `npm run build:planet-posters` | `node scripts/render-planet-posters.mjs` | Regenera os pôsteres PNG dos planetas em `assets/cosmos/` (precisa de Chrome; `CHROME_BIN` sobrepõe). |
 
 </details>
 
@@ -249,6 +251,7 @@ O **ODS** adapta o **Material Design 3** à identidade cósmica do Orbity e defi
 | [`04-componentes/`](./design-system/04-componentes/) | Especificação de cada componente. |
 | [`05-padroes.md`](./design-system/05-padroes.md) | Fluxos de interação e composição de telas. |
 | [`06-acessibilidade.md`](./design-system/06-acessibilidade.md) | Contraste, alvos de toque, foco, leitores de tela e redução de movimento. |
+| [`09-fundamentos-ihc.md`](./design-system/09-fundamentos-ihc.md) | Fundamentos de IHC (Norman, Shneiderman, Nielsen, usabilidade e acessibilidade mobile) e critérios da WCAG 2.2, verificados pelas skills `ods-ux-check` e `ods-a11y-check`. |
 
 > [!IMPORTANT]
 > Ao alterar `src/view/theme/tokens.ts`, rode `node tests/ods-theme.test.cjs`. Ele valida os valores dos temas e as razões de contraste, e **não** é coletado pelo Jest.
@@ -333,7 +336,7 @@ gitGraph
 
 | Área | Onde encontrar |
 | :--- | :--- |
-| 🧭 **Contribuição e governança** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) |
+| 🧭 **Contribuição e governança** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`.coderabbit.yaml`](./.coderabbit.yaml) |
 | 🏛️ **Arquitetura** | [`ARCHITECTURE.md`](./ARCHITECTURE.md) · [ADRs](./docs/05-architecture/decisions/) |
 | 📏 **Convenções de código** | [`RULES.md`](./RULES.md) |
 | 🤖 **Agentes de IA** | [`AGENTS.md`](./AGENTS.md) · [`CLAUDE.md`](./CLAUDE.md) |

@@ -5,6 +5,8 @@ import { useReduceMotion } from "../theme/useReduceMotion";
 
 export type PrimaryButtonProps = {
   label: string;
+  /** Rótulo falado quando o texto visível é curto demais (deve começar pelo texto visível). */
+  accessibilityLabel?: string;
   onPress: () => void;
   accessibilityHint?: string;
   /** Link externo mantém o mesmo visual, com semântica de link para leitores de tela. */
@@ -19,6 +21,7 @@ export type PrimaryButtonProps = {
 
 export const PrimaryButton = ({
   label,
+  accessibilityLabel,
   onPress,
   accessibilityHint,
   accessibilityRole = "button",
@@ -35,7 +38,7 @@ export const PrimaryButton = ({
     <View style={styles.focusContainer}>
       <Pressable
         accessibilityRole={accessibilityRole}
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled, busy }}
         disabled={disabled}

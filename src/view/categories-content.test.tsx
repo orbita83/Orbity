@@ -5,7 +5,7 @@ import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { DEFAULT_CATEGORY_IDS, type Category } from "@/model/entities/category";
 import { CategoriesScreenContent, type CategoriesScreenContentProps } from "@/view/categories-content";
 import { CATEGORIES_COPY } from "@/view/categoryCopy";
-import { cosmicBorders, themes } from "@/view/theme/tokens";
+import { themes } from "@/view/theme/tokens";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -114,7 +114,7 @@ describe("CategoriesScreenContent", () => {
     const confirmBtn = screen.getByRole("button", { name: CATEGORIES_COPY["delete.confirm"] });
     const cancelBtn = screen.getByRole("button", { name: CATEGORIES_COPY["delete.cancel"] });
     expect(StyleSheet.flatten(confirmBtn.props.style).backgroundColor).toBe(themes.cosmic.button.bg);
-    expect(StyleSheet.flatten(cancelBtn.props.style).borderColor).toBe(cosmicBorders.sheet);
+    expect(StyleSheet.flatten(cancelBtn.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 
     await fireEvent.press(cancelBtn);
     expect(props.cancelDelete).toHaveBeenCalledTimes(1);

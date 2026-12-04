@@ -106,6 +106,8 @@ export const motionTokens = {
   easingStandard: [0.2, 0, 0, 1] as const,
   scalePressed: 0.96,
   opacityPressed: 0.8,
+  // Toque longo (02-tokens.md, motion.duration.hold): tempo para ativar e duração do preenchimento.
+  durationHold: 500,
   // Planeta da sequência (02-tokens.md, motion.planet.*): uma volta a cada 24 s e pulso de 4 s.
   planetRotation: 24000,
   planetPulse: 4000,
@@ -117,12 +119,18 @@ export const motionTokens = {
   ambientShootingDuration: 1100,
   // Anel do planeta: os aglomerados de poeira dão uma volta a cada 9 s.
   planetRingOrbit: 9000,
+  // Toast de conquista (#216, motion.toast.*): tempo visível de cada aviso na fila.
+  toastVisible: 4000,
 } as const;
 
 export const sizeTokens = {
   progressHeight: 20,
   handle: { width: 40, height: 4 },
   achievementBadge: 60,
+  // Tela Conquistas (#216): medalha da lista, medalha do detalhe e barra de progresso da meta.
+  achievementBadgeList: 56,
+  achievementMedal: 120,
+  achievementProgressHeight: 8,
   headerHeight: 64,
   iconLg: 32,
   // Ícone central dos diálogos de confirmação e de sucesso (protótipo do Claude Design).
@@ -289,6 +297,9 @@ function createTheme(mode: ThemeMode, cosmic = false) {
       unlockedBg: color["action-subtle"],
       unlockedBorder: cosmic ? cosmicColors.unlocked : color.action,
       lockedBorder: color["border-subtle"],
+      listSize: sharedTokens.size.achievementBadgeList,
+      medalSize: sharedTokens.size.achievementMedal,
+      progressHeight: sharedTokens.size.achievementProgressHeight,
     },
   };
 }

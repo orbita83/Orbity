@@ -21,7 +21,6 @@ import {
   weekdayShort,
 } from "./routinesCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
-import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
 const WEEK = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -93,14 +92,22 @@ export const NewRoutineScreenContent = ({
   };
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <CosmicSky />
       <ScreenHeader
         title={editing ? ROUTINES_COPY["form.editTitle"] : ROUTINES_COPY["form.title"]}
         backLabel={editing ? ROUTINES_COPY["form.editBack"] : ROUTINES_COPY["form.back"]}
         onBack={leave}
+        insetLeft={insets.left}
+        insetRight={insets.right}
       />
       <SafeInputArea>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.form,
+            { paddingLeft: theme.space.md + insets.left, paddingRight: theme.space.md + insets.right },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           {/* F8, Carregando: esqueleto enquanto a rotina a editar chega. */}
           {loading ? (
             <SkeletonCards accessibilityLabel={ROUTINES_COPY["details.loading"]} />
@@ -193,7 +200,11 @@ export const NewRoutineScreenContent = ({
                       onPress={() => moveTaskUp(index)}
                       style={styles.iconButton}
                     >
-                      <MaterialSymbol name="drag_indicator" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+                      <MaterialSymbol
+                        name="arrow_upward"
+                        color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
+                        size={theme.navbar.iconSize}
+                      />
                     </Pressable>
                     <Text allowFontScaling numberOfLines={1} style={styles.taskTitle}>
                       <Text style={styles.requirement}>{index + 1}. </Text>
@@ -239,7 +250,16 @@ export const NewRoutineScreenContent = ({
             </>
           )}
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + theme.space.md }]}>
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingBottom: insets.bottom + theme.space.md,
+              paddingLeft: theme.space.md + insets.left,
+              paddingRight: theme.space.md + insets.right,
+            },
+          ]}
+        >
           {/* Falha ao salvar: texto e ícone, e o formulário continua preenchido (05-padroes.md, F7). */}
           {formError ? <FieldError message={formError} /> : null}
           <PrimaryButton

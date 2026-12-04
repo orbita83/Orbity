@@ -5,6 +5,7 @@ import { ValidationError } from "@/model/errors";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { IClockService } from "@/model/services/iClockService";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { IStreakUseCases } from "@/usecase/iStreakUseCases";
 
 export class StreakUseCases implements IStreakUseCases {
@@ -12,6 +13,7 @@ export class StreakUseCases implements IStreakUseCases {
     private readonly dailyActivity: IDailyActivityDataSource,
     private readonly clock: IClockService,
     private readonly starDataSource?: IStarDataSource,
+    private readonly achievements?: IAchievementUseCases,
   ) {}
 
   async recordActivity(source: ActivitySource): Promise<void> {
@@ -22,6 +24,7 @@ export class StreakUseCases implements IStreakUseCases {
     const now = this.clock.now();
     await this.dailyActivity.recordDay(today, now);
     await this.starDataSource?.awardIfNew(createStreakStar(today, now));
+    await this.achievements?.checkAfterAction({ kind: "activity", at: now });
   }
 
   async getStreak(): Promise<StreakSnapshot> {

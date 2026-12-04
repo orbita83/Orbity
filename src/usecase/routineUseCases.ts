@@ -23,6 +23,7 @@ import type { ITaskDataSource } from "@/model/datasources/iTaskDataSource";
 import type { IClockService } from "@/model/services/iClockService";
 import type { DayChangeListener, IDayChangeService } from "@/model/services/iDayChangeService";
 import type { INotificationService } from "@/model/services/iNotificationService";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { validateCreateRoutineInput, validateUpdateRoutineInput } from "@/usecase/routineInputValidation";
 
@@ -38,6 +39,7 @@ const NOT_TODAY = "Esta rotina não é de hoje.";
 const TASK_NOT_FOUND = "Tarefa não encontrada nesta rotina.";
 
 /** Regras de Rotinas (rotinas.md). Depende só dos contratos do domínio (ARCHITECTURE.md §3.1). */
+
 export class RoutineUseCases implements IRoutineUseCases {
   constructor(
     private readonly routineDataSource: IRoutineDataSource,
@@ -50,6 +52,7 @@ export class RoutineUseCases implements IRoutineUseCases {
     private readonly categoryDataSource?: ICategoryDataSource,
     private readonly focusSessionDataSource?: IFocusSessionDataSource,
     private readonly notificationService?: INotificationService,
+    private readonly achievements?: IAchievementUseCases,
   ) {}
 
   /**
@@ -189,6 +192,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       // Concluir a rotina conta para a sequência e concede a estrela do dia (RN-0002, RN-0003); o registro é idempotente.
       await this.dailyActivityDataSource.recordDay(today, now);
       await this.starDataSource?.awardIfNew(createStreakStar(today, now));
+      await this.achievements?.checkAfterAction({ kind: "routine", at: now });
     }
     return this.loadDetails(routine, today);
   }

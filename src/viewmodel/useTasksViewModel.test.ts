@@ -183,6 +183,41 @@ describe("useTasksViewModel", () => {
     await waitFor(() => expect(result.current[0].totalCount).toBe(1));
   });
 
+  it("permite desfazer a exclusão de tarefas dentro da janela antes de confirmar no repositório", async () => {
+    jest.useFakeTimers();
+    try {
+      const taskRepo = new MemoryTaskDataSource([
+        createTaskFixture({ id: "t1", title: "Estudar Cálculo", createdAt: "2026-11-15T08:00:00-03:00" }),
+      ]);
+      const deleteSpy = jest.spyOn(taskRepo, "deleteMany");
+      const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+
+      const { result } = await renderHook(() => useTasksViewModel(useCases));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      await act(async () => result.current[1].requestDeleteTask("t1"));
+      await act(async () => result.current[1].confirmDelete());
+      expect(result.current[0].totalCount).toBe(0);
+      expect(result.current[0].deletedTasksNotice).toEqual({ count: 1, title: "Estudar Cálculo" });
+      expect(deleteSpy).not.toHaveBeenCalled();
+
+      await act(async () => result.current[1].undoDelete());
+      expect(result.current[0].totalCount).toBe(1);
+      expect(result.current[0].deletedTasksNotice).toBeNull();
+      expect(deleteSpy).not.toHaveBeenCalled();
+
+      await act(async () => result.current[1].requestDeleteTask("t1"));
+      await act(async () => result.current[1].confirmDelete());
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith(["t1"]));
+      expect(result.current[0].deletedTasksNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("exibe erro ao falhar o carregamento e limpa ao tentar novamente", async () => {
     const listTasks = jest
       .fn<Promise<ReturnType<typeof createTaskFixture>[]>, []>()
