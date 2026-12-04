@@ -14,6 +14,8 @@ export type AchievementCollect = {
   /** Conquista coletada, ou `"all"` no Coletar tudo. */
   readonly target: string;
   readonly amount: number;
+  /** Saldo lido depois desta coleta, ou `null` se não deu para ler (o anúncio fica só com a quantidade). */
+  readonly balance: number | null;
   /** Muda a cada coleta, para a tela disparar a animação mesmo com o mesmo valor. */
   readonly key: number;
 };
@@ -98,12 +100,15 @@ export const useAchievementsViewModel = (
   const collectKey = useRef(0);
   const collectingRef = useRef(false);
 
-  const loadBalance = useCallback(async () => {
-    if (!cosmos) return;
+  const loadBalance = useCallback(async (): Promise<number | null> => {
+    if (!cosmos) return null;
     try {
-      setBalance((await cosmos.load()).balance);
+      const next = (await cosmos.load()).balance;
+      setBalance(next);
+      return next;
     } catch {
       // O saldo é complementar: sem ele, a lista e a coleta continuam.
+      return null;
     }
   }, [cosmos]);
 
@@ -132,12 +137,15 @@ export const useAchievementsViewModel = (
       setCollecting(target);
       try {
         const amount = await run();
-        if (amount > 0) setLastCollect({ target, amount, key: ++collectKey.current });
-        const [next] = await Promise.all([useCases.listAchievements(), loadBalance()]);
+        const [next, balanceAfter] = await Promise.all([useCases.listAchievements(), loadBalance()]);
         setAll(next);
         setErrorKey(null);
+        // O anúncio sai só depois do saldo novo, para não ler o saldo de antes da coleta.
+        if (amount > 0) setLastCollect({ target, amount, balance: balanceAfter, key: ++collectKey.current });
       } catch (error) {
         setErrorKey(error instanceof SchemaVersionError ? "error.schema" : "error.persistence");
+        // Parte das estrelas pode já estar salva (a coleta grava uma a uma): relê a lista e o saldo, mantendo o erro.
+        void Promise.all([useCases.listAchievements().then(setAll), loadBalance()]).catch(() => undefined);
       } finally {
         collectingRef.current = false;
         setCollecting(null);

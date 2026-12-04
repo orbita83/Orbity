@@ -128,9 +128,15 @@ describe("AchievementsScreenContent", () => {
   });
 
   it("ODS 1.4: anuncia o resultado da coleta ao leitor de tela", async () => {
-    await renderScreen({ lastCollect: { target: "night-owl", amount: 2, key: 1 }, balance: 9 });
+    await renderScreen({ lastCollect: { target: "night-owl", amount: 2, balance: 9, key: 1 }, balance: 9 });
 
     expect(screen.getByText("+2 estrelas coletadas. Saldo: 9 estrelas.")).toBeTruthy();
+  });
+
+  it("ODS 1.4: sem o saldo novo, o anúncio fica só com a quantidade", async () => {
+    await renderScreen({ lastCollect: { target: "night-owl", amount: 2, balance: null, key: 1 }, balance: 7 });
+
+    expect(screen.getByText("+2 estrelas coletadas.")).toBeTruthy();
   });
 
   it("#333: o detalhe da ainda não alcançada mostra o progresso e quanto falta, sem tom punitivo", async () => {

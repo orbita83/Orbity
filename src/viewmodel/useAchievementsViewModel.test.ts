@@ -210,7 +210,7 @@ describe("useAchievementsViewModel", () => {
       await act(async () => result.current[1].collect("tasks-10"));
 
       expect(useCases.collectStars).toHaveBeenCalledWith("tasks-10");
-      expect(result.current[0].lastCollect).toMatchObject({ target: "tasks-10", amount: 2 });
+      expect(result.current[0].lastCollect).toMatchObject({ target: "tasks-10", amount: 2, balance: 9 });
       expect(result.current[0].collecting).toBeNull();
       expect(store.load).toHaveBeenCalledTimes(2);
     });
@@ -225,6 +225,34 @@ describe("useAchievementsViewModel", () => {
 
       expect(useCases.collectAllStars).toHaveBeenCalledTimes(1);
       expect(result.current[0].lastCollect).toMatchObject({ target: "all", amount: 3 });
+    });
+
+    it("sem o saldo novo, a coleta é anunciada só com a quantidade", async () => {
+      const useCases = fakeUseCases(async () => withUnlocked("tasks-10"));
+      const store = cosmos(9);
+      const { result } = await renderHook(() => useAchievementsViewModel(useCases, store));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+      (store.load as jest.Mock).mockRejectedValueOnce(new DataSourceError());
+
+      await act(async () => result.current[1].collect("tasks-10"));
+
+      expect(result.current[0].lastCollect).toMatchObject({ amount: 2, balance: null });
+    });
+
+    it("se a coleta falha no meio, mostra o erro e relê a lista e o saldo", async () => {
+      const useCases = fakeUseCases(async () => withUnlocked("tasks-10"));
+      (useCases.collectStars as jest.Mock).mockRejectedValueOnce(new DataSourceError());
+      const store = cosmos(9);
+      const { result } = await renderHook(() => useAchievementsViewModel(useCases, store));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+      const listCalls = (useCases.listAchievements as jest.Mock).mock.calls.length;
+
+      await act(async () => result.current[1].collect("tasks-10"));
+
+      expect(result.current[0].errorKey).toBe("error.persistence");
+      expect(result.current[0].lastCollect).toBeNull();
+      await waitFor(() => expect((useCases.listAchievements as jest.Mock).mock.calls.length).toBe(listCalls + 1));
+      expect(store.load).toHaveBeenCalledTimes(2);
     });
   });
 });

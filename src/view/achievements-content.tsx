@@ -147,7 +147,7 @@ export const AchievementsScreenContent = ({
     return () => clearTimeout(timer);
   }, [selected]);
 
-  const announcement = lastCollect ? formatCollectAnnouncement(lastCollect.amount, balance) : "";
+  const announcement = lastCollect ? formatCollectAnnouncement(lastCollect.amount, lastCollect.balance) : "";
 
   return (
     <View ref={rootRef} style={[styles.screen, { paddingTop: insets.top }]}>
