@@ -35,11 +35,12 @@ const useLiquidLoop = (period: number, lead: number, enabled: boolean): Animated
     }
     // O adiantamento do segundo brilho entra como ponto de partida da primeira ida.
     value.setValue(Math.min(lead / period, 1));
-    const there = Animated.timing(value, { toValue: 1, duration: period - lead, easing: LIQUID_EASING, useNativeDriver: false });
+    // Só move o brilho com translateX: roda no driver nativo, fora da thread de JS.
+    const there = Animated.timing(value, { toValue: 1, duration: period - lead, easing: LIQUID_EASING, useNativeDriver: true });
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(value, { toValue: 0, duration: period, easing: LIQUID_EASING, useNativeDriver: false }),
-        Animated.timing(value, { toValue: 1, duration: period, easing: LIQUID_EASING, useNativeDriver: false }),
+        Animated.timing(value, { toValue: 0, duration: period, easing: LIQUID_EASING, useNativeDriver: true }),
+        Animated.timing(value, { toValue: 1, duration: period, easing: LIQUID_EASING, useNativeDriver: true }),
       ]),
     );
     const all = Animated.sequence([there, loop]);
@@ -102,9 +103,11 @@ export const ProgressBar = ({ now, max, accessibilityLabel, valueText, centerLab
   };
 
   const width = shown.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
-  // Primeiro brilho vai de 0% a 70% do trecho cheio; o segundo, de 75% a 5% (como no protótipo).
-  const leftA = a.interpolate({ inputRange: [0, 1], outputRange: ["0%", "70%"] });
-  const leftB = b.interpolate({ inputRange: [0, 1], outputRange: ["75%", "5%"] });
+  // Primeiro brilho vai de 0% a 70% do trecho cheio; o segundo, de 75% a 5% (como no protótipo). O trecho
+  // cheio é medido pela trilha e pelo valor final, para o deslocamento ficar em dp no driver nativo.
+  const filled = (track?.width ?? 0) * ratio;
+  const shiftA = a.interpolate({ inputRange: [0, 1], outputRange: [0, filled * 0.7] });
+  const shiftB = b.interpolate({ inputRange: [0, 1], outputRange: [filled * 0.75, filled * 0.05] });
 
   return (
     <View
@@ -129,12 +132,12 @@ export const ProgressBar = ({ now, max, accessibilityLabel, valueText, centerLab
               <Rect x={0} y={0} width={track.width} height={track.height} fill={`url(#${id}-fill)`} />
             </Svg>
           ) : null}
-          {animate ? (
+          {animate && track ? (
             <>
-              <Animated.View pointerEvents="none" style={[styles.spot, { left: leftA }]}>
+              <Animated.View pointerEvents="none" style={[styles.spot, { transform: [{ translateX: shiftA }] }]}>
                 <LiquidSpot id={`${id}-a`} width={bar.spotA} opacity={bar.lightOpacity} />
               </Animated.View>
-              <Animated.View pointerEvents="none" style={[styles.spot, { left: leftB }]}>
+              <Animated.View pointerEvents="none" style={[styles.spot, { transform: [{ translateX: shiftB }] }]}>
                 <LiquidSpot id={`${id}-b`} width={bar.spotB} opacity={bar.softOpacity} />
               </Animated.View>
             </>
@@ -162,7 +165,7 @@ const styles = StyleSheet.create({
   },
   fill: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: HEIGHT / 2, overflow: "hidden" },
   gradient: { position: "absolute", top: 0, left: 0, bottom: 0 },
-  spot: { position: "absolute", top: -bar.bleed, bottom: -bar.bleed, justifyContent: "center" },
+  spot: { position: "absolute", left: 0, top: -bar.bleed, bottom: -bar.bleed, justifyContent: "center" },
   center: { alignItems: "center", justifyContent: "center", paddingHorizontal: theme.space.sm },
   label: {
     ...theme.font.label,
