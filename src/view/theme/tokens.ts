@@ -80,7 +80,17 @@ export const cosmicGradients = {
   progress: [cosmicColors.progress, cosmicColors.progressEnd],
   // 1.4: card selecionado (de cima para baixo) e preenchimento do toque longo (da esquerda para a direita).
   cardSelected: [cosmicColors.track, cosmicColors.card],
+  // 1.4: card do Modo Foco na Tela Inicial (135°, o card começa aos 60%).
+  focusCard: [cosmicColors.track, cosmicColors.card],
+  // 1.4: trecho preenchido do anel de progresso (diagonal; a cor do meio fica aos 55%).
+  progressRing: [cosmicColors.action, cosmicColors.progress, cosmicColors.focus],
   hold: ["rgba(113, 55, 245, 0.35)", "rgba(138, 66, 250, 0.55)"],
+} as const;
+
+// Onde cada gradiente da 1.4 troca de cor (de 0 a 1), quando não é só começo e fim.
+export const cosmicGradientStops = {
+  focusCardEnd: 0.6,
+  progressRingMiddle: 0.55,
 } as const;
 
 export const cosmicBorders = {
@@ -197,6 +207,17 @@ export const motionTokens = {
   selectionPopEasing: [0.34, 1.56, 0.64, 1] as const,
   selectionPopFrom: 0.4,
   selectionCard: 200,
+  // 1.4: Tela Inicial (motion.pop, motion.flame.flicker, motion.ring.fill, motion.bar.fill, motion.coin.flip).
+  pop: 360,
+  popEasing: [0.34, 1.56, 0.64, 1] as const,
+  popFrom: 0.4,
+  popDelay: 200,
+  popStep: 50,
+  flameFlicker: 1800,
+  ringFill: 800,
+  barFill: 500,
+  coinFlip: 700,
+  coinFlipScale: 1.25,
 } as const;
 
 export const sizeTokens = {
@@ -212,8 +233,8 @@ export const sizeTokens = {
   // Ícone central dos diálogos de confirmação e de sucesso (protótipo do Claude Design).
   dialogIcon: 96,
   // 1.4: anel de progresso do dia na Tela Inicial (diâmetro e traço).
-  progressRing: 88,
-  progressRingStroke: 8,
+  progressRing: 80,
+  progressRingStroke: 10,
   // 1.4: seleção (marca de 28 dp com ✓ de 18 dp, botões do dock e espaço no fim da lista).
   selectionMark: 28,
   selectionCheck: 18,

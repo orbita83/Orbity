@@ -91,6 +91,18 @@ for (const [foreground, background, minimum] of [
     [color, cosmicColors.sheet, 3],
     [color, cosmicColors.card, 3],
   ]),
+  // Tela Inicial idêntica ao protótipo (1.4, 04/12/2026): ✓ escuro sobre o dia dourado, letras da semana e
+  // textos de apoio sobre as duas pontas do gradiente do card, texto do card do Foco sobre o começo do
+  // gradiente dele, troféu e barra em `color.focus` e o texto do aviso da estrela sobre `action-subtle`.
+  [themes.cosmic.color.surface, cosmicColors.streakFlame, 3],
+  ...[cosmicColors.card, '#0D0E26'].flatMap((background) => [
+    [cosmicColors.inactive, background, 4.5],
+    [themes.cosmic.color['on-surface-variant'], background, 4.5],
+    [cosmicColors.focus, background, 3],
+    [themes.cosmic.color['border-control'], background, 3],
+  ]),
+  [themes.cosmic.color['on-surface-variant'], cosmicColors.track, 4.5],
+  [themes.cosmic.color['on-surface'], themes.cosmic.color['action-subtle'], 4.5],
   // Issue #262 (WCAG 1.4.11): contorno de controle ≥ 3:1 contra o campo e a superfície, nos três temas.
   ...['cosmic', 'dark', 'light'].flatMap((name) => [
     [themes[name].color['border-control'], themes[name].color['surface-variant'], 3],
