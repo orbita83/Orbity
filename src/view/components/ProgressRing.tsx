@@ -158,8 +158,16 @@ export const ProgressRing = ({ ratio, label, reduceMotion, paused = false }: Pro
 };
 
 const styles = StyleSheet.create({
-  box: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" },
-  // Começa no topo do anel e segue no sentido horário.
-  svg: { position: "absolute", top: 0, left: 0, transform: [{ rotate: "-90deg" }] },
+  // Mínimo do tamanho do anel: com fonte ampliada, o rótulo pode crescer sem ser cortado.
+  box: { minWidth: SIZE, minHeight: SIZE, alignItems: "center", justifyContent: "center" },
+  // Centrado na caixa e começando no topo do anel, no sentido horário.
+  svg: {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    marginTop: -SIZE / 2,
+    marginLeft: -SIZE / 2,
+    transform: [{ rotate: "-90deg" }],
+  },
   label: { ...theme.font.body, fontWeight: theme.font.title.fontWeight, color: theme.color["on-surface"] },
 });
