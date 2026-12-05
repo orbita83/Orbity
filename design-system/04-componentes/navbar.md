@@ -7,7 +7,7 @@ Referências locais: [05-padroes.md](../05-padroes.md) (Fluxos F1 de Navegação
 ## Quando usar
 
 - Use como controle de navegação primária global de nível superior em dispositivos móveis.
-- Use para alternar de maneira previsível entre as cinco áreas centrais: **Início**, **Tarefas**, **Rotinas**, **Cosmos** e **Perfil**.
+- Use para alternar de maneira previsível entre as quatro áreas centrais: **Início**, **Tarefas**, **Rotinas** e **Cosmos**. O perfil fica em **Configurações**, aberta pela engrenagem do Início (sem aba própria).
 - Posicione fixo no rodapé da viewport (*bottom-anchored*), acima da área segura (*safe area*) do dispositivo.
 - Mantenha sempre a aba corrente claramente identificada por múltiplos indicadores visuais e semânticos.
 
@@ -30,7 +30,6 @@ Os papéis desta anatomia são compartilhados entre telas; consulte também o te
    - Tarefas: glifo `description` (folha de caderno / notas de estudo)
    - Rotinas: glifo `autorenew`
    - Cosmos: glifo `star` (1.2; antes `auto_awesome`)
-   - Perfil: glifo `person`
    Cor do ícone: `navbar.item-inactive` (`color.on-surface`) no inativo e `navbar.item-active` (`color.action`) no ativo. Ocultado de leitores de tela para evitar redundância com o rótulo textual (`accessible={false}`).
 5. **Rótulo de texto:** rótulo sempre visível abaixo do ícone com o tamanho de `font.caption` (12/16) e o peso de `font.label` (500 no inativo e 700 no ativo), como no protótipo do Claude Design, com `allowFontScaling={true}` habilitado e sem truncamento rígido. As abas ficam lado a lado, sem espaço entre elas e sem padding lateral, para que o rótulo mais largo ("Cosmos") caiba numa linha em telas de 360 dp.
 6. **Indicador externo de foco:** anel sólido em `navbar.focus-color` (`color.focus`), espessura `navbar.focus-width` (`focus.ring-width` de 2 dp) e afastamento `navbar.focus-offset` (`focus.ring-offset` de 2 dp), com raio acompanhando `radius.md`.

@@ -73,7 +73,7 @@ Rotinas com ícone, dias da semana e tarefas próprias. Detalhe com progresso do
 Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém o planeta girando.
 
 #### 👤 Perfil
-Cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas, Categorias e Ajustes.
+Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas e Categorias.
 
 #### 🌠 Em construção
 **Cosmos** (constelação de estrelas de sequência e conquistas), **Conquistas**, **Categorias** e **Configurações** já têm rota e estão especificados no Design System.

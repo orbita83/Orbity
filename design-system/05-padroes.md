@@ -190,7 +190,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Objetivo:** Visualizar marcos alcançados, acompanhar critérios de desbloqueio de novas conquistas e compartilhar vitórias de estudo.
 - **Componentes:** Campo de busca ("Buscar conquistas") (`radius.md`, `space.sm`, `font.body`, `color.focus`), Grade/Lista de cards de conquistas (`radius.lg`, `elevation.card`, `space.md`), Modal de detalhes da conquista (**1.4**) (desde a 1.2, [modal.md](04-componentes/modal.md): `radius.sheet`, `shadow.modal`, `color.scrim`, medalha de 120 dp em `radius.xl`, `space.lg`, `font.title`, `font.body`), Botão "Compartilhar" (`button.bg`, `button.label`, `button.radius`), Botão "✕" (Fechar) (`color.on-surface`, `font.label`).
 - **Passos:**
-  1. Acessa a tela de Conquistas (**1.3**) a partir do painel expandido (**1.2**) ou da aba Perfil.
+  1. Acessa a tela de Conquistas (**1.3**) a partir do atalho do troféu da Tela Inicial ou do atalho Conquistas em Configurações.
   2. Filtra ou busca conquistas pelo campo de busca.
   3. Toque em um card de conquista abre o modal de detalhes (**1.4**), exibindo título, descrição do critério, data de desbloqueio (ou progresso restante) e botão "Compartilhar".
   4. Botão "Compartilhar" dispara o compartilhamento nativo; botão "✕" fecha o modal e retorna à lista. O modal também fecha com `Escape` e com o gesto de voltar, e devolve o foco à conquista de origem.
@@ -216,16 +216,16 @@ A aba mostra o saldo, o seletor de constelações e o [mapa com lista acessível
 
 ---
 
-## 8. Perfil (F10)
+## 8. Perfil em Configurações (F10)
 
 - **Objetivo:** Consultar histórico consolidado de hábitos, total de horas dedicadas, gerenciar categorias e acessar preferências gerais do aplicativo.
 - **Componentes:** Cabeçalho de identificação do estudante com selo circular baseado em `target.min-size` (48 × 48 dp com raio de 24 dp, `font.title` para inicial e nome, `font.body` para subtítulo), Cards de métricas com sequência, horas e conquistas (`radius.lg`, `elevation.card`, `space.sm`, `font.title` para valor numérico, `font.label` para legenda, `color.action`), Atalhos navegáveis de Conquistas, Categorias e Ajustes com altura mínima `target.min-size` (48 dp), `radius.md`, `space.md`, `font.body` para título, `font.label` para descrição de apoio e `color.on-surface`.
 - **Passos:**
-  1. Estudante seleciona a aba **Perfil** na navbar fixa.
-  2. Visualiza o cabeçalho e os cards com métricas acumuladas (sequência de dias, horas e conquistas obtidas).
-  3. Toque em "Conquistas >" redireciona para a lista de conquistas (**1.3**).
-  4. Toque em "Categorias >" direciona para o gerenciamento de categorias e tags de estudo.
-  5. Toque em "Ajustes >" abre as configurações gerais do app (tema, notificações, conta).
+  1. Estudante toca na engrenagem da Tela Inicial e abre **Configurações**, sem a navbar (tela por cima das abas). O perfil não tem aba própria (decisão do operador, 05/12/2026).
+  2. Visualiza a seção **Meu perfil**: o cabeçalho com o nome editável e os cards com métricas acumuladas (sequência de dias, horas e conquistas obtidas).
+  3. Toque em "Conquistas >" redireciona para a lista de conquistas (**1.3**); o voltar retorna a Configurações.
+  4. Toque em "Categorias >" direciona para o gerenciamento de categorias e tags de estudo; o voltar retorna a Configurações.
+  5. Abaixo dos atalhos fica a seção **Privacidade**. O voltar de Configurações (botão da tela ou do Android) retorna ao Início.
 - **Estados:**
 
 | Situação | O que vê | Tokens |
@@ -244,16 +244,16 @@ A aba mostra o saldo, o seletor de constelações e o [mapa com lista acessível
 ## Resumo dos Fluxos (Excalidraw)
 
 - **F0 (Entrada):** Splash → Onboarding (4 passos) → 1. Tela Inicial.
-- **F1 (Navegação):** 5 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*, *Perfil*); visível nos três estágios do painel e oculta durante foco ativo ou seleção múltipla (2.3).
+- **F1 (Navegação):** 4 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*); visível nos três estágios do painel e oculta durante foco ativo ou seleção múltipla (2.3).
 - **F2 (Foco/Progresso):** Planeta → toque ou swipe para cima (1.1 Foco/Progresso) → expansão (1.2 com Última sessão e Como funciona?); swipe para baixo reduz ou recolhe o painel.
-- **F3 (Conquistas):** 1.2 / Perfil → 1.3 Lista → 1.4 Ver Conquista (detalhes e compartilhar).
+- **F3 (Conquistas):** Troféu do Início / Configurações → 1.3 Lista → 1.4 Ver Conquista (detalhes e compartilhar).
 - **F4 (Criar Tarefa):** 2. Lista → 2.1 Nova Tarefa → 2.2 Modal Sucesso → Lista atualizada.
 - **F5 (Gestão Tarefa):** Checkbox simples (concluir/desmarcar); abas de filtro por status; tag de categoria no card (sem filtro por categoria); menu "…".
 - **F6 (Seleção Múltipla):** Long-press na tarefa → 2.3 Barra contextual (Fixar, Marcar todas, Excluir).
 - **F7 (Criar Rotina):** [Rotinas] → [Nova Rotina] (nome, dias, tarefas reordenáveis por botão `arrow_upward`).
 - **F8 (Executar Rotina):** [Detalhe Rotina] → marcar itens ou "Marcar como concluída" → reverter via "Desmarcar todos".
 - **F9 (Cosmos):** [Cosmos] → toque na estrela → modal [Detalhe da Estrela].
-- **F10 (Perfil):** [Meu Perfil] (sequência, conquistas, horas) → atalhos para Conquistas, Categorias e Ajustes.
+- **F10 (Perfil):** Engrenagem do Início → [Configurações] com Meu perfil (sequência, conquistas, horas) → atalhos para Conquistas e Categorias, e Privacidade.
 
 ---
 
