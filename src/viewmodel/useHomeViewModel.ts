@@ -159,6 +159,8 @@ export const useHomeViewModel = (
   const latestAgenda = useRef(0);
   const latestExtras = useRef(0);
   const inFlight = useRef<Promise<void> | null>(null);
+  // Itens de "Para hoje" com uma gravação em andamento: um toque novo no mesmo item espera a anterior.
+  const pendingToggles = useRef(new Set<string>());
   const mounted = useRef(true);
 
   const handleOpenFocus = useCallback(() => router.navigate("/focus-session"), []);
@@ -193,25 +195,33 @@ export const useHomeViewModel = (
     );
   }, [useCases]);
 
+  /** Lê o "Para hoje" salvo (rejeita se a leitura falhar). */
+  const readAgenda = useCallback(async (): Promise<readonly HomeTodayItem[]> => {
+    if (!resolvedTasks || !resolvedRoutines) return [];
+    const [tasks, routines, categories] = await Promise.all([
+      resolvedTasks.listTasks(),
+      resolvedRoutines.listRoutines(),
+      resolvedTasks.listCategories(),
+    ]);
+    return selectTodayAgenda(tasks, routines, resolvedTasks.todayLocal()).map((item) => ({
+      ...item,
+      categoryIcon: categoryIconOf(item.categoryId, categories),
+    }));
+  }, [resolvedRoutines, resolvedTasks]);
+
   const fetchAgenda = useCallback((): Promise<void> => {
     if (!resolvedTasks || !resolvedRoutines) return Promise.resolve();
     // Só a leitura mais recente vale: uma resposta antiga não desfaz a marcação de um toque novo.
     const request = ++latestAgenda.current;
-    return Promise.all([resolvedTasks.listTasks(), resolvedRoutines.listRoutines(), resolvedTasks.listCategories()]).then(
-      ([tasks, routines, categories]) => {
+    return readAgenda().then(
+      (items) => {
         if (!mounted.current || request !== latestAgenda.current) return;
-        const today = resolvedTasks.todayLocal();
-        setTodayItems(
-          selectTodayAgenda(tasks, routines, today).map((item) => ({
-            ...item,
-            categoryIcon: categoryIconOf(item.categoryId, categories),
-          })),
-        );
+        setTodayItems(items);
       },
       // "Para hoje" é complementar: uma falha mantém a lista anterior.
       () => undefined,
     );
-  }, [resolvedRoutines, resolvedTasks]);
+  }, [readAgenda, resolvedRoutines, resolvedTasks]);
 
   const fetchExtras = useCallback((): void => {
     const request = ++latestExtras.current;
@@ -288,6 +298,11 @@ export const useHomeViewModel = (
     async (item: HomeTodayItem): Promise<void> => {
       const earnedBefore = latestSummary.current?.stars?.earnedToday ?? false;
       const isItem = (entry: HomeTodayItem) => entry.kind === item.kind && entry.id === item.id;
+      const key = `${item.kind}:${item.id}`;
+      // Um segundo toque com a gravação anterior pendente é ignorado: duas reversões fora de ordem deixariam
+      // na tela um estado que não foi salvo.
+      if (pendingToggles.current.has(key)) return;
+      pendingToggles.current.add(key);
       setFailedToggle(null);
       // Marca na hora (feedback imediato); a releitura confirma o estado salvo.
       setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: !item.done } : entry)));
@@ -307,6 +322,8 @@ export const useHomeViewModel = (
           setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: item.done } : entry)));
           setFailedToggle(item);
         }
+      } finally {
+        pendingToggles.current.delete(key);
       }
       await refreshAll();
       // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
@@ -317,10 +334,29 @@ export const useHomeViewModel = (
     [refreshAll, resolvedRoutines, resolvedTasks],
   );
 
-  const retryToggle = useCallback(
-    (): Promise<void> => (failedToggle ? toggleTodayItem(failedToggle) : Promise.resolve()),
-    [failedToggle, toggleTodayItem],
-  );
+  /**
+   * Repete a intenção do toque que falhou, não uma inversão às cegas: relê o "Para hoje" e só grava se o item
+   * ainda está como antes. Se ele já mudou em Tarefas ou Rotinas (ou sumiu), o aviso some sem gravar nada.
+   */
+  const retryToggle = useCallback(async (): Promise<void> => {
+    const failed = failedToggle;
+    if (!failed) return;
+    let items: readonly HomeTodayItem[];
+    try {
+      items = await readAgenda();
+    } catch {
+      // Sem a leitura não dá para saber o estado salvo: o aviso continua para tentar de novo.
+      return;
+    }
+    if (!mounted.current) return;
+    const current = items.find((entry) => entry.kind === failed.kind && entry.id === failed.id);
+    if (!current || current.done !== failed.done) {
+      setFailedToggle(null);
+      setTodayItems(items);
+      return;
+    }
+    await toggleTodayItem(current);
+  }, [failedToggle, readAgenda, toggleTodayItem]);
 
   const progress = summary?.progress;
   return [

@@ -240,6 +240,8 @@ describe("useHomeViewModel", () => {
         .fn()
         .mockResolvedValueOnce([task])
         .mockRejectedValueOnce(new DataSourceError("leitura"))
+        // A nova tentativa relê antes de gravar: ainda pendente, então grava.
+        .mockResolvedValueOnce([task])
         .mockResolvedValue([{ ...task, completed: true }]),
       listCategories: jest.fn().mockResolvedValue([]),
       todayLocal: () => today,
@@ -263,6 +265,61 @@ describe("useHomeViewModel", () => {
     expect(tasks.toggleTaskCompletion).toHaveBeenCalledTimes(2);
     expect(result.current[0].toggleFailed).toBe(false);
     expect(result.current[0].todayItems[0].done).toBe(true);
+  });
+
+  it("Tentar de novo não reabre uma tarefa que foi concluída em outra tela depois da falha", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 6 }, () => summaryWith(1, 0, 1)));
+    const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false, startDate: "14/11/2026" };
+    const tasks = {
+      listTasks: jest
+        .fn()
+        .mockResolvedValueOnce([task])
+        .mockResolvedValueOnce([task])
+        // Concluída em Tarefas entre a falha e a nova tentativa.
+        .mockResolvedValue([{ ...task, completed: true }]),
+      listCategories: jest.fn().mockResolvedValue([]),
+      todayLocal: () => today,
+      toggleTaskCompletion: jest.fn().mockRejectedValueOnce(new DataSourceError("gravação")).mockResolvedValue(undefined),
+    } as unknown as ITaskUseCases;
+    const routines = { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, { tasks, routines }));
+    await waitFor(() => expect(result.current[0].todayItems).toHaveLength(1));
+
+    await act(async () => {
+      await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
+    });
+    expect(result.current[0].toggleFailed).toBe(true);
+
+    await act(async () => {
+      await result.current[1].retryToggle();
+    });
+    expect(tasks.toggleTaskCompletion).toHaveBeenCalledTimes(1);
+    expect(result.current[0].toggleFailed).toBe(false);
+    expect(result.current[0].todayItems[0].done).toBe(true);
+  });
+
+  it("um segundo toque no mesmo item, com a gravação pendente, é ignorado", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 6 }, () => summaryWith(1, 0, 1)));
+    const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false, startDate: "14/11/2026" };
+    let finish: () => void = () => undefined;
+    const tasks = {
+      listTasks: jest.fn().mockResolvedValue([task]),
+      listCategories: jest.fn().mockResolvedValue([]),
+      todayLocal: () => today,
+      toggleTaskCompletion: jest.fn(() => new Promise<void>((resolve) => (finish = resolve))),
+    } as unknown as ITaskUseCases;
+    const routines = { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, { tasks, routines }));
+    await waitFor(() => expect(result.current[0].todayItems).toHaveLength(1));
+    const item = result.current[0].todayItems[0];
+
+    await act(async () => {
+      const first = result.current[1].toggleTodayItem(item);
+      await result.current[1].toggleTodayItem({ ...item, done: true });
+      finish();
+      await first;
+    });
+    expect(tasks.toggleTaskCompletion).toHaveBeenCalledTimes(1);
   });
 
   it("ODS 1.4, passo 7: celebra só quando concluir rende a estrela de hoje", async () => {
