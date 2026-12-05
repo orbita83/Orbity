@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DURATION_OPTIONS,
+  LAST_MINUTE,
   PERIOD_STARTS,
   PICKER_FIRST_HOUR,
   QUARTERS,
@@ -246,8 +247,9 @@ export const NewTaskScreenContent = ({
   const currentCategory = categoryChoices.find((choice) => choice.id === categoryId) ?? categoryChoices[0];
 
   const startText = startMinutes !== null ? formatMinutes(startMinutes) : "";
-  const endValue = endMinutes ?? startMinutes ?? 0;
-  const endText = formatMinutes(endValue);
+  // Término salvo em outro dia: a barra vai até o fim do dia e o horário mostrado é o salvo.
+  const endValue = otherDayEnd ? LAST_MINUTE : (endMinutes ?? startMinutes ?? 0);
+  const endText = otherDayEnd ? otherDayEnd.time : formatMinutes(endValue);
 
   const inStrip = selectedDay !== null && dayStrip.some((day) => day.value === selectedDay.value);
   const dayChips: DayChip[] = [
