@@ -96,6 +96,8 @@ export const TASKS_COPY = {
   "form.time.startButton": "Início, {time}. Escolher outro horário",
   "form.time.endButton": "Término, {time}. Escolher outro horário",
   "form.time.range": "Das {start} às {end}",
+  "form.end.otherDay": "Termina em {date} às {time}. Ao mudar o horário ou o dia, o término passa para o mesmo dia do início.",
+  "form.end.sameDay": "O término agora fica no mesmo dia do início, às {time}.",
   "form.duration": "Duração",
   "form.duration.minutes": "{n} min",
   "form.duration.hours": "{h} h",

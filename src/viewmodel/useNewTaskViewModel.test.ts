@@ -394,6 +394,64 @@ describe("useNewTaskViewModel (agenda da Nova tarefa, ODS 1.4)", () => {
     expect(result.current[0].startMinutes).toBeNull();
   });
 
+  it("término salvo em outro dia fica como está até mudar o horário, e a mudança é avisada", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t2",
+        title: "Maratona de revisão",
+        startDate: "15/11/2026",
+        startTime: "08:00",
+        endDate: "16/11/2026",
+        endTime: "09:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t2" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].fields.title).toBe("Maratona de revisão"));
+
+    expect(result.current[0].otherDayEnd).toEqual({ date: "16/11/2026", time: "09:00" });
+    expect(result.current[0].durationMinutes).toBeNull();
+    expect(result.current[0].endMovedToSameDay).toBe(false);
+
+    // Salvar sem mexer no horário mantém o término no outro dia.
+    await act(async () => result.current[1].setField("title", "Maratona de revisão II"));
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect(await taskRepo.findById("t2")).toMatchObject({ endDate: "16/11/2026", endTime: "09:00" });
+  });
+
+  it("mudar o horário de um término em outro dia passa o término para o mesmo dia e avisa", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t3",
+        title: "Maratona de revisão",
+        startDate: "15/11/2026",
+        startTime: "08:00",
+        endDate: "16/11/2026",
+        endTime: "09:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t3" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].otherDayEnd).not.toBeNull());
+
+    await act(async () => result.current[1].shiftStart(15));
+
+    expect(result.current[0].fields).toMatchObject({ startTime: "08:15", endDate: "15/11/2026", endTime: "09:15" });
+    expect(result.current[0].otherDayEnd).toBeNull();
+    expect(result.current[0].endMovedToSameDay).toBe(true);
+  });
+
   it("período, − e +, duração e término ficam no mesmo dia e viram os campos de sempre", async () => {
     const { useCases } = createVmDependencies();
     const { result } = await renderHook(() => useNewTaskViewModel(useCases));

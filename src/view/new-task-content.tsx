@@ -204,6 +204,8 @@ export const NewTaskScreenContent = ({
   startMinutes,
   endMinutes,
   durationMinutes,
+  otherDayEnd = null,
+  endMovedToSameDay = false,
   timePicker,
   descriptionOpen,
   setField,
@@ -432,6 +434,17 @@ export const NewTaskScreenContent = ({
                         );
                       })}
                     </View>
+
+                    {otherDayEnd || endMovedToSameDay ? (
+                      <View accessibilityLiveRegion="polite" style={styles.reminder}>
+                        <MaterialSymbol name="info" color={cosmicColors.focus} size={SMALL_ICON} />
+                        <Text allowFontScaling style={styles.reminderText}>
+                          {otherDayEnd
+                            ? formatTasksCopy("form.end.otherDay", { date: otherDayEnd.date, time: otherDayEnd.time })
+                            : formatTasksCopy("form.end.sameDay", { time: endText })}
+                        </Text>
+                      </View>
+                    ) : null}
 
                     <View style={styles.reminder}>
                       <MaterialSymbol name="notifications" color={cosmicColors.focus} size={SMALL_ICON} />

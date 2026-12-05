@@ -62,6 +62,13 @@ export type NewTaskState = {
   startMinutes: number | null;
   endMinutes: number | null;
   durationMinutes: number | null;
+  /**
+   * Término salvo em outro dia (tarefa criada antes da 1.4), mantido como está até o estudante mudar o horário
+   * ou o dia: a tela mostra "Termina em …" para nada sumir sem aviso.
+   */
+  otherDayEnd?: { readonly date: string; readonly time: string } | null;
+  /** O término salvo em outro dia passou para o mesmo dia do início por uma mudança do estudante: a tela avisa. */
+  endMovedToSameDay?: boolean;
   /** Grade de horas aberta: para o início ou o término; `hour` preenchido mostra os quartos de hora. */
   timePicker: TimePickerState | null;
   /** Descrição aberta (ou já preenchida, na edição). */
@@ -149,6 +156,10 @@ export function toStripDay(date: LocalDate, today: LocalDate): StripDay {
   );
   return { value: toDisplayDate(date), offset, weekday: weekdayOf(date), day: date.day, month: date.month };
 }
+
+/** Término em outro dia que o do início (só em tarefas salvas antes da 1.4). */
+const endsOnOtherDay = (fields: NewTaskFields): boolean =>
+  fields.startDate !== "" && fields.endDate !== "" && fields.endTime !== "" && fields.endDate !== fields.startDate;
 
 /** Duração atual dos campos, ou a padrão (1 h) quando ainda não há término. */
 const durationOf = (current: NewTaskFields): number => {
@@ -300,6 +311,8 @@ export const useNewTaskViewModel = (
   const [created, setCreated] = useState(false);
   const [timePicker, setTimePicker] = useState<TimePickerState | null>(null);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  // A tarefa carregada terminava em outro dia: se o término mudar para o mesmo dia, a tela avisa.
+  const [loadedOtherDayEnd, setLoadedOtherDayEnd] = useState(false);
   const mountedRef = useRef(true);
 
   if (trackedTaskId !== normalizedTaskId) {
@@ -314,6 +327,7 @@ export const useNewTaskViewModel = (
     setCreated(false);
     setTimePicker(null);
     setDescriptionExpanded(false);
+    setLoadedOtherDayEnd(false);
   }
 
   useEffect(() => {
@@ -363,7 +377,7 @@ export const useNewTaskViewModel = (
         if (!active) {
           return;
         }
-        setFields({
+        const loaded: NewTaskFields = {
           title: found.title,
           description: found.description ?? "",
           startDate: found.startDate ?? "",
@@ -371,7 +385,9 @@ export const useNewTaskViewModel = (
           endDate: found.endDate ?? "",
           endTime: found.endTime ?? "",
           category: found.category,
-        });
+        };
+        setFields(loaded);
+        setLoadedOtherDayEnd(endsOnOtherDay(loaded));
       },
       () => {
         if (active) {
@@ -395,7 +411,11 @@ export const useNewTaskViewModel = (
   const startMinutes = parsedDay ? parseMinutes(fields.startTime) : null;
   const parsedEnd = startMinutes === null ? null : parseMinutes(fields.endTime);
   const endMinutes = parsedEnd !== null && startMinutes !== null && parsedEnd > startMinutes ? parsedEnd : null;
-  const durationMinutes = startMinutes !== null && endMinutes !== null ? endMinutes - startMinutes : null;
+  const otherDayEnd = startMinutes !== null && endsOnOtherDay(fields) ? { date: fields.endDate, time: fields.endTime } : null;
+  // Com o término em outro dia, nenhuma duração do mesmo dia está certa: nenhum chip fica marcado.
+  const durationMinutes =
+    otherDayEnd === null && startMinutes !== null && endMinutes !== null ? endMinutes - startMinutes : null;
+  const endMovedToSameDay = loadedOtherDayEnd && otherDayEnd === null && startMinutes !== null && fields.endTime !== "";
 
   const updateSchedule = useCallback((change: (current: NewTaskFields) => NewTaskFields) => {
     setFields(change);
@@ -615,6 +635,8 @@ export const useNewTaskViewModel = (
       startMinutes,
       endMinutes,
       durationMinutes,
+      otherDayEnd,
+      endMovedToSameDay,
       timePicker,
       descriptionOpen: descriptionExpanded || fields.description.length > 0,
     },

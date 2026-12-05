@@ -101,7 +101,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Descrição:** fechada como o botão de texto "+ Adicionar descrição" em `color.focus`; aberta (ou já preenchida, na edição), campo de várias linhas com 96 dp de altura mínima, `radius.lg`, fundo `color.surface-variant` e contorno `cosmicTokens.color.sheetBorder` (`color.focus` em foco).
 - **Rodapé:** "Criar tarefa" (na edição, "Salvar alterações") com o reflexo de formulário (`effect.shine.period-form`), sobre `navbar.bg` com `shadow.bar`.
 - **Confirmação:** "Tarefa criada!" com o quadro de ícone `xl` da categoria no lugar do ✓, a mensagem com o título e o dia ("Revisar SOLID · Hoje às 08:00") e **Ver minhas tarefas**. O aviso de notificações desligadas e o convite de alarmes exatos (#293) continuam como antes.
-- **Dados:** o formulário continua gravando data e hora de início e de término; o término passa a ficar no mesmo dia do início. Tarefas antigas com término em outro dia mantêm o que foi salvo até o estudante mudar o dia ou o horário.
+- **Dados:** o formulário continua gravando data e hora de início e de término; o término passa a ficar no mesmo dia do início. Tarefas antigas com término em outro dia mantêm o que foi salvo até o estudante mudar o dia ou o horário. Enquanto isso, o bloco Horário mostra "Termina em 16/11/2026 às 09:00" (com o ícone `info` e o texto em `font.body-sm`) e nenhum chip de duração fica marcado. Quando o estudante muda o dia ou o horário, o término passa para o mesmo dia do início e o bloco avisa: "O término agora fica no mesmo dia do início, às 09:15." Nada muda sem aviso.
 
 ### Nova rotina (1.4)
 
