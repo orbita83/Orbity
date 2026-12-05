@@ -137,11 +137,15 @@ export const useAchievementsViewModel = (
       setCollecting(target);
       try {
         const amount = await run();
-        const [next, balanceAfter] = await Promise.all([useCases.listAchievements(), loadBalance()]);
-        setAll(next);
-        setErrorKey(null);
-        // O anúncio sai só depois do saldo novo, para não ler o saldo de antes da coleta.
+        const listing = useCases.listAchievements();
+        // A rejeição é tratada no await abaixo; isto só evita o aviso de rejeição sem tratamento.
+        listing.catch(() => undefined);
+        // O anúncio sai só depois do saldo novo, para não ler o saldo de antes da coleta, e sai mesmo
+        // se a releitura da lista falhar: as estrelas já entraram.
+        const balanceAfter = await loadBalance();
         if (amount > 0) setLastCollect({ target, amount, balance: balanceAfter, key: ++collectKey.current });
+        setAll(await listing);
+        setErrorKey(null);
       } catch (error) {
         setErrorKey(error instanceof SchemaVersionError ? "error.schema" : "error.persistence");
         // Parte das estrelas pode já estar salva (a coleta grava uma a uma): relê a lista e o saldo, mantendo o erro.

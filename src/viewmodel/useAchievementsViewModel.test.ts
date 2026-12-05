@@ -239,6 +239,23 @@ describe("useAchievementsViewModel", () => {
       expect(result.current[0].lastCollect).toMatchObject({ amount: 2, balance: null });
     });
 
+    it("se a coleta funciona e a releitura da lista falha, anuncia a coleta e mostra o erro", async () => {
+      let attempt = 0;
+      const useCases = fakeUseCases(async () => {
+        attempt += 1;
+        if (attempt === 2) throw new DataSourceError();
+        return withUnlocked("tasks-10");
+      });
+      const store = cosmos(9);
+      const { result } = await renderHook(() => useAchievementsViewModel(useCases, store));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      await act(async () => result.current[1].collect("tasks-10"));
+
+      expect(result.current[0].lastCollect).toMatchObject({ target: "tasks-10", amount: 2, balance: 9 });
+      expect(result.current[0].errorKey).toBe("error.persistence");
+    });
+
     it("se a coleta falha no meio, mostra o erro e relê a lista e o saldo", async () => {
       const useCases = fakeUseCases(async () => withUnlocked("tasks-10"));
       (useCases.collectStars as jest.Mock).mockRejectedValueOnce(new DataSourceError());
