@@ -539,17 +539,9 @@ export const HomeScreenContent = ({
           </>
         ) : null}
       </ScrollView>
+      {/* No fluxo, abaixo da rolagem: o aviso não cobre o último item, mesmo com a fonte ampliada. */}
       {toggleFailed ? (
-        <View
-          style={[
-            styles.snackbar,
-            {
-              bottom: insets.bottom + theme.space.md,
-              left: theme.space.md + insets.left,
-              right: theme.space.md + insets.right,
-            },
-          ]}
-        >
+        <View style={[styles.snackbar, horizontal]}>
           <Snackbar message={HOME_COPY["error.toggle"]} actionLabel={HOME_COPY["error.retry"]} onAction={onRetryToggle} />
         </View>
       ) : null}
@@ -559,7 +551,7 @@ export const HomeScreenContent = ({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.surface },
-  snackbar: { position: "absolute" },
+  snackbar: { paddingTop: theme.space.sm, paddingBottom: theme.space.md },
   content: { gap: GAP },
   header: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   headerText: { flex: 1 },
