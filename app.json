@@ -2,18 +2,16 @@
   "expo": {
     "name": "Orbity",
     "slug": "orbity",
-    "version": "0.1.0",
-    "orientation": "portrait",
+    "version": "0.2.0",
+    "orientation": "default",
     "icon": "./assets/app/icon/icon.png",
     "scheme": "orbity",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "io.github.orbita83.orbity",
-      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#030417",
         "foregroundImage": "./assets/app/icon/adaptive-foreground.png",
-        "backgroundImage": "./assets/app/icon/adaptive-background.png",
         "monochromeImage": "./assets/app/icon/adaptive-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -23,12 +21,21 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#030417",
           "image": "./assets/app/splash/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 200
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-notifications",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

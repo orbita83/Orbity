@@ -1,7 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { container, resolveUseCase } from "@/di/container";
-import type { RoutineIcon, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
+import { createDefaultCategories, type Category } from "@/model/entities/category";
+import type { NextActiveDay, RoutineIcon, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 
 export type RoutineTaskItem = { id: string; title: string; done: boolean };
@@ -20,6 +21,8 @@ export type RoutineDetails = {
   activeToday: boolean;
   /** Ocorrência de hoje concluída (RF-0011). Não depende de todas as tarefas estarem marcadas (R3). */
   doneToday: boolean;
+  /** Próximo retorno da rotina após a data de hoje (issue #210). */
+  nextActiveDay?: NextActiveDay;
 };
 
 export type RoutineDetailsErrorKey = "error.load" | "error.save";
@@ -30,6 +33,8 @@ export type RoutineDetailsState = {
   completedCount: number;
   doneToday: boolean;
   confirmDeleteVisible: boolean;
+  /** Categorias salvas no DataSource para resolver o ícone da rotina (issue #213). */
+  categories?: readonly Category[];
   loading: boolean;
   errorKey: RoutineDetailsErrorKey | null;
 };
@@ -59,6 +64,7 @@ const toDetails = (entity: RoutineDetailsEntity): RoutineDetails => ({
   tasks: entity.tasks.map(({ task, checkedToday }) => ({ id: task.id, title: task.title, done: checkedToday })),
   activeToday: entity.activeToday,
   doneToday: entity.doneToday,
+  ...(entity.nextActiveDay ? { nextActiveDay: entity.nextActiveDay } : {}),
 });
 
 const swapUp = <T,>(items: T[], index: number): T[] => {
@@ -67,6 +73,8 @@ const swapUp = <T,>(items: T[], index: number): T[] => {
   [next[index - 1], next[index]] = [next[index], next[index - 1]];
   return next;
 };
+
+const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
 /**
  * Estado do detalhe da rotina (protótipo 3.2 e 3.3, padrão F8 e RF-0011).
@@ -86,6 +94,7 @@ export const useRoutineDetailsViewModel = (
   const useCases = resolveUseCase(routineUseCases, container.useCases.routines);
 
   const [routine, setRoutine] = useState<RoutineDetails | null>(isPrototypeMode ? resolvedSource : null);
+  const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [confirmDeleteVisible, setConfirmDeleteVisible] = useState(false);
   const [loading, setLoading] = useState(routineId !== null);
   const [errorKey, setErrorKey] = useState<RoutineDetailsErrorKey | null>(null);
@@ -124,12 +133,31 @@ export const useRoutineDetailsViewModel = (
 
   const reload = useCallback(async (): Promise<void> => {
     if (routineId === null) return;
+    useCases.listCategories().then(
+      (loaded) => {
+        if (mounted.current) {
+          setCategories(loaded);
+        }
+      },
+      () => {
+        if (mounted.current) {
+          setErrorKey("error.load");
+        }
+      },
+    );
     await track(useCases.getRoutine(routineId), "error.load");
   }, [routineId, track, useCases]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    if (isPrototypeMode || routineId === null || !useCases.subscribeDayChange) return;
+    return useCases.subscribeDayChange(() => {
+      void reload();
+    });
+  }, [isPrototypeMode, reload, routineId, useCases]);
 
   /** Mostra o resultado na hora e confirma pelo caso de uso; em falha, recarrega o estado verdadeiro. */
   const act = useCallback(
@@ -213,6 +241,7 @@ export const useRoutineDetailsViewModel = (
       completedCount: routine?.tasks.filter((task) => task.done).length ?? 0,
       doneToday: routine?.doneToday ?? false,
       confirmDeleteVisible,
+      categories,
       loading,
       errorKey,
     },

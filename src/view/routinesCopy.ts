@@ -1,5 +1,7 @@
+import type { Category } from "@/model/entities/category";
+import type { NextActiveDay } from "@/model/entities/routine";
 import type { RoutineIcon } from "../viewmodel/useRoutinesViewModel";
-import { TASK_CATEGORY_SYMBOLS } from "./categoryCopy";
+import { CATEGORY_ICON_SYMBOLS, TASK_CATEGORY_SYMBOLS, getCategoryLabel, getCategorySymbol } from "./categoryCopy";
 import type { MaterialSymbolName } from "./components/MaterialSymbol";
 
 /**
@@ -16,8 +18,8 @@ export const ROUTINES_COPY = {
   "summary.progress": "{done} de {total} concluídas",
   "summary.empty": "Nenhuma rotina por enquanto",
   "summary.noneToday": "Nenhuma rotina para hoje",
-  "empty.title": "Nenhuma rotina ainda",
-  "empty.message": "Crie uma rotina para organizar seus estudos da semana.",
+  "empty.title": "Nenhuma rotina em órbita",
+  "empty.message": "Crie uma rotina para dar ritmo à sua semana de estudos.",
   "noResults.title": "Nenhuma rotina encontrada",
   "noResults.message": "Tente outro nome ou crie uma rotina nova.",
   "card.tasks.one": "1 tarefa",
@@ -25,29 +27,65 @@ export const ROUTINES_COPY = {
   "card.open": "Abrir rotina {name}, {detail}",
   "card.complete": "Concluir rotina {name} hoje",
   "card.uncomplete": "Desmarcar rotina {name} hoje",
+  "card.hint": "Abre a rotina. Toque longo para selecionar várias rotinas",
+  "card.options": "Opções da rotina {name}",
+  "card.options.hint": "Abre o menu com Editar e Excluir",
+  "menu.edit": "Editar",
+  "menu.delete": "Excluir",
+  "selection.word.one": "selecionada",
+  "selection.word.other": "selecionadas",
+  "selection.item": "Selecionar rotina {name}",
+  "selection.selectAll": "Selecionar todas",
+  "selection.clear": "Limpar",
+  "selection.actions": "Ações das rotinas selecionadas",
+  "selection.deleteLabel": "Excluir",
+  "selection.delete.one": "Excluir 1 rotina",
+  "selection.delete.other": "Excluir {n} rotinas",
+  "delete.title.many": "Excluir {n} rotinas?",
+  "sheet.title.one": "Excluir rotina?",
+  "sheet.message.none": "Dá para desfazer logo depois.",
+  "sheet.message.one": "1 tarefa sai junto. Dá para desfazer.",
+  "sheet.message.other": "{n} tarefas saem junto. Dá para desfazer.",
+  "sheet.items": "Itens que serão excluídos",
+  "sheet.more.one": "+ 1 rotina",
+  "sheet.more.other": "+ {n} rotinas",
+  "sheet.cancel": "Cancelar",
+  "sheet.confirm": "Excluir",
+  "delete.message.many": "Elas saem da sua lista e não aparecem mais nos próximos dias. As {n} tarefas delas também serão excluídas.",
   "inactive.today": "Esta rotina não é de hoje.",
+  "return.tomorrow": "Volta amanhã",
+  "return.weekday.feminine": "Volta na {day}",
+  "return.weekday.masculine": "Volta no {day}",
+  "return.nextWeek.feminine": "Volta na próxima {day}",
+  "return.nextWeek.masculine": "Volta no próximo {day}",
   loading: "Carregando suas rotinas…",
   "error.load": "Não foi possível carregar suas rotinas agora. Tente de novo em instantes.",
   "error.save": "Não foi possível salvar agora. Nada do que você fez antes se perdeu.",
+  "error.retry": "Tentar novamente",
   "deleted.message": "Rotina {name} excluída.",
   "deleted.undo": "Desfazer",
   "form.title": "Nova rotina",
-  "form.back": "Voltar sem criar",
+  "form.back": "Fechar sem criar",
   "form.name": "Nome da rotina",
-  "form.name.placeholder": "Ex.: Matemática",
+  "form.name.label": "Nome",
+  "form.name.placeholder": "Nome da rotina",
   "form.name.error": "Dê um nome para a rotina.",
   "form.icon": "Ícone",
-  "form.icon.helper": "Ajuda a reconhecer a rotina na lista.",
   "form.description": "Descrição",
-  "form.description.placeholder": "Ex.: Rotina diária de estudos de matemática",
-  "form.days": "Dias da semana",
-  "form.days.helper": "A rotina aparece nos dias escolhidos.",
-  "form.days.error": "Escolha pelo menos um dia.",
-  "form.tasks": "Tarefas da rotina",
-  "form.tasks.empty": "Sem tarefas por enquanto. Você pode adicionar agora ou depois.",
-  "form.tasks.add": "Adicionar tarefa",
-  "form.tasks.addLabel": "Adicionar tarefa à rotina",
-  "form.tasks.draftLabel": "Nova tarefa da rotina",
+  "form.description.add": "Adicionar descrição",
+  "form.description.placeholder": "Detalhes, links, materiais…",
+  "form.when": "Quando",
+  "form.days.none": "Nenhum dia",
+  "form.days.error": "Escolha ao menos um dia",
+  "form.days.every": "Todo dia",
+  "form.days.weekdays": "Seg a Sex",
+  "form.days.weekend": "Fim de semana",
+  "form.steps": "Passos",
+  "form.steps.one": "1 passo",
+  "form.steps.other": "{n} passos",
+  "form.steps.add": "Adicionar passo",
+  "form.steps.draftLabel": "Novo passo",
+  "form.steps.suggest": "Adicionar o passo {name}",
   "form.submit": "Criar rotina",
   "task.moveUp": "Mover {name} para cima",
   "task.first": "Reordenar {name}, já é a primeira",
@@ -55,18 +93,19 @@ export const ROUTINES_COPY = {
   "task.complete": "Concluir {name}",
   "task.uncomplete": "Desmarcar {name}",
   "created.title": "Rotina criada!",
-  "created.message": "Sua rotina foi adicionada à lista de rotinas.",
+  "created.message": "{name} já está na sua lista.",
+  "created.fallbackName": "Sua rotina",
   "created.action": "Ver minhas rotinas",
   "form.editTitle": "Editar rotina",
-  "form.editBack": "Voltar sem salvar",
-  "form.editSubmit": "Salvar alterações",
+  "form.editBack": "Fechar sem salvar",
+  "form.editSubmit": "Salvar",
   "updated.title": "Rotina atualizada!",
-  "updated.message": "As alterações da sua rotina foram salvas.",
+  "updated.message": "As alterações foram salvas.",
   "updated.action": "Ver rotina",
   "discard.title": "Descartar alterações?",
-  "discard.message": "O que você mudou nesta rotina não será salvo. A rotina continua como estava.",
+  "discard.message": "A rotina continua como estava.",
   "discard.cancel": "Continuar editando",
-  "discard.confirm": "Descartar alterações",
+  "discard.confirm": "Descartar",
   "details.back": "Voltar para Rotinas",
   "details.edit": "Editar",
   "details.edit.hint": "Abre a edição da rotina",
@@ -74,8 +113,8 @@ export const ROUTINES_COPY = {
   "details.tasks": "Tarefas da rotina",
   "details.tasks.empty": "Nenhuma tarefa nesta rotina",
   "details.progress": "{done} de {total} concluídas",
-  "details.progress.counter": "{done} / {total}",
-  "details.progress.counterPercent": "{done} / {total} · {percent}%",
+  "details.progress.counter": "{done}/{total}",
+  "details.progress.percent": "{percent}%",
   "details.progress.a11y": "{done} de {total} concluídas, {percent}%",
   "details.loading": "Carregando a rotina…",
   "details.progress.label": "Tarefas concluídas hoje",
@@ -116,8 +155,67 @@ export function formatDays(days: readonly number[]): string {
   return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
 }
 
+/** Resumo dos dias no formulário (ODS 1.4): "Todo dia", "Seg a Sex", "Fim de semana" ou "Seg, Qua e Sex". */
+export function formatFormDays(days: readonly number[]): string {
+  const sorted = [...days].sort((a, b) => a - b).join();
+  if (days.length === 0) return ROUTINES_COPY["form.days.none"];
+  if (days.length === 7) return ROUTINES_COPY["form.days.every"];
+  if (sorted === "0,6") return ROUTINES_COPY["form.days.weekend"];
+  return formatDays(days);
+}
+
+/** Atalhos de dias do formulário, na ordem do protótipo. */
+export const DAY_PRESETS: readonly { key: string; label: string; days: readonly number[] }[] = [
+  { key: "every", label: ROUTINES_COPY["form.days.every"], days: [0, 1, 2, 3, 4, 5, 6] },
+  { key: "weekdays", label: ROUTINES_COPY["form.days.weekdays"], days: [1, 2, 3, 4, 5] },
+  { key: "weekend", label: ROUTINES_COPY["form.days.weekend"], days: [0, 6] },
+];
+
+const DAY_LETTER = ["D", "S", "T", "Q", "Q", "S", "S"] as const;
+/** Letra do dia (0 = domingo) nos círculos do formulário. */
+export const weekdayLetter = (day: number) => DAY_LETTER[day];
+
+/** Contagem de passos no formulário: "1 passo", "3 passos". */
+export const stepCountLabel = (n: number) =>
+  n === 1 ? ROUTINES_COPY["form.steps.one"] : formatRoutinesCopy("form.steps.other", { n });
+
+/**
+ * Sugestões de passos pelo ícone da rotina (protótipo 0.4). Categorias criadas pelo estudante não têm
+ * sugestões; o estudante sempre pode escrever o passo.
+ */
+export const ROUTINE_STEP_SUGGESTIONS: Readonly<Record<RoutineIcon, readonly string[]>> = {
+  general: ["Revisar anotações", "Fazer exercícios", "Ler 10 páginas"],
+  mathematics: ["Resolver exercícios", "Revisar fórmulas", "Refazer erros da prova"],
+  reading: ["Ler 10 páginas", "Fazer resumo", "Anotar dúvidas"],
+  languages: ["Praticar vocabulário", "Ouvir um podcast", "Escrever um parágrafo"],
+  science: ["Revisar o capítulo", "Fazer mapa mental", "Resolver questões"],
+  programming: ["Resolver um exercício", "Revisar o código", "Ler a documentação"],
+  music: ["Aquecer", "Praticar escalas", "Tocar a música do dia"],
+};
+
 export const taskCountLabel = (n: number) =>
   n === 1 ? ROUTINES_COPY["card.tasks.one"] : formatRoutinesCopy("card.tasks.other", { n });
+
+/**
+ * Texto acolhedor indicando quando a rotina volta a ficar ativa (issue #210).
+ * - 1 dia à frente: "Volta amanhã"
+ * - 2 a 6 dias à frente: "Volta na quarta-feira" / "Volta no sábado"
+ * - 7 dias à frente (mesmo dia na semana que vem): "Volta na próxima segunda-feira" / "Volta no próximo domingo"
+ */
+export function formatRoutineReturn(nextActiveDay?: NextActiveDay): string {
+  if (!nextActiveDay) {
+    return ROUTINES_COPY["inactive.today"];
+  }
+  if (nextActiveDay.daysAhead === 1) {
+    return ROUTINES_COPY["return.tomorrow"];
+  }
+  const day = DAY_LONG[nextActiveDay.weekday];
+  const isMasculine = nextActiveDay.weekday === 0 || nextActiveDay.weekday === 6;
+  if (nextActiveDay.daysAhead === 7) {
+    return formatRoutinesCopy(isMasculine ? "return.nextWeek.masculine" : "return.nextWeek.feminine", { day });
+  }
+  return formatRoutinesCopy(isMasculine ? "return.weekday.masculine" : "return.weekday.feminine", { day });
+}
 
 /** Nomes dos ícones que o estudante pode escolher para uma rotina (rotinas.md, R8). */
 export const ROUTINE_ICON_LABELS: Readonly<Record<RoutineIcon, string>> = {
@@ -135,3 +233,38 @@ export const ROUTINE_ICON_SYMBOLS: Readonly<Record<RoutineIcon, MaterialSymbolNa
   general: "track_changes",
   ...TASK_CATEGORY_SYMBOLS,
 };
+
+/** Símbolo do ícone de uma rotina; "general" ou um ícone desconhecido mostram o "Geral" (RN-0009, issue #213). */
+export function getRoutineIconSymbol(
+  icon: string,
+  categories?: readonly Pick<Category, "id" | "name" | "icon">[],
+): MaterialSymbolName {
+  if (icon === "general") {
+    return ROUTINE_ICON_SYMBOLS.general;
+  }
+  const found = categories?.find((item) => item.id === icon);
+  if (found) {
+    return getCategorySymbol(found.icon);
+  }
+  return Object.hasOwn(CATEGORY_ICON_SYMBOLS, icon)
+    ? CATEGORY_ICON_SYMBOLS[icon as keyof typeof CATEGORY_ICON_SYMBOLS]
+    : ROUTINE_ICON_SYMBOLS.general;
+}
+
+/** Rótulo acessível do ícone de uma rotina no seletor, refletindo categorias criadas ou renomeadas (issue #213). */
+export function getRoutineIconLabel(
+  icon: string,
+  categories?: readonly Pick<Category, "id" | "name" | "icon">[],
+): string {
+  if (icon === "general") {
+    return ROUTINE_ICON_LABELS.general;
+  }
+  const found = categories?.find((item) => item.id === icon);
+  if (found) {
+    if (found.name) {
+      return found.name;
+    }
+    return ROUTINE_ICON_LABELS[found.id] ?? getCategoryLabel(found.id, found.name);
+  }
+  return ROUTINE_ICON_LABELS[icon] ?? getCategoryLabel(icon);
+}

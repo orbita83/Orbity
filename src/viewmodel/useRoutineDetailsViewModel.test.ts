@@ -1,13 +1,16 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
+import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import { DataSourceError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_ROUTINE_DETAILS } from "@/view/__fixtures__/routines.fixture";
 import { useRoutineDetailsViewModel } from "@/viewmodel/useRoutineDetailsViewModel";
+import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
 const mockNavigate = jest.fn();
@@ -44,19 +47,25 @@ beforeEach(() => {
 });
 
 /** Segunda-feira: a rotina de Seg a Sex é de hoje. */
-const monday: IClockService = {
-  now: () => "2026-11-16T08:00:00-03:00",
-  todayLocal: () => LocalDate.parse("2026-11-16"),
+const createClock = (initial = "2026-11-16") => {
+  let current = initial;
+  const clock: IClockService = {
+    now: () => `${current}T08:00:00-03:00`,
+    todayLocal: () => LocalDate.parse(current),
+  };
+  return { clock, setDay: (next: string) => (current = next) };
 };
 
 /** Caso de uso real sobre DataSources em memória (Fake), sem banco e sem o container. */
-const createUseCases = () => {
+const createUseCases = (initialDay = "2026-11-16") => {
   const tasks = new MemoryTaskDataSource();
   const routines = new MemoryRoutineDataSource(tasks);
   const dailyActivity = new MemoryDailyActivityDataSource();
+  const dayChange = new FakeDayChangeService();
+  const { clock, setDay } = createClock(initialDay);
   let seq = 0;
-  const useCases = new RoutineUseCases(routines, tasks, dailyActivity, monday, () => `id-${++seq}`);
-  return { useCases, dailyActivity };
+  const useCases = new RoutineUseCases(routines, tasks, dailyActivity, clock, () => `id-${++seq}`, dayChange);
+  return { useCases, dailyActivity, dayChange, setDay };
 };
 
 describe("useRoutineDetailsViewModel (protótipo)", () => {
@@ -135,6 +144,50 @@ describe("useRoutineDetailsViewModel (caso de uso)", () => {
     await act(async () => result.current[1].completeAll());
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     await waitFor(() => expect(result.current[0].doneToday).toBe(false));
+  });
+
+  it("issue #210: detalhe aberto na virada do dia desmarca as tarefas e atualiza o estado de hoje (R2)", async () => {
+    const { useCases, dayChange, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 2], tasks: ["Revisar", "Resolver"] });
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Matemática"));
+
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    expect(result.current[0].completedCount).toBe(2);
+
+    // Virada para terça (2026-11-17) com o detalhe aberto: recomeça pendente com tarefas desmarcadas.
+    setDay("2026-11-17");
+    await act(async () => {
+      dayChange.emitDayChange(LocalDate.parse("2026-11-17"));
+    });
+
+    await waitFor(() => expect(result.current[0].doneToday).toBe(false));
+    expect(result.current[0].completedCount).toBe(0);
+    expect(result.current[0].routine?.tasks.every((task) => !task.done)).toBe(true);
+  });
+
+  it("issue #213: carrega as categorias do DataSource no detalhe da rotina", async () => {
+    const tasks = new MemoryTaskDataSource();
+    const routines = new MemoryRoutineDataSource(tasks);
+    const categories = new MemoryCategoryDataSource(tasks, routines);
+    await categories.create(createCategoryFixture({ id: "cat-fis", name: "Física", icon: "rocket" }), "fisica");
+    const { clock } = createClock();
+    const useCases = new RoutineUseCases(
+      routines,
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      () => "r-1",
+      undefined,
+      undefined,
+      categories,
+    );
+    await useCases.createRoutine({ title: "Física", icon: "cat-fis", days: [1], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("r-1", useCases));
+    await waitFor(() => expect(result.current[0].routine?.icon).toBe("cat-fis"));
+    await waitFor(() => expect(result.current[0].categories?.some((cat) => cat.id === "cat-fis")).toBe(true));
   });
 });
 

@@ -1,4 +1,9 @@
+import { MemoryFocusSessionDataSource } from "@/infra/datasources/memoryFocusSessionDataSource";
+import { MemoryStarDataSource } from "@/infra/datasources/memoryStarDataSource";
+import { createFocusSessionFixture } from "@/model/__fixtures__/focusSession.fixture";
+import { endFocusSession } from "@/model/entities/focusSession";
 import { LocalDate } from "@/model/entities/localDate";
+import { createStreakStar } from "@/model/entities/star";
 import { DataSourceError } from "@/model/errors";
 import type { IActivityDataSource } from "@/model/datasources/iActivityDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
@@ -35,7 +40,7 @@ describe("HomeUseCases", () => {
     expect(summary.focus).toEqual({
       canStart: false,
       reason: "no-targets",
-      durations: [5, 10, 15, 20, 25, 30],
+      durations: [5, 10, 15, 20, 25, 30, 45],
       defaultDuration: 15,
     });
     expect(summary.streak.currentDays).toBe(0);
@@ -56,14 +61,21 @@ describe("HomeUseCases", () => {
     expect(spy).toHaveBeenCalledWith(today);
   });
 
-  it("calcula a sequência a partir dos dias registrados", async () => {
+  it("calcula a sequência a partir dos dias registrados e preserva estrelas quando a sequência zera (RN-0003)", async () => {
+    const stars = new MemoryStarDataSource();
+    await stars.awardIfNew(createStreakStar(LocalDate.parse("2026-11-10"), "2026-11-10T10:00:00-03:00"));
+    await stars.awardIfNew(createStreakStar(LocalDate.parse("2026-11-14"), "2026-11-14T10:00:00-03:00"));
     const useCases = new HomeUseCases(
       dataSourceWith(["2026-11-14", "2026-11-13", "2026-11-12"]),
       activitiesWith({ completed: 0, total: 0 }),
       clock,
+      undefined,
+      stars,
     );
 
-    expect((await useCases.loadHome()).streak.currentDays).toBe(3);
+    const summary = await useCases.loadHome();
+    expect(summary.streak.currentDays).toBe(3);
+    expect(summary.stars).toEqual({ total: 2, earnedToday: true });
   });
 
   it("com alvos de foco, libera o início", async () => {
@@ -83,5 +95,73 @@ describe("HomeUseCases", () => {
     const useCases = new HomeUseCases(dataSource, activitiesWith({ completed: 0, total: 0 }), clock);
 
     await expect(useCases.loadHome()).rejects.toBe(failure);
+  });
+
+  it("issue #210: delega a inscrição de mudança de dia para o IDayChangeService", () => {
+    let capturedListener: ((day: LocalDate) => void) | undefined;
+    const unsubscribeSpy = jest.fn();
+    const useCases = new HomeUseCases(
+      dataSourceWith([]),
+      activitiesWith({ completed: 0, total: 0 }),
+      clock,
+      {
+        subscribe: (listener) => {
+          capturedListener = listener;
+          return unsubscribeSpy;
+        },
+      },
+    );
+    const received: string[] = [];
+    const unsubscribe = useCases.subscribeDayChange((day) => received.push(day.toString()));
+
+    capturedListener?.(LocalDate.parse("2026-11-15"));
+    expect(received).toEqual(["2026-11-15"]);
+
+    unsubscribe();
+    expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("issue #217: expõe sessão ativa e resumo da última sessão encerrada quando focusSessions está presente", async () => {
+    const focusSessions = new MemoryFocusSessionDataSource([
+      endFocusSession(
+        createFocusSessionFixture({
+          id: "f-ended",
+          targetTitle: "Estudar Cálculo",
+          startedAt: "2026-11-14T08:00:00-03:00",
+          cycleStartedAt: "2026-11-14T08:00:00-03:00",
+          cycleEndsAt: "2026-11-14T08:15:00-03:00",
+          completedFocusCycles: 1,
+        }),
+        "2026-11-14T08:12:00-03:00",
+      ),
+      createFocusSessionFixture({
+        id: "f-active",
+        targetTitle: "Revisar Física",
+        status: "running",
+      }),
+    ]);
+
+    const useCases = new HomeUseCases(
+      dataSourceWith([]),
+      activitiesWith({ completed: 0, total: 1 }, true),
+      clock,
+      undefined,
+      undefined,
+      focusSessions,
+    );
+
+    const summary = await useCases.loadHome();
+    expect(summary.focus.activeSession).toEqual({
+      id: "f-active",
+      targetTitle: "Revisar Física",
+      phase: "focus",
+      status: "running",
+    });
+    expect(summary.focus.lastSession).toEqual({
+      targetTitle: "Estudar Cálculo",
+      focusedMinutes: 12,
+      completedCycles: 1,
+      endedAt: "2026-11-14T08:12:00-03:00",
+    });
   });
 });

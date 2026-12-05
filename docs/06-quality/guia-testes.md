@@ -15,12 +15,15 @@ O ambiente técnico do Orbity foi estabelecido na tarefa **T0004** e integrado a
 
 A configuração central encontra-se no arquivo [`jest.config.js`](../../jest.config.js) na raiz do repositório, com `clearMocks: true` habilitado por padrão para garantir isolamento entre os testes.
 
+As pastas locais `.claude/` e `.dev/` ficam fora da coleta de testes, da indexação de módulos e do monitoramento do Jest. Elas podem conter worktrees de outras atividades com outro `package.json` e cópias das suítes. Execute os testes na raiz do checkout que deseja validar; a exclusão dessas pastas preserva os testes do checkout ativo.
+
 ---
 
 ## 2. Comandos Disponíveis
 
 | Comando | Finalidade | Modo |
 |---|---|---|
+| `npm run typecheck` | Regenera as declarações de rotas tipadas do Expo Router (`.expo/types/router.d.ts`) a partir de `src/app/` e executa a verificação estrita de tipos do TypeScript. | Headless (`expo customize tsconfig.json && tsc --noEmit`) |
 | `npm test` | Executa todas as suítes de teste de forma não interativa e encerra com código de saída (adequado para terminal local e CI). | Headless (`jest --watchAll=false`) |
 | `npm run test:watch` | Executa o Jest em modo de monitoramento contínuo durante o desenvolvimento ativo. | Interativo (`jest --watch`) |
 | `npx jest caminho/do/arquivo.test.ts` | Executa exclusivamente o arquivo ou suíte de teste indicado. | Headless pontual |
@@ -408,20 +411,29 @@ describe("PrimaryButton", () => {
 
 ### 9.1. Verificações Automáticas nos Pull Requests
 O workflow [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) executa automaticamente em todos os Pull Requests direcionados à `development`:
-1. Instalação determinística de dependências (`npm ci`).
-2. Verificação estática de formatação e lint (`npm run lint`).
-3. Verificação rigorosa do compilador TypeScript (`npx --no-install tsc --noEmit`).
-4. Execução completa da suíte de testes automatizados (`npm test`).
+1. Instalação do Node.js do `.nvmrc` e do npm do `packageManager` (`CONTRIBUTING.md`, Seção 2.2).
+2. Instalação determinística de dependências (`npm ci`).
+3. Conferência do `package-lock.json`, regenerado com o npm do `packageManager` e comparado com o commitado.
+4. Verificação estática de formatação e lint (`npm run lint`).
+5. Verificação da arquitetura (`npm run lint:architecture`): camadas, dependências, contratos, nomes e ViewModels.
+6. Verificação rigorosa do compilador TypeScript com regeneração prévia das rotas tipadas do Expo Router (`npm run typecheck`).
+7. Geração estática do Storybook (`npm run build-storybook`).
+8. Execução completa da suíte de testes automatizados (`npm test`).
+9. Verificação dos contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
 
 ### 9.2. Checklist Local Pré-Commit e Pré-PR
 Sempre execute localmente a sequência completa de validações antes de abrir ou atualizar seu Pull Request:
 
 ```bash
 npm run lint
-npx --no-install tsc --noEmit
+npm run lint:architecture
+npm run typecheck
 npm test
 node scripts/verify-local-hooks.mjs
 ```
+
+> **Comportamento das rotas tipadas do Expo Router (`.expo/types/router.d.ts`):**
+> O `app.json` habilita `experiments.typedRoutes: true` e o `tsconfig.json` inclui `.expo/types/**/*.ts`. Como a pasta `.expo/` é ignorada pelo Git, o arquivo `.expo/types/router.d.ts` pode ficar desatualizado localmente após um `git pull` que adicione novas rotas em `src/app/`, ou não existir em um clone limpo (como no runner do CI). O script `npm run typecheck` executa `expo customize tsconfig.json` antes do `tsc --noEmit`, regenerando `.expo/types/router.d.ts` em modo *headless* a partir das rotas atuais de `src/app/` e garantindo que a verificação de tipos produza exatamente o mesmo resultado no ambiente local e no CI.
 
 ### 9.3. Como Investigar Falhas nos Logs do CI
 Caso o status check `validate` falhe no GitHub Actions:

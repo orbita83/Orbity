@@ -1,7 +1,9 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BackHandler } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
-import { ROUTINE_ICONS, type RoutineIcon, type RoutineOverview } from "@/model/entities/routine";
+import { createDefaultCategories, type Category } from "@/model/entities/category";
+import { ROUTINE_ICONS, type NextActiveDay, type RoutineIcon, type RoutineOverview } from "@/model/entities/routine";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 
 export { ROUTINE_ICONS, type RoutineIcon };
@@ -23,6 +25,8 @@ export type RoutineListItem = {
   activeToday: boolean;
   /** Ocorrência de hoje concluída (RF-0011). */
   doneToday: boolean;
+  /** Próximo dia em que a rotina volta (issue #210). */
+  nextActiveDay?: NextActiveDay;
 };
 
 export type RoutinesState = {
@@ -33,8 +37,23 @@ export type RoutinesState = {
   query: string;
   /** Última rotina excluída, enquanto o aviso com "Desfazer" está na tela. */
   lastDeleted: RoutineListItem | null;
+  /** Categorias salvas no DataSource para resolver o ícone de cada rotina (issue #213). */
+  categories?: readonly Category[];
   loading: boolean;
   errorKey: RoutinesErrorKey | null;
+  /** Seleção múltipla aberta pelo toque longo (protótipo 3.5). */
+  selectionMode: boolean;
+  selectedIds: string[];
+  /** Verdadeiro quando todas as rotinas visíveis estão selecionadas: "Selecionar todas" vira "Limpar". */
+  allSelected: boolean;
+  /** Rotinas que a confirmação vai excluir, com o total de tarefas que saem junto; `null` sem confirmação aberta. */
+  pendingDelete: {
+    ids: string[];
+    title: string;
+    taskCount: number;
+    /** Rotinas que a folha de confirmação lista (ODS 1.4), na ordem da lista. */
+    items: { id: string; title: string; icon: RoutineIcon; taskCount: number }[];
+  } | null;
 };
 
 export type RoutinesActions = {
@@ -44,13 +63,24 @@ export type RoutinesActions = {
   undoDelete: () => void;
   dismissDeleted: () => void;
   reload: () => Promise<void>;
+  startSelection: (id: string) => void;
+  toggleSelected: (id: string) => void;
+  cancelSelection: () => void;
+  /** "Selecionar todas" marca todas as visíveis; "Limpar", com todas marcadas, desmarca todas (ODS 1.4). */
+  toggleSelectAll: () => void;
+  /** "•••" → Excluir uma rotina, ou Excluir (n) na seleção: abre a confirmação. */
+  requestDelete: (ids?: readonly string[]) => void;
+  cancelDelete: () => void;
+  confirmDelete: () => void;
+  /** "•••" → Editar: abre o formulário da rotina. */
+  handleEditRoutine: (id: string) => void;
   /** Abre o formulário de Nova rotina. */
   handleCreateRoutine: () => void;
   /** Abre o detalhe da rotina. */
   handleOpenRoutine: (id: string) => void;
 };
 
-const toListItem = ({ routine, taskCount, activeToday, doneToday }: RoutineOverview): RoutineListItem => ({
+const toListItem = ({ routine, taskCount, activeToday, doneToday, nextActiveDay }: RoutineOverview): RoutineListItem => ({
   id: routine.id,
   title: routine.title,
   icon: routine.icon,
@@ -58,7 +88,10 @@ const toListItem = ({ routine, taskCount, activeToday, doneToday }: RoutineOverv
   taskCount,
   activeToday,
   doneToday,
+  ...(nextActiveDay ? { nextActiveDay } : {}),
 });
+
+const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
 /**
  * Estado da lista de Rotinas: busca, conclusão do dia e exclusão com desfazer, pelo `IRoutineUseCases`.
@@ -74,10 +107,13 @@ export const useRoutinesViewModel = (
   const useCases = resolveUseCase(injectedUseCases, container.useCases.routines);
 
   const [routines, setRoutines] = useState<RoutineListItem[]>(() => (isPrototypeMode ? [...source] : []));
+  const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [query, setQuery] = useState("");
   const [lastDeleted, setLastDeleted] = useState<{ item: RoutineListItem; index: number } | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<RoutinesErrorKey | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
+  const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
 
@@ -93,10 +129,14 @@ export const useRoutinesViewModel = (
     if (isPrototypeMode) return Promise.resolve();
     const request = ++latestRequest.current;
     const isCurrent = () => mounted.current && request === latestRequest.current;
-    return useCases.listRoutines().then(
-      (loaded) => {
+    return Promise.all([
+      useCases.listRoutines(),
+      useCases.listCategories(),
+    ]).then(
+      ([loaded, loadedCategories]) => {
         if (!isCurrent()) return;
         setRoutines(loaded.map(toListItem));
+        setCategories(loadedCategories);
         setErrorKey(null);
         setLoading(false);
       },
@@ -111,6 +151,13 @@ export const useRoutinesViewModel = (
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    if (isPrototypeMode || !useCases.subscribeDayChange) return;
+    return useCases.subscribeDayChange(() => {
+      void reload();
+    });
+  }, [isPrototypeMode, reload, useCases]);
 
   /** Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. */
   const runAction = useCallback(
@@ -197,6 +244,86 @@ export const useRoutinesViewModel = (
     }, [deleteRoutine, deleted]),
   );
 
+  const selectionMode = selectedIds !== null;
+  const startSelection = useCallback((id: string) => setSelectedIds([id]), []);
+  const toggleSelected = useCallback((id: string) => {
+    setSelectedIds((current) => {
+      const ids = current ?? [];
+      return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+    });
+  }, []);
+  const cancelSelection = useCallback(() => {
+    setSelectedIds(null);
+    setDeleteIds(null);
+  }, []);
+  const allSelected = useMemo(
+    () => visibleRoutines.length > 0 && visibleRoutines.every((routine) => (selectedIds ?? []).includes(routine.id)),
+    [selectedIds, visibleRoutines],
+  );
+  const toggleSelectAll = useCallback(
+    () => setSelectedIds(allSelected ? [] : visibleRoutines.map((routine) => routine.id)),
+    [allSelected, visibleRoutines],
+  );
+
+  const requestDelete = useCallback(
+    (ids?: readonly string[]) => {
+      const targets = [...(ids ?? selectedIds ?? [])];
+      if (targets.length > 0) setDeleteIds(targets);
+    },
+    [selectedIds],
+  );
+  // Cancelar a exclusão (Cancelar, véu ou voltar) também sai da seleção: nada fica marcado.
+  const cancelDelete = useCallback(() => {
+    setDeleteIds(null);
+    setSelectedIds(null);
+  }, []);
+  const confirmDelete = useCallback(() => {
+    const ids = deleteIds ?? [];
+    setDeleteIds(null);
+    setSelectedIds(null);
+    if (ids.length === 0) return;
+    if (ids.length === 1) {
+      // Uma rotina: mantém o "Desfazer" do protótipo 3.4.
+      deleteRoutine(ids[0]);
+      return;
+    }
+    setLastDeleted(null);
+    setRoutines((current) => current.filter((routine) => !ids.includes(routine.id)));
+    if (isPrototypeMode) return;
+    runAction(() => Promise.all(ids.map((id) => useCases.deleteRoutine(id))));
+  }, [deleteIds, deleteRoutine, isPrototypeMode, runAction, useCases]);
+
+  const pendingDelete = useMemo(() => {
+    if (!deleteIds) return null;
+    const targets = routines.filter((routine) => deleteIds.includes(routine.id));
+    return {
+      ids: deleteIds,
+      title: targets.length === 1 ? targets[0].title : "",
+      taskCount: targets.reduce((sum, routine) => sum + routine.taskCount, 0),
+      items: targets.map(({ id, title, icon, taskCount }) => ({ id, title, icon, taskCount })),
+    };
+  }, [deleteIds, routines]);
+
+  // A barra de abas some durante a seleção, para dar lugar à barra de ações (como em Tarefas).
+  const navigation = useNavigation();
+  useLayoutEffect(() => {
+    navigation.setOptions({ tabBarStyle: selectionMode ? { display: "none" } : undefined });
+  }, [navigation, selectionMode]);
+
+  // No Android, o voltar do sistema sai da seleção antes de sair da tela.
+  useEffect(() => {
+    if (!selectionMode) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      cancelSelection();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [cancelSelection, selectionMode]);
+
+  const handleEditRoutine = useCallback((id: string) => {
+    router.navigate({ pathname: "/new-routine", params: { id } });
+  }, []);
+
   const handleCreateRoutine = useCallback(() => {
     router.navigate("/new-routine");
   }, []);
@@ -213,8 +340,13 @@ export const useRoutinesViewModel = (
       doneTodayCount: today.filter((routine) => routine.doneToday).length,
       query,
       lastDeleted: lastDeleted?.item ?? null,
+      categories,
       loading,
       errorKey,
+      selectionMode,
+      selectedIds: selectedIds ?? [],
+      allSelected,
+      pendingDelete,
     },
     {
       setQuery,
@@ -223,6 +355,14 @@ export const useRoutinesViewModel = (
       undoDelete,
       dismissDeleted,
       reload,
+      startSelection,
+      toggleSelected,
+      cancelSelection,
+      toggleSelectAll,
+      requestDelete,
+      cancelDelete,
+      confirmDelete,
+      handleEditRoutine,
       handleCreateRoutine,
       handleOpenRoutine,
     },

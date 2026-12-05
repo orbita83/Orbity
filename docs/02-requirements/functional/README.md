@@ -35,8 +35,11 @@ Os requisitos funcionais seguem o modelo definido em [`RF.template.md`](../07-te
 | [RF-0015](./functional/RF-0015.md) | Gerenciar sequência diária | Gerenciar a sequência de dias consecutivos com atividade registrada. |
 | [RF-0016](./functional/RF-0016.md) | Visualizar sequência diária | Permitir consultar a quantidade atual de dias consecutivos com atividade registrada. |
 | [RF-0017](./functional/RF-0017.md) | Desbloquear estrelas | Conceder e acumular estrelas pelo aumento da sequência diária ou desbloqueio de conquistas. |
-| [RF-0018](./functional/RF-0018.md) | Visualizar constelação | Permitir visualizar as estrelas acumuladas em uma constelação progressiva. |
+| [RF-0018](./functional/RF-0018.md) | Completar constelações e equipar planetas | Permitir acender estrelas com o saldo, completar constelações e equipar o planeta liberado. |
 | [RF-0019](./functional/RF-0019.md) | Selecionar duração da sessão do modo foco | Permitir escolher a duração da sessão do modo foco entre valores pré-definidos de 5 a 30 minutos. |
+| [RF-0020](./functional/RF-0020.md) | Gerenciar categorias de estudo | Permitir listar, criar, renomear, trocar o ícone e excluir categorias de estudo. |
+| [RF-0021](./functional/RF-0021.md) | Notificar tarefa agendada | Notificar localmente o estudante no horário de início das tarefas avulsas agendadas. |
+| [RF-0022](./functional/RF-0022.md) | Exibir órbitas diárias no planeta da tela inicial | Exibir de 0 a 3 órbitas diárias ao redor do planeta conforme os tipos de atividade concluídos no dia. |
 
 ## 3. Rastreabilidade
 

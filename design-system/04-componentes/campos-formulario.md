@@ -16,7 +16,7 @@ Referências locais: [05-padroes.md](../05-padroes.md#3-criação-de-tarefas-e-r
 ## Anatomia
 
 1. Rótulo visível acima do campo, `font.label`, `color.on-surface-variant`.
-2. Campo: fundo `color.surface-variant`, contorno de 1 dp `color.border-subtle`, cantos `radius.md`, altura mínima `target.min-size`, padding `space.md`, texto `font.body` em `color.on-surface`.
+2. Campo: fundo `color.surface-variant`, contorno de 1 dp `color.border-control` (≥ 3:1, WCAG 1.4.11), cantos `radius.md`, altura mínima `target.min-size`, padding `space.md`, texto `font.body` em `color.on-surface`.
 3. Texto de ajuda ou erro abaixo, `font.label`; erro com ícone em `color.error` e texto em `color.on-surface`.
 4. Grupos em linha (data e horários): `flex: 1` com `minWidth: 0` no app. Isso impede que campos de data e hora empurrem o formulário para fora da tela (problema visto no protótipo de Nova tarefa).
 
@@ -27,12 +27,13 @@ Referências locais: [05-padroes.md](../05-padroes.md#3-criação-de-tarefas-e-r
 | Texto | Título, descrição | Anatomia acima |
 | Data e hora | Prazo e intervalo | Mesmos tokens, grade de colunas iguais |
 | Seleção | Categoria, repetição | Mesmos tokens com ícone `expand_more` (glifo pendente em `MaterialSymbol.tsx`) |
+| Título em destaque (1.4) | Título da Nova tarefa e nome da Nova rotina, no topo do formulário | Rótulo visível pequeno e centralizado em `font.caption` com `color.on-surface-variant` ("Título"); campo sem caixa, texto em `font.title` centralizado, linha inferior de 2 dp em `color.border-control`, que tem ≥ 3:1 sobre o fundo e marca o limite do campo (WCAG 1.4.11) (com erro, `color.error`; em foco, `color.focus`); placeholder em `cosmicColors.inactive`. O rótulo pequeno é exigência do ODS (WCAG 3.3.2): o protótipo não o mostrava |
 
 ## Estados
 
 | Estado | Aparência (tokens) | Comportamento | Acessibilidade |
 | --- | --- | --- | --- |
-| Padrão | Contorno `color.border-subtle` | Recebe digitação | Rótulo associado ao campo |
+| Padrão | Contorno `color.border-control` | Recebe digitação | Rótulo associado ao campo |
 | Pressionado | Sem mudança visual | Abre teclado ou seletor | — |
 | Foco | Contorno 2 dp `color.focus` | Indica edição | Contraste ≥ 3:1 |
 | Erro | Ícone `color.error` e mensagem | Mantém o valor digitado | Mensagem associada e anunciada |

@@ -1,75 +1,188 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { themes } from "../theme/tokens";
+import { cosmicBorders, themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
+const motion = theme.motion;
+const STANDARD = Easing.bezier(...motion.easingStandard);
+const DOCK_EASING = Easing.bezier(...motion.sheetItemEasing);
+const POP_EASING = Easing.bezier(...motion.selectionPopEasing);
+/** Selo do Excluir: 24 dp de altura (`space.lg`). */
+const BADGE = theme.space.lg;
 
-export type ContextualHeaderProps = {
-  /** Texto do contador, já no singular ou no plural (ex.: "2 selecionadas"). */
-  countLabel: string;
-  onCancel: () => void;
+/** Entrada de um elemento da seleção: vai de 0 a 1 uma vez, ao montar (sem animação com movimento reduzido). */
+const useEntrance = (duration: number, easing: (value: number) => number) => {
+  const reduceMotion = useReduceMotion();
+  const [progress] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(progress, { toValue: 1, duration, easing, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [duration, easing, progress, reduceMotion]);
+  return progress;
 };
 
-/** Cabeçalho da seleção múltipla (barra-acoes-contextuais.md): ✕ e contador anunciado. */
-export const ContextualHeader = ({ countLabel, onCancel }: ContextualHeaderProps) => {
+export type ContextualHeaderProps = {
+  /** Número de selecionadas, mostrado grande (`font.count`). */
+  count: number;
+  /** "selecionada" ou "selecionadas", já concordando com o número. */
+  countWord: string;
+  /** "Selecionar todas" ou "Limpar". */
+  toggleAllLabel: string;
+  onToggleAll: () => void;
+  onCancel: () => void;
+  /** Muda a cada mudança na seleção; o número pula (`motion.selection.pop`) quando ele muda. */
+  popKey: string;
+};
+
+/**
+ * Cabeçalho da seleção (barra-acoes-contextuais.md, 1.4): ✕ "Sair da seleção", número e palavra em
+ * região ao vivo e Selecionar todas/Limpar. Desce 16 dp ao entrar.
+ */
+export const ContextualHeader = ({ count, countWord, toggleAllLabel, onToggleAll, onCancel, popKey }: ContextualHeaderProps) => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const entrance = useEntrance(motion.selectionHeader, STANDARD);
+  const [pop] = useState(() => new Animated.Value(1));
+  const lastKey = useRef(popKey);
+
+  useEffect(() => {
+    if (lastKey.current === popKey) return;
+    lastKey.current = popKey;
+    if (reduceMotion) return;
+    pop.setValue(motion.selectionPopFrom);
+    const animation = Animated.timing(pop, { toValue: 1, duration: motion.selectionPop, easing: POP_EASING, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [pop, popKey, reduceMotion]);
+
   return (
-    <View style={[styles.header, { paddingTop: insets.top }]}>
+    <Animated.View
+      style={[
+        styles.header,
+        {
+          paddingTop: insets.top + theme.space.lg,
+          paddingLeft: theme.primitive["space-4"] + insets.left,
+          paddingRight: theme.space.sm + insets.right,
+          opacity: entrance,
+          transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [-motion.selectionHeaderDrop, 0] }) }],
+        },
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Cancelar seleção"
+        accessibilityLabel="Sair da seleção"
         onPress={onCancel}
-        style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.iconButton, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
       >
         <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
       </Pressable>
-      <Text accessibilityLiveRegion="polite" allowFontScaling style={styles.count}>
-        {countLabel}
-      </Text>
-    </View>
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${count} ${countWord}`} style={styles.countRow}>
+        <Animated.Text allowFontScaling style={[styles.count, { transform: [{ scale: pop }] }]}>
+          {count}
+        </Animated.Text>
+        <Text allowFontScaling style={styles.countWord}>
+          {countWord}
+        </Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={toggleAllLabel}
+        onPress={onToggleAll}
+        style={({ pressed }) => [styles.textButton, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
+      >
+        <Text allowFontScaling style={styles.textButtonLabel}>
+          {toggleAllLabel}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 };
 
 export type ContextualAction = {
   id: string;
   label: string;
+  /** Nome acessível com a quantidade (ex.: "Excluir 2 tarefas"); começa pelo rótulo visível. */
+  accessibilityLabel?: string;
   icon: MaterialSymbolName;
   onPress: () => void;
-  destructive?: boolean;
+  /** `tonal`: fundo `action-subtle` e ícone em `color.focus` (Fixar). `destructive`: ícone em `color.error` e selo. */
+  variant?: "tonal" | "destructive";
+  /** Número do selo vermelho (só na variante `destructive`). */
+  badge?: number;
   disabled?: boolean;
 };
 
 export type ContextualActionBarProps = {
   actions: readonly ContextualAction[];
+  /** Nome do grupo de ações (ex.: "Ações das tarefas selecionadas"). */
+  accessibilityLabel: string;
 };
 
-/** Barra inferior da seleção múltipla: ocupa o lugar da navbar, com ícone e rótulo em cada ação. */
-export const ContextualActionBar = ({ actions }: ContextualActionBarProps) => {
+/** Dock flutuante da seleção (barra-acoes-contextuais.md, 1.4): sobe 32 dp ao entrar, sobre a lista. */
+export const ContextualActionBar = ({ actions, accessibilityLabel }: ContextualActionBarProps) => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const entrance = useEntrance(motion.selectionDock, DOCK_EASING);
   return (
-    <View accessibilityRole="toolbar" style={[styles.bar, { paddingBottom: insets.bottom + theme.space.sm }]}>
-      {actions.map((action) => (
-        <Pressable
-          key={action.id}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          accessibilityState={{ disabled: Boolean(action.disabled) }}
-          disabled={action.disabled}
-          onPress={action.onPress}
-          style={({ pressed }) => [styles.action, action.disabled && styles.disabled, pressed && styles.pressed]}
-        >
-          <MaterialSymbol
-            name={action.icon}
-            color={action.destructive ? theme.color.error : theme.color.focus}
-            size={theme.navbar.iconSize}
-          />
-          <Text allowFontScaling style={styles.actionLabel}>
-            {action.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+    <Animated.View
+      accessibilityRole="toolbar"
+      accessibilityLabel={accessibilityLabel}
+      style={[
+        styles.dock,
+        {
+          left: theme.space.md + insets.left,
+          right: theme.space.md + insets.right,
+          bottom: theme.space.lg + insets.bottom,
+          opacity: entrance.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }),
+          transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [motion.selectionDockRise, 0] }) }],
+        },
+      ]}
+    >
+      {actions.map((action) => {
+        const destructive = action.variant === "destructive";
+        return (
+          <Pressable
+            key={action.id}
+            accessibilityRole="button"
+            accessibilityLabel={action.accessibilityLabel ?? action.label}
+            accessibilityState={{ disabled: Boolean(action.disabled) }}
+            disabled={action.disabled}
+            onPress={action.onPress}
+            style={({ pressed }) => [
+              styles.action,
+              action.variant === "tonal" && styles.actionTonal,
+              action.disabled && styles.disabled,
+              pressed && styles.pressed,
+              pressed && !reduceMotion && styles.pressedScale,
+            ]}
+          >
+            <MaterialSymbol
+              name={action.icon}
+              color={destructive ? theme.color.error : theme.color.focus}
+              size={theme.navbar.iconSize}
+            />
+            <Text allowFontScaling style={styles.actionLabel}>
+              {action.label}
+            </Text>
+            {destructive && action.badge ? (
+              <View style={styles.badge}>
+                <Text allowFontScaling style={styles.badgeLabel}>
+                  {action.badge}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </Animated.View>
   );
 };
 
@@ -77,13 +190,8 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.space.sm,
-    paddingHorizontal: theme.space.sm,
+    gap: theme.primitive["space-4"],
     paddingBottom: theme.space.sm,
-    backgroundColor: theme.navbar.bg,
-    borderBottomWidth: theme.border.widthThin,
-    borderBottomColor: theme.color["border-subtle"],
-    boxShadow: theme.shadow.barTop,
   },
   iconButton: {
     width: theme.target.minSize,
@@ -92,27 +200,58 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
   },
-  count: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
-  bar: {
+  countRow: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline", gap: theme.space.sm },
+  count: { ...theme.font.count, color: theme.color["on-surface"] },
+  countWord: { ...theme.font.body, color: theme.color["on-surface-variant"], flexShrink: 1 },
+  textButton: {
+    minHeight: theme.target.minSize,
+    paddingHorizontal: theme.space.sm + theme.primitive["space-4"],
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+  },
+  textButtonLabel: { ...theme.font.label, color: theme.color.focus },
+  dock: {
+    position: "absolute",
     flexDirection: "row",
     gap: theme.space.sm,
-    paddingTop: theme.space.sm,
-    paddingHorizontal: theme.space.md,
-    backgroundColor: theme.navbar.bg,
-    borderTopWidth: theme.border.widthThin,
-    borderTopColor: theme.color["border-subtle"],
-    boxShadow: theme.shadow.bar,
+    padding: theme.space.sm,
+    borderRadius: theme.sheet.radius,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.sheet,
+    backgroundColor: theme.color["surface-variant"],
+    boxShadow: theme.shadow.dock,
   },
   action: {
     flex: 1,
     minWidth: 0,
-    minHeight: theme.target.minSize,
+    minHeight: theme.size.dockAction,
+    flexDirection: "row",
+    // Com quebra de linha, o Yoga gruda as linhas no topo (alignContent padrão `flex-start`): sem o
+    // `alignContent`, ícone, rótulo e selo ficam altos dentro dos 56 dp do botão.
+    flexWrap: "wrap",
+    alignContent: "center",
     alignItems: "center",
     justifyContent: "center",
-    gap: theme.primitive["space-4"],
+    gap: theme.space.sm,
+    paddingHorizontal: theme.space.sm,
     borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.sheet,
   },
+  actionTonal: { backgroundColor: theme.color["action-subtle"] },
   actionLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },
+  badge: {
+    minWidth: BADGE,
+    minHeight: BADGE,
+    paddingHorizontal: theme.primitive["space-4"] + theme.primitive["space-4"] / 2,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.color.error,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeLabel: { ...theme.font.caption, fontWeight: theme.font.title.fontWeight, lineHeight: BADGE, color: theme.button.labelDestructive },
   disabled: { opacity: theme.button.opacityDisabled },
-  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
 });

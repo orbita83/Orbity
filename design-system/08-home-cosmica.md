@@ -1,5 +1,7 @@
 # Tela inicial cósmica — protótipo para revisão
 
+> **Substituída na 1.4 (03/12/2026):** a Tela Inicial não tem mais planeta central nem painel deslizante. Vale o [padrão F1/F2](05-padroes.md#2-navegação-e-modo-foco-f1-f2) da 1.4; o texto abaixo é só histórico.
+
 > **Status (2026-11-15):** registro histórico do protótipo `feat/tela-principal-prototipo`. Desde a D23 do design, a Tela Inicial segue o protótipo do Claude Design ("Orbity · Protótipo Início e Tarefas", telas 1, 1.1 e 1.2); a tabela abaixo já reflete essa troca. Os valores visuais passam a seguir os tokens do ODS 1.2.0, conforme a tabela de tokens aprovada no design [`tela-inicial-base.md`](../docs/designs/tela-inicial-base.md) (Etapa 0.2a). A variante `appearance="cosmic"` deu lugar a `theme={themes.cosmic}`, e a sessão de foco, a última sessão e os diálogos ficaram fora da primeira entrega. Onde este texto divergir de [02-tokens.md](02-tokens.md) ou de [05-padroes.md](05-padroes.md), valem esses documentos.
 
 Direção visual autorizada pelo operador em 22/10/2026, baseada na referência de três telas fornecida na conversa. Para esta tela, esta especificação substitui as restrições anteriores de paleta, tipografia, geometria do planeta e comportamento de ocultação da navbar. Os componentes existentes continuam com seus temas claro e escuro; `PrimaryButton` e `NavBar` possuem a variante explícita `appearance="cosmic"`.
@@ -26,7 +28,7 @@ O protótipo usava `cosmicTokens`; a integração substitui esse objeto pelos to
 | Ação | Gradiente `action #7137F5` → `actionEnd #703BF6`; texto claro; hover `#8648FA` (`cosmicColors.actionHover`) e pressionado por escala e opacidade |
 | Acessibilidade | Foco `#D4A3FF`; texto escalável; nomes de controles e estados de seleção; modal nativo para detalhes |
 | Progresso | Trilha `#232052`; gradiente `#8A42FA` → `#8648FA`; altura `size.progress-height` (20 dp); preenchimento proporcional exato |
-| Conquistas | Aro ativo `#C47EFF`, ícones pendentes `#8C7BCB`, contorno pendente `#2B2654`; bloqueada mostra o símbolo esmaecido com selo de cadeado; descrição acessível |
+| Conquistas | Aro ativo `#C47EFF`, ícones pendentes `#8C7BCB`, contorno pendente `#7A70B8` (1.3, issue #262; antes `#2B2654`); bloqueada mostra o símbolo esmaecido com selo de cadeado; descrição acessível |
 | Tipografia | Marca `font.title` (24/32); sequência `font.streak` (64/64); título de card `font.card-title` (16/24, 600); descrição e texto de apoio `font.body-sm` (14/20); contador e botão `font.label`; navbar conforme `navbar.*` |
 | Forma | Botão `radius.md` (12 dp); card `radius.lg` (16 dp); painel `radius.sheet` (24 dp); medalhas em caixa arredondada `achievement.size` (60 dp, `radius.lg`) |
 | Movimento | Painel `motion.duration.medium` (300 ms) com `motion.easing.standard`; atualização instantânea com movimento reduzido |

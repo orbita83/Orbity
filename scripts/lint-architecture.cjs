@@ -14,13 +14,28 @@ const LAYERS = {
 
 const PRESENTATION_PACKAGES = [
   "react", "react-native", "react-native-safe-area-context", "react-native-svg",
-  "react-native-reanimated", "react-native-gesture-handler", "@expo/ui",
+  "react-native-reanimated", "react-native-gesture-handler", "@shopify/react-native-skia", "@expo/ui",
   "expo-font", "expo-image", "expo-glass-effect", "expo-symbols",
 ];
 const LAYOUT_PACKAGES = ["react", "expo-router", "expo-status-bar", "expo-system-ui"];
 const VIEWMODEL_PACKAGES = ["react", "react-native", "expo-router"];
 const SQLITE_EXECUTOR = "src/infra/database/expoSqlExecutor.ts";
+const NOTIFICATION_SERVICE = "src/infra/services/expoNotificationService.ts";
+const SOUND_SERVICE = "src/infra/services/expoAudioSoundService.ts";
+const PLANET_THREE_FILES = [
+  "src/view/planets/mountPlanetCanvas.ts",
+  "src/view/planets/planetBuilder.ts",
+  "src/view/planets/planetTextures.ts",
+];
+const PLANET_WEBVIEW_FILE = "src/view/planets/planet-scene.tsx";
+const PLANET_WEBGL_TRY_FILES = [
+  "src/view/planets/mountPlanetCanvas.ts",
+  "src/view/planets/planetWebEntry.ts",
+  "src/view/planets/planet-scene.tsx",
+];
 const SUPPORT_SUFFIX = /\.(?:test|spec|stories|contract|fixture|factory)$/;
+// Variante por plataforma do React Native (ex.: ProceduralPlanet.web.tsx ao lado de ProceduralPlanet.tsx).
+const PLATFORM_SUFFIX = /\.(?:web|native|android|ios)$/;
 const CODE_EXTENSION = /\.[cm]?[jt]sx?$/;
 const CAMEL_CASE = /^[a-z][a-zA-Z0-9]*$/;
 const PASCAL_CASE = /^[A-Z][a-zA-Z0-9]*$/;
@@ -29,6 +44,8 @@ const ROUTE_NAME = /^(?:\[(?:\.\.\.)?[a-zA-Z][a-zA-Z0-9]*\]|\+not-found|_layout)
 const VIEWMODEL_NAME = /^use([A-Z][a-zA-Z0-9]*)ViewModel$/;
 const PORT_DIRECTORY = /^src\/model\/(?:datasources|services)\//;
 const USECASE_INTERFACE = /^I[A-Z][a-zA-Z0-9]*UseCases?$/;
+// Módulo auxiliar de validação de entrada (#189): funções puras que só a camada usecase/ importa.
+const USECASE_INPUT_VALIDATION = /^src\/usecase\/[a-z][a-zA-Z0-9]*InputValidation$/;
 
 function withoutExtension(file) {
   return file.replace(CODE_EXTENSION, "");
@@ -149,8 +166,14 @@ function resolveTarget(specifier, importer, rootDir, options, cache) {
 }
 
 function checkPackage(layer, file, pkg, node) {
-  if (pkg === "better-sqlite3" || (pkg === "expo-sqlite" && file !== SQLITE_EXECUTOR)) {
-    return "Restrição do ADR-0001. Só o executor do Expo importa expo-sqlite e better-sqlite3 é exclusivo de testes.";
+  if (pkg === "node:sqlite" || (pkg === "expo-sqlite" && file !== SQLITE_EXECUTOR)) {
+    return "Restrição do ADR-0001. Só o executor do Expo importa expo-sqlite e o node:sqlite é exclusivo de testes.";
+  }
+  if (pkg === "expo-notifications" && file !== NOTIFICATION_SERVICE) {
+    return "Restrição do ADR-0002. Só o serviço de notificações da infraestrutura importa expo-notifications.";
+  }
+  if (pkg === "expo-audio" && file !== SOUND_SERVICE) {
+    return "Restrição do ADR-0006. Só o serviço de som da infraestrutura importa expo-audio.";
   }
   const allowed = {
     app: LAYOUT_PACKAGES,
@@ -164,8 +187,14 @@ function checkPackage(layer, file, pkg, node) {
       file === "src/view/components/MainTabBar.tsx" && isTypeOnly(node)) {
     return;
   }
+  // O renderizador WebGL do Cosmos é a única fronteira DOM/WebView da apresentação.
+  if (layer === "view" && PLANET_THREE_FILES.includes(file) && pkg === "three") return;
+  if (layer === "view" && file === PLANET_WEBVIEW_FILE && pkg === "react-native-webview") return;
   if (allowed && !allowed.includes(pkg)) {
     return `Pacote "${pkg}" fora das dependências permitidas em "${layer}/".`;
+  }
+  if (layer === "infra" && pkg === "react-native" && file.startsWith("src/infra/services/")) {
+    return;
   }
   if ((layer === "di" || layer === "infra") &&
       (VIEWMODEL_PACKAGES.includes(pkg) || pkg === "react-dom" ||
@@ -178,6 +207,7 @@ function checkDependency({ node, specifier, target, layer, file, support, checke
   const issue = (id, message) => report(id, message + ` Dependência: "${specifier.text}".`, specifier);
   if (support) {
     if (["model", "usecase", "infra", "di"].includes(layer) &&
+        !(layer === "infra" && target.packageName === "react-native" && file.startsWith("src/infra/services/")) &&
         (/^src\/(?:app|view|viewmodel)\//.test(target.file ?? "") ||
          VIEWMODEL_PACKAGES.includes(target.packageName) || target.packageName === "react-dom" ||
          target.packageName?.startsWith("@testing-library/"))) {
@@ -197,6 +227,8 @@ function checkDependency({ node, specifier, target, layer, file, support, checke
     return;
   }
   if (layer === "view" && /^assets\/.+\.(?:avif|gif|jpe?g|png|svg|webp|otf|ttf|woff2?)$/i.test(target.file)) return;
+  // ADR-0006: os sons do app ficam em assets/sounds e só o serviço de som os carrega.
+  if (file === SOUND_SERVICE && /^assets\/sounds\/.+\.wav$/i.test(target.file)) return;
 
   const [, targetLayer] = target.file.split("/");
   const targetPath = withoutExtension(target.file);
@@ -215,6 +247,7 @@ function checkDependency({ node, specifier, target, layer, file, support, checke
   }
 
   if (targetLayer === "usecase" && targetPath.startsWith("src/") && ["viewmodel", "usecase"].includes(layer)) {
+    if (layer === "usecase" && USECASE_INPUT_VALIDATION.test(targetPath)) return;
     if (!importsUseCaseContracts(node, checker)) {
       issue("ARCH-002", "Importe apenas interfaces públicas I*UseCase(s) por tipo.");
     }
@@ -226,7 +259,7 @@ function checkDependency({ node, specifier, target, layer, file, support, checke
 }
 
 function validFileName(file, layer) {
-  const name = path.basename(withoutExtension(file)).replace(SUPPORT_SUFFIX, "");
+  const name = path.basename(withoutExtension(file)).replace(SUPPORT_SUFFIX, "").replace(PLATFORM_SUFFIX, "");
   if (layer === "app") return file.endsWith(".tsx") && (KEBAB_CASE.test(name) || ROUTE_NAME.test(name));
   if (file.startsWith("src/view/components/")) return file.endsWith(".tsx") && PASCAL_CASE.test(name);
   if (layer === "view" && file.endsWith(".tsx")) return KEBAB_CASE.test(name) || ROUTE_NAME.test(name);
@@ -247,6 +280,67 @@ function checkContractFile(source, file, layer, report) {
   if (!isPort && !isContract && (layer === "model" || !contract)) return;
   if (!contract || !/^I[A-Z]/.test(contract.name.text) || base !== "i" + contract.name.text.slice(1)) {
     report("ARCH-003", "Declare a interface I* correspondente e somente tipos auxiliares no arquivo de contrato i*.ts.");
+  }
+}
+
+/**
+ * Valor que não guarda estado entre chamadas: literal primitivo, regex sem as flags g/y (que mudam
+ * `lastIndex`), literal `as const`, `Object.freeze(...)` ou função. Objetos, arrays, `new Set()` e
+ * afins ficam de fora, porque um `const` não impede mutar o conteúdo.
+ */
+function isImmutableInitializer(expression) {
+  if (!expression) return false;
+  if (ts.isParenthesizedExpression(expression) || ts.isSatisfiesExpression(expression)) {
+    return isImmutableInitializer(expression.expression);
+  }
+  if (ts.isStringLiteral(expression) || ts.isNumericLiteral(expression) || ts.isBigIntLiteral(expression) ||
+      ts.isNoSubstitutionTemplateLiteral(expression) ||
+      [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword].includes(expression.kind)) {
+    return true;
+  }
+  if (ts.isPrefixUnaryExpression(expression) && ts.isNumericLiteral(expression.operand)) return true;
+  if (ts.isRegularExpressionLiteral(expression)) {
+    return !/[gy]/.test(expression.text.slice(expression.text.lastIndexOf("/") + 1));
+  }
+  if (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression)) return true;
+  if (ts.isAsExpression(expression) && ts.isTypeReferenceNode(expression.type) &&
+      ts.isIdentifier(expression.type.typeName) && expression.type.typeName.text === "const") {
+    return isFrozenLiteral(expression.expression);
+  }
+  if (ts.isCallExpression(expression) && ts.isPropertyAccessExpression(expression.expression) &&
+      ts.isIdentifier(expression.expression.expression) && expression.expression.expression.text === "Object" &&
+      expression.expression.name.text === "freeze" && expression.arguments.length === 1) {
+    return isFrozenLiteral(expression.arguments[0]);
+  }
+  return false;
+}
+
+/** Literal de array ou objeto cujos itens também são imutáveis (ou outro literal aninhado). */
+function isFrozenLiteral(expression) {
+  if (ts.isParenthesizedExpression(expression)) return isFrozenLiteral(expression.expression);
+  if (ts.isArrayLiteralExpression(expression)) {
+    return expression.elements.every((element) => isFrozenLiteral(element) || isImmutableInitializer(element));
+  }
+  if (ts.isObjectLiteralExpression(expression)) {
+    return expression.properties.every((property) => ts.isPropertyAssignment(property) &&
+      (isFrozenLiteral(property.initializer) || isImmutableInitializer(property.initializer)));
+  }
+  return isImmutableInitializer(expression);
+}
+
+/** Um módulo *InputValidation.ts só declara funções, constantes imutáveis e tipos: sem classes nem estado mutável. */
+function checkInputValidationModule(source, file, report) {
+  if (!USECASE_INPUT_VALIDATION.test(withoutExtension(file))) return;
+  for (const statement of source.statements) {
+    const allowed =
+      ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement) ||
+      ts.isFunctionDeclaration(statement) || ts.isTypeAliasDeclaration(statement) ||
+      ts.isInterfaceDeclaration(statement) ||
+      (ts.isVariableStatement(statement) && (statement.declarationList.flags & ts.NodeFlags.Const) !== 0 &&
+        statement.declarationList.declarations.every((declaration) => isImmutableInitializer(declaration.initializer)));
+    if (!allowed) {
+      report("ARCH-002", "Módulos *InputValidation.ts só podem declarar funções puras, constantes imutáveis e tipos.", statement);
+    }
   }
 }
 
@@ -405,7 +499,8 @@ function lintArchitecture({ rootDir = path.resolve(path.dirname(module.filename)
         report("ARCH-001", "Use um caminho de módulo literal para permitir a validação da dependência.", specifier);
       }
 
-      if (!support && layer === "view" && ts.isTryStatement(node) && node.catchClause) {
+      if (!support && layer === "view" && !PLANET_WEBGL_TRY_FILES.includes(file) &&
+          ts.isTryStatement(node) && node.catchClause) {
         report("ARCH-005", "Trate erros na ViewModel, no Use Case ou na infraestrutura.", node);
       }
       if (containerBindings.size && ts.isIdentifier(node) && !ts.isImportSpecifier(node.parent) &&
@@ -416,6 +511,7 @@ function lintArchitecture({ rootDir = path.resolve(path.dirname(module.filename)
 
     if (support) continue;
     checkContractFile(source, file, layer, report);
+    checkInputValidationModule(source, file, report);
     if (layer === "viewmodel") checkViewModel(source, file, checker, report);
     if (layer === "app") checkRoute(source, file, rootDir, program, checker, resolve, report);
     if (file.startsWith("src/view/components/") && moduleExports(source, checker).some((symbol) => symbol.name === "default")) {

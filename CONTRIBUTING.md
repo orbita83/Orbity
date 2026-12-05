@@ -114,7 +114,7 @@ As branches de trabalho devem seguir o formato:
 - Utilizar uma branch própria para cada atividade independente.
 - Não realizar alterações diretamente nas branches protegidas `main` e `development`.
 - Evitar reutilizar branches que já tiveram suas atividades concluídas.
-- Após o merge do Pull Request, a branch de trabalho remota é removida automaticamente pelo GitHub; `main` e `development` são protegidas contra exclusão.
+- Após o merge do Pull Request, a branch de trabalho remota é removida automaticamente pelo GitHub, pela opção **Automatically delete head branches** do repositório (Settings → General → Pull Requests). `main` e `development` são protegidas contra exclusão pelos rulesets e continuam no remoto mesmo quando são a origem do Pull Request (publicação, na [Seção 1.5](#15-pull-requests-de-publicação), e sincronização, na [Seção 4.8](#48-correções-urgentes-e-sincronização-de-branches)). Para remover do seu clone as referências de branches já apagadas no remoto, use `git fetch --prune` ([Seção 2.5](#25-integração-na-development)).
 
 **Branches permanentes:**
 
@@ -256,6 +256,29 @@ O workflow [`.github/workflows/auto-assign-pull-requests.yml`](.github/workflows
 - Só o autor é atribuído. A automação não remove nem substitui quem foi atribuído manualmente e não age se o autor já for responsável.
 - Assim como as labels, usa o evento `pull_request`: só vale para PRs cuja branch já contém o workflow, e PRs de forks ou abertos por bots ficam de fora.
 
+**Revisão automática de apoio (CodeRabbit):**
+
+O **CodeRabbit** (configurado em [`.coderabbit.yaml`](.coderabbit.yaml)) atua como revisor automático de apoio em Pull Requests abertos para qualquer branch de destino, publicando um resumo das mudanças e comentários em português brasileiro (`pt-BR`) alinhados ao harness do projeto.
+
+- Ele faz uma primeira passada automática de apoio e **não substitui** a revisão nem a aprovação humana da equipe.
+- Ele **não** é configurado como check obrigatório nas regras de proteção de branch (`request_changes_workflow: false`), portanto não bloqueia o merge por conta própria.
+- No modo `Auto` do CodeRabbit, branches antigas criadas antes de `.coderabbit.yaml` estar na `development` só recebem a configuração automaticamente se forem atualizadas com a `development` ou se o **Configuration source** no painel do CodeRabbit apontar para a branch `development`.
+- Ao receber comentários do bot no Pull Request:
+  - **aplique** a sugestão quando o achado estiver no escopo do Pull Request e fizer sentido;
+  - **responda justificando** no próprio PR quando a sugestão não se aplicar ao contexto do projeto (é possível responder em linguagem natural);
+  - **marque como resolvido** após tratar o comentário;
+  - quando o bot apontar um problema real **fora do escopo** do Pull Request, não corrija na mesma branch — registre uma Issue de desvio com a label `deviation`, seguindo a [Seção 2.6](#26-desvios-encontrados-durante-uma-atividade).
+
+| Comentário no PR | O que faz |
+| :--- | :--- |
+| `@coderabbitai review` | Revisa as mudanças novas |
+| `@coderabbitai full review` | Revisa o PR inteiro do zero |
+| `@coderabbitai summary` | Refaz o resumo |
+| `@coderabbitai pause` / `resume` | Pausa ou retoma revisões automáticas no PR |
+| `@coderabbitai resolve` | Marca todos os comentários do bot como resolvidos |
+| `@coderabbitai configuration` | Mostra a configuração efetiva |
+| `@coderabbitai ignore` (na descrição do PR) | Não revisa este PR |
+
 ### 1.5. Pull Requests de Publicação
 
 Os Pull Requests de publicação são responsáveis por integrar à branch `main` as alterações acumuladas e validadas na branch `development`, estabelecendo uma nova versão estável do projeto.
@@ -334,6 +357,25 @@ O prefixo da nova branch deve ser adaptado ao tipo de contribuição.
 
 O objetivo desse procedimento é garantir que novas implementações utilizem a base de integração mais atualizada disponível.
 
+**Versões de Node.js e npm:**
+
+O projeto fixa as versões em três lugares, que devem andar juntos:
+
+| Arquivo | Valor | Quem usa |
+| :--- | :--- | :--- |
+| `.nvmrc` | versão major do Node.js (`24`) | ambiente local (`nvm use`) e workflows do GitHub Actions (`node-version-file`) |
+| `package.json` → `packageManager` | versão exata do npm (`npm@11.19.1`) | workflows do GitHub Actions, que instalam essa versão, e o hook de `pre-commit` |
+| `eas.json` → perfil `base` → `node` | versão exata do Node.js (`24.22.3`, que traz o npm `11.19.1`) | build no servidor do EAS |
+
+O campo `engines` do `package.json` aceita o Node.js 24 e o npm 11. Fora dessas versões, o `npm install` apenas avisa (`EBADENGINE`).
+
+O `package-lock.json` deve ser gerado com o npm da mesma versão major do `packageManager`. Um lock gerado por outra versão major do npm produz entradas diferentes, e o `npm ci` do CI pode recusá-lo ([#240](https://github.com/orbita83/Orbity/issues/240)). Por isso:
+
+- o `pre-commit` bloqueia o commit do `package-lock.json` quando a versão major do npm em uso difere da do `packageManager`;
+- o CI regenera o lock com o npm do `packageManager` e falha se o resultado divergir do commitado.
+
+Se um desses bloqueios ocorrer, rode `nvm use`, regenere o lock com `npm install --package-lock-only` e faça o commit dele.
+
 ### 2.3. Implementação e commits
 
 Durante a implementação, o contribuidor deve manter as alterações relacionadas ao objetivo da atividade.
@@ -359,10 +401,10 @@ A validação local deve incluir, quando aplicável:
 - Verificação de formatação e padrões de código.
 - Execução dos linters configurados (`npm run lint`).
 - Execução dos testes automatizados (`npm test`).
-- Verificação de compilação ou análise estática (`npx --no-install tsc --noEmit`).
+- Verificação de compilação ou análise estática (`npm run typecheck`, que regenera `.expo/types/router.d.ts` via `expo customize tsconfig.json` antes de rodar `tsc --noEmit`).
 - Geração do Storybook (`npm run build-storybook`) ao alterar telas, componentes ou histórias, porque o CI falha com uma história quebrada.
 - Verificação dos contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`) ao alterar `src/view/theme/tokens.ts`. Esse teste não é coletado pelo Jest.
-- Verificação da arquitetura (`npm run lint:architecture`), sem introduzir violações além das já registradas em Issues abertas.
+- Verificação da arquitetura (`npm run lint:architecture`), que deve terminar sem violações. Ela também roda no CI e no `pre-commit`.
 - Testes manuais dos comportamentos afetados.
 - Revisão das alterações realizadas.
 - Verificação de arquivos sensíveis ou informações que não devem ser versionadas.
@@ -371,9 +413,9 @@ O contribuidor deve informar no Pull Request quais validações foram executadas
 
 A validação local não substitui as verificações obrigatórias executadas pelo CI.
 
-Após `npm install` ou `npm ci`, com as dependências de desenvolvimento e os scripts de instalação habilitados, o script `prepare` configura os hooks locais do Husky. O `pre-commit` executa ESLint apenas nos arquivos de código preparados para commit. O `commit-msg` exige um prefixo permitido, escopo, descrição e inicial minúscula na descrição; o idioma e a pertinência do escopo devem ser conferidos na revisão.
+Após `npm install` ou `npm ci`, com as dependências de desenvolvimento e os scripts de instalação habilitados, o script `prepare` configura os hooks locais do Husky. O `pre-commit` executa ESLint apenas nos arquivos de código preparados para commit; quando o `package-lock.json` está entre eles, confere a versão do npm (Seção 2.2); e, quando o commit inclui arquivos de `src/` ou do próprio linter (`scripts/lint-architecture.*`, `tsconfig.json`), roda o linter de arquitetura (`npm run lint:architecture`) no projeto inteiro, o que leva alguns segundos. O lint-staged esconde as alterações não preparadas dos arquivos já versionados, então o linter analisa o que vai ser commitado; arquivos novos ainda não adicionados ao Git continuam visíveis e também são verificados. O `commit-msg` exige um prefixo permitido, escopo, descrição e inicial minúscula na descrição; o idioma e a pertinência do escopo devem ser conferidos na revisão.
 
-O `pre-push` valida o nome de cada branch remota que será criada ou atualizada, conforme a Seção 1.2. Tags e exclusões de referências não passam por essa validação. As branches `main` e `development` são exceções de nomenclatura, sem autorização para pushes diretos. Os hooks não executam testes, compilação ou análise de tipos completa.
+O `pre-push` valida o nome de cada branch remota que será criada ou atualizada, conforme a Seção 1.2. Tags e exclusões de referências não passam por essa validação. As branches `main` e `development` são exceções de nomenclatura, sem autorização para pushes diretos. Os hooks não executam testes, compilação nem a verificação de tipos (`npm run typecheck`).
 
 ### 2.5. Integração na development
 
@@ -552,14 +594,17 @@ As ferramentas, comandos e jobs específicos serão definidos na configuração 
 
 Nos Pull Requests direcionados à branch `development`, o workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`CI development` / job `validate`) executa automaticamente:
 
-1. Instalação reproduzível de dependências (`npm ci`).
-2. Verificação de lint (`npm run lint`).
-3. Verificação estrita de tipos (`npx --no-install tsc --noEmit`).
-4. Geração do Storybook (`npm run build-storybook`). Uma história quebrada falha o CI mesmo com os testes passando.
-5. Execução não interativa dos testes automatizados (`npm test`).
-6. Verificação dos contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
+1. Instalação do Node.js do `.nvmrc` e do npm do `packageManager` (Seção 2.2).
+2. Instalação reproduzível de dependências (`npm ci`).
+3. Conferência do `package-lock.json`, regenerado com `npm install --package-lock-only` e comparado com o commitado.
+4. Verificação de lint (`npm run lint`).
+5. Verificação da arquitetura (`npm run lint:architecture`). Qualquer violação de camadas, dependências, contratos, nomes ou ViewModels falha o CI.
+6. Verificação estrita de tipos com regeneração das rotas tipadas do Expo Router (`npm run typecheck`).
+7. Geração do Storybook (`npm run build-storybook`). Uma história quebrada falha o CI mesmo com os testes passando.
+8. Execução não interativa dos testes automatizados (`npm test`).
+9. Verificação dos contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
 
-Para reproduzir localmente as mesmas validações antes de enviar alterações, execute `npm run lint`, `npx --no-install tsc --noEmit`, `npm run build-storybook`, `npm test` e `node tests/ods-theme.test.cjs`. O `npm run lint:architecture` ainda não faz parte do CI. Caso ocorra falha no CI, os detalhes completos (etapa com erro, asserção violada e *stack trace*) podem ser consultados na aba **Checks** do Pull Request, expandindo o job `validate` nos logs do GitHub Actions (veja mais detalhes em [`docs/06-quality/guia-testes.md`](docs/06-quality/guia-testes.md)).
+Para reproduzir localmente as mesmas validações antes de enviar alterações, execute `npm run lint`, `npm run lint:architecture`, `npm run typecheck`, `npm run build-storybook`, `npm test` e `node tests/ods-theme.test.cjs`. Caso ocorra falha no CI, os detalhes completos (etapa com erro, asserção violada e *stack trace*) podem ser consultados na aba **Checks** do Pull Request, expandindo o job `validate` nos logs do GitHub Actions (veja mais detalhes em [`docs/06-quality/guia-testes.md`](docs/06-quality/guia-testes.md)).
 
 Na configuração de proteção da branch `development` (Ruleset **Branch Protection (Development)**), o status check `validate` deve permanecer configurado como obrigatório (*Require status checks to pass*) junto às regras existentes de revisão e aprovação de Pull Requests.
 
@@ -614,8 +659,8 @@ O valor `1.0.0` presente no início do projeto em `app.json` e `package.json` er
 **Critérios mínimos para autorização da `v0.1.0`:**
 Para que o primeiro Pull Request de publicação (`release: publicar versão 0.1.0`) seja autorizado e integrado à `main`, todos os seguintes critérios devem ser atendidos:
 1. **Conclusão do ÉPICO 0:** Todas as entregas fundamentais de governança, arquitetura e qualidade do [EP-0000](docs/03-backlog/epics/EP-0000.md) devem estar integradas à `development` com seus critérios de aceitação cumpridos.
-2. **Shell navegável validado:** O shell inicial de navegação com as cinco abas funcionais (Hoje, Tarefas, Foco, Rotinas, Perfil) implementado na [T0017](https://github.com/orbita83/Orbity/issues/83) deve renderizar perfeitamente e navegar sem falhas em ambiente Android.
-3. **Qualidade e testes automatizados:** Suíte de testes unitários, testes de componentes e verificações estáticas (ESLint, TypeScript estrito) executando com 100% de sucesso no CI (`npm run lint`, `npx --no-install tsc --noEmit`, `npm test`).
+2. **Shell navegável validado:** O shell inicial de navegação com as cinco abas funcionais (Início, Tarefas, Rotinas, Cosmos e Perfil) implementado na [T0017](https://github.com/orbita83/Orbity/issues/83) deve renderizar perfeitamente e navegar sem falhas em ambiente Android.
+3. **Qualidade e testes automatizados:** Suíte de testes unitários, testes de componentes e verificações estáticas (ESLint, TypeScript estrito) executando com 100% de sucesso no CI (`npm run lint`, `npm run typecheck`, `npm test`).
 4. **Build Android gerado:** Build Android gerado e assinado via EAS Build (APK de preview e AAB de produção) conforme os perfis e credenciais estabelecidos nas tarefas [T0011](https://github.com/orbita83/Orbity/issues/77) e [T0012](https://github.com/orbita83/Orbity/issues/78).
 5. **Ausência de defeitos bloqueadores:** Inexistência de defeitos críticos (prioridade P0) que causem encerramento inesperado do aplicativo, falhas de renderização de telas ou quebra de acessibilidade fundamental.
 6. **Evidências de validação manual:** Relatório de testes exploratórios em aparelho físico ou emulador Android registrado na descrição do Pull Request de publicação.
@@ -650,7 +695,7 @@ O merge de uma release na branch `main` exige uma avaliação colegiada e rigoro
   - *Autor do Release (Preparador):* Integrante responsável por abrir o PR de publicação, consolidar o changelog, preencher o template oficial e anexar as evidências de validação.
   - *Revisores Formais:* Integrantes designados (conforme `.github/CODEOWNERS` e regras de proteção de branch) responsáveis por auditar o escopo, conferir o changelog e validar a ausência de regressões.
 - **Aprovações humanas obrigatórias:** Ao menos 2 aprovações formais de revisores qualificados são necessárias antes que o merge seja autorizado, em conformidade com as regras de proteção da branch `main`.
-- **Verificações de qualidade:** O conjunto de alterações a ser publicado deve ter sido previamente validado com sucesso pelo status check `validate` do CI na branch `development`. Adicionalmente, as validações locais obrigatórias (`npm run lint`, `npx --no-install tsc --noEmit` e `npm test`) devem ser executadas e registradas com 100% de sucesso no Pull Request de publicação. (Nota: o workflow automatizado de CI atualmente roda apenas em PRs direcionados à `development`; a extensão para PRs direcionados à `main` constitui uma melhoria futura a ser tratada em issue separada).
+- **Verificações de qualidade:** O conjunto de alterações a ser publicado deve ter sido previamente validado com sucesso pelo status check `validate` do CI na branch `development`. Adicionalmente, as validações locais obrigatórias (`npm run lint`, `npm run typecheck` e `npm test`) devem ser executadas e registradas com 100% de sucesso no Pull Request de publicação. (Nota: o workflow automatizado de CI atualmente roda apenas em PRs direcionados à `development`; a extensão para PRs direcionados à `main` constitui uma melhoria futura a ser tratada em issue separada).
 - **Validação de build e integridade:** Confirmação de que os identificadores de versão estão perfeitamente sincronizados com as configurações técnicas do aplicativo.
 - **Tolerância zero a bloqueadores:** Nenhum defeito de severidade P0 ou que cause quebra de contrato arquitetural pode ser aceito na release. Riscos ou limitações conhecidas não bloqueadoras devem ser expressamente catalogados na seção de informações adicionais do template.
 - **Inviolabilidade das checagens:** É expressamente vedado contornar verificações obrigatórias de qualidade por meio de flags como `--no-verify`, variáveis `HUSKY=0` ou permissões administrativas de bypass de regras de proteção.
@@ -671,9 +716,9 @@ Quando um componente de nível superior é incrementado, os componentes subordin
 
 **Alinhamento com versionamento Android:**
 A versão SemVer aprovada na governança reflete-se diretamente nos identificadores técnicos gerenciados pelo Expo e pelo ecossistema Android, conforme documentado em [`docs/08-distribution/identidade-e-propriedade.md`](docs/08-distribution/identidade-e-propriedade.md) e [`docs/08-distribution/versionamento-do-app.md`](docs/08-distribution/versionamento-do-app.md):
-- **`versionName` (`app.json` → `expo.version` e `package.json` → `version`):** Corresponde fielmente à versão pública `X.Y.Z` apresentada aos usuários e ao Google Play Console.
-- **`versionCode` (`app.json` → `expo.android.versionCode`):** Número inteiro estritamente incremental e monotônico crescente (ex.: `1`, `2`, `3`...), exigido pela Google Play para cada novo pacote gerado (AAB). O `versionCode` nunca retrocede, mesmo entre versões com mesmo SemVer ou correções de build.
-- **Consistência obrigatória:** Os manifestos técnicos do aplicativo somente são atualizados pela equipe no contexto da preparação da release, mantendo sincronia absoluta com a tag Git a ser gerada. Contribuidores em tarefas de desenvolvimento comuns não devem alterar os campos de versão em seus PRs individuais.
+- **`versionName` (`app.json` → `expo.version` e `package.json` → `version`):** Corresponde fielmente à versão pública `X.Y.Z` apresentada aos usuários e ao Google Play Console, atualizada manualmente pela equipe na preparação da release.
+- **`versionCode` (EAS remoto via `eas.json` → `cli.appVersionSource: "remote"`):** Número inteiro estritamente incremental e monotônico crescente (ex.: `1`, `2`, `3`...), exigido pela Google Play para cada novo pacote gerado (AAB). É gerenciado remotamente pelo EAS e incrementado automaticamente em `+1` nos builds do perfil `production` (`"autoIncrement": true`), sem alterar o `app.json`. O `versionCode` nunca retrocede, mesmo entre versões com mesmo SemVer ou correções de build.
+- **Consistência obrigatória:** Os manifestos técnicos do aplicativo (`expo.version` e `package.json` → `version`) somente são atualizados pela equipe no contexto da preparação da release, mantendo sincronia absoluta com a tag Git a ser gerada. Contribuidores em tarefas de desenvolvimento comuns não devem alterar os campos de versão em seus PRs individuais.
 - **Tratamento de exceções:** Alterações excepcionais nesses identificadores exigem justificativa fundamentada e aprovação da equipe.
 
 ### 4.7. Convenções de Git tags e GitHub Releases

@@ -14,7 +14,7 @@ O harness operacional do projeto (roteamento obrigatório de leitura por gatilho
 | :--- | :--- |
 | Servidor de desenvolvimento (Expo) | `npm start` (`npm run android`) |
 | Lint | `npm run lint` |
-| Tipos | `npx --no-install tsc --noEmit` |
+| Tipos (com rotas tipadas) | `npm run typecheck` |
 | Testes (Jest, não interativo) | `npm test` |
 | Um arquivo de teste | `npx jest caminho/do/arquivo.test.tsx` |
 | Testes por caminho | `npx jest --testPathPattern=usecase` |
@@ -24,8 +24,8 @@ O harness operacional do projeto (roteamento obrigatório de leitura por gatilho
 | Linter de arquitetura | `npm run lint:architecture` |
 
 - `tests/ods-theme.test.cjs` **não** é coletado pelo Jest (o `testMatch` só aceita `.js/.ts/.jsx/.tsx`). Rode-o com `node` sempre que alterar `src/view/theme/tokens.ts`: ele valida os valores dos temas e as razões de contraste.
-- O CI (`.github/workflows/ci.yml`, em PRs para `development`) roda, nesta ordem: lint → `tsc --noEmit` → `build-storybook` → `npm test` → `node tests/ods-theme.test.cjs`. Uma story quebrada falha o CI mesmo com os testes passando. O `npm run lint:architecture` ainda não faz parte do CI.
-- Hooks do Husky: `pre-commit` roda o ESLint via lint-staged, `commit-msg` roda o commitlint e `pre-push` roda `scripts/validate-branch.mjs` (nome da branch).
+- O CI (`.github/workflows/ci.yml`, em PRs para `development`) roda, nesta ordem: lint → `npm run lint:architecture` → `npm run typecheck` (`expo customize tsconfig.json && tsc --noEmit`, regenerando `.expo/types/router.d.ts` a partir de `src/app/` antes de validar os tipos) → `build-storybook` → `npm test` → `node tests/ods-theme.test.cjs`. Uma story quebrada falha o CI mesmo com os testes passando.
+- Hooks do Husky: `pre-commit` roda o ESLint via lint-staged (configurado em `lint-staged.config.mjs`) e, se o commit incluir arquivos de `src/` ou do próprio linter, o `npm run lint:architecture`; `commit-msg` roda o commitlint e `pre-push` roda `scripts/validate-branch.mjs` (nome da branch).
 - Em máquinas lentas, a suíte inteira do Jest pode estourar o tempo limite em testes de tela. Se um teste de tela falhar só na suíte completa, rode-o isolado ou com `npx jest --maxWorkers=2` antes de concluir que há defeito.
 
 ## Arquitetura (visão geral)
@@ -38,12 +38,12 @@ src/app (rotas) → src/view → src/viewmodel → src/usecase (I*UseCases) → 
                                      src/di/container.ts (único ponto que liga infra + usecase)
 ```
 
-- **Rotas:** `src/app/_layout.tsx` define um navegador `Tabs` com barra customizada (`MainTabBar`) e as abas `index`, `tasks`, `routines`, `cosmos` e `profile`. As rotas `new-task`, `new-routine`, `routine-details`, `achievements`, `categories` e `settings` ficam fora da barra (`href: null`). Cada módulo de rota só reexporta como `default` a tela de mesmo nome em `src/view/` (ex.: `src/app/tasks.tsx` → `src/view/tasks.tsx`).
+- **Rotas:** `src/app/_layout.tsx` define um navegador `Tabs` com barra customizada (`MainTabBar`) e as abas `index`, `tasks`, `routines` e `cosmos`. O perfil não tem aba: fica em Configurações (`settings`), aberta pela engrenagem do Início. As rotas `new-task`, `new-routine`, `routine-details`, `achievements`, `categories` e `settings` ficam fora da barra (`href: null`). Cada módulo de rota só reexporta como `default` a tela de mesmo nome em `src/view/` (ex.: `src/app/tasks.tsx` → `src/view/tasks.tsx`).
 - **Navegação:** quem navega é a ViewModel (`router` do `expo-router`, parâmetros de rota e foco da tela). A View não chama hooks de navegação (`RULES.md`, "Navegação na ViewModel").
 - **Composição:** `src/di/container.ts` expõe `createContainer`, `createAppContainer`, `composeUseCase`, `resolveUseCase` e a instância `container`. As ViewModels recebem um `I*UseCases` opcional por parâmetro, o que permite trocar dependências em testes em três níveis: Use Case, overrides do container e ViewModel (`ARCHITECTURE.md`, Seção 6).
-- **Persistência:** SQLite no Android (`src/di/persistence.ts`, ADR-0001). Só `src/infra/database/expoSqlExecutor.ts` importa o `expo-sqlite`; os testes usam `tests/fixtures/better-sqlite-executor.ts`.
+- **Persistência:** SQLite no Android (`src/di/persistence.ts`, ADR-0001). Só `src/infra/database/expoSqlExecutor.ts` importa o `expo-sqlite`; os testes usam `tests/fixtures/node-sqlite-executor.ts`, sobre o `node:sqlite` do Node.
 - **Erros:** só a ViewModel usa `try/catch` na apresentação. A Infra converte falhas técnicas na subclasse de `DomainError` do seu tipo (`src/model/errors.ts`, ex.: `toDataSourceError` → `DataSourceError`), e a ViewModel decide pela subclasse com `instanceof`, e a View apenas lê `error`/`loading`.
-- **Estado atual:** todas as camadas têm código. Há domínio e casos de uso para Tarefas, Rotinas, sequência (streak), Home e Perfil. Tarefas, Rotinas e o registro diário persistem em SQLite; o Perfil ainda fica em memória. Cosmos, Conquistas, Categorias e Configurações ainda são telas provisórias.
+- **Estado atual:** todas as camadas têm código. Há domínio e casos de uso para Tarefas, Rotinas, sequência (streak), Home e Perfil. Tarefas, Rotinas, o registro diário e o nome do Perfil persistem em SQLite (as métricas do Perfil são calculadas). Cosmos, Conquistas, Categorias e Configurações ainda são telas provisórias.
 - **Tema:** `src/view/theme/tokens.ts` espelha `design-system/02-tokens.md` e exporta `themes.light`, `themes.dark` e `themes.cosmic`, além de grupos como `cosmicColors`, `motionTokens` e `accessibilityTokens`. Os componentes consomem `themes.<modo>`; nunca use valores literais. `useReduceMotion.ts` respeita a preferência de redução de movimento do sistema.
 - **Alias:** `@/*` → `src/*` e `@/assets/*` → `assets/*` (tanto em `tsconfig.json` quanto em `jest.config.js`).
 

@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { container, resolveUseCase } from "@/di/container";
 import type { StudentProfile } from "@/model/entities/studentProfile";
 import { DomainError, ValidationError } from "@/model/errors";
@@ -32,13 +32,11 @@ export type ProfileActions = {
   readonly handleOpenAchievements: () => void;
   /** Abre o atalho Categorias. */
   readonly handleOpenCategories: () => void;
-  /** Abre o atalho Configurações. */
-  readonly handleOpenSettings: () => void;
 };
 
 /**
- * Hook de apresentação da tela Meu perfil, responsável por gerenciar estados de
- * identificação, carregamento, erros e o fluxo de edição do nome do estudante.
+ * Hook de apresentação do perfil (seção "Meu perfil" de Configurações), responsável por gerenciar
+ * estados de identificação, carregamento, erros e o fluxo de edição do nome do estudante.
  */
 export function useProfileViewModel(
   overrideUseCase?: IProfileUseCases,
@@ -70,37 +68,41 @@ export function useProfileViewModel(
     }
   }, [useCase]);
 
-  useEffect(() => {
-    let isMounted = true;
+  // Carrega ao ganhar foco: na primeira abertura e ao voltar para a aba, para a sequência
+  // refletir o que mudou em Tarefas e Rotinas. Depois da primeira carga, atualiza sem esqueleto.
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
 
-    const fetchInitialProfile = async (): Promise<void> => {
-      try {
-        const data = await useCase.getProfile();
-        if (isMounted) {
-          setProfile(data);
-          setError(null);
+      const fetchProfile = async (): Promise<void> => {
+        try {
+          const data = await useCase.getProfile();
+          if (isActive) {
+            setProfile(data);
+            setError(null);
+          }
+        } catch (err: unknown) {
+          if (isActive) {
+            setError(
+              err instanceof DomainError
+                ? err.message
+                : "Não foi possível carregar os dados do perfil.",
+            );
+          }
+        } finally {
+          if (isActive) {
+            setLoading(false);
+          }
         }
-      } catch (err: unknown) {
-        if (isMounted) {
-          setError(
-            err instanceof DomainError
-              ? err.message
-              : "Não foi possível carregar os dados do perfil.",
-          );
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
+      };
 
-    fetchInitialProfile();
+      void fetchProfile();
 
-    return () => {
-      isMounted = false;
-    };
-  }, [useCase]);
+      return () => {
+        isActive = false;
+      };
+    }, [useCase]),
+  );
 
   const openEditNameModal = useCallback((): void => {
     setNameInput(profile?.name ?? "");
@@ -145,15 +147,12 @@ export function useProfileViewModel(
   }, []);
 
   const handleOpenAchievements = useCallback((): void => {
-    router.navigate("/achievements");
+    // `from` explícito: Conquistas também abre pelo troféu do Início (`from=home`).
+    router.navigate({ pathname: "/achievements", params: { from: "settings" } });
   }, []);
 
   const handleOpenCategories = useCallback((): void => {
     router.navigate("/categories");
-  }, []);
-
-  const handleOpenSettings = useCallback((): void => {
-    router.navigate("/settings");
   }, []);
 
   return [
@@ -175,7 +174,6 @@ export function useProfileViewModel(
       clearError,
       handleOpenAchievements,
       handleOpenCategories,
-      handleOpenSettings,
     },
   ];
 }

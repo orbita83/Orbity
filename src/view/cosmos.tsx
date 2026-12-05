@@ -1,10 +1,7 @@
-import { PlaceholderScreen } from "./components/PlaceholderScreen";
+import { useCosmosViewModel } from "../viewmodel/useCosmosViewModel";
+import { CosmosContent } from "./cosmos-content";
 
-const CosmosScreen = () => (
-  <PlaceholderScreen
-    title="Cosmos"
-    message="Sua jornada pelo Cosmos será apresentada aqui futuramente."
-  />
-);
-
-export default CosmosScreen;
+export default function CosmosScreen() {
+  const [state, actions] = useCosmosViewModel();
+  return <CosmosContent {...state} actions={actions} />;
+}

@@ -1,11 +1,18 @@
 import { container, createAppContainer } from "@/di/container";
 import { DatabaseProvider } from "@/infra/database/databaseProvider";
+import { MemoryAchievementDataSource } from "@/infra/datasources/memoryAchievementDataSource";
+import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
+import { MemoryFocusSessionDataSource } from "@/infra/datasources/memoryFocusSessionDataSource";
+import { MemoryOnboardingDataSource } from "@/infra/datasources/memoryOnboardingDataSource";
+import { MemoryProfileDataSource } from "@/infra/datasources/memoryProfileDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
+import { MemoryStarDataSource } from "@/infra/datasources/memoryStarDataSource";
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { TaskActivityDataSource } from "@/infra/datasources/taskActivityDataSource";
 import { LocalDate } from "@/model/entities/localDate";
 import type { IClockService } from "@/model/services/iClockService";
+import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
 
 const fixedClock: IClockService = {
   now: () => "2026-11-14T10:00:00-03:00",
@@ -17,9 +24,15 @@ const memoryDataSources = () => {
   const routines = new MemoryRoutineDataSource(tasks);
   return {
     dailyActivity: new MemoryDailyActivityDataSource(),
+    stars: new MemoryStarDataSource(),
     tasks,
     routines,
+    categories: new MemoryCategoryDataSource(tasks, routines),
+    focusSessions: new MemoryFocusSessionDataSource(),
     activities: new TaskActivityDataSource(tasks, routines),
+    profile: new MemoryProfileDataSource(),
+    achievements: new MemoryAchievementDataSource(),
+    onboarding: new MemoryOnboardingDataSource(),
   };
 };
 
@@ -90,7 +103,71 @@ describe("container da aplicação", () => {
       focus: { canStart: true },
       progress: { completed: 1, total: 1 },
       streak: { currentDays: 1 },
+      // Só a estrela da sequência: a da conquista "Primeira tarefa" espera o estudante coletar (ODS 1.4).
+      stars: { total: 1, earnedToday: true },
     });
+  });
+
+  it("issue #212: tarefas e rotinas só aceitam categorias existentes, e excluir uma categoria limpa as duas sem apagá-las", async () => {
+    const isolated = createAppContainer({ dataSources: memoryDataSources(), services: { clock: fixedClock } });
+    const { categories, tasks, routines } = isolated.useCases;
+
+    const physics = await categories.createCategory({ name: "Física", icon: "science" });
+    const task = await tasks.createTask({ title: "Lista de mecânica", category: physics.id });
+    const routine = await routines.createRoutine({ title: "Física", icon: physics.id, days: [1], tasks: [] });
+    await expect(tasks.createTask({ title: "Outra", category: "inexistente" })).rejects.toThrow(
+      "Categoria de tarefa inválida.",
+    );
+    await expect(routines.createRoutine({ title: "Outra", icon: "inexistente", days: [1], tasks: [] })).rejects.toThrow(
+      "Ícone de rotina inválido.",
+    );
+
+    await categories.deleteCategory(physics.id);
+
+    expect((await tasks.getTask(task.id)).category).toBeUndefined();
+    expect((await routines.getRoutine(routine.id))?.routine.icon).toBe("general");
+    expect((await categories.listCategories()).map((category) => category.id)).not.toContain(physics.id);
+  });
+
+  it("issue #188: sem dados, o perfil do app começa sem nome e com as métricas zeradas", async () => {
+    const isolated = createAppContainer({ dataSources: memoryDataSources(), services: { clock: fixedClock } });
+
+    expect(await isolated.useCases.profile.getProfile()).toEqual({
+      id: "local-student",
+      name: "",
+      streakDays: 0,
+      achievementsCount: 0,
+      studyHours: 0,
+    });
+  });
+
+  it("issue #249: o Perfil mostra a mesma sequência da Tela Inicial depois de concluir uma tarefa", async () => {
+    const isolated = createAppContainer({ dataSources: memoryDataSources(), services: { clock: fixedClock } });
+    const { tasks, home, profile } = isolated.useCases;
+
+    const task = await tasks.createTask({ title: "Revisar Geometria" });
+    await tasks.toggleTaskCompletion(task.id);
+
+    const homeStreak = (await home.loadHome()).streak.currentDays;
+    expect(homeStreak).toBe(1);
+    expect((await profile.getProfile()).streakDays).toBe(homeStreak);
+  });
+
+  it("issue #216 e ODS 1.4: concluir a primeira tarefa libera a conquista, avisa, conta no Perfil e a estrela vem ao coletar", async () => {
+    const isolated = createAppContainer({ dataSources: memoryDataSources(), services: { clock: fixedClock } });
+    const { tasks, achievements, profile, streak } = isolated.useCases;
+    const listener = jest.fn();
+    achievements.subscribeUnlocked(listener);
+
+    const task = await tasks.createTask({ title: "Revisar Geometria" });
+    await tasks.toggleTaskCompletion(task.id);
+
+    expect(listener).toHaveBeenCalledWith([expect.objectContaining({ id: "first-task" })]);
+    expect(await streak.getStarCount()).toBe(1);
+    expect((await profile.getProfile()).achievementsCount).toBe(1);
+
+    await achievements.collectStars("first-task");
+    expect(await streak.getStarCount()).toBe(2);
   });
 
   it("o container e seus registros ficam congelados", () => {
@@ -98,5 +175,59 @@ describe("container da aplicação", () => {
     expect(Object.isFrozen(container.dataSources)).toBe(true);
     expect(Object.isFrozen(container.services)).toBe(true);
     expect(Object.isFrozen(container.useCases)).toBe(true);
+  });
+
+  it("issue #269: o caso de uso de notificações configura a apresentação no serviço injetado", () => {
+    const notifications = new FakeNotificationService("granted");
+    const isolated = createAppContainer({
+      dataSources: memoryDataSources(),
+      services: { clock: fixedClock, notifications },
+    });
+
+    isolated.useCases.notifications.startForegroundPresentation();
+
+    expect(notifications.foregroundPresentationCalls).toBe(1);
+  });
+
+  it("issue #211: o caso de uso de tarefas usa o serviço de notificações injetado no container", async () => {
+    const notifications = new FakeNotificationService("granted");
+    const isolated = createAppContainer({
+      dataSources: memoryDataSources(),
+      services: { clock: fixedClock, notifications },
+    });
+
+    const created = await isolated.useCases.tasks.createTask({
+      title: "Revisar Geometria",
+      startDate: "14/11/2026",
+      startTime: "15:00",
+    });
+
+    expect(await notifications.listScheduled()).toEqual([
+      expect.objectContaining({
+        id: `task-reminder:${created.id}`,
+        triggerAt: "2026-11-14T15:00:00-03:00",
+      }),
+    ]);
+  });
+
+  it("issue #217: compõe o Modo Foco no container e encerra a sessão ativa ao excluir a tarefa vinculada (EC-0008)", async () => {
+    const notifications = new FakeNotificationService("granted");
+    const isolated = createAppContainer({
+      dataSources: memoryDataSources(),
+      services: { clock: fixedClock, notifications },
+    });
+
+    const task = await isolated.useCases.tasks.createTask({ title: "Estudar Algoritmos" });
+    const session = await isolated.useCases.focus.startSession({
+      targetKind: "standalone-task",
+      targetId: task.id,
+      durationMinutes: 15,
+    });
+    expect(session.status).toBe("running");
+    expect((await isolated.useCases.home.loadHome()).focus.activeSession?.id).toBe(session.id);
+
+    await isolated.useCases.tasks.deleteTasks([task.id]);
+    expect((await isolated.useCases.focus.loadSnapshot()).activeSession).toBeNull();
+    expect((await isolated.useCases.home.loadHome()).focus.activeSession).toBeNull();
   });
 });

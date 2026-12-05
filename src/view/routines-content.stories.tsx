@@ -5,10 +5,11 @@ import { fn } from "storybook/test";
 import { useNewRoutineViewModel } from "../viewmodel/useNewRoutineViewModel";
 import { useRoutineDetailsViewModel } from "../viewmodel/useRoutineDetailsViewModel";
 import { useRoutinesViewModel } from "../viewmodel/useRoutinesViewModel";
+import { createDefaultCategories } from "../model/entities/category";
 import type { RoutineDetails as RoutineDetailsEntity } from "../model/entities/routine";
 import type { IRoutineUseCases } from "../usecase/iRoutineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINE_DETAILS, PROTOTYPE_ROUTINES } from "./__fixtures__/routines.fixture";
-import { NewRoutineScreenContent } from "./new-routine-content";
+import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "./new-routine-content";
 import { RoutineDetailsScreenContent } from "./routine-details-content";
 import { RoutinesScreenContent, type RoutinesScreenContentProps } from "./routines-content";
 import { themes } from "./theme/tokens";
@@ -30,6 +31,17 @@ const baseArgs: RoutinesScreenContentProps = {
   deleteRoutine: fn(),
   undoDelete: fn(),
   dismissDeleted: fn(),
+  selectionMode: false,
+  selectedIds: [],
+  pendingDelete: null,
+  startSelection: fn(),
+  toggleSelected: fn(),
+  cancelSelection: fn(),
+  allSelected: false,
+  toggleSelectAll: fn(),
+  requestDelete: fn(),
+  cancelDelete: fn(),
+  confirmDelete: fn(),
   reload: fn(),
   onCreateRoutine: fn(),
   onOpenRoutine: fn(),
@@ -109,6 +121,7 @@ const STORY_DETAILS: RoutineDetailsEntity = {
 const unsaved = (): Promise<never> => Promise.reject(new Error("Sem gravação no Storybook"));
 const storyRoutineUseCases: IRoutineUseCases = {
   listRoutines: async () => [],
+  listCategories: async () => [...createDefaultCategories()],
   getRoutine: async (id) => (id === STORY_DETAILS.routine.id ? STORY_DETAILS : null),
   createRoutine: async (input) => ({
     id: "story-routine",
@@ -139,11 +152,70 @@ const InteractiveEdit = () => {
 };
 export const EditarRotina: Story = { name: "3.1 · Editar rotina (#137)", render: () => <InteractiveEdit /> };
 
-const InteractiveDetails = ({ confirm = false, inactive = false }: { confirm?: boolean; inactive?: boolean }) => {
-  const [state, actions] = useRoutineDetailsViewModel({ ...PROTOTYPE_ROUTINE_DETAILS, activeToday: !inactive });
+/** Nova rotina com props fixas, como no protótipo 0.4 (modo editar). */
+const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRoutineScreenContentProps => ({
+  name: "Matemática",
+  icon: "mathematics",
+  description: "",
+  days: [1, 2, 3, 4, 5],
+  tasks: ["Revisar conteúdo de cálculo", "Resolver a lista de exercícios", "Revisar as anotações da aula"],
+  draft: "",
+  nameError: false,
+  daysError: false,
+  formError: null,
+  submitting: false,
+  created: false,
+  editing: true,
+  loading: false,
+  discardVisible: false,
+  descriptionOpen: false,
+  setName: fn(),
+  setIcon: fn(),
+  setDescription: fn(),
+  toggleDay: fn(),
+  setDays: fn(),
+  setDraft: fn(),
+  addTask: fn(),
+  addSuggestedTask: fn(),
+  removeTask: fn(),
+  moveTaskUp: fn(),
+  submit: fn(),
+  reset: fn(),
+  requestLeave: () => true,
+  cancelLeave: fn(),
+  openDescription: fn(),
+  onBack: fn(),
+  onFinish: fn(),
+  ...overrides,
+});
+export const NovaRotinaPreenchida: Story = {
+  name: "Nova rotina · preenchida (1.4)",
+  render: () => <NewRoutineScreenContent {...fixedForm()} />,
+};
+export const NovaRotinaErros: Story = {
+  name: "Nova rotina · sem nome e sem dia (1.4)",
+  render: () => (
+    <NewRoutineScreenContent {...fixedForm({ editing: false, name: "", icon: "general", days: [], tasks: [], nameError: true, daysError: true })} />
+  ),
+};
+export const NovaRotinaCriada: Story = {
+  name: "Nova rotina · Rotina criada! (1.4)",
+  render: () => <NewRoutineScreenContent {...fixedForm({ editing: false, created: true })} />,
+};
+export const DescartarAlteracoes: Story = {
+  name: "Editar rotina · Descartar alterações? (1.4)",
+  render: () => <NewRoutineScreenContent {...fixedForm({ discardVisible: true })} />,
+};
+
+const InteractiveDetails = ({ confirm = false, inactive = false, allDone = false }: { confirm?: boolean; inactive?: boolean; allDone?: boolean }) => {
+  const initial = allDone
+    ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task) => ({ ...task, done: true })) }
+    : PROTOTYPE_ROUTINE_DETAILS;
+  const [state, actions] = useRoutineDetailsViewModel({ ...initial, activeToday: !inactive });
   return <RoutineDetailsScreenContent {...state} {...actions} confirmDeleteVisible={confirm || state.confirmDeleteVisible} onBack={noop} onEdit={noop} onDeleted={noop} />;
 };
 export const Detalhe: Story = { name: "3.2 · Detalhe da rotina (interativa)", render: () => <InteractiveDetails /> };
+export const DetalheCompleto: Story = { name: "3.2 · Detalhe com 100% concluído (#220)", render: () => <InteractiveDetails allDone /> };
 export const DetalheForaDoDia: Story = { name: "3.2 · Detalhe fora do dia (R6)", render: () => <InteractiveDetails inactive /> };
 export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina", render: () => <InteractiveDetails confirm /> };
 

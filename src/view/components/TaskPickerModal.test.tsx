@@ -55,4 +55,21 @@ describe("TaskPickerModal e TextField com seletor", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Escolher data na lista" }));
     expect(onTrailingPress).toHaveBeenCalledTimes(1);
   });
+
+  it("suporta orientação retrato e paisagem no Modal", async () => {
+    await render(
+      <TaskPickerModal
+        visible
+        title="Escolher categoria"
+        closeLabel="Fechar seletor"
+        selectedValue=""
+        options={[{ id: "none", label: "Sem categoria", value: "" }]}
+        onSelect={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+
+    const tree = screen.toJSON() as { props?: { supportedOrientations?: string[] } };
+    expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
+  });
 });

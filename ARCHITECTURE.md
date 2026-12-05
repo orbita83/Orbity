@@ -34,6 +34,7 @@ View  -->  ViewModel  -->  Use Cases  -->  Domínio (Model)  <--  Infraestrutura
 ## 3. Estrutura de Pastas Materializada
 
 ```
+├── modules/              # Módulos nativos locais do Expo, ligados pelo autolinking (ex.: exact-alarm, ADR-0004)
 └── src/
     ├── app/                  # Rotas finas e layouts do Expo Router
     │   ├── _layout.tsx
@@ -47,7 +48,7 @@ View  -->  ViewModel  -->  Use Cases  -->  Domínio (Model)  <--  Infraestrutura
     │   ├── errors.ts         # Erros puros de domínio: DomainError e subclasses
     │   ├── datasources/      # Contratos (interfaces) de DataSources
     │   └── services/         # Contratos (interfaces) de serviços externos
-    ├── usecase/              # Casos de Uso (contratos I*UseCases e implementações)
+    ├── usecase/              # Casos de Uso (contratos I*UseCases, implementações e validações *InputValidation.ts)
     ├── view/                 # Telas em kebab-case.tsx, com o mesmo nome da rota em app/
     │   ├── components/       # Componentes reutilizáveis de interface (PascalCase.tsx)
     │   └── theme/            # Tokens visuais e temas do Design System
@@ -66,10 +67,28 @@ A Figura 10.1 descreve o fluxo principal entre as cinco camadas. `app/` adapta o
 | **`app/`** | Módulos de rota do Expo Router. Apenas importam e re-exportam como `default` as telas de `src/view/`. | `src/view/`, `expo-router` | `viewmodel/`, `usecase/`, `model/`, `infra/`, `di/` |
 | **`view/`** | Componentes visuais (`components/`), telas (`kebab-case.tsx`, com o mesmo nome da rota em `src/app/`) e tokens (`theme/`). Renderiza estado e dispara ações sem `try/catch` ou regras. | `src/viewmodel/`, `src/view/`, React Native, tokens do Design System, **tipos** de entidade de `src/model/entities/` usados no estado (`import type`; testes e histórias podem usar o domínio para montar dados) | `usecase/`, funções, contratos e erros de `model/`, `infra/`, `di/`, hooks e componentes de navegação do `expo-router` (exceto a `MainTabBar`, que recebe `navigation` por props do `<Tabs />`) |
 | **`viewmodel/`** | Custom Hooks em arquivos `camelCase` com o mesmo nome do hook exportado (`use*ViewModel.ts`, expondo `use*ViewModel`) que gerenciam estado de UI (`loading`, `error`, dados) e orquestram chamadas aos contratos de Use Cases. Não contêm regras de negócio: validações ficam no Use Case, e a ViewModel só traduz o `ValidationError` em estado da tela. | Contratos `I*UseCases` (`src/usecase/`), `src/model/entities/`, `src/model/errors.ts` (para tratar `DomainError` e suas subclasses), `container` e `resolveUseCase` de `src/di/container.ts` (só `container.useCases`), React hooks, `expo-router` (`router`, `useLocalSearchParams`, `useFocusEffect`, `useNavigation`) | Classes concretas de `usecase/`, `model/datasources/`, `model/services/`, `infra/`, `container.dataSources` e `container.services`, animação e gesto (`Animated`, `PanResponder`, que ficam na `view/`) |
-| **`usecase/`** | Contratos (`I*UseCases`) e implementações (`*UseCases`) de regras de negócio e validações. Recebem dependências via construtor. | `src/model/` (`entities/`, `errors.ts`, `datasources/`, `services/`) | `app/`, `view/`, `viewmodel/`, `infra/`, `di/`, React Native, Expo, SDKs externos |
+| **`usecase/`** | Contratos (`I*UseCases`) e implementações (`*UseCases`) de regras de negócio e validações. Recebem dependências via construtor. As validações de entrada podem ficar em módulos auxiliares `*InputValidation.ts` da própria camada: só funções puras, tipos e constantes imutáveis, sem classes nem estado mutável. | `src/model/` (`entities/`, `errors.ts`, `datasources/`, `services/`); entre arquivos de `usecase/`, só os contratos `I*UseCase(s)` por tipo e os módulos `*InputValidation.ts` (nunca a classe concreta de outro Use Case) | `app/`, `view/`, `viewmodel/`, `infra/`, `di/`, React Native, Expo, SDKs externos |
 | **`model/`** | Núcleo de domínio puro: entidades (`entities/`), erros (`errors.ts`) e contratos (`datasources/`, `services/`). | Apenas módulos internos do próprio `src/model/` | Qualquer outra camada (`app`, `view`, `viewmodel`, `usecase`, `infra`, `di`) ou biblioteca externa |
 | **`infra/`** | DataSources (`datasources/`) e serviços (`services/`) concretos, adapters e mapeadores de dados externos para o domínio. | Contratos, entidades e erros de `src/model/`, SDKs/APIs externas | `app/`, `view/`, `viewmodel/`, `usecase/`, `di/` |
 | **`di/`** | Composition Root (`container.ts`). Único ponto autorizado a instanciar e conectar `infra/` e `usecase/`. | `src/infra/`, `src/usecase/`, `src/model/` | `app/`, `view/`, `viewmodel/` |
+
+### 3.2. Efeitos globais na raiz do app
+
+Comportamentos que valem para a sessão inteira, e não para uma tela, ficam num ponto raiz único ([ADR-0003](docs/05-architecture/decisions/ADR-0003.md)). Exemplos: o handler que mostra os lembretes com o app aberto (#269) e o toque num lembrete com o app fechado (#270).
+
+```
+src/app/_layout.tsx → <AppLifecycle /> (src/view/components/AppLifecycle.tsx, sem UI)
+                    → useAppLifecycleViewModel (src/viewmodel/)
+                    → I*UseCases globais, ex.: INotificationUseCases (src/usecase/)
+                    → INotificationService (src/model/services/) ← ExpoNotificationService (src/infra/services/)
+```
+
+- O `AppLifecycle` é montado uma única vez no `_layout.tsx`, depois do `Tabs`, para que o navegador já exista quando um efeito da raiz navegar (ex.: o toque que abriu o app). Ele não recebe props, não desenha nada e só chama a ViewModel raiz.
+- Uma tela não repete um efeito que já é da raiz. Se repetir, o mesmo evento é tratado duas vezes (ex.: o toque no lembrete saiu do `useTasksViewModel` na #270).
+- A `useAppLifecycleViewModel` segue as regras de qualquer ViewModel (tupla `[state, actions]`, só `container.useCases`, navegação na ViewModel) e executa os efeitos na montagem.
+- Os efeitos globais devem ser idempotentes e não podem lançar na inicialização: o caso de uso absorve a falha técnica que não precisa chegar ao estudante.
+- A raiz também reagenda os lembretes futuros quando a permissão de alarmes exatos muda (#293, [ADR-0004](docs/05-architecture/decisions/ADR-0004.md)): na montagem e a cada volta ao primeiro plano.
+- Um efeito ligado a uma tela continua na ViewModel dessa tela. Só vai para a raiz o que precisa existir antes de qualquer tela montar ou independe da aba aberta.
 
 ---
 
@@ -410,3 +429,11 @@ const resolvedForViewModel = resolveUseCase(
 // await resolvedForViewModel.createRecord("ui") -> { label: "ui:stubbed", ... }
 ```
 
+
+### Renderização dos mundos do Cosmos
+
+A tela, as compras e o cronômetro usam React Native. O componente DOM isolado em
+`src/view/planets/planet-scene.tsx` recebe o mundo e o progresso do ciclo e renderiza
+os modelos procedurais do protótipo com Three.js e WebGL 2. O SQLite e as ações de
+produto continuam atrás dos casos de uso. Movimento reduzido ou WebGL indisponível
+aciona a imagem local do mesmo mundo.

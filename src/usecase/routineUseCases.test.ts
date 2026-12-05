@@ -1,6 +1,9 @@
+import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
+import { MemoryStarDataSource } from "@/infra/datasources/memoryStarDataSource";
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
+import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import type { RoutineDetails } from "@/model/entities/routine";
 import { ValidationError } from "@/model/errors";
@@ -25,10 +28,11 @@ const setup = (initialDay = MONDAY) => {
   const tasks = new MemoryTaskDataSource();
   const routines = new MemoryRoutineDataSource(tasks);
   const dailyActivity = new MemoryDailyActivityDataSource();
+  const stars = new MemoryStarDataSource();
   const { clock, setDay } = createClock(initialDay);
   let seq = 0;
-  const useCases = new RoutineUseCases(routines, tasks, dailyActivity, clock, () => `id-${++seq}`);
-  return { useCases, tasks, dailyActivity, setDay };
+  const useCases = new RoutineUseCases(routines, tasks, dailyActivity, clock, () => `id-${++seq}`, undefined, stars);
+  return { useCases, tasks, dailyActivity, stars, setDay };
 };
 
 const createMath = (useCases: RoutineUseCases) =>
@@ -53,7 +57,19 @@ describe("RoutineUseCases", () => {
       ["Resolver", 1],
       ["Anotar", 2],
     ]);
-    expect(await useCases.listRoutines()).toEqual([{ routine, taskCount: 3, activeToday: true, doneToday: false }]);
+    expect(await useCases.listRoutines()).toEqual([
+      {
+        routine,
+        taskCount: 3,
+        activeToday: true,
+        doneToday: false,
+        nextActiveDay: {
+          date: LocalDate.parse(TUESDAY),
+          weekday: 2,
+          daysAhead: 1,
+        },
+      },
+    ]);
   });
 
   it("rejeita a criação sem nome ou sem dia, sem gravar nada", async () => {
@@ -63,8 +79,8 @@ describe("RoutineUseCases", () => {
     expect(await useCases.listRoutines()).toEqual([]);
   });
 
-  it("RN-0004 e RN-0002: concluir marca todas as tarefas e registra o dia na sequência", async () => {
-    const { useCases, dailyActivity } = setup();
+  it("RN-0004, RN-0002 e RN-0003: concluir marca todas as tarefas, registra o dia na sequência e concede a estrela", async () => {
+    const { useCases, dailyActivity, stars } = setup();
     const routine = await createMath(useCases);
 
     const details = await useCases.completeOccurrence(routine.id);
@@ -72,6 +88,7 @@ describe("RoutineUseCases", () => {
     expect(details.doneToday).toBe(true);
     expect(checked(details)).toEqual(["Revisar", "Resolver", "Anotar"]);
     expect(await days(dailyActivity)).toEqual([MONDAY]);
+    expect((await stars.listAll()).map((star) => star.eventKey)).toEqual([`streak:${MONDAY}`]);
   });
 
   it("EC-0005: tarefas já marcadas continuam marcadas ao concluir", async () => {
@@ -278,5 +295,116 @@ describe("RoutineUseCases", () => {
     const { useCases } = setup();
     expect(await useCases.getRoutine("nada")).toBeNull();
     await expect(useCases.completeOccurrence("nada")).rejects.toThrow(new ValidationError("Rotina não encontrada."));
+  });
+
+  it("issue #210: delega a inscrição de mudança de dia para o IDayChangeService", () => {
+    const tasks = new MemoryTaskDataSource();
+    const routines = new MemoryRoutineDataSource(tasks);
+    const dailyActivity = new MemoryDailyActivityDataSource();
+    const { clock } = createClock(MONDAY);
+    let capturedListener: ((today: LocalDate) => void) | undefined;
+    const unsubscribeSpy = jest.fn();
+    const useCases = new RoutineUseCases(routines, tasks, dailyActivity, clock, undefined, {
+      subscribe: (listener) => {
+        capturedListener = listener;
+        return unsubscribeSpy;
+      },
+    });
+    const received: string[] = [];
+    const unsubscribe = useCases.subscribeDayChange((today) => received.push(today.toString()));
+
+    capturedListener?.(LocalDate.parse(TUESDAY));
+    expect(received).toEqual([TUESDAY]);
+
+    unsubscribe();
+    expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("RoutineUseCases com categorias persistidas (issue #212)", () => {
+  const setupWithCategories = () => {
+    const tasks = new MemoryTaskDataSource();
+    const routines = new MemoryRoutineDataSource(tasks);
+    const categories = new MemoryCategoryDataSource(tasks, routines);
+    const { clock } = createClock();
+    let seq = 0;
+    const useCases = new RoutineUseCases(
+      routines,
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      () => `id-${++seq}`,
+      undefined,
+      undefined,
+      categories,
+    );
+    return { useCases, categories };
+  };
+
+  it("aceita como ícone o geral e as categorias criadas pelo estudante", async () => {
+    const { useCases, categories } = setupWithCategories();
+    await categories.create(createCategoryFixture({ id: "c-1", name: "Física" }), "fisica");
+
+    const general = await useCases.createRoutine({ title: "Geral", days: [1], tasks: [] });
+    const custom = await useCases.createRoutine({ title: "Física", icon: "c-1", days: [1], tasks: [] });
+
+    expect(general.icon).toBe("general");
+    expect(custom.icon).toBe("c-1");
+  });
+
+  it("recusa ícone que não é categoria existente ao criar e ao editar", async () => {
+    const { useCases } = setupWithCategories();
+    const routine = await useCases.createRoutine({ title: "Música", icon: "music", days: [1], tasks: [] });
+
+    await expect(useCases.createRoutine({ title: "X", icon: "inexistente", days: [1], tasks: [] })).rejects.toThrow(
+      "Ícone de rotina inválido.",
+    );
+    await expect(
+      useCases.updateRoutine({ id: routine.id, title: "Música", icon: "inexistente", days: [1], tasks: [] }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect((await useCases.getRoutine(routine.id))?.routine.icon).toBe("music");
+  });
+
+  it("recusa o ícone de uma categoria que o estudante excluiu", async () => {
+    const { useCases, categories } = setupWithCategories();
+    await categories.delete("music", "2026-11-16T08:00:00-03:00");
+
+    await expect(useCases.createRoutine({ title: "Violão", icon: "music", days: [1], tasks: [] })).rejects.toThrow(
+      "Ícone de rotina inválido.",
+    );
+  });
+
+  it("sem o DataSource de categorias, só aceita as padrão e o geral, como antes", async () => {
+    const { useCases } = setup();
+
+    await expect(useCases.createRoutine({ title: "X", icon: "music", days: [1], tasks: [] })).resolves.toMatchObject({
+      icon: "music",
+    });
+    await expect(useCases.createRoutine({ title: "X", icon: "c-1", days: [1], tasks: [] })).rejects.toThrow(
+      "Ícone de rotina inválido.",
+    );
+    expect((await useCases.listCategories()).map((cat) => cat.id)).toEqual([
+      "mathematics",
+      "reading",
+      "languages",
+      "science",
+      "programming",
+      "music",
+    ]);
+  });
+
+  it("listCategories retorna as categorias salvas no DataSource (issue #213)", async () => {
+    const { useCases, categories } = setupWithCategories();
+    await categories.create(createCategoryFixture({ id: "c-1", name: "Física", icon: "rocket" }), "fisica");
+    await categories.delete("music", "2026-11-16T08:00:00-03:00");
+
+    expect((await useCases.listCategories()).map((cat) => cat.id)).toEqual([
+      "mathematics",
+      "reading",
+      "languages",
+      "science",
+      "programming",
+      "c-1",
+    ]);
   });
 });

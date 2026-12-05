@@ -1,10 +1,18 @@
 # Base da tela Início: sequência, trava do Modo Foco e barra de progresso
 
 *   **Author:** MailsonSousa88
-*   **Status:** Approved
+*   **Status:** Implemented (PR #126; revisado com `/egm:egm-review` em 2026-11-14)
 *   **Date:** 2026-11-13 (revisado em 2026-11-14 depois da revisão EGM)
 
 --------------------------------------------------------------------------------
+
+## Atualização da 1.4: nova Tela Inicial (03/12/2026)
+
+Aprovada pelo operador com a página 0.4 do protótipo. A composição de planeta central e painel deslizante (D-decisões do painel, `FocusBottomSheet`, `focusSheetGeometry`, `useFocusSheetMotion` e `FocusSheetStage`) foi removida; onde este design falar do painel, vale esta seção e o [padrão F1/F2](../../design-system/05-padroes.md#2-navegação-e-modo-foco-f1-f2) da 1.4.
+
+- **Domínio:** `buildStreakWeek` (semana de segunda a domingo em `streak.ts`) e `selectTodayAgenda` (`todayAgenda.ts`, até 5 itens de hoje, pendentes primeiro). `HomeSummary` ganha `week` e `localNow`.
+- **ViewModel:** `useHomeViewModel(home?, focus?, achievements?, extras?)` passa a ler também o nome (Perfil), o saldo e a constelação (Cosmos), o resumo das conquistas e o "Para hoje" (Tarefas e Rotinas), cada um complementar: uma falha mantém o resto. Concluir pelo "Para hoje" usa `toggleTaskCompletion` e `completeOccurrence`/`reopenOccurrence`. A navegação continua na ViewModel (Cosmos, Conquistas, Tarefas, Configurações e foco).
+- **Tela:** `StreakWeekCard`, atalhos do saldo e do troféu, `ProgressRing`, card do Modo Foco e "Para hoje". "Como funciona?" sai da Tela Inicial e vai para Configurações (ver #353).
 
 ## Overview
 
@@ -121,7 +129,8 @@ Os rótulos "(era Qn)" apontam para as perguntas do brainstorm e do draft. As de
 *   **D13 (parte da Q7):** o EC-0008 fica para a mudança de Tarefas.
 *   **D14 (parte da Q3):** o ADR-0001 passa a `Accepted`, e o esquema v1 tem uma única tabela, `daily_activity`. Se o banco no aparelho tiver `user_version` maior do que o app conhece (só acontece instalando um APK mais antigo), o app não abre o banco, não apaga nada e mostra o estado de erro sem nova tentativa (texto `error.schema`).
 *   **D15 (era Q4):** o código SQLite depende de uma porta `ISqlExecutor`, implementada com `expo-sqlite` no app e com `better-sqlite3` nos testes. A mesma suíte de contrato roda contra a implementação SQLite e a em memória. A transação é um lote declarativo de comandos, para os dois drivers se comportarem igual. A camada fina sobre o `expo-sqlite` fica sem teste automatizado.
-*   **D16 (era Q10):** o atalho de Conquistas aparece desabilitado com o texto "em breve" e não navega. Os dados de conquistas do protótipo saem do domínio da Home.
+    *   *Atualização (2026-11-24, [#226](https://github.com/orbita83/Orbity/issues/226)):* nos testes, o `better-sqlite3` deu lugar ao `node:sqlite`, embutido no Node.js 22.15+ (`tests/fixtures/node-sqlite-executor.ts`). O `npm ci` tentava compilar o `better-sqlite3` e falhava no Windows sem Visual Studio. A porta `ISqlExecutor` e a transação em lote continuam iguais. As demais menções ao `better-sqlite3` neste design são históricas.
+*   **D16 (era Q10):** o atalho de Conquistas aparece desabilitado com o texto "em breve" e não navega. Os dados de conquistas do protótipo saem do domínio da Home. *Atualizado na #216 ([conquistas.md](conquistas.md)):* o atalho navega para a tela Conquistas, e as medalhas do painel vêm do caso de uso de conquistas, lido pela ViewModel da Início.
 *   **D17 (era Q13, revista na E3):** a sequência é recalculada **ao abrir o app** (RF-0015 CA-06) e **quando o app volta do segundo plano**. Dias com data maior que hoje continuam no banco, mas não entram na conta. Não há temporizador da meia-noite. O incremento depende só de concluir uma tarefa ou rotina no dia local, o que os CAs atuais do RF-0015 já cobrem.
 *   **D18 (Plano Técnico):** a navegação continua com `Tabs` e `MainTabBar` da `development`. A Home perde a `NavBar` interna do protótipo. O `MainTabBar` não muda nesta iteração.
 *   **D19 — retirada (E1):** a diferença entre `finished` e `interrupted` com o app vivo ou morto vai para a mudança de Tarefas.

@@ -10,6 +10,14 @@ export class DomainError extends Error {
   }
 }
 
+/** Falha ao solicitar ao sistema a abertura de um endereço externo. */
+export class ExternalLinkServiceError extends DomainError {
+  constructor() {
+    super("Não foi possível abrir a política de privacidade. Tente novamente ou copie o endereço abaixo para o navegador.");
+    this.name = "ExternalLinkServiceError";
+  }
+}
+
 /**
  * Entrada que viola uma regra de negócio. A mensagem já é a que a tela mostra.
  * `field` indica o campo da entrada que falhou, quando a regra é de um campo só,
@@ -38,5 +46,13 @@ export class SchemaVersionError extends DomainError {
   constructor(message: string = "O banco está em uma versão mais nova que a do app.") {
     super(message);
     this.name = "SchemaVersionError";
+  }
+}
+
+/** Falha técnica ao consultar, agendar ou cancelar notificações locais (ADR-0002). */
+export class NotificationServiceError extends DomainError {
+  constructor(message: string = "Falha ao acessar o serviço de notificações locais.") {
+    super(message);
+    this.name = "NotificationServiceError";
   }
 }

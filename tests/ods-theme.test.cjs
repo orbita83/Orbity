@@ -20,6 +20,7 @@ assert.equal(themes.cosmic.navbar.focusColor, themes.cosmic.color.focus);
 // Versão 1.2: borda sutil na navbar, correção do texto secundário claro e novos tokens.
 assert.equal(themes.light.color['on-surface-variant'], '#5F6673');
 assert.equal(themes.cosmic.color['border-subtle'], 'rgba(250, 249, 255, 0.06)');
+assert.equal(themes.cosmic.color['border-control'], '#7A70B8');
 assert.equal(themes.cosmic.componentOverrides.navbarBorder, themes.cosmic.color['border-subtle']);
 assert.equal(themes.cosmic.navbar.indicatorRadius, 16);
 assert.equal(themes.cosmic.sheet.radius, 24);
@@ -39,6 +40,8 @@ assert.equal(themes.cosmic.button.opacityDisabled, 0.6);
 assert.equal(themes.cosmic.border.widthThin, 1);
 assert.equal(themes.cosmic.button.bgDisabled, '#232052');
 assert.equal(themes.cosmic.button.labelDisabled, '#BBB6E3');
+assert.equal(themes.cosmic.button.bgDestructive, '#EF4444');
+assert.equal(themes.cosmic.button.labelDestructive, '#030417');
 assert.equal(themes.light.button.bgDisabled, themes.light.button.bg);
 assert.deepEqual([themes.cosmic.font.brand.fontSize, themes.cosmic.font.brand.lineHeight], [28, 36]);
 assert.deepEqual([themes.cosmic.font.caption.fontSize, themes.cosmic.font.caption.lineHeight], [12, 16]);
@@ -69,6 +72,10 @@ for (const [foreground, background, minimum] of [
   [themes.cosmic.color['on-surface-variant'], themes.cosmic.color['surface-variant'], 4.5],
   [themes.cosmic.color['on-action'], themes.cosmic.color.action, 4.5],
   [themes.cosmic.button.labelDisabled, themes.cosmic.button.bgDisabled, 4.5],
+  // 1.4: rótulo do botão destrutivo (5,40:1) e limite dele sobre a folha (4,77:1 e 5,04:1, controle 3:1).
+  [themes.cosmic.button.labelDestructive, themes.cosmic.button.bgDestructive, 4.5],
+  [themes.cosmic.button.bgDestructive, '#141332', 3],
+  [themes.cosmic.button.bgDestructive, '#0D0E26', 3],
   [themes.cosmic.color.action, themes.cosmic.color.surface, 3],
   [themes.cosmic.color.action, themes.cosmic.color['surface-variant'], 3],
   [themes.cosmic.navbar.itemActive, themes.cosmic.navbar.indicatorBg, 4.5],
@@ -84,6 +91,35 @@ for (const [foreground, background, minimum] of [
     [color, cosmicColors.sheet, 3],
     [color, cosmicColors.card, 3],
   ]),
+  // Tela Inicial idêntica ao protótipo (1.4, 04/12/2026): ✓ escuro sobre o dia dourado, letras da semana e
+  // textos de apoio sobre as duas pontas do gradiente do card, texto do card do Foco sobre o começo do
+  // gradiente dele, troféu e barra em `color.focus` e o texto do aviso da estrela sobre `action-subtle`.
+  [themes.cosmic.color.surface, cosmicColors.streakFlame, 3],
+  ...[cosmicColors.card, '#0D0E26'].flatMap((background) => [
+    [cosmicColors.inactive, background, 4.5],
+    [themes.cosmic.color['on-surface-variant'], background, 4.5],
+    [cosmicColors.focus, background, 3],
+    [themes.cosmic.color['border-control'], background, 3],
+  ]),
+  [themes.cosmic.color['on-surface-variant'], cosmicColors.track, 4.5],
+  [themes.cosmic.color['on-surface'], themes.cosmic.color['action-subtle'], 4.5],
+  // Issue #262 (WCAG 1.4.11): contorno de controle ≥ 3:1 contra o campo e a superfície, nos três temas.
+  ...['cosmic', 'dark', 'light'].flatMap((name) => [
+    [themes[name].color['border-control'], themes[name].color['surface-variant'], 3],
+    [themes[name].color['border-control'], themes[name].color.surface, 3],
+  ]),
+  [themes.cosmic.color['border-control'], themes.cosmic.navbar.bg, 3],
+  // Issue #284 (WCAG 1.4.11): botões de Rotinas. Secundário contornado sobre o próprio fundo `action-subtle`,
+  // e botão de ícone preenchido em `action` sobre o rodapé/campo em `navbar.bg`.
+  [themes.cosmic.color['border-control'], themes.cosmic.color['action-subtle'], 3],
+  [themes.cosmic.color.action, themes.cosmic.navbar.bg, 3],
+  // Contorno da conquista bloqueada sobre o card e o painel.
+  [cosmicColors.achievementPendingBorder, cosmicColors.card, 3],
+  [cosmicColors.achievementPendingBorder, cosmicColors.sheet, 3],
+  // Cores semânticas como ícone ou contorno (3:1) sobre a superfície, em todos os temas.
+  ...['cosmic', 'dark', 'light'].flatMap((name) =>
+    ['success', 'warning', 'info', 'error'].map((role) => [themes[name].color[role], themes[name].color.surface, 3]),
+  ),
 ]) assert.ok(contrast(foreground, background) >= minimum, `${foreground} / ${background}`);
 console.log('Contratos de tema e contrastes: OK');
 
@@ -131,3 +167,42 @@ for (const [name, theme] of Object.entries(themes)) {
   assert.ok(contrast(theme.color.focus, theme.color['surface-variant']) >= 3, `Foco do perfil em ${name}`);
 }
 console.log('Métricas, atalhos e foco do perfil nos três temas: OK');
+
+// ODS 1.4: moeda, cores de categoria e reflexo laminado.
+const { coinTokens, categoryColors, CATEGORY_TINT_OPACITY, effectTokens } = moduleExports;
+assert.equal(coinTokens.base, cosmicColors.streakFlame);
+assert.equal(coinTokens.light, cosmicColors.streakFlameCore);
+for (const size of Object.values(coinTokens.size)) assert.equal(size % 4, 0, `moeda fora da grade de 4: ${size}`);
+assert.equal(coinTokens.balanceHeight % 4, 0);
+// A estrela gravada é desenho (3:1) e a moeda é indicador gráfico sobre o fundo, o painel, o card e a trilha.
+assert.ok(contrast(coinTokens.glyph, coinTokens.base) >= 4.5, 'Estrela gravada sobre a moeda');
+assert.ok(contrast(coinTokens.glyph, coinTokens.dark) >= 3, 'Estrela gravada sobre a borda escura da moeda');
+for (const background of [cosmicColors.background, cosmicColors.sheet, cosmicColors.card, cosmicColors.track]) {
+  assert.ok(contrast(coinTokens.base, background) >= 3, `Moeda sobre ${background}`);
+}
+// Cada tom de categoria é ícone (3:1) sobre o card e sobre o próprio fundo a 12%.
+for (const [name, hue] of Object.entries(categoryColors)) {
+  const tint = mix(cosmicColors.card, hue, CATEGORY_TINT_OPACITY);
+  assert.ok(contrast(hue, cosmicColors.card) >= 3, `Categoria ${name} sobre o card`);
+  assert.ok(contrast(hue, tint) >= 3, `Categoria ${name} sobre o fundo do ícone`);
+}
+// No pior instante do reflexo, o rótulo do botão continua acima de 4,5:1.
+const shinePeak = mix(themes.cosmic.color.action, themes.cosmic.color['on-surface'], effectTokens.shine.peakOpacity);
+const shineContrast = contrast(themes.cosmic.color['on-action'], shinePeak);
+console.log(`Reflexo laminado no pico, rótulo sobre a ação: ${shineContrast.toFixed(4)}:1`);
+assert.ok(shineContrast >= 4.5, 'Reflexo laminado derruba o rótulo abaixo de 4,5:1');
+// Barra do Detalhe da rotina: o gradiente do anel fica fixo na trilha, e a porcentagem no meio (de 45% a 55%
+// da largura, com folga para o texto) continua acima de 4,5:1.
+const { cosmicGradients, cosmicGradientStops } = moduleExports;
+const [ringStart, ringMiddle, ringEnd] = cosmicGradients.progressRing;
+const ringAt = (t) =>
+  t <= cosmicGradientStops.progressRingMiddle
+    ? mix(ringStart, ringMiddle, t / cosmicGradientStops.progressRingMiddle)
+    : mix(ringMiddle, ringEnd, (t - cosmicGradientStops.progressRingMiddle) / (1 - cosmicGradientStops.progressRingMiddle));
+let barLabelLowest = Infinity;
+for (let step = 450; step <= 550; step += 1) {
+  barLabelLowest = Math.min(barLabelLowest, contrast(themes.cosmic.color['on-surface'], ringAt(step / 1000)));
+}
+console.log(`Porcentagem no meio da barra do Detalhe da rotina: ${barLabelLowest.toFixed(4)}:1`);
+assert.ok(barLabelLowest >= 4.5, 'Porcentagem da barra do Detalhe da rotina abaixo de 4,5:1');
+console.log('Moeda, cores de categoria e reflexo (1.4): OK');

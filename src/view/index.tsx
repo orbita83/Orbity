@@ -12,15 +12,23 @@ const HomeScreen = () => {
       status={state.status}
       error={state.error}
       summary={state.summary}
-      progressLabel={state.progressLabel}
-      sheetStage={state.sheetStage}
+      name={state.name}
+      balance={state.balance}
+      constellation={state.constellation}
+      achievements={state.achievements}
+      todayItems={state.todayItems}
+      starCelebration={state.starCelebration}
+      paused={!state.focused}
       reduceMotion={reduceMotion}
       onRetry={() => void actions.retry()}
-      onCycleSheetStage={actions.handleCycleSheetStage}
-      onCollapseSheet={actions.handleCollapseSheet}
-      onExpandSheet={actions.handleExpandSheet}
-      onReduceSheet={actions.handleReduceSheet}
-      onSetSheetStage={actions.handleSetSheetStage}
+      onStartFocus={actions.handleOpenFocus}
+      onOpenSettings={actions.handleOpenSettings}
+      onOpenAchievements={actions.handleOpenAchievements}
+      onOpenCosmos={actions.handleOpenCosmos}
+      onOpenTasks={actions.handleOpenTasks}
+      onToggleTodayItem={(item) => void actions.toggleTodayItem(item)}
+      toggleFailed={state.toggleFailed}
+      onRetryToggle={() => void actions.retryToggle()}
     />
   );
 };

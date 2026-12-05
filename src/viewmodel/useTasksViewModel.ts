@@ -2,6 +2,7 @@ import { router, useFocusEffect, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackHandler } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
+import { createDefaultCategories, type Category } from "@/model/entities/category";
 import {
   type Task,
   type TaskCategoryId,
@@ -25,6 +26,8 @@ export type TaskListItem = {
 
 export type TaskFilter = DomainTaskFilter;
 
+export type DeletedTasksNotice = { count: number; title?: string };
+
 export type TasksState = {
   /** Tarefas do filtro atual, com as fixadas primeiro. */
   visibleTasks: TaskListItem[];
@@ -35,7 +38,17 @@ export type TasksState = {
   selectedIds: string[];
   /** Verdadeiro quando todas as selecionadas estão fixadas; a ação passa a desafixar. */
   allSelectedPinned: boolean;
+  /** Verdadeiro quando todas as tarefas visíveis estão selecionadas: "Selecionar todas" vira "Limpar". */
+  allSelected: boolean;
   confirmDeleteVisible: boolean;
+  /** Quantas tarefas a confirmação vai excluir (uma, pelo "•••", ou as selecionadas). */
+  deleteCount: number;
+  /** Tarefas que a folha de confirmação lista (ODS 1.4), na ordem da lista. */
+  deleteItems: { id: string; title: string }[];
+  /** Aviso curto de exclusão recente com opção de desfazer (#317). */
+  deletedTasksNotice: DeletedTasksNotice | null;
+  /** Categorias salvas no DataSource para exibir nome e ícone atualizados nos cards (issue #213). */
+  categories?: readonly Category[];
   loading: boolean;
   errorKey: "error.load" | "error.save" | null;
 };
@@ -46,16 +59,24 @@ export type TasksActions = {
   startSelection: (id: string) => void;
   toggleSelected: (id: string) => void;
   cancelSelection: () => void;
-  selectAll: () => void;
+  /** "Selecionar todas" marca todas as visíveis; "Limpar", com todas marcadas, desmarca todas (ODS 1.4). */
+  toggleSelectAll: () => void;
   pinSelected: () => void;
+  /** "•••" → Fixar ou Desafixar uma tarefa (menu-opcoes.md). */
+  togglePinTask: (id: string) => void;
   requestDelete: () => void;
+  /** "•••" → Excluir uma tarefa: abre a mesma confirmação da seleção. */
+  requestDeleteTask: (id: string) => void;
   cancelDelete: () => void;
   confirmDelete: () => void;
+  undoDelete: () => void;
   reload: () => Promise<void>;
   /** Abre o formulário de Nova tarefa. */
   handleCreateTask: () => void;
   /** Abre o formulário de edição da tarefa. */
   handleEditTask: (id: string) => void;
+  /** Toque no card: abre o detalhe da tarefa (protótipo 2.4). */
+  handleOpenTask: (id: string) => void;
 };
 
 const shortDisplayDate = (displayDate: string): string => displayDate.slice(0, 5);
@@ -110,6 +131,10 @@ const resolveErrorKey = (caught: unknown, fallback: "error.load" | "error.save")
   return fallback;
 };
 
+const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
+/** Janela em ms para desfazer a exclusão antes de confirmar no repositório (snackbar.md). */
+const UNDO_WINDOW_MS = 5000;
+
 /**
  * Estado da tela Tarefas. Usa `ITaskUseCases` em produção/testes e aceita uma lista inicial
  * em memória quando chamada com um array (compatível com histórias isoladas do Storybook).
@@ -124,19 +149,36 @@ export const useTasksViewModel = (
   const useCases = resolveUseCase(injectedUseCases, container.useCases.tasks);
 
   const [items, setItems] = useState<TaskListItem[]>(() => (isPrototypeMode ? [...source] : []));
+  const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
   const [confirmDeleteVisible, setConfirmDeleteVisible] = useState(false);
+  // Exclusão de uma tarefa só, aberta pelo "•••" fora da seleção múltipla.
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [deletedTasksNotice, setDeletedTasksNotice] = useState<DeletedTasksNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<"error.load" | "error.save" | null>(null);
   const mountedRef = useRef(true);
+  const pendingDeletionRef = useRef<{
+    ids: string[];
+    items: TaskListItem[];
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      const pending = pendingDeletionRef.current;
+      if (pending) {
+        clearTimeout(pending.timer);
+        pendingDeletionRef.current = null;
+        if (!isPrototypeMode) {
+          void useCases.deleteTasks(pending.ids).catch(() => undefined);
+        }
+      }
     };
-  }, []);
+  }, [isPrototypeMode, useCases]);
 
   const reload = useCallback(async () => {
     if (isPrototypeMode) {
@@ -144,9 +186,16 @@ export const useTasksViewModel = (
     }
     setErrorKey(null);
     try {
-      const loaded = await useCases.listTasks();
+      const [loaded, loadedCategories] = await Promise.all([
+        useCases.listTasks(),
+        useCases.listCategories(),
+      ]);
+      await useCases.reconcileScheduledReminders?.();
       if (mountedRef.current) {
-        setItems(loaded.map(toTaskListItem));
+        const pendingIds = pendingDeletionRef.current?.ids ?? [];
+        const mapped = loaded.map(toTaskListItem);
+        setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
+        setCategories(loadedCategories);
       }
     } catch (caught) {
       if (mountedRef.current) {
@@ -164,10 +213,17 @@ export const useTasksViewModel = (
       return;
     }
     let active = true;
-    useCases.listTasks().then(
-      (loaded) => {
+    Promise.all([
+      useCases.listTasks(),
+      useCases.listCategories(),
+    ]).then(
+      ([loaded, loadedCategories]) => {
+        void useCases.reconcileScheduledReminders?.();
         if (active) {
-          setItems(loaded.map(toTaskListItem));
+          const pendingIds = pendingDeletionRef.current?.ids ?? [];
+          const mapped = loaded.map(toTaskListItem);
+          setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
+          setCategories(loadedCategories);
           setErrorKey(null);
           setLoading(false);
         }
@@ -185,6 +241,11 @@ export const useTasksViewModel = (
   }, [isPrototypeMode, useCases]);
 
   const visibleTasks = useMemo(() => filterAndSortTasks(items, filter), [filter, items]);
+  const deleteItems = useMemo(() => {
+    if (!confirmDeleteVisible) return [];
+    const ids = new Set(deleteTargetId ? [deleteTargetId] : (selectedIds ?? []));
+    return items.filter((task) => ids.has(task.id)).map(({ id, title }) => ({ id, title }));
+  }, [confirmDeleteVisible, deleteTargetId, items, selectedIds]);
 
   const allSelectedPinned = useMemo(() => {
     if (!selectedIds || selectedIds.length === 0) {
@@ -230,7 +291,14 @@ export const useTasksViewModel = (
     setSelectedIds(null);
     setConfirmDeleteVisible(false);
   }, []);
-  const selectAll = useCallback(() => setSelectedIds(visibleTasks.map((task) => task.id)), [visibleTasks]);
+  const allSelected = useMemo(
+    () => visibleTasks.length > 0 && visibleTasks.every((task) => (selectedIds ?? []).includes(task.id)),
+    [selectedIds, visibleTasks],
+  );
+  const toggleSelectAll = useCallback(
+    () => setSelectedIds(allSelected ? [] : visibleTasks.map((task) => task.id)),
+    [allSelected, visibleTasks],
+  );
 
   const pinSelected = useCallback(() => {
     const ids = selectedIds ?? [];
@@ -263,37 +331,113 @@ export const useTasksViewModel = (
     })();
   }, [isPrototypeMode, selectedIds, useCases]);
 
+  const togglePinTask = useCallback(
+    (id: string) => {
+      if (isPrototypeMode) {
+        setItems((current) => current.map((task) => (task.id === id ? { ...task, pinned: !task.pinned } : task)));
+        return;
+      }
+      void (async () => {
+        setErrorKey(null);
+        try {
+          await useCases.togglePinTasks([id]);
+          const loaded = await useCases.listTasks();
+          if (mountedRef.current) {
+            setItems(loaded.map(toTaskListItem));
+          }
+        } catch (caught) {
+          if (mountedRef.current) {
+            setErrorKey(resolveErrorKey(caught, "error.save"));
+          }
+        }
+      })();
+    },
+    [isPrototypeMode, useCases],
+  );
+
   const requestDelete = useCallback(() => {
-    if ((selectedIds ?? []).length > 0) setConfirmDeleteVisible(true);
+    if ((selectedIds ?? []).length > 0) {
+      setDeleteTargetId(null);
+      setConfirmDeleteVisible(true);
+    }
   }, [selectedIds]);
-  const cancelDelete = useCallback(() => setConfirmDeleteVisible(false), []);
+  const requestDeleteTask = useCallback((id: string) => {
+    setDeleteTargetId(id);
+    setConfirmDeleteVisible(true);
+  }, []);
+  // Cancelar a exclusão (Cancelar, véu ou voltar) também sai da seleção: nada fica marcado.
+  const cancelDelete = useCallback(() => {
+    setConfirmDeleteVisible(false);
+    setDeleteTargetId(null);
+    setSelectedIds(null);
+  }, []);
+
+  const commitPendingDelete = useCallback(
+    (ids: readonly string[]) => {
+      if (isPrototypeMode || ids.length === 0) {
+        return;
+      }
+      void (async () => {
+        setErrorKey(null);
+        try {
+          await useCases.deleteTasks(ids);
+        } catch (caught) {
+          if (mountedRef.current) {
+            setErrorKey(resolveErrorKey(caught, "error.save"));
+            void reload();
+          }
+        }
+      })();
+    },
+    [isPrototypeMode, reload, useCases],
+  );
 
   const confirmDelete = useCallback(() => {
-    const ids = selectedIds ?? [];
+    const ids = deleteTargetId ? [deleteTargetId] : (selectedIds ?? []);
     setConfirmDeleteVisible(false);
+    setDeleteTargetId(null);
     setSelectedIds(null);
     if (ids.length === 0) {
       return;
     }
-    if (isPrototypeMode) {
-      setItems((current) => current.filter((task) => !ids.includes(task.id)));
+    const previous = pendingDeletionRef.current;
+    if (previous) {
+      clearTimeout(previous.timer);
+      pendingDeletionRef.current = null;
+      commitPendingDelete(previous.ids);
+    }
+    const removed = items.filter((task) => ids.includes(task.id));
+    if (removed.length === 0) {
       return;
     }
-    void (async () => {
-      setErrorKey(null);
-      try {
-        await useCases.deleteTasks(ids);
-        const loaded = await useCases.listTasks();
-        if (mountedRef.current) {
-          setItems(loaded.map(toTaskListItem));
-        }
-      } catch (caught) {
-        if (mountedRef.current) {
-          setErrorKey(resolveErrorKey(caught, "error.save"));
-        }
+    setItems((current) => current.filter((task) => !ids.includes(task.id)));
+    setDeletedTasksNotice({
+      count: removed.length,
+      title: removed.length === 1 ? removed[0].title : undefined,
+    });
+    const timer = setTimeout(() => {
+      pendingDeletionRef.current = null;
+      if (mountedRef.current) {
+        setDeletedTasksNotice(null);
       }
-    })();
-  }, [isPrototypeMode, selectedIds, useCases]);
+      commitPendingDelete(ids);
+    }, UNDO_WINDOW_MS);
+    pendingDeletionRef.current = { ids, items: removed, timer };
+  }, [commitPendingDelete, deleteTargetId, items, selectedIds]);
+
+  const undoDelete = useCallback(() => {
+    const pending = pendingDeletionRef.current;
+    if (!pending) {
+      return;
+    }
+    clearTimeout(pending.timer);
+    pendingDeletionRef.current = null;
+    setDeletedTasksNotice(null);
+    setItems((current) => [
+      ...pending.items.filter((restored) => !current.some((existing) => existing.id === restored.id)),
+      ...current,
+    ]);
+  }, []);
 
   const selectionMode = selectedIds !== null;
   const navigation = useNavigation();
@@ -328,6 +472,10 @@ export const useTasksViewModel = (
     router.navigate({ pathname: "/new-task", params: { id } });
   }, []);
 
+  const handleOpenTask = useCallback((id: string) => {
+    router.navigate({ pathname: "/task-details", params: { id } });
+  }, []);
+
   return [
     {
       visibleTasks,
@@ -337,7 +485,12 @@ export const useTasksViewModel = (
       selectionMode,
       selectedIds: selectedIds ?? [],
       allSelectedPinned,
+      allSelected,
       confirmDeleteVisible,
+      deleteCount: deleteTargetId ? 1 : (selectedIds ?? []).length,
+      deleteItems,
+      deletedTasksNotice,
+      categories,
       loading,
       errorKey,
     },
@@ -347,14 +500,18 @@ export const useTasksViewModel = (
       startSelection,
       toggleSelected,
       cancelSelection,
-      selectAll,
+      toggleSelectAll,
       pinSelected,
+      togglePinTask,
       requestDelete,
+      requestDeleteTask,
       cancelDelete,
       confirmDelete,
+      undoDelete,
       reload,
       handleCreateTask,
       handleEditTask,
+      handleOpenTask,
     },
   ];
 };

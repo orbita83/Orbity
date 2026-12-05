@@ -1,6 +1,6 @@
 # Acessibilidade
 
-A acessibilidade no Orbity é projetada como um fundamento estrutural, e não como uma adaptação posterior. As diretrizes aqui definidas combinam as recomendações do **Material Design 3 (Assistive Technology & Foundations)** com os critérios de sucesso das **Diretrizes de Acessibilidade para Conteúdo Web (WCAG 2.1 e 2.2)** nos níveis A e AA, garantindo uma experiência inclusiva, equitativa e autônoma para todos os estudantes.
+A acessibilidade no Orbity é projetada como um fundamento estrutural, e não como uma adaptação posterior. As diretrizes aqui definidas combinam as recomendações do **Material Design 3 (Assistive Technology & Foundations)** com os critérios de sucesso das **Diretrizes de Acessibilidade para Conteúdo Web (WCAG 2.2)** nos níveis A e AA, garantindo uma experiência inclusiva, equitativa e autônoma para todos os estudantes.
 
 ---
 
@@ -82,10 +82,31 @@ Os valores vêm da [variante cósmica](02-tokens.md#variante-cósmica). A tabela
 | Porcentagem no meio da barra `text` / preenchimento (início e fim) | `#FAF9FF` | `#8A42FA`, `#8648FA` | 4,95:1; 4,86:1 | 4,5:1 | Aprovado |
 | Ícones da barra de seleção `on-surface-variant` / `navbar.bg` | `#BBB6E3` | `#0D0D29` | 9,4:1 | 3:1 | Aprovado |
 | Borda do card selecionado `action` / card `card` | `#7137F5` | `#141332` | 3,05:1 | 3:1 | Aprovado |
+| Contorno de controle `border-control` / card `card` | `#7A70B8` | `#141332` | 4,14:1 | 3:1 | Aprovado (#262) |
+| Contorno de controle `border-control` / fundo `background` | `#7A70B8` | `#030417` | 4,68:1 | 3:1 | Aprovado (#262) |
+| Contorno de controle `border-control` / painel `navbar.bg` | `#7A70B8` | `#0D0D29` | 4,37:1 | 3:1 | Aprovado (#262) |
+| Contorno de conquista bloqueada `achievementPendingBorder` / card `card` | `#7A70B8` | `#141332` | 4,14:1 | 3:1 | Aprovado (#262; antes 1,29:1) |
+| Contorno de controle, tema claro `border-control` / `surface`, `surface-variant` | `#6B7280` | `#FFFFFF`, `#F3F4F6` | 4,83:1; 4,39:1 | 3:1 | Aprovado (#262; antes 1,24:1 com `border`) |
+| `color.success` e `color.warning`, tema claro / `surface` | `#15803D`, `#B45309` | `#FFFFFF` | 5,02:1; 5,02:1 | 3:1 | Aprovado (#262; antes 2,28:1 e 2,15:1 com `success-500` e `warning-500`) |
 | Texto sobre o preenchimento do toque longo `text` / `action-subtle` | `#FAF9FF` | `#232052` | 14,33:1 | 4,5:1 | Aprovado |
 | Prazo sobre o preenchimento do toque longo `on-surface-variant` / `action-subtle` | `#BBB6E3` | `#232052` | 7,80:1 | 4,5:1 | Aprovado |
+| Botão secundário de Rotinas: contorno `border-control` / fundo `action-subtle` | `#7A70B8` | `#232052` | 3,46:1 | 3:1 | Aprovado (#284; antes 2,55:1 com `action`) |
+| Botão de ícone "+" de Rotinas: fundo `action` / rodapé e campo `navbar.bg` | `#7137F5` | `#0D0D29` | 3,22:1 | 3:1 | Aprovado (#284; antes 1,26:1 com `action-subtle`) |
+| Ícone do botão "+" `on-action` / `action` | `#FAF9FF` | `#7137F5` | 5,62:1 | 3:1 | Aprovado (#284) |
 
-Na 1.2, a porcentagem do progresso ficava **fora da barra**, ao lado do contador. Na 1.3, ela vai para o meio da barra: o branco passa nas duas partes (trilha e preenchimento), então o texto continua legível em qualquer avanço, inclusive metade sobre cada parte. Se o preenchimento ficar mais claro que `#8648FA`, refaça essa conta. O fio `color.border-subtle` é decorativo: a separação entre camadas também vem da diferença de superfície e da sombra, e nenhum controle depende dele para ser percebido (WCAG 1.4.11). O estado pressionado por escala e opacidade não altera texto nem fundo de forma persistente; a opacidade 0,8 é momentânea, durante o toque.
+#### Pares novos da 1.4
+
+Verificados em `tests/ods-theme.test.cjs` ("Moeda, cores de categoria e reflexo (1.4)"); os valores completos estão em [02-tokens.md](02-tokens.md#moeda-14).
+
+| Uso e tokens | Primeiro plano | Fundo | Razão | Mínimo | Resultado |
+| --- | --- | --- | --- | --- | --- |
+| Moeda `coin.base` / fundo, card e `action-subtle` | `#FFB52E` | `#030417`, `#141332`, `#232052` | 11,51:1; 10,18:1; 8,50:1 | 3:1 | Aprovado |
+| Estrela gravada `coin.glyph` / `coin.base` e `coin.dark` | `#3A2600` | `#FFB52E`, `#C98A12` | 8,17:1; 4,89:1 | 3:1 | Aprovado |
+| Ícones de categoria `category.*` / card | seis tons | `#141332` | 9,73:1 a 13,75:1 | 3:1 | Aprovado |
+| Ícones de categoria `category.*` / fundo tingido a 12% | seis tons | card com o tom a 12% | 7,74:1 a 10,45:1 | 3:1 | Aprovado |
+| Rótulo do botão no pico do reflexo `on-action` / `action` + `effect.shine` | `#FAF9FF` | `#7137F5` com branco a 12% | 4,61:1 | 4,5:1 | Aprovado |
+
+Na 1.2, a porcentagem do progresso ficava **fora da barra**, ao lado do contador. Na 1.3, ela vai para o meio da barra: o branco passa nas duas partes (trilha e preenchimento), então o texto continua legível em qualquer avanço, inclusive metade sobre cada parte. Se o preenchimento ficar mais claro que `#8648FA`, refaça essa conta. O fio `color.border-subtle` (1,16:1 sobre o card) é decorativo e só serve para separar camadas, junto com a diferença de superfície e a sombra. **Nenhum controle pode depender dele** (WCAG 1.4.11): campos, seletores, chips e opções usam `color.border-control`, com no mínimo 3:1. O estado pressionado por escala e opacidade não altera texto nem fundo de forma persistente; a opacidade 0,8 é momentânea, durante o toque.
 
 **Correções em preparação para 1.1.0:** o hover anterior `#8252FC` resultava em 4,40:1 com `text`, abaixo de 4,5:1 para texto comum. A parada final anterior `#713BF5` resultava em 2,60:1 sobre `track`, abaixo de 3:1 quando o indicador gráfico precisa ser distinguido. A nova cor `#8648FA` foi escolhida para ambos os papéis; os resultados acima não comprovam os gradientes inteiros.
 
@@ -145,13 +166,14 @@ A geometria do foco também foi formalizada em `02-tokens.md`: `focus.ring-width
 
 A indicação e a ordem de foco asseguram a navegabilidade completa por teclado físico, switches de acessibilidade, D-Pads ou leitores de tela acoplados.
 
-### Aparência do foco visível (WCAG 2.4.7 e 2.4.11)
+### Aparência do foco visível (WCAG 2.4.7)
 
 - **Token de foco:** Utilizar `color.focus` (`blue-600` no modo claro; `purple-400` no modo escuro). (Adaptado)
 - **Geometria do anel de foco:**
   - Espessura de **2 dp** em linha sólida.
   - Afastamento (*outline offset*) de **2 dp** em relação à borda do componente, prevenindo sobreposição com o fundo ou a borda nativa do componente.
   - A curvatura do anel acompanha o raio do elemento correspondente (`radius.md` para botões e campos, `radius.lg` para cards).
+- **Contraste do anel:** o mínimo de 3:1 do anel de foco vem da WCAG 1.4.11 (contraste não textual, AA). Na WCAG 2.2, o critério 2.4.11 é **Foco não obscurecido (mínimo)**: o elemento focado não pode ficar escondido atrás de navbar, rodapé fixo ou painel ([`ACE-8`](09-fundamentos-ihc.md#8-acessibilidade-mobile)). A geometria de 2 dp segue a ideia do 2.4.13 (Aparência do foco, AAA), adotado voluntariamente. (Correção, 1.3)
 - **Sem ocultação de foco:** É proibido suprimir o indicador visual de foco ou o realce nativo sem fornecer uma alternativa com contraste superior a 3:1. (Herdado)
 
 ### Ordem e gestão do foco (WCAG 2.4.3 e 2.1.2)
@@ -225,3 +247,10 @@ A interface do Orbity é flexível e se adapta às necessidades sensoriais e cog
 - **Conteúdo em movimento automático (WCAG 2.2.2):** se o carrossel de conquistas girar sozinho, ofereça pausa visível; até a decisão aberta da 1.2, use rolagem pelo dedo. (Novo, 1.2)
 - **Modais (1.2):** confine o foco no modal, feche por "✕", `Escape` e gesto de voltar, anuncie o título e devolva o foco ao elemento de origem. (Novo)
 - **Prevenção de convulsões e reações vestibulares (WCAG 2.3.1):** É expressamente proibido qualquer componente com efeitos visuais que pisquem ou oscilem mais de 3 vezes por segundo (limiar de convulsões fotossensíveis). (Herdado)
+
+### Orientação (WCAG 1.3.4)
+
+- **Suporte a retrato e paisagem (`app.json`):** O Orbity mantém `"orientation": "default"` em `app.json`, sem travar a interface em retrato nem exigir rotação específica (WCAG 2.2 **1.3.4 Orientação — Nível AA**, regra `ACE-11`).
+- **Área segura horizontal:** Telas, cabeçalhos (`ScreenHeader`, `ContextualHeader`), rodapés, barra de abas (`MainTabBar`) e avisos flutuantes (`Snackbar`) aplicam `insets.left` e `insets.right` para manter textos e alvos de toque fora de recortes de câmera e barras laterais do sistema em paisagem, preservando o fundo cósmico em tela cheia.
+- **Modais e diálogos roláveis:** Todos os diálogos e modais (`ConfirmDialog`, `SuccessDialog`, `EditProfileNameModal`, `TaskPickerModal`, `OptionsMenu` e o modal de categorias) declaram `supportedOrientations={["portrait", "landscape"]}`, usam largura máxima proporcional aos tokens e envolvem o conteúdo em `ScrollView` para manter campos e ações acessíveis mesmo em altura reduzida ou com o teclado aberto.
+- **Geometria adaptativa do planeta e do painel:** A Tela Inicial e o Modo Foco recalculam o tamanho e o posicionamento do planeta e das marcas de parada pela altura útil da cena (`computeHomeHeroLayout`), evitando sobreposição entre o cabeçalho, o planeta e o convite inferior em paisagem.

@@ -1,15 +1,21 @@
+import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TaskFilter, TasksActions, TasksState } from "../viewmodel/useTasksViewModel";
 import { TaskCard } from "./components/TaskCard";
-import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
+import { EmptyOrbitState } from "./components/EmptyOrbitState";
 import { FilterChips, type FilterChipOption } from "./components/FilterChips";
 import { MaterialSymbol } from "./components/MaterialSymbol";
+import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
 import { PrimaryButton } from "./components/PrimaryButton";
-import { TASK_CATEGORY_LABELS, TASK_CATEGORY_SYMBOLS } from "./categoryCopy";
+import { SkeletonCards } from "./components/SkeletonCards";
+import { Snackbar } from "./components/Snackbar";
+import { resolveCategoryDisplay } from "./categoryCopy";
 import { TASKS_COPY, formatTasksCopy } from "./tasksCopy";
-import { cosmicBorders, themes } from "./theme/tokens";
+import { CosmicSky } from "./components/CosmicSky";
+import { themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
 
@@ -19,11 +25,23 @@ const FILTERS: readonly FilterChipOption<TaskFilter>[] = [
   { id: "completed", label: TASKS_COPY["filter.completed"] },
 ];
 
-export type TasksScreenContentProps = TasksState &
-  Omit<TasksActions, "handleCreateTask" | "handleEditTask"> & {
+export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice"> &
+  Omit<TasksActions, "handleCreateTask" | "handleEditTask" | "handleOpenTask" | "undoDelete"> & {
+    deletedTasksNotice?: TasksState["deletedTasksNotice"];
+    undoDelete?: TasksActions["undoDelete"];
     onCreateTask: () => void;
     onEditTask?: (id: string) => void;
+    /** Toque no card: abre o detalhe da tarefa (protótipo 2.4). */
+    onOpenTask?: (id: string) => void;
   };
+
+// Estado vazio por filtro (ODS 1.3): sem registros, só pendentes ou só concluídas.
+const emptyCopyOf = (filter: TaskFilter, totalCount: number) => {
+  if (totalCount === 0 || filter === "all") return { title: TASKS_COPY["empty.title"], message: TASKS_COPY["empty.message"] };
+  return filter === "pending"
+    ? { title: TASKS_COPY["empty.pending.title"], message: TASKS_COPY["empty.pending.message"] }
+    : { title: TASKS_COPY["empty.completed.title"], message: TASKS_COPY["empty.completed.message"] };
+};
 
 const summaryOf = (pendingCount: number, totalCount: number) => {
   if (totalCount === 0) return TASKS_COPY["summary.empty"];
@@ -40,7 +58,12 @@ export const TasksScreenContent = ({
   selectionMode,
   selectedIds,
   allSelectedPinned,
+  allSelected,
   confirmDeleteVisible,
+  deleteCount,
+  deleteItems,
+  deletedTasksNotice,
+  categories,
   loading,
   errorKey,
   selectFilter,
@@ -48,44 +71,67 @@ export const TasksScreenContent = ({
   startSelection,
   toggleSelected,
   cancelSelection,
-  selectAll,
+  toggleSelectAll,
   pinSelected,
+  togglePinTask,
   requestDelete,
+  requestDeleteTask,
   cancelDelete,
   confirmDelete,
+  undoDelete,
   reload,
   onCreateTask,
   onEditTask,
+  onOpenTask,
 }: TasksScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const selectedCount = selectedIds.length;
+  // Muda a cada mudança na seleção: o número e as marcas preenchidas pulam (motion.selection.pop).
+  const selectionKey = selectedIds.join(",");
+  // Menu do "•••" (menu-opcoes.md): uma tarefa por vez; a âncora é só posição na tela.
+  const [menu, setMenu] = useState<{ id: string; anchor: OptionsMenuAnchor | null } | null>(null);
+  const menuTask = menu ? visibleTasks.find((task) => task.id === menu.id) : undefined;
+  const closeMenu = () => setMenu(null);
 
   return (
     <View style={styles.screen}>
+      <CosmicSky />
       {selectionMode ? (
         <ContextualHeader
-          countLabel={selectedCount === 1 ? TASKS_COPY["selection.one"] : formatTasksCopy("selection.other", { n: selectedCount })}
+          count={selectedCount}
+          countWord={selectedCount === 1 ? TASKS_COPY["selection.word.one"] : TASKS_COPY["selection.word.other"]}
+          toggleAllLabel={allSelected ? TASKS_COPY["selection.clear"] : TASKS_COPY["selection.selectAll"]}
+          onToggleAll={toggleSelectAll}
           onCancel={cancelSelection}
+          popKey={selectionKey}
         />
       ) : null}
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.content, !selectionMode && { paddingTop: insets.top + theme.primitive["space-32"] }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+          selectionMode
+            ? { paddingTop: theme.space.sm, paddingBottom: theme.size.dockClearance + insets.bottom }
+            : { paddingTop: insets.top + theme.primitive["space-32"] },
+        ]}
       >
-        {selectionMode ? (
-          <Text allowFontScaling style={styles.summary}>
-            {TASKS_COPY["selection.hint"]}
-          </Text>
-        ) : (
+        {selectionMode ? null : (
           <>
             <View style={styles.heading}>
               <Text accessibilityRole="header" allowFontScaling style={styles.title}>
                 {TASKS_COPY.title}
               </Text>
-              <Text allowFontScaling style={styles.summary}>
-                {summaryOf(pendingCount, totalCount)}
-              </Text>
+              {/* ODS 1.3: com a lista vazia, o resumo some; a mensagem do planeta já diz o mesmo. */}
+              {totalCount > 0 ? (
+                <Text allowFontScaling style={styles.summary}>
+                  {summaryOf(pendingCount, totalCount)}
+                </Text>
+              ) : null}
             </View>
             <FilterChips
               theme={theme}
@@ -115,6 +161,7 @@ export const TasksScreenContent = ({
               <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
             </View>
           ) : null}
+          {loading && visibleTasks.length === 0 ? <SkeletonCards accessibilityLabel={TASKS_COPY.loading} /> : null}
           {visibleTasks.map((task) => (
             <TaskCard
               key={task.id}
@@ -123,79 +170,124 @@ export const TasksScreenContent = ({
               dueDate={task.dueLabel}
               category={
                 task.category
-                  ? { label: TASK_CATEGORY_LABELS[task.category], symbol: TASK_CATEGORY_SYMBOLS[task.category] }
+                  ? resolveCategoryDisplay(task.category, categories)
                   : undefined
               }
               completed={task.completed}
               pinned={task.pinned}
               onToggleCompleted={() => toggleCompleted(task.id)}
+              onPress={onOpenTask ? () => onOpenTask(task.id) : undefined}
               onLongPress={() => startSelection(task.id)}
-              // O "•••" do protótipo abre as mesmas ações da seleção (Fixar, Excluir) para esta tarefa;
-              // é também a alternativa acessível ao toque longo.
-              onOptionsPress={() => startSelection(task.id)}
+              // ODS 1.3: uma tarefa, pelo "•••"; várias, pelo toque longo. O menu é também a alternativa acessível.
+              onOptionsPress={(anchor) => setMenu({ id: task.id, anchor })}
               selectionMode={selectionMode}
               selected={selectedIds.includes(task.id)}
+              selectionKey={selectionKey}
               onToggleSelected={() => toggleSelected(task.id)}
             />
           ))}
           {!loading && visibleTasks.length === 0 && !errorKey ? (
-            <View style={styles.empty}>
-              <Text allowFontScaling style={styles.emptyTitle}>
-                {TASKS_COPY["empty.title"]}
-              </Text>
-              <Text allowFontScaling style={styles.summary}>
-                {TASKS_COPY["empty.message"]}
-              </Text>
-            </View>
+            <EmptyOrbitState {...emptyCopyOf(filter, totalCount)} />
           ) : null}
         </View>
       </ScrollView>
 
       {selectionMode ? (
         <ContextualActionBar
+          accessibilityLabel={TASKS_COPY["selection.actions"]}
           actions={[
-            {
-              id: "edit",
-              label: TASKS_COPY["action.edit"],
-              icon: "edit",
-              onPress: () => {
-                if (selectedIds.length === 1) {
-                  cancelSelection();
-                  onEditTask?.(selectedIds[0]);
-                }
-              },
-              disabled: selectedCount !== 1,
-            },
             {
               id: "pin",
               label: allSelectedPinned ? TASKS_COPY["action.unpin"] : TASKS_COPY["action.pin"],
+              accessibilityLabel: allSelectedPinned
+                ? selectedCount === 1
+                  ? TASKS_COPY["selection.unpin.one"]
+                  : formatTasksCopy("selection.unpin.other", { n: selectedCount })
+                : selectedCount === 1
+                  ? TASKS_COPY["selection.pin.one"]
+                  : formatTasksCopy("selection.pin.other", { n: selectedCount }),
               icon: "push_pin",
+              variant: "tonal",
               onPress: pinSelected,
               disabled: selectedCount === 0,
             },
-            { id: "all", label: TASKS_COPY["action.selectAll"], icon: "done_all", onPress: selectAll },
             {
               id: "delete",
-              label: formatTasksCopy("action.delete", { n: selectedCount }),
+              label: TASKS_COPY["menu.delete"],
+              accessibilityLabel:
+                selectedCount === 1 ? TASKS_COPY["selection.delete.one"] : formatTasksCopy("selection.delete.other", { n: selectedCount }),
               icon: "delete_outline",
+              variant: "destructive",
+              badge: selectedCount,
               onPress: requestDelete,
-              destructive: true,
               disabled: selectedCount === 0,
             },
           ]}
         />
       ) : null}
 
-      <ConfirmDialog
+      <OptionsMenu
+        visible={menuTask !== undefined}
+        anchor={menu?.anchor ?? null}
+        accessibilityLabel={menuTask ? `Opções da tarefa: ${menuTask.title}` : ""}
+        onClose={closeMenu}
+        items={
+          menuTask
+            ? [
+                { id: "edit", label: TASKS_COPY["action.edit"], icon: "edit", onPress: () => onEditTask?.(menuTask.id) },
+                {
+                  id: "pin",
+                  label: menuTask.pinned ? TASKS_COPY["action.unpin"] : TASKS_COPY["action.pin"],
+                  icon: "push_pin",
+                  onPress: () => togglePinTask(menuTask.id),
+                },
+                {
+                  id: "delete",
+                  label: TASKS_COPY["menu.delete"],
+                  icon: "delete_outline",
+                  destructive: true,
+                  onPress: () => requestDeleteTask(menuTask.id),
+                },
+              ]
+            : []
+        }
+      />
+
+      <DeleteConfirmSheet
         visible={confirmDeleteVisible}
-        icon="delete_outline"
-        title={selectedCount === 1 ? TASKS_COPY["delete.title.one"] : formatTasksCopy("delete.title.other", { n: selectedCount })}
+        title={deleteCount === 1 ? TASKS_COPY["delete.title.one"] : formatTasksCopy("delete.title.other", { n: deleteCount })}
         message={TASKS_COPY["delete.message"]}
+        items={deleteItems.map(({ id, title }) => ({ key: id, title }))}
+        moreLabel={deleteItems.length - 3 === 1 ? TASKS_COPY["delete.more.one"] : formatTasksCopy("delete.more.other", { n: deleteItems.length - 3 })}
+        itemsLabel={TASKS_COPY["delete.items"]}
         cancelLabel={TASKS_COPY["delete.cancel"]}
         confirmLabel={TASKS_COPY["delete.confirm"]}
         onCancel={cancelDelete}
         onConfirm={confirmDelete}
       />
+
+      {deletedTasksNotice && undoDelete ? (
+        <View
+          style={[
+            styles.snackbar,
+            {
+              bottom: insets.bottom + theme.space.md,
+              left: theme.space.md + insets.left,
+              right: theme.space.md + insets.right,
+            },
+          ]}
+        >
+          <Snackbar
+            message={
+              deletedTasksNotice.count === 1 && deletedTasksNotice.title
+                ? formatTasksCopy("deleted.one", { title: deletedTasksNotice.title })
+                : formatTasksCopy("deleted.other", { n: deletedTasksNotice.count })
+            }
+            actionLabel={TASKS_COPY["deleted.undo"]}
+            onAction={undoDelete}
+          />
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -213,17 +305,6 @@ const styles = StyleSheet.create({
   title: { ...theme.font.title, color: theme.color["on-surface"] },
   summary: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
   list: { gap: theme.space.sm },
-  empty: {
-    alignItems: "center",
-    gap: theme.primitive["space-4"],
-    paddingVertical: theme.primitive["space-32"],
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius.lg,
-    borderWidth: theme.border.widthThin,
-    borderStyle: "dashed",
-    borderColor: cosmicBorders.sheet,
-  },
-  emptyTitle: { ...theme.font["card-title"], color: theme.color["on-surface"], textAlign: "center" },
   errorCard: {
     gap: theme.space.md,
     padding: theme.space.md,
@@ -238,4 +319,5 @@ const styles = StyleSheet.create({
     gap: theme.space.sm,
   },
   errorText: { ...theme.font.body, color: theme.color["on-surface"], flex: 1 },
+  snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md },
 });

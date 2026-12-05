@@ -1,28 +1,47 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { themes, type OrbityTheme } from "../theme/tokens";
+import { effectTokens, themes, type OrbityTheme } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
+import { ShineSweep } from "./ShineSweep";
 
 export type PrimaryButtonProps = {
   label: string;
+  /** Rótulo falado quando o texto visível é curto demais (deve começar pelo texto visível). */
+  accessibilityLabel?: string;
   onPress: () => void;
   accessibilityHint?: string;
+  /** Link externo mantém o mesmo visual, com semântica de link para leitores de tela. */
+  accessibilityRole?: "button" | "link";
   disabled?: boolean;
   /** Ação em andamento (ex.: "Salvando..."): anuncia `busy` ao leitor de tela. */
   busy?: boolean;
   theme?: OrbityTheme;
   /** Ícone decorativo antes do rótulo (ex.: play no Iniciar foco). */
   icon?: ReactNode;
+  /**
+   * Reflexo laminado (ODS 1.4): só no botão principal da tela e nos botões de coletar estrelas.
+   * Não aparece com o botão desabilitado nem com movimento reduzido.
+   */
+  shine?: boolean;
+  /** Atraso da primeira passada do reflexo, para botões vizinhos não brilharem juntos (ms). */
+  shineDelay?: number;
+  /** Reflexo no ritmo de formulário (6 s, 0,4 s depois de abrir), nos botões de criar e salvar. */
+  shineCalm?: boolean;
 };
 
 export const PrimaryButton = ({
   label,
+  accessibilityLabel,
   onPress,
   accessibilityHint,
+  accessibilityRole = "button",
   disabled = false,
   busy = false,
   theme = themes.light,
   icon,
+  shine = false,
+  shineDelay = 0,
+  shineCalm = false,
 }: PrimaryButtonProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const reduceMotion = useReduceMotion();
@@ -31,8 +50,8 @@ export const PrimaryButton = ({
   return (
     <View style={styles.focusContainer}>
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityRole={accessibilityRole}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled, busy }}
         disabled={disabled}
@@ -45,6 +64,7 @@ export const PrimaryButton = ({
           pressed && !reduceMotion && styles.buttonPressedScale,
         ]}
       >
+        {shine && !disabled ? <ShineSweep calm={shineCalm} delay={shineCalm ? effectTokens.shine.delayForm + shineDelay : shineDelay} /> : null}
         <View style={styles.content}>
           {icon}
           <Text allowFontScaling style={styles.label}>

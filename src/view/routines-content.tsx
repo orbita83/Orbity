@@ -1,67 +1,156 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, type GestureResponderEvent, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Category } from "@/model/entities/category";
 import type { RoutineListItem, RoutinesActions, RoutinesState } from "../viewmodel/useRoutinesViewModel";
 import { CheckCircle } from "./components/CheckCircle";
+import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
+import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { IconTile } from "./components/IconTile";
+import { EmptyOrbitState } from "./components/EmptyOrbitState";
 import { MaterialSymbol } from "./components/MaterialSymbol";
+import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
-import { ROUTINE_ICON_SYMBOLS, ROUTINES_COPY, formatDays, formatRoutinesCopy, taskCountLabel } from "./routinesCopy";
+import {
+  getRoutineIconSymbol,
+  ROUTINES_COPY,
+  formatDays,
+  formatRoutineReturn,
+  formatRoutinesCopy,
+  taskCountLabel,
+} from "./routinesCopy";
+import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { CosmicSky } from "./components/CosmicSky";
 import { GradientSurface } from "./components/GradientSurface";
+import { SelectedCardSurface } from "./components/SelectedCardSurface";
+import { SelectionMark } from "./components/SelectionMark";
+import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
 
 export type RoutinesScreenContentProps = RoutinesState &
-  Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine"> & {
+  Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine"> & {
     onCreateRoutine: () => void;
     onOpenRoutine: (id: string) => void;
+    /** "•••" → Editar. */
+    onEditRoutine?: (id: string) => void;
   };
 
-/** Resumo do dia: conta só as rotinas de hoje (rotinas.md, R6). */
-const summaryOf = (done: number, total: number, hasRoutines: boolean) => {
-  if (total === 0) return hasRoutines ? ROUTINES_COPY["summary.noneToday"] : ROUTINES_COPY["summary.empty"];
-  return done === total ? ROUTINES_COPY["summary.allDone"] : formatRoutinesCopy("summary.progress", { done, total });
-};
+// ODS 1.3: o resumo ao lado de "Hoje" sai; o CheckCircle de cada card já mostra o que foi feito
+// e o progresso do dia fica no painel da Tela Inicial.
 
 type RoutineCardProps = {
   routine: RoutineListItem;
+  categories?: readonly Category[];
   onOpen: () => void;
   onToggle: () => void;
+  /** Toque longo: abre a seleção múltipla (protótipo 3.5). */
+  onLongPress: () => void;
+  /** "•••": abre o menu de opções da rotina (menu-opcoes.md). */
+  onOptions: (anchor: OptionsMenuAnchor | null) => void;
+  selectionMode: boolean;
+  selected: boolean;
+  /** Muda a cada mudança na seleção; a marca preenchida pula quando ele muda (ODS 1.4). */
+  selectionKey: string;
+  onToggleSelected: () => void;
+};
+
+/** Área do "•••" na janela, a partir do ponto tocado (o alvo tem 48 dp). */
+const anchorOf = (event?: GestureResponderEvent): OptionsMenuAnchor | null => {
+  const native = event?.nativeEvent;
+  if (!native || typeof native.pageX !== "number") return null;
+  const half = theme.target.minSize / 2;
+  return { x: native.pageX - half, y: native.pageY - half, width: theme.target.minSize, height: theme.target.minSize };
 };
 
 /**
- * Card da rotina (protótipo 3): abrir pelo card e concluir o dia pelo círculo, em toques separados.
- * Fora dos dias da rotina, o círculo fica desabilitado e o motivo aparece em texto (rotinas.md, R6).
+ * Card da rotina (protótipo 3 e 3.5): abrir pelo card e concluir o dia pelo círculo, em toques separados;
+ * o toque longo seleciona e o "•••" abre Editar e Excluir. Fora dos dias da rotina, o círculo fica
+ * desabilitado e o motivo aparece em texto (rotinas.md, R6).
  */
-const RoutineCard = ({ routine, onOpen, onToggle }: RoutineCardProps) => {
+const RoutineCard = ({
+  routine,
+  categories,
+  onOpen,
+  onToggle,
+  onLongPress,
+  onOptions,
+  selectionMode,
+  selected,
+  selectionKey,
+  onToggleSelected,
+}: RoutineCardProps) => {
+  const hold = useHoldFill();
   const detail = `${taskCountLabel(routine.taskCount)} · ${formatDays(routine.days)}`;
   const inactive = !routine.activeToday;
+  const returnText =
+    inactive || (routine.doneToday && routine.nextActiveDay !== undefined)
+      ? formatRoutineReturn(routine.nextActiveDay)
+      : null;
+  const openDetail = returnText ? `${detail}, ${returnText}` : detail;
+  const body = (
+    <>
+      <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
+      <View style={styles.cardText}>
+        <Text allowFontScaling style={[styles.cardTitle, routine.doneToday && styles.done]}>
+          {routine.title}
+        </Text>
+        <Text allowFontScaling style={styles.muted}>
+          {detail}
+        </Text>
+        {returnText ? (
+          <Text allowFontScaling style={styles.muted}>
+            {returnText}
+          </Text>
+        ) : null}
+      </View>
+    </>
+  );
+
+  if (selectionMode) {
+    return (
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel={formatRoutinesCopy("selection.item", { name: routine.title })}
+        accessibilityState={{ checked: selected }}
+        aria-checked={selected}
+        onPress={onToggleSelected}
+        style={({ pressed }) => [styles.card, selected && styles.cardSelected, pressed && styles.pressed]}
+      >
+        <SelectedCardSurface selected={selected} />
+        <SelectionMark selected={selected} popKey={selectionKey} />
+        <View style={styles.cardMain}>{body}</View>
+      </Pressable>
+    );
+  }
+
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, hold.holding && styles.cardHolding]} onLayout={hold.onLayout}>
       <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
+      {hold.ready ? (
+        <Animated.View pointerEvents="none" style={[styles.holdFill, { transform: [{ translateX: hold.translateX }] }]}>
+          <GradientSurface from={cosmicGradients.hold[0]} to={cosmicGradients.hold[1]} horizontal translucent />
+        </Animated.View>
+      ) : null}
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={formatRoutinesCopy("card.open", { name: routine.title, detail })}
+        accessibilityLabel={formatRoutinesCopy("card.open", { name: routine.title, detail: openDetail })}
+        accessibilityHint={ROUTINES_COPY["card.hint"]}
         onPress={onOpen}
+        onLongPress={() => {
+          // A seleção troca o card de forma antes de o dedo soltar: o preenchimento zera aqui.
+          hold.reset();
+          onLongPress();
+        }}
+        onPressIn={hold.start}
+        onPressOut={hold.end}
+        delayLongPress={theme.motion.durationHold}
         style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
       >
-        <IconTile icon={ROUTINE_ICON_SYMBOLS[routine.icon]} />
-        <View style={styles.cardText}>
-          <Text allowFontScaling style={[styles.cardTitle, routine.doneToday && styles.done]}>
-            {routine.title}
-          </Text>
-          <Text allowFontScaling style={styles.muted}>
-            {detail}
-          </Text>
-          {inactive ? (
-            <Text allowFontScaling style={styles.muted}>
-              {ROUTINES_COPY["inactive.today"]}
-            </Text>
-          ) : null}
-        </View>
+        {body}
       </Pressable>
       <CheckCircle
         checked={routine.doneToday}
@@ -69,6 +158,15 @@ const RoutineCard = ({ routine, onOpen, onToggle }: RoutineCardProps) => {
         disabled={inactive}
         accessibilityLabel={formatRoutinesCopy(routine.doneToday ? "card.uncomplete" : "card.complete", { name: routine.title })}
       />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={formatRoutinesCopy("card.options", { name: routine.title })}
+        accessibilityHint={ROUTINES_COPY["card.options.hint"]}
+        onPress={(event?: GestureResponderEvent) => onOptions(anchorOf(event))}
+        style={({ pressed }) => [styles.optionsButton, pressed && styles.pressed]}
+      >
+        <MaterialSymbol name="more_horiz" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+      </Pressable>
     </View>
   );
 };
@@ -80,21 +178,66 @@ export const RoutinesScreenContent = ({
   doneTodayCount,
   query,
   lastDeleted,
+  categories,
   loading,
   errorKey,
   setQuery,
   toggleDoneToday,
   undoDelete,
+  selectionMode,
+  selectedIds,
+  pendingDelete,
+  startSelection,
+  toggleSelected,
+  cancelSelection,
+  allSelected,
+  toggleSelectAll,
+  requestDelete,
+  cancelDelete,
+  confirmDelete,
   onCreateRoutine,
   onOpenRoutine,
+  onEditRoutine,
 }: RoutinesScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const [searchFocused, setSearchFocused] = useState(false);
   const searching = query.trim() !== "";
+  const selectedCount = selectedIds.length;
+  // Menu do "•••" (menu-opcoes.md): uma rotina por vez; a âncora é só posição na tela.
+  const [menu, setMenu] = useState<{ id: string; anchor: OptionsMenuAnchor | null } | null>(null);
+  const menuRoutine = menu ? visibleRoutines.find((routine) => routine.id === menu.id) : undefined;
+  const deleteCount = pendingDelete?.ids.length ?? 0;
+  // Muda a cada mudança na seleção: o número e as marcas preenchidas pulam (motion.selection.pop).
+  const selectionKey = selectedIds.join(",");
+  const deleteTasks = pendingDelete?.taskCount ?? 0;
 
   return (
     <View style={styles.screen}>
-      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingTop: insets.top + theme.primitive["space-32"] }]}>
+      <CosmicSky />
+      {selectionMode ? (
+        <ContextualHeader
+          count={selectedCount}
+          countWord={selectedCount === 1 ? ROUTINES_COPY["selection.word.one"] : ROUTINES_COPY["selection.word.other"]}
+          toggleAllLabel={allSelected ? ROUTINES_COPY["selection.clear"] : ROUTINES_COPY["selection.selectAll"]}
+          onToggleAll={toggleSelectAll}
+          onCancel={cancelSelection}
+          popKey={selectionKey}
+        />
+      ) : null}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: selectionMode ? theme.space.sm : insets.top + theme.primitive["space-32"],
+            ...(selectionMode ? { paddingBottom: theme.size.dockClearance + insets.bottom } : null),
+            paddingLeft: theme.space.md + insets.left,
+            paddingRight: theme.space.md + insets.right,
+          },
+        ]}
+      >
+        {selectionMode ? null : (
+          <>
         <View style={styles.heading}>
           <Text accessibilityRole="header" allowFontScaling style={styles.title}>
             {ROUTINES_COPY.title}
@@ -126,14 +269,13 @@ export const RoutinesScreenContent = ({
           icon={<MaterialSymbol name="add" color={theme.button.label} size={theme.navbar.iconSize} />}
           onPress={onCreateRoutine}
         />
+          </>
+        )}
 
         <View style={styles.section}>
           <View style={styles.sectionHeading}>
             <Text accessibilityRole="header" allowFontScaling style={styles.sectionTitle}>
               {ROUTINES_COPY.today}
-            </Text>
-            <Text allowFontScaling style={styles.muted}>
-              {summaryOf(doneTodayCount, totalCount, visibleRoutines.length > 0 || searching)}
             </Text>
           </View>
           {errorKey ? (
@@ -149,25 +291,101 @@ export const RoutinesScreenContent = ({
             <RoutineCard
               key={routine.id}
               routine={routine}
+              categories={categories}
               onOpen={() => onOpenRoutine(routine.id)}
               onToggle={() => toggleDoneToday(routine.id)}
+              onLongPress={() => startSelection(routine.id)}
+              onOptions={(anchor) => setMenu({ id: routine.id, anchor })}
+              selectionMode={selectionMode}
+              selected={selectedIds.includes(routine.id)}
+              selectionKey={selectionKey}
+              onToggleSelected={() => toggleSelected(routine.id)}
             />
           ))}
           {visibleRoutines.length === 0 && !loading ? (
-            <View style={styles.empty}>
-              <Text allowFontScaling style={styles.emptyTitle}>
-                {searching ? ROUTINES_COPY["noResults.title"] : ROUTINES_COPY["empty.title"]}
-              </Text>
-              <Text allowFontScaling style={[styles.muted, styles.centered]}>
-                {searching ? ROUTINES_COPY["noResults.message"] : ROUTINES_COPY["empty.message"]}
-              </Text>
-            </View>
+            <EmptyOrbitState
+              title={searching ? ROUTINES_COPY["noResults.title"] : ROUTINES_COPY["empty.title"]}
+              message={searching ? ROUTINES_COPY["noResults.message"] : ROUTINES_COPY["empty.message"]}
+            />
           ) : null}
         </View>
       </ScrollView>
 
+      {selectionMode ? (
+        <ContextualActionBar
+          accessibilityLabel={ROUTINES_COPY["selection.actions"]}
+          actions={[
+            {
+              id: "delete",
+              label: ROUTINES_COPY["selection.deleteLabel"],
+              accessibilityLabel:
+                selectedCount === 1 ? ROUTINES_COPY["selection.delete.one"] : formatRoutinesCopy("selection.delete.other", { n: selectedCount }),
+              icon: "delete_outline",
+              variant: "destructive",
+              badge: selectedCount,
+              onPress: () => requestDelete(),
+              disabled: selectedCount === 0,
+            },
+          ]}
+        />
+      ) : null}
+
+      <OptionsMenu
+        visible={menuRoutine !== undefined}
+        anchor={menu?.anchor ?? null}
+        accessibilityLabel={menuRoutine ? formatRoutinesCopy("card.options", { name: menuRoutine.title }) : ""}
+        onClose={() => setMenu(null)}
+        items={
+          menuRoutine
+            ? [
+                { id: "edit", label: ROUTINES_COPY["menu.edit"], icon: "edit", onPress: () => onEditRoutine?.(menuRoutine.id) },
+                {
+                  id: "delete",
+                  label: ROUTINES_COPY["menu.delete"],
+                  icon: "delete_outline",
+                  destructive: true,
+                  onPress: () => requestDelete([menuRoutine.id]),
+                },
+              ]
+            : []
+        }
+      />
+
+      <DeleteConfirmSheet
+        visible={pendingDelete !== null}
+        title={deleteCount === 1 ? ROUTINES_COPY["sheet.title.one"] : formatRoutinesCopy("delete.title.many", { n: deleteCount })}
+        message={
+          deleteTasks === 0
+            ? ROUTINES_COPY["sheet.message.none"]
+            : deleteTasks === 1
+              ? ROUTINES_COPY["sheet.message.one"]
+              : formatRoutinesCopy("sheet.message.other", { n: deleteTasks })
+        }
+        items={(pendingDelete?.items ?? []).map((routine) => ({
+          key: routine.id,
+          title: routine.title,
+          detail: taskCountLabel(routine.taskCount),
+          icon: getRoutineIconSymbol(routine.icon, categories),
+          hue: getRoutineIconHue(routine.icon, categories),
+        }))}
+        moreLabel={deleteCount - 3 === 1 ? ROUTINES_COPY["sheet.more.one"] : formatRoutinesCopy("sheet.more.other", { n: deleteCount - 3 })}
+        itemsLabel={ROUTINES_COPY["sheet.items"]}
+        cancelLabel={ROUTINES_COPY["sheet.cancel"]}
+        confirmLabel={ROUTINES_COPY["sheet.confirm"]}
+        onCancel={cancelDelete}
+        onConfirm={confirmDelete}
+      />
+
       {lastDeleted ? (
-        <View style={styles.snackbar}>
+        <View
+          style={[
+            styles.snackbar,
+            {
+              left: theme.space.md + insets.left,
+              right: theme.space.md + insets.right,
+            },
+          ]}
+        >
           <Snackbar
             message={formatRoutinesCopy("deleted.message", { name: lastDeleted.title })}
             actionLabel={ROUTINES_COPY["deleted.undo"]}
@@ -215,22 +433,21 @@ const styles = StyleSheet.create({
     backgroundColor: cosmicColors.card,
     overflow: "hidden",
   },
+  cardSelected: { borderColor: theme.color.action, borderWidth: theme.focus.ringWidth },
+  cardHolding: { borderColor: theme.color.action },
+  holdFill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  optionsButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: theme.target.minSize,
+    minWidth: theme.target.minSize,
+    borderRadius: theme.radius.md,
+  },
   cardMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: theme.space.md, borderRadius: theme.radius.md },
   cardText: { flex: 1, minWidth: 0 },
   cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   done: { textDecorationLine: "line-through" },
   pressed: { opacity: theme.motion.opacityPressed },
-  empty: {
-    alignItems: "center",
-    gap: theme.primitive["space-4"],
-    paddingVertical: theme.primitive["space-32"],
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius.lg,
-    borderWidth: theme.border.widthThin,
-    borderStyle: "dashed",
-    borderColor: cosmicBorders.sheet,
-  },
-  emptyTitle: { ...theme.font["card-title"], color: theme.color["on-surface"], textAlign: "center" },
   snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md, bottom: theme.space.md },
   // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md, F4/F7; WCAG 1.4.1).
   alert: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },

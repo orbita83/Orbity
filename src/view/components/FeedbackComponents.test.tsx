@@ -3,9 +3,18 @@ import { StyleSheet } from "react-native";
 import { ConfirmDialog } from "@/view/components/ConfirmDialog";
 import { ContextualActionBar, ContextualHeader } from "@/view/components/ContextualActionBar";
 import { Snackbar } from "@/view/components/Snackbar";
+import { SuccessDialog } from "@/view/components/SuccessDialog";
 import { ROUTINES_COPY, formatRoutinesCopy } from "@/view/routinesCopy";
 import { TASKS_COPY, formatTasksCopy } from "@/view/tasksCopy";
-import { cosmicBorders, themes } from "@/view/theme/tokens";
+import { themes } from "@/view/theme/tokens";
+
+type JsonNode = { type?: string; props?: Record<string, unknown>; children?: JsonNode[] | null };
+
+const hasNodeType = (node: JsonNode | null | undefined, types: readonly string[]): boolean => {
+  if (!node || typeof node !== "object") return false;
+  if (node.type && types.includes(node.type)) return true;
+  return Array.isArray(node.children) && node.children.some((child) => hasNodeType(child, types));
+};
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -84,7 +93,7 @@ describe("ConfirmDialog", () => {
 
     expect(confirmStyle.backgroundColor).toBe(themes.cosmic.button.bg);
     expect(cancelStyle.backgroundColor).toBeUndefined();
-    expect(cancelStyle.borderColor).toBe(cosmicBorders.sheet);
+    expect(cancelStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(cancelStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
 
     const buttons = screen.getAllByRole("button");
@@ -94,6 +103,30 @@ describe("ConfirmDialog", () => {
   it("fechado, não mostra nada", async () => {
     await render(<ConfirmDialog {...dialogProps} visible={false} onCancel={jest.fn()} onConfirm={jest.fn()} />);
     expect(screen.queryByText(dialogProps.title)).toBeNull();
+  });
+
+  it("suporta orientação retrato e paisagem com rolagem interna", async () => {
+    await render(<ConfirmDialog {...dialogProps} onCancel={jest.fn()} onConfirm={jest.fn()} />);
+    const tree = screen.toJSON() as JsonNode;
+    expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
+    expect(hasNodeType(tree, ["RCTScrollView", "ScrollView"])).toBe(true);
+  });
+});
+
+describe("SuccessDialog", () => {
+  it("suporta orientação retrato e paisagem com rolagem interna", async () => {
+    await render(
+      <SuccessDialog
+        visible
+        title="Tarefa criada!"
+        message="Ela já está na sua lista."
+        actionLabel="Ver minhas tarefas"
+        onClose={jest.fn()}
+      />,
+    );
+    const tree = screen.toJSON() as JsonNode;
+    expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
+    expect(hasNodeType(tree, ["RCTScrollView", "ScrollView"])).toBe(true);
   });
 });
 
@@ -109,32 +142,57 @@ describe("Snackbar", () => {
 });
 
 describe("Barra de ações contextuais", () => {
-  it("o ✕ cancela a seleção e o contador aparece", async () => {
+  it("o ✕ sai da seleção, o número aparece com a palavra e o botão de texto alterna", async () => {
     const onCancel = jest.fn();
-    await render(<ContextualHeader countLabel="2 selecionadas" onCancel={onCancel} />);
+    const onToggleAll = jest.fn();
+    await render(
+      <ContextualHeader
+        count={2}
+        countWord="selecionadas"
+        toggleAllLabel="Selecionar todas"
+        onToggleAll={onToggleAll}
+        onCancel={onCancel}
+        popKey="a,b"
+      />,
+    );
 
-    expect(screen.getByText("2 selecionadas")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Cancelar seleção" }));
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(screen.getByText("selecionadas")).toBeTruthy();
+    expect(screen.getByLabelText("2 selecionadas")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Selecionar todas" }));
+    expect(onToggleAll).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Sair da seleção" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("cada ação tem rótulo, e a desabilitada não dispara", async () => {
+  it("cada ação tem rótulo, o Excluir mostra o selo, e a desabilitada não dispara", async () => {
     const pin = jest.fn();
     const remove = jest.fn();
-    await render(
+    const { rerender } = await render(
       <ContextualActionBar
+        accessibilityLabel="Ações das tarefas selecionadas"
         actions={[
-          { id: "pin", label: "Fixar", icon: "push_pin", onPress: pin },
-          { id: "delete", label: "Excluir (0)", icon: "delete_outline", onPress: remove, destructive: true, disabled: true },
+          { id: "pin", label: "Fixar", icon: "push_pin", onPress: pin, variant: "tonal" },
+          { id: "delete", label: "Excluir", accessibilityLabel: "Excluir 3 tarefas", icon: "delete_outline", onPress: remove, variant: "destructive", badge: 3 },
         ]}
       />,
     );
 
     await fireEvent.press(screen.getByRole("button", { name: "Fixar" }));
     expect(pin).toHaveBeenCalledTimes(1);
-    const del = screen.getByRole("button", { name: "Excluir (0)" });
+    expect(screen.getByText("3")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Excluir 3 tarefas" }));
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    await rerender(
+      <ContextualActionBar
+        accessibilityLabel="Ações das tarefas selecionadas"
+        actions={[{ id: "delete", label: "Excluir", icon: "delete_outline", onPress: remove, variant: "destructive", disabled: true }]}
+      />,
+    );
+    const del = screen.getByRole("button", { name: "Excluir" });
     expect(del.props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(del);
-    expect(remove).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 });

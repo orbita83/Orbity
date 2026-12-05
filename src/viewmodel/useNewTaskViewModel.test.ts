@@ -1,12 +1,24 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
+import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import { DataSourceError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
+import { NotificationUseCases } from "@/usecase/notificationUseCases";
 import { TaskUseCases } from "@/usecase/taskUseCases";
-import { formatDisplayDateInput, formatDisplayTimeInput, useNewTaskViewModel } from "@/viewmodel/useNewTaskViewModel";
+import {
+  DAY_STRIP_DAYS,
+  DEFAULT_DURATION,
+  OTHER_DATE_DAYS,
+  PERIOD_STARTS,
+  formatDisplayDateInput,
+  formatDisplayTimeInput,
+  useNewTaskViewModel,
+} from "@/viewmodel/useNewTaskViewModel";
+import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
 
 // Navegação do Expo Router isolada.
 const mockNavigate = jest.fn();
@@ -122,6 +134,7 @@ describe("useNewTaskViewModel", () => {
 
     const failingUseCases: ITaskUseCases = {
       listTasks: jest.fn(),
+      listCategories: jest.fn().mockResolvedValue([]),
       getTask: jest.fn(),
       todayLocal: fixedClock.todayLocal,
       createTask: jest.fn().mockRejectedValueOnce(new DataSourceError()),
@@ -228,6 +241,314 @@ describe("useNewTaskViewModel", () => {
       endDate: "05/12/2026",
       endTime: "08:30",
     });
+  });
+
+  it("RF-0021 CA-05: exibe aviso acolhedor e não bloqueante quando a permissão de notificações está negada", async () => {
+    const taskRepo = new MemoryTaskDataSource();
+    const notifications = new FakeNotificationService("denied", "denied");
+    const useCases = new TaskUseCases(
+      taskRepo,
+      new MemoryDailyActivityDataSource(),
+      fixedClock,
+      () => "t-denied",
+      undefined,
+      undefined,
+      notifications,
+    );
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    await act(async () => result.current[1].setField("title", "Revisar Física"));
+    await act(async () => result.current[1].setField("startDate", "16/11/2026"));
+    await act(async () => result.current[1].setField("startTime", "14:00"));
+    await act(async () => result.current[1].submit());
+
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect(result.current[0].reminderPermissionNotice).toBe(
+      "Tarefa salva! Para receber lembretes no horário agendado, ative as notificações nas configurações do aparelho.",
+    );
+  });
+
+  describe("issue #293: convite para alarmes exatos", () => {
+    const createWithExactStatus = (exactStatus: "granted" | "denied" | "not-required") => {
+      const notifications = new FakeNotificationService("granted");
+      notifications.exactSchedulingStatus = exactStatus;
+      const useCases = new TaskUseCases(
+        new MemoryTaskDataSource(),
+        new MemoryDailyActivityDataSource(),
+        fixedClock,
+        () => "t-exact",
+        undefined,
+        undefined,
+        notifications,
+      );
+      return { notifications, useCases, notificationUseCases: new NotificationUseCases(notifications, fixedClock) };
+    };
+
+    const fillAndSubmit = async (
+      actions: () => ReturnType<typeof useNewTaskViewModel>[1],
+      withTime: boolean,
+    ) => {
+      await act(async () => actions().setField("title", "Revisar Física"));
+      if (withTime) {
+        await act(async () => actions().setField("startDate", "16/11/2026"));
+        await act(async () => actions().setField("startTime", "14:00"));
+      }
+      await act(async () => actions().submit());
+    };
+
+    it("convida na confirmação quando o lembrete pode atrasar e abre a tela do sistema ao aceitar", async () => {
+      const { notifications, useCases, notificationUseCases } = createWithExactStatus("denied");
+      mockNavigate.mockClear();
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases, notificationUseCases));
+
+      await fillAndSubmit(() => result.current[1], true);
+
+      await waitFor(() => expect(result.current[0].created).toBe(true));
+      expect(result.current[0].exactReminderPrompt).toBe(true);
+      expect(result.current[0].reminderPermissionNotice).toBeNull();
+
+      await act(async () => result.current[1].allowExactReminders());
+      expect(notifications.exactSchedulingSettingsOpened).toBe(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/tasks");
+      expect(result.current[0].exactReminderPrompt).toBe(false);
+    });
+
+    it("não convida quando os alarmes exatos já estão permitidos ou não são exigidos", async () => {
+      for (const status of ["granted", "not-required"] as const) {
+        const { useCases, notificationUseCases } = createWithExactStatus(status);
+        const { result } = await renderHook(() => useNewTaskViewModel(useCases, notificationUseCases));
+
+        await fillAndSubmit(() => result.current[1], true);
+
+        await waitFor(() => expect(result.current[0].created).toBe(true));
+        expect(result.current[0].exactReminderPrompt).toBe(false);
+      }
+    });
+
+    it("não convida numa tarefa sem horário, que não tem lembrete", async () => {
+      const { useCases, notificationUseCases } = createWithExactStatus("denied");
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases, notificationUseCases));
+
+      await fillAndSubmit(() => result.current[1], false);
+
+      await waitFor(() => expect(result.current[0].created).toBe(true));
+      expect(result.current[0].exactReminderPrompt).toBe(false);
+    });
+  });
+
+  it("issue #213: carrega as categorias do DataSource, permite selecionar uma criada pelo estudante e recarrega ao ganhar foco", async () => {
+    const taskRepo = new MemoryTaskDataSource();
+    const categoryRepo = new MemoryCategoryDataSource(taskRepo);
+    await categoryRepo.create(createCategoryFixture({ id: "cat-fisica", name: "Física", icon: "rocket" }), "fisica");
+    await categoryRepo.delete("music", "2026-11-15T10:00:00-03:00");
+
+    const useCases = new TaskUseCases(
+      taskRepo,
+      new MemoryDailyActivityDataSource(),
+      fixedClock,
+      () => "t-custom-cat",
+      undefined,
+      categoryRepo,
+    );
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    await waitFor(() => expect(result.current[0].categoryOptions).toContain("cat-fisica"));
+    expect(result.current[0].categoryOptions).not.toContain("music");
+
+    await act(async () => result.current[1].setField("title", "Lista de Cinemática"));
+    await act(async () => result.current[1].selectCategory("cat-fisica"));
+    expect(result.current[0].fields.category).toBe("cat-fisica");
+
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect((await taskRepo.findById("t-custom-cat"))?.category).toBe("cat-fisica");
+
+    // Cria outra categoria e simula ganho de foco na tela
+    await categoryRepo.create(createCategoryFixture({ id: "cat-quimica", name: "Química", icon: "science" }), "quimica");
+    await act(async () => {
+      mockFocusCallbacks.forEach((run) => run());
+    });
+    await waitFor(() => expect(result.current[0].categoryOptions).toContain("cat-quimica"));
+  });
+});
+
+describe("useNewTaskViewModel (agenda da Nova tarefa, ODS 1.4)", () => {
+  it("monta a faixa de Hoje a +7 e escolhe o dia; Sem data limpa dia e horário", async () => {
+    const { useCases } = createVmDependencies();
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    expect(result.current[0].dayStrip).toHaveLength(DAY_STRIP_DAYS);
+    expect(result.current[0].dayStrip[0]).toEqual({ value: "15/11/2026", offset: 0, weekday: 0, day: 15, month: 11 });
+    expect(result.current[0].selectedDay).toBeNull();
+    expect(result.current[0].dateOptions).toHaveLength(OTHER_DATE_DAYS + 1);
+
+    await act(async () => result.current[1].openPicker("startDate"));
+    await act(async () => result.current[1].selectDay("16/11/2026"));
+    expect(result.current[0].fields.startDate).toBe("16/11/2026");
+    expect(result.current[0].selectedDay?.offset).toBe(1);
+    expect(result.current[0].activePicker).toBeNull();
+
+    await act(async () => result.current[1].setStartMinutes(PERIOD_STARTS.morning));
+    await act(async () => result.current[1].selectDay(""));
+    expect(result.current[0].fields).toMatchObject({ startDate: "", startTime: "", endDate: "", endTime: "" });
+    expect(result.current[0].startMinutes).toBeNull();
+  });
+
+  it("término salvo em outro dia fica como está até mudar o horário, e a mudança é avisada", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t2",
+        title: "Maratona de revisão",
+        startDate: "15/11/2026",
+        startTime: "08:00",
+        endDate: "16/11/2026",
+        endTime: "09:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t2" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].fields.title).toBe("Maratona de revisão"));
+
+    expect(result.current[0].otherDayEnd).toEqual({ date: "16/11/2026", time: "09:00" });
+    expect(result.current[0].durationMinutes).toBeNull();
+    expect(result.current[0].endMovedToSameDay).toBe(false);
+
+    // Salvar sem mexer no horário mantém o término no outro dia.
+    await act(async () => result.current[1].setField("title", "Maratona de revisão II"));
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect(await taskRepo.findById("t2")).toMatchObject({ endDate: "16/11/2026", endTime: "09:00" });
+  });
+
+  it("mudar o horário de um término em outro dia passa o término para o mesmo dia e avisa", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t3",
+        title: "Maratona de revisão",
+        startDate: "15/11/2026",
+        startTime: "08:00",
+        endDate: "16/11/2026",
+        endTime: "09:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t3" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].otherDayEnd).not.toBeNull());
+
+    await act(async () => result.current[1].shiftStart(15));
+
+    expect(result.current[0].fields).toMatchObject({ startTime: "08:15", endDate: "15/11/2026", endTime: "09:15" });
+    expect(result.current[0].otherDayEnd).toBeNull();
+    expect(result.current[0].endMovedToSameDay).toBe(true);
+  });
+
+  it("trocar o dia de uma tarefa que vira a meia-noite mantém o término depois do início", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t4",
+        title: "Plantão de estudos",
+        startDate: "15/11/2026",
+        startTime: "22:00",
+        endDate: "16/11/2026",
+        endTime: "07:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t4" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].otherDayEnd).not.toBeNull());
+
+    await act(async () => result.current[1].selectDay("17/11/2026"));
+
+    expect(result.current[0].fields).toMatchObject({
+      startDate: "17/11/2026",
+      startTime: "22:00",
+      endDate: "17/11/2026",
+      endTime: "23:00",
+    });
+    expect(result.current[0].endMovedToSameDay).toBe(true);
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+  });
+
+  it("período, − e +, duração e término ficam no mesmo dia e viram os campos de sempre", async () => {
+    const { useCases } = createVmDependencies();
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    await act(async () => result.current[1].selectDay("15/11/2026"));
+    await act(async () => result.current[1].setStartMinutes(PERIOD_STARTS.morning));
+    expect(result.current[0].fields).toMatchObject({ startTime: "08:00", endTime: "09:00", endDate: "15/11/2026" });
+    expect(result.current[0].durationMinutes).toBe(DEFAULT_DURATION);
+
+    await act(async () => result.current[1].shiftStart(-15));
+    expect(result.current[0].fields).toMatchObject({ startTime: "07:45", endTime: "08:45" });
+
+    await act(async () => result.current[1].setDurationMinutes(120));
+    expect(result.current[0].fields.endTime).toBe("09:45");
+    expect(result.current[0].durationMinutes).toBe(120);
+
+    await act(async () => result.current[1].setEndMinutes(7 * 60));
+    expect(result.current[0].fields.endTime).toBe("08:00");
+
+    await act(async () => result.current[1].setStartMinutes(23 * 60 + 45));
+    await act(async () => result.current[1].shiftStart(15));
+    expect(result.current[0].fields).toMatchObject({ startTime: "23:45", endTime: "23:59" });
+
+    await act(async () => result.current[1].clearTime());
+    expect(result.current[0].fields).toMatchObject({ startDate: "15/11/2026", startTime: "", endTime: "", endDate: "" });
+  });
+
+  it("grade de horário: hora, depois quarto de hora, para o início ou o término", async () => {
+    const { useCases } = createVmDependencies();
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    await act(async () => result.current[1].selectDay("15/11/2026"));
+    await act(async () => result.current[1].openTimePicker("start"));
+    expect(result.current[0].timePicker).toEqual({ target: "start", hour: null });
+    await act(async () => result.current[1].pickHour(14));
+    await act(async () => result.current[1].backToHours());
+    expect(result.current[0].timePicker).toEqual({ target: "start", hour: null });
+    await act(async () => result.current[1].pickHour(14));
+    await act(async () => result.current[1].pickQuarter(30));
+    expect(result.current[0].timePicker).toBeNull();
+    expect(result.current[0].startMinutes).toBe(14 * 60 + 30);
+
+    await act(async () => result.current[1].openTimePicker("end"));
+    await act(async () => result.current[1].pickHour(16));
+    await act(async () => result.current[1].pickQuarter(0));
+    expect(result.current[0].endMinutes).toBe(16 * 60);
+    expect(result.current[0].durationMinutes).toBe(90);
+
+    await act(async () => result.current[1].openTimePicker("start"));
+    await act(async () => result.current[1].closeTimePicker());
+    expect(result.current[0].timePicker).toBeNull();
+  });
+
+  it("a descrição abre pelo botão e já vem aberta quando tem texto", async () => {
+    const { useCases } = createVmDependencies();
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    expect(result.current[0].descriptionOpen).toBe(false);
+    await act(async () => result.current[1].openDescription());
+    expect(result.current[0].descriptionOpen).toBe(true);
+    await act(async () => result.current[1].reset());
+    expect(result.current[0].descriptionOpen).toBe(false);
+    await act(async () => result.current[1].setField("description", "Capítulo 3"));
+    expect(result.current[0].descriptionOpen).toBe(true);
   });
 });
 

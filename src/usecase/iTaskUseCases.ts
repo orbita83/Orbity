@@ -1,9 +1,13 @@
+import type { Category } from "@/model/entities/category";
 import type { LocalDate } from "@/model/entities/localDate";
 import type { CreateTaskInput, Task, UpdateTaskInput } from "@/model/entities/task";
+import type { NotificationPermissionStatus } from "@/model/services/iNotificationService";
 
 /** Casos de uso da funcionalidade de Tarefas (ARCHITECTURE.md). */
 export interface ITaskUseCases {
   listTasks(): Promise<Task[]>;
+  /** Lista as categorias disponíveis no DataSource para o seletor e os cards de tarefas (issue #213). */
+  listCategories(): Promise<Category[]>;
   /**
    * Busca uma tarefa avulsa pelo id, para editá-la.
    *
@@ -19,4 +23,8 @@ export interface ITaskUseCases {
   toggleTaskCompletion(id: string): Promise<Task>;
   togglePinTasks(ids: readonly string[]): Promise<Task[]>;
   deleteTasks(ids: readonly string[]): Promise<void>;
+  /** Sincroniza os lembretes agendados no sistema com as tarefas avulsas abertas que possuem horário futuro (RF-0021, RN-0011). */
+  reconcileScheduledReminders?(): Promise<void>;
+  /** Consulta ou solicita permissão de notificações sem bloquear o salvamento da tarefa (RF-0021 CA-05). */
+  ensureReminderPermission?(): Promise<NotificationPermissionStatus>;
 }

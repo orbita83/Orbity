@@ -1,6 +1,6 @@
 # Rotinas: domínio, persistência e integração com a sequência
 
-> **Status:** Proposed (aguardando revisão humana) · **Autor:** MateusARJ · **Data:** 2026-11-15 · **Issue:** #132
+> **Status:** Implemented (PR #130; sem `/egm:egm-review`) · **Autor:** MateusARJ · **Data:** 2026-11-15 · **Issue:** #132
 >
 > Continua o PR #130, que trouxe só o visual das telas 3, 3.1, 3.2, 3.3 e 3.4 do protótipo do Claude Design, e se apoia no domínio de Tarefas do PR #129 ([tarefas.md](tarefas.md)).
 
@@ -33,14 +33,16 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 ## Decisions & Open Questions
 
 - **R1 — Tarefas da rotina:** são `Task` com `routineId` e `position`. A tabela `tasks` ganha as colunas `routine_id` e `position`. Tarefas com `routineId` não aparecem na tela Tarefas e não contam como tarefa avulsa para a sequência (RN-0002, D1 de [tela-inicial-base.md](tela-inicial-base.md)). Isso resolve a lacuna "Tarefas de Rotina vs. Gerais" do `05-padroes.md`. "+ Adicionar tarefa" cria uma tarefa nova, ligada à rotina, e não associa uma tarefa já existente (pendência do FL-0005).
-- **R2 — Estado por dia:** a conclusão da ocorrência (`routine_occurrences`) e as marcações das tarefas (`routine_task_checks`) são guardadas por data local. No dia seguinte, tudo começa desmarcado. O campo `completed` do `Task` não é usado pelas tarefas de rotina.
+- **R2 — Estado por dia e virada do dia (issue #210):** a conclusão da ocorrência (`routine_occurrences`) e as marcações das tarefas (`routine_task_checks`) são guardadas por data local. No dia seguinte, tudo começa desmarcado. O campo `completed` do `Task` não é usado pelas tarefas de rotina. O serviço `IDayChangeService` (`src/model/services/iDayChangeService.ts`), implementado por `SystemDayChangeService` (`src/infra/services/systemDayChangeService.ts`), combina `AppState` (retorno do segundo plano), agendamento para a próxima meia-noite local e detecção de mudança de data/fuso do aparelho. As ViewModels de Rotinas, Detalhe da rotina e Tela Inicial assinam a mudança de dia via Use Cases (`subscribeDayChange`) e recarregam automaticamente quando a data local muda, sem alterar ocorrências nem a sequência dos dias anteriores.
 - **R3 — Desmarcar uma tarefa depois de concluir (EC-0006):** só aquela tarefa volta a pendente, e a ocorrência continua concluída. Marcar todas as tarefas, uma a uma, **não** conclui a rotina sozinha. A rotina só é concluída por "Marcar como concluída" ou pelo círculo da lista.
 - **R4 — "Desmarcar todos" e o círculo de uma rotina concluída:** reabrem a ocorrência e desmarcam as tarefas do dia. O dia continua na sequência (RF-0014 CA-04).
 - **R5 — Concluir de novo no mesmo dia:** não faz nada. Não há segundo registro nem mensagem de erro, para ficar sem punição (RF-0011 CA-05, EC-0004).
-- **R6 — Dia não configurado (RF-0012 CA-04):**
+- **R6 — Dia não configurado e indicação de próximo retorno (RF-0012 CA-04 e CA-05, issue #210):**
   - A lista mostra todas as rotinas.
   - O resumo "X de Y concluídas" conta só as rotinas de hoje.
-  - Em dia inativo, o círculo da lista, os círculos das tarefas e o "Marcar como concluída" ficam desabilitados, com o texto de apoio "Esta rotina não é de hoje."
+  - A função pura `nextActiveDay(routine, from)` calcula no domínio (`src/model/entities/routine.ts`) a próxima data local em que a rotina volta (`date`, `weekday`, `daysAhead` de 1 a 7).
+  - Em dia inativo ou quando a ocorrência de hoje já foi concluída, o card e o detalhe exibem quando a rotina volta (`"Volta amanhã"`, `"Volta na quarta-feira"`, `"Volta no sábado"`, `"Volta na próxima segunda-feira"` quando `daysAhead === 7`), substituindo o antigo texto estático `"Esta rotina não é de hoje."`.
+  - Em dia inativo, o círculo da lista, os círculos das tarefas e o "Marcar como concluída" ficam desabilitados.
   - O domínio também recusa a conclusão nesses dias (`ValidationError`).
   - A reordenação continua liberada.
 - **R7 — Excluir com "Desfazer":**
@@ -48,7 +50,7 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
   - Rotinas excluídas não aparecem na lista nem no detalhe, e não liberam o Modo Foco.
   - Ocorrências e dias registrados não mudam: "Sua sequência, suas estrelas e suas conquistas continuam do mesmo jeito".
   - A remoção física fica para depois.
-- **R8 — Ícone:** o UC-0005 fala em "categoria (opcional)", e o protótipo 3.1 usa o ícone, com "Geral" como padrão. Desde a issue #159, o domínio guarda um id, e não o nome do ícone: `RoutineIcon = "general" | TaskCategoryId` (`ROUTINE_ICONS`, com `DEFAULT_ROUTINE_ICON = "general"`). Os ids são os mesmos das categorias de tarefa (`tarefas.md`, T3), mais "general". O símbolo do Material Symbols e o rótulo de cada id ficam em `src/view/routinesCopy.ts` (`ROUTINE_ICON_SYMBOLS` e `ROUTINE_ICON_LABELS`), e os rótulos da rotina podem continuar diferentes dos da categoria (ex.: "Livro" e "Leitura" para `reading`). A migração v4 converte os ícones já gravados (`track_changes` → `general`, `menu_book` → `reading`, `calculate` → `mathematics`, `translate` → `languages`, `science` → `science`, `code` → `programming` e `music_note` → `music`).
+- **R8 — Ícone (a lista de categorias passou a ser persistida na issue #212, ver [categorias.md](categorias.md)):** o UC-0005 fala em "categoria (opcional)", e o protótipo 3.1 usa o ícone, com "Geral" como padrão. Desde a issue #159, o domínio guarda um id, e não o nome do ícone: `RoutineIcon = "general" | TaskCategoryId` (`ROUTINE_ICONS`, com `DEFAULT_ROUTINE_ICON = "general"`). Os ids são os mesmos das categorias de tarefa (`tarefas.md`, T3), mais "general". O símbolo do Material Symbols e o rótulo de cada id ficam em `src/view/routinesCopy.ts` (`ROUTINE_ICON_SYMBOLS` e `ROUTINE_ICON_LABELS`), e os rótulos da rotina podem continuar diferentes dos da categoria (ex.: "Livro" e "Leitura" para `reading`). A migração v4 converte os ícones já gravados (`track_changes` → `general`, `menu_book` → `reading`, `calculate` → `mathematics`, `translate` → `languages`, `science` → `science`, `code` → `programming` e `music_note` → `music`).
 - **R9 — Modo Foco:** há alvo quando existe ao menos uma tarefa avulsa **ou** uma rotina não excluída (RN-0001). O `TaskActivityDataSource` passa a receber o DataSource de rotinas.
 - **R10 — Progresso da Início (RN-0007, issue #138):** o card passa a se chamar "Seu progresso". `concluídas = tarefas avulsas concluídas + rotinas de hoje concluídas hoje` e `total = tarefas avulsas + rotinas de hoje`. As tarefas de rotina não contam sozinhas, e uma rotina fora do dia não entra no total. `IActivityDataSource.getProgressCounts(today)` recebe o dia do `HomeUseCases`, que o lê do relógio.
 - **R11 — Editar rotina (RF-0009, UC-0007, FL-0007, issue #137):** reaproveita o formulário de Nova rotina (`new-routine?id=<id>`), como a edição de tarefas. As tarefas chegam ao caso de uso na ordem final, com `id` quando já existem. As que têm `id` são mantidas (renomear ou reordenar preserva a marcação de hoje), as novas entram desmarcadas, e as ausentes são removidas com as marcações delas. A ocorrência do dia e a sequência nunca mudam por uma edição, e a edição vale em qualquer dia. Sair com alterações pergunta "Descartar alterações?". O estado vazio do detalhe ganha o atalho "Adicionar tarefas", que abre a edição.

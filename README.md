@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/orbity-logo.png" alt="Orbity: planeta roxo com anéis ao lado do nome Orbity" width="640">
+<img src="design-system/images/brand/orbity-logo.png" alt="Orbity: planeta roxo com anel ao lado do nome Orbity" width="640">
 
 ### Organize seus estudos. Construa sua constância. Acompanhe sua órbita.
 
@@ -15,7 +15,7 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 [![Android](https://img.shields.io/badge/Android-alvo_principal-9333EA?style=for-the-badge&logo=android&logoColor=white)](#-build-e-distribuição-android)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/orbita83/Orbity/ci.yml?branch=development&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/orbita83/Orbity/actions/workflows/ci.yml)
-[![Versão](https://img.shields.io/badge/versão-0.1.0-A855F7?style=flat-square)](./CONTRIBUTING.md#4-processo-de-publicação-e-governança-de-releases)
+[![Versão](https://img.shields.io/badge/versão-0.2.0-A855F7?style=flat-square)](./CONTRIBUTING.md#4-processo-de-publicação-e-governança-de-releases)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-6366F1?style=flat-square)](./LICENSE)
 [![Storybook](https://img.shields.io/badge/Storybook-10-FF4785?style=flat-square&logo=storybook&logoColor=white)](./docs/storybook.md)
 [![Jest](https://img.shields.io/badge/testes-Jest-C21325?style=flat-square&logo=jest&logoColor=white)](./docs/06-quality/guia-testes.md)
@@ -73,7 +73,7 @@ Rotinas com ícone, dias da semana e tarefas próprias. Detalhe com progresso do
 Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém o planeta girando.
 
 #### 👤 Perfil
-Cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas, Categorias e Ajustes.
+Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas e Categorias.
 
 #### 🌠 Em construção
 **Cosmos** (constelação de estrelas de sequência e conquistas), **Conquistas**, **Categorias** e **Configurações** já têm rota e estão especificados no Design System.
@@ -110,7 +110,7 @@ Cabeçalho do estudante com nome editável, cards de métricas e atalhos para Co
 | **Plataforma e rotas** | Expo SDK · Expo Router | `~57.0.30` · `~57.0.28` |
 | **Linguagem** | TypeScript (`"strict": true`) | `~6.0.3` |
 | **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.5.1` · `~2.32.0` · `15.15.4` |
-| **Persistência local** | `expo-sqlite` (Android) · `better-sqlite3` (testes) | `57.0.5` · `13.2.0` |
+| **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `57.0.7` · Node.js 24 |
 | **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.4` |
 | **Testes** | Jest · `jest-expo` · Testing Library | `~29.7.0` · `~57.0.6` · `^14.1.0` |
 | **Qualidade** | ESLint · Husky · lint-staged · Commitlint | `^9` · `^9.1.7` · `^16.4.0` · `^21.2.3` |
@@ -124,8 +124,8 @@ Cabeçalho do estudante com nome editável, cards de métricas e atalhos para Co
 
 | Ferramenta | Versão | Observação |
 | :--- | :--- | :--- |
-| **Node.js** | 22 LTS | Mesma versão do runner do [CI](./.github/workflows/ci.yml). |
-| **npm** | 10+ | Distribuído com o Node.js 22. |
+| **Node.js** | 24 LTS | Fixado no [`.nvmrc`](./.nvmrc), lido também pelo [CI](./.github/workflows/ci.yml). Os testes usam o `node:sqlite`, embutido no Node.js. |
+| **npm** | 11 (`11.19.1`) | Fixado no campo `packageManager` do `package.json` e distribuído com o Node.js 24.22.3. O `package-lock.json` só pode ser gerado com o npm 11 ([`CONTRIBUTING.md` — Seção 2.2](./CONTRIBUTING.md#22-preparação-da-branch)). |
 | **Git** | 2.38+ | Com suporte a `git switch`. |
 | **Android** *(opcional)* | — | Aparelho com **Expo Go** (SDK 57) ou *development build*, **ou** emulador do Android Studio com `adb`. |
 
@@ -143,7 +143,10 @@ cd Orbity
 git switch development
 git pull --ff-only origin development
 
-# 3. Instale as dependências (também ativa os hooks do Husky)
+# 3. Use a versão do Node.js do projeto (lida do .nvmrc)
+nvm use
+
+# 4. Instale as dependências (também ativa os hooks do Husky)
 npm ci
 ```
 
@@ -151,7 +154,7 @@ npm ci
 
 ```bash
 npm start          # Servidor de desenvolvimento do Expo (Metro)
-npm run android    # Abre no emulador ou no aparelho conectado via adb
+npm run android    # Compila o app nativo e instala no emulador ou no aparelho via adb (exige o SDK Android)
 npm run storybook  # Catálogo de componentes em http://localhost:6006
 ```
 
@@ -163,14 +166,17 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | Script | Comando | Finalidade |
 | :--- | :--- | :--- |
 | `npm start` | `expo start` | Servidor de desenvolvimento (Metro Bundler). |
-| `npm run android` | `expo start --android` | Abre no emulador Android ou no aparelho via `adb`. |
-| `npm run ios` | `expo start --ios` | Simulador iOS (macOS + Xcode). Fora do foco atual. |
+| `npm run android` | `expo run:android` | Compila o app nativo e instala no emulador Android ou no aparelho via `adb`. Exige o SDK Android (Android Studio). Com um cliente já instalado no aparelho, use `npm start` e abra por ele. |
+| `npm run ios` | `expo run:ios` | Compila e abre no simulador iOS (macOS + Xcode). Fora do foco atual. |
 | `npm run lint` | `expo lint` | Verificação estática com ESLint. |
 | `npm run lint:architecture` | `node scripts/lint-architecture.mjs` | Verifica os limites entre as camadas da arquitetura. |
+| `npm run typecheck` | `expo customize tsconfig.json && tsc --noEmit` | Regenera rotas tipadas do Expo Router e verifica tipos TypeScript. |
 | `npm test` | `jest --watchAll=false` | Suíte completa, não interativa. |
 | `npm run test:watch` | `jest --watch` | Jest em modo interativo. |
 | `npm run storybook` | `storybook dev -p 6006` | Storybook na porta 6006. |
 | `npm run build-storybook` | `storybook build` | Build estático em `storybook-static/`. |
+| `npm run build:planet-scene` | `node scripts/build-planet-bundle.mjs` | Regenera `src/view/planets/planetSceneHtml.ts` (cena 3D dos planetas) depois de alterar `src/view/planets/`. |
+| `npm run build:planet-posters` | `node scripts/render-planet-posters.mjs` | Regenera os pôsteres PNG dos planetas em `assets/cosmos/` (precisa de Chrome; `CHROME_BIN` sobrepõe). |
 
 </details>
 
@@ -214,7 +220,7 @@ src/
 
 - **Navegação na ViewModel:** a View não chama hooks de navegação; quem usa o `router` do `expo-router` é a ViewModel.
 - **Erros tipados:** a Infra converte falhas técnicas em subclasses de `DomainError`; só a ViewModel usa `try/catch` e decide com `instanceof`. A View apenas lê `error` e `loading`.
-- **Persistência isolada:** só `src/infra/database/expoSqlExecutor.ts` importa o `expo-sqlite` ([ADR-0001](./docs/05-architecture/decisions/ADR-0001.md)). Os testes usam um executor sobre `better-sqlite3`.
+- **Persistência isolada:** só `src/infra/database/expoSqlExecutor.ts` importa o `expo-sqlite` ([ADR-0001](./docs/05-architecture/decisions/ADR-0001.md)). Os testes usam um executor sobre o `node:sqlite`, embutido no Node.js.
 - **Testabilidade em três níveis:** as ViewModels recebem um `I*UseCases` opcional, o que permite substituir dependências no Use Case, no container ou na ViewModel.
 - **Alias:** `@/*` aponta para `src/*` e `@/assets/*` para `assets/*`.
 
@@ -245,6 +251,7 @@ O **ODS** adapta o **Material Design 3** à identidade cósmica do Orbity e defi
 | [`04-componentes/`](./design-system/04-componentes/) | Especificação de cada componente. |
 | [`05-padroes.md`](./design-system/05-padroes.md) | Fluxos de interação e composição de telas. |
 | [`06-acessibilidade.md`](./design-system/06-acessibilidade.md) | Contraste, alvos de toque, foco, leitores de tela e redução de movimento. |
+| [`09-fundamentos-ihc.md`](./design-system/09-fundamentos-ihc.md) | Fundamentos de IHC (Norman, Shneiderman, Nielsen, usabilidade e acessibilidade mobile) e critérios da WCAG 2.2, verificados pelas skills `ods-ux-check` e `ods-a11y-check`. |
 
 > [!IMPORTANT]
 > Ao alterar `src/view/theme/tokens.ts`, rode `node tests/ods-theme.test.cjs`. Ele valida os valores dos temas e as razões de contraste, e **não** é coletado pelo Jest.
@@ -257,16 +264,17 @@ O CI ([`ci.yml`](./.github/workflows/ci.yml)) roda em todo Pull Request para `de
 
 ```bash
 npm run lint                     # 1. ESLint
-npx --no-install tsc --noEmit    # 2. Tipos TypeScript (modo estrito)
-npm run build-storybook          # 3. Build do Storybook (uma story quebrada falha o CI)
-npm test                         # 4. Jest + Testing Library
-node tests/ods-theme.test.cjs    # 5. Contratos de tema e contraste do ODS
+npm run lint:architecture        # 2. Limites entre as camadas da arquitetura
+npm run typecheck                # 3. Rotas tipadas do Expo Router + tipos TypeScript (modo estrito)
+npm run build-storybook          # 4. Build do Storybook (uma story quebrada falha o CI)
+npm test                         # 5. Jest + Testing Library
+node tests/ods-theme.test.cjs    # 6. Contratos de tema e contraste do ODS
 node scripts/verify-local-hooks.mjs  # Ao alterar .husky/, scripts/ ou commitlint.config.cjs
 ```
 
 | Hook do Husky | O que executa |
 | :--- | :--- |
-| `pre-commit` | ESLint nos arquivos preparados (lint-staged). |
+| `pre-commit` | ESLint nos arquivos preparados e, se o commit incluir arquivos de `src/`, o linter de arquitetura (lint-staged, em `lint-staged.config.mjs`). |
 | `commit-msg` | Commitlint no formato do projeto. |
 | `pre-push` | `scripts/validate-branch.mjs` (nome da branch). |
 
@@ -328,7 +336,7 @@ gitGraph
 
 | Área | Onde encontrar |
 | :--- | :--- |
-| 🧭 **Contribuição e governança** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) |
+| 🧭 **Contribuição e governança** | [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`.coderabbit.yaml`](./.coderabbit.yaml) |
 | 🏛️ **Arquitetura** | [`ARCHITECTURE.md`](./ARCHITECTURE.md) · [ADRs](./docs/05-architecture/decisions/) |
 | 📏 **Convenções de código** | [`RULES.md`](./RULES.md) |
 | 🤖 **Agentes de IA** | [`AGENTS.md`](./AGENTS.md) · [`CLAUDE.md`](./CLAUDE.md) |

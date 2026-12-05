@@ -2,13 +2,20 @@ import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { fn } from "storybook/test";
+import { createDefaultCategories } from "../model/entities/category";
 import { LocalDate } from "../model/entities/localDate";
 import { ValidationError } from "../model/errors";
 import type { ITaskUseCases } from "../usecase/iTaskUseCases";
-import { useNewTaskViewModel } from "../viewmodel/useNewTaskViewModel";
+import {
+  DAY_STRIP_DAYS,
+  TIME_PICKER_OPTIONS,
+  buildDatePickerOptions,
+  toStripDay,
+  useNewTaskViewModel,
+} from "../viewmodel/useNewTaskViewModel";
 import { useTasksViewModel } from "../viewmodel/useTasksViewModel";
 import { PROTOTYPE_TASKS } from "./__fixtures__/taskList.fixture";
-import { NewTaskScreenContent } from "./new-task-content";
+import { NewTaskScreenContent, type NewTaskScreenContentProps } from "./new-task-content";
 import { TasksScreenContent, type TasksScreenContentProps } from "./tasks-content";
 import { themes } from "./theme/tokens";
 
@@ -23,6 +30,7 @@ const storyClock = {
 
 const createStoryTaskUseCases = (): ITaskUseCases => ({
   listTasks: async () => [],
+  listCategories: async () => [...createDefaultCategories()],
   getTask: async () => {
     throw new ValidationError("Tarefa não encontrada.");
   },
@@ -63,6 +71,8 @@ const createStoryTaskUseCases = (): ITaskUseCases => ({
   deleteTasks: async () => undefined,
 });
 
+const pickTitles = (ids: string[]) => PROTOTYPE_TASKS.filter((task) => ids.includes(task.id)).map(({ id, title }) => ({ id, title }));
+
 const baseArgs: TasksScreenContentProps = {
   visibleTasks: [...PROTOTYPE_TASKS],
   pendingCount: 3,
@@ -72,6 +82,8 @@ const baseArgs: TasksScreenContentProps = {
   selectedIds: [],
   allSelectedPinned: false,
   confirmDeleteVisible: false,
+  deleteCount: 0,
+  deleteItems: [],
   loading: false,
   errorKey: null,
   selectFilter: fn(),
@@ -79,8 +91,11 @@ const baseArgs: TasksScreenContentProps = {
   startSelection: fn(),
   toggleSelected: fn(),
   cancelSelection: fn(),
-  selectAll: fn(),
+  allSelected: false,
+  toggleSelectAll: fn(),
   pinSelected: fn(),
+  togglePinTask: fn(),
+  requestDeleteTask: fn(),
   requestDelete: fn(),
   cancelDelete: fn(),
   confirmDelete: fn(),
@@ -119,11 +134,11 @@ export const Selecao: Story = {
 };
 export const ConfirmarExclusaoIndividual: Story = {
   name: "2.3 · Confirmar exclusão individual",
-  args: { selectionMode: true, selectedIds: ["a"], confirmDeleteVisible: true },
+  args: { selectionMode: true, selectedIds: ["a"], confirmDeleteVisible: true, deleteCount: 1, deleteItems: pickTitles(["a"]) },
 };
 export const ConfirmarExclusao: Story = {
   name: "2.3 · Confirmar exclusão múltipla",
-  args: { selectionMode: true, selectedIds: ["a", "b"], confirmDeleteVisible: true },
+  args: { selectionMode: true, selectedIds: ["a", "b"], confirmDeleteVisible: true, deleteCount: 2, deleteItems: pickTitles(["a", "b"]) },
 };
 
 const InteractiveList = () => {
@@ -144,6 +159,72 @@ const InteractiveForm = () => {
 export const NovaTarefa: Story = {
   name: "2.1 e 2.2 · Nova tarefa (interativa)",
   render: () => <InteractiveForm />,
+};
+
+const storyToday = storyClock.todayLocal();
+const storyStrip = Array.from({ length: DAY_STRIP_DAYS }, (_, offset) => toStripDay(storyToday.addDays(offset), storyToday));
+
+/** Nova tarefa com props fixas: hoje, das 08:00 às 09:00, em Programação. */
+const scheduledForm = (overrides: Partial<NewTaskScreenContentProps> = {}): NewTaskScreenContentProps => ({
+  fields: {
+    title: "Revisar SOLID",
+    description: "",
+    startDate: storyStrip[0].value,
+    startTime: "08:00",
+    endDate: storyStrip[0].value,
+    endTime: "09:00",
+    category: "programming",
+  },
+  titleError: false,
+  formError: null,
+  activePicker: null,
+  dateOptions: buildDatePickerOptions(storyToday),
+  timeOptions: TIME_PICKER_OPTIONS,
+  categoryOptions: createDefaultCategories().map((category) => category.id),
+  categories: createDefaultCategories(),
+  submitting: false,
+  created: false,
+  dayStrip: storyStrip,
+  selectedDay: storyStrip[0],
+  startMinutes: 8 * 60,
+  endMinutes: 9 * 60,
+  durationMinutes: 60,
+  timePicker: null,
+  descriptionOpen: false,
+  setField: fn(),
+  selectCategory: fn(),
+  openPicker: fn(),
+  closePicker: fn(),
+  submit: fn(),
+  reset: fn(),
+  selectDay: fn(),
+  setStartMinutes: fn(),
+  shiftStart: fn(),
+  setDurationMinutes: fn(),
+  setEndMinutes: fn(),
+  clearTime: fn(),
+  openTimePicker: fn(),
+  pickHour: fn(),
+  pickQuarter: fn(),
+  backToHours: fn(),
+  closeTimePicker: fn(),
+  openDescription: fn(),
+  onClose: fn(),
+  onFinish: fn(),
+  ...overrides,
+});
+
+export const NovaTarefaComHorario: Story = {
+  name: "Nova tarefa · com dia, horário e categoria (1.4)",
+  render: () => <NewTaskScreenContent {...scheduledForm()} />,
+};
+export const NovaTarefaGradeHorario: Story = {
+  name: "Nova tarefa · grade de horário (1.4)",
+  render: () => <NewTaskScreenContent {...scheduledForm({ timePicker: { target: "start", hour: 8 } })} />,
+};
+export const NovaTarefaCriada: Story = {
+  name: "Nova tarefa · Tarefa criada! (1.4)",
+  render: () => <NewTaskScreenContent {...scheduledForm({ created: true })} />,
 };
 
 const styles = StyleSheet.create({

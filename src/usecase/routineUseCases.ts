@@ -1,3 +1,4 @@
+import { FOCUS_CYCLE_NOTIFICATION_ID } from "@/model/entities/focusSession";
 import type { LocalDate } from "@/model/entities/localDate";
 import {
   type CreateRoutineInput,
@@ -5,14 +6,24 @@ import {
   type RoutineDetails,
   type RoutineOverview,
   type UpdateRoutineInput,
+  DEFAULT_ROUTINE_ICON,
   isRoutineActiveOn,
+  nextActiveDay,
 } from "@/model/entities/routine";
+import { createDefaultCategories, isDefaultCategoryId, type Category } from "@/model/entities/category";
+import { createStreakStar } from "@/model/entities/star";
 import type { Task } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
+import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
+import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IRoutineDataSource } from "@/model/datasources/iRoutineDataSource";
+import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { ITaskDataSource } from "@/model/datasources/iTaskDataSource";
 import type { IClockService } from "@/model/services/iClockService";
+import type { DayChangeListener, IDayChangeService } from "@/model/services/iDayChangeService";
+import type { INotificationService } from "@/model/services/iNotificationService";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { validateCreateRoutineInput, validateUpdateRoutineInput } from "@/usecase/routineInputValidation";
 
@@ -28,6 +39,7 @@ const NOT_TODAY = "Esta rotina não é de hoje.";
 const TASK_NOT_FOUND = "Tarefa não encontrada nesta rotina.";
 
 /** Regras de Rotinas (rotinas.md). Depende só dos contratos do domínio (ARCHITECTURE.md §3.1). */
+
 export class RoutineUseCases implements IRoutineUseCases {
   constructor(
     private readonly routineDataSource: IRoutineDataSource,
@@ -35,7 +47,41 @@ export class RoutineUseCases implements IRoutineUseCases {
     private readonly dailyActivityDataSource: IDailyActivityDataSource,
     private readonly clock: IClockService,
     private readonly generateId: () => string = defaultGenerateId,
+    private readonly dayChangeService?: IDayChangeService,
+    private readonly starDataSource?: IStarDataSource,
+    private readonly categoryDataSource?: ICategoryDataSource,
+    private readonly focusSessionDataSource?: IFocusSessionDataSource,
+    private readonly notificationService?: INotificationService,
+    private readonly achievements?: IAchievementUseCases,
   ) {}
+
+  /**
+   * O ícone é "general" ou uma categoria que existe (categorias.md, RF-0020). Sem o DataSource de
+   * categorias, só as padrão são aceitas, como antes da issue #212.
+   */
+  private async assertIconExists(icon: string): Promise<void> {
+    if (icon === DEFAULT_ROUTINE_ICON) {
+      return;
+    }
+    const exists = this.categoryDataSource
+      ? (await this.categoryDataSource.findById(icon)) !== null
+      : isDefaultCategoryId(icon);
+    if (!exists) {
+      throw new ValidationError("Ícone de rotina inválido.");
+    }
+  }
+
+  subscribeDayChange(listener: DayChangeListener): () => void {
+    return this.dayChangeService ? this.dayChangeService.subscribe(listener) : () => undefined;
+  }
+
+  /** Lista as categorias persistidas no DataSource, com fallback para as 6 padrão (issue #213). */
+  async listCategories(): Promise<Category[]> {
+    if (this.categoryDataSource) {
+      return this.categoryDataSource.listAll();
+    }
+    return [...createDefaultCategories(this.clock.now())];
+  }
 
   async listRoutines(): Promise<RoutineOverview[]> {
     const today = this.clock.todayLocal();
@@ -50,6 +96,7 @@ export class RoutineUseCases implements IRoutineUseCases {
         taskCount: (await this.taskDataSource.listByRoutine(routine.id)).length,
         activeToday: isRoutineActiveOn(routine, today),
         doneToday: done.has(routine.id),
+        nextActiveDay: nextActiveDay(routine, today),
       })),
     );
   }
@@ -61,6 +108,7 @@ export class RoutineUseCases implements IRoutineUseCases {
 
   async createRoutine(input: CreateRoutineInput): Promise<Routine> {
     const normalized = validateCreateRoutineInput(input);
+    await this.assertIconExists(normalized.icon);
     const now = this.clock.now();
     const routine: Routine = Object.freeze({
       id: this.generateId(),
@@ -79,6 +127,7 @@ export class RoutineUseCases implements IRoutineUseCases {
 
   async updateRoutine(input: UpdateRoutineInput): Promise<RoutineDetails> {
     const normalized = validateUpdateRoutineInput(input);
+    await this.assertIconExists(normalized.icon);
     const current = await this.requireRoutine(normalized.id);
     const existing = new Map((await this.taskDataSource.listByRoutine(current.id)).map((task) => [task.id, task]));
     const now = this.clock.now();
@@ -117,7 +166,14 @@ export class RoutineUseCases implements IRoutineUseCases {
   }
 
   async deleteRoutine(id: string): Promise<void> {
-    await this.routineDataSource.markDeleted(id, this.clock.now());
+    const nowIso = this.clock.now();
+    await this.routineDataSource.markDeleted(id, nowIso);
+    if (this.focusSessionDataSource) {
+      const ended = await this.focusSessionDataSource.endActiveByTarget("routine", id, nowIso);
+      if (ended && this.notificationService) {
+        await this.notificationService.cancel(FOCUS_CYCLE_NOTIFICATION_ID).catch(() => undefined);
+      }
+    }
   }
 
   async restoreRoutine(id: string): Promise<void> {
@@ -133,8 +189,10 @@ export class RoutineUseCases implements IRoutineUseCases {
       const now = this.clock.now();
       const tasks = await this.taskDataSource.listByRoutine(id);
       await this.routineDataSource.completeOccurrence(id, today, tasks.map((task) => task.id), now);
-      // Concluir a rotina conta para a sequência (RN-0002); o registro do dia é idempotente.
+      // Concluir a rotina conta para a sequência e concede a estrela do dia (RN-0002, RN-0003); o registro é idempotente.
       await this.dailyActivityDataSource.recordDay(today, now);
+      await this.starDataSource?.awardIfNew(createStreakStar(today, now));
+      await this.achievements?.checkAfterAction({ kind: "routine", at: now });
     }
     return this.loadDetails(routine, today);
   }
@@ -219,6 +277,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       taskCount: tasks.length,
       activeToday: isRoutineActiveOn(routine, today),
       doneToday: completed.includes(routine.id),
+      nextActiveDay: nextActiveDay(routine, today),
       tasks: tasks.map((task) => ({ task, checkedToday: checked.has(task.id) })),
     };
   }

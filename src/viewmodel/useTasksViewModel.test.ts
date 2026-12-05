@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
+import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { createTaskFixture } from "@/model/__fixtures__/task.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import { DataSourceError } from "@/model/errors";
@@ -91,8 +93,14 @@ describe("useTasksViewModel", () => {
     await act(async () => result.current[1].toggleSelected("b"));
     expect(result.current[0].selectedIds).toEqual(["c"]);
 
-    await act(async () => result.current[1].selectAll());
+    await act(async () => result.current[1].toggleSelectAll());
     expect(result.current[0].selectedIds).toEqual(["a", "b", "c", "d"]);
+    expect(result.current[0].allSelected).toBe(true);
+
+    // ODS 1.4: com todas marcadas, "Limpar" desmarca todas e a seleção continua aberta.
+    await act(async () => result.current[1].toggleSelectAll());
+    expect(result.current[0].selectedIds).toEqual([]);
+    expect(result.current[0].selectionMode).toBe(true);
 
     await act(async () => result.current[1].cancelSelection());
     expect(result.current[0].selectionMode).toBe(false);
@@ -121,7 +129,12 @@ describe("useTasksViewModel", () => {
 
     await act(async () => result.current[1].cancelDelete());
     expect(result.current[0].totalCount).toBe(4);
+    // Cancelar a exclusão sai da seleção: nada fica marcado.
+    expect(result.current[0].confirmDeleteVisible).toBe(false);
+    expect(result.current[0].selectionMode).toBe(false);
+    expect(result.current[0].selectedIds).toEqual([]);
 
+    await act(async () => result.current[1].startSelection("a"));
     await act(async () => result.current[1].requestDelete());
     await act(async () => result.current[1].confirmDelete());
     expect(result.current[0].totalCount).toBe(3);
@@ -181,6 +194,41 @@ describe("useTasksViewModel", () => {
     await waitFor(() => expect(result.current[0].totalCount).toBe(1));
   });
 
+  it("permite desfazer a exclusão de tarefas dentro da janela antes de confirmar no repositório", async () => {
+    jest.useFakeTimers();
+    try {
+      const taskRepo = new MemoryTaskDataSource([
+        createTaskFixture({ id: "t1", title: "Estudar Cálculo", createdAt: "2026-11-15T08:00:00-03:00" }),
+      ]);
+      const deleteSpy = jest.spyOn(taskRepo, "deleteMany");
+      const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+
+      const { result } = await renderHook(() => useTasksViewModel(useCases));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      await act(async () => result.current[1].requestDeleteTask("t1"));
+      await act(async () => result.current[1].confirmDelete());
+      expect(result.current[0].totalCount).toBe(0);
+      expect(result.current[0].deletedTasksNotice).toEqual({ count: 1, title: "Estudar Cálculo" });
+      expect(deleteSpy).not.toHaveBeenCalled();
+
+      await act(async () => result.current[1].undoDelete());
+      expect(result.current[0].totalCount).toBe(1);
+      expect(result.current[0].deletedTasksNotice).toBeNull();
+      expect(deleteSpy).not.toHaveBeenCalled();
+
+      await act(async () => result.current[1].requestDeleteTask("t1"));
+      await act(async () => result.current[1].confirmDelete());
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith(["t1"]));
+      expect(result.current[0].deletedTasksNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("exibe erro ao falhar o carregamento e limpa ao tentar novamente", async () => {
     const listTasks = jest
       .fn<Promise<ReturnType<typeof createTaskFixture>[]>, []>()
@@ -188,6 +236,7 @@ describe("useTasksViewModel", () => {
       .mockResolvedValueOnce([createTaskFixture({ id: "t1" })]);
     const failingUseCases: ITaskUseCases = {
       listTasks,
+      listCategories: jest.fn().mockResolvedValue([]),
       getTask: jest.fn(),
       todayLocal: jest.fn(),
       createTask: jest.fn(),
@@ -205,6 +254,50 @@ describe("useTasksViewModel", () => {
     });
     expect(result.current[0].errorKey).toBeNull();
     expect(result.current[0].totalCount).toBe(1);
+
+    const categoryFailingUseCases: ITaskUseCases = {
+      ...failingUseCases,
+      listTasks: jest.fn().mockResolvedValue([]),
+      listCategories: jest.fn().mockRejectedValueOnce(new DataSourceError()),
+    };
+    const { result: catFailResult } = await renderHook(() => useTasksViewModel(categoryFailingUseCases));
+    await waitFor(() => expect(catFailResult.current[0].errorKey).toBe("error.load"));
+  });
+
+  it("issue #213: carrega as categorias do DataSource e atualiza ao ganhar foco quando uma categoria muda", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      createTaskFixture({ id: "t1", title: "Estudar violão", category: "music" }),
+    ]);
+    const categoryRepo = new MemoryCategoryDataSource(taskRepo);
+    const useCases = new TaskUseCases(
+      taskRepo,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      undefined,
+      undefined,
+      categoryRepo,
+    );
+
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].categories?.find((cat) => cat.id === "music")?.name).toBeUndefined();
+
+    // Renomeia "music" para "Violão" e cria "Física", depois foca a aba Tarefas
+    const music = (await categoryRepo.findById("music"))!;
+    await categoryRepo.update({ ...music, name: "Violão", icon: "star" }, "violao");
+    await categoryRepo.create(createCategoryFixture({ id: "cat-fis", name: "Física", icon: "rocket" }), "fisica");
+
+    await act(async () => {
+      focusScreen();
+    });
+
+    await waitFor(() =>
+      expect(result.current[0].categories?.find((cat) => cat.id === "music")).toMatchObject({
+        name: "Violão",
+        icon: "star",
+      }),
+    );
+    expect(result.current[0].categories?.some((cat) => cat.id === "cat-fis")).toBe(true);
   });
 });
 
@@ -226,9 +319,10 @@ describe("useTasksViewModel (navegação)", () => {
     expect(mockSetOptions).toHaveBeenLastCalledWith({ tabBarStyle: undefined });
   });
 
-  it("recarrega a lista quando a aba ganha foco", async () => {
+  it("recarrega a lista e reconcilia os lembretes quando a aba ganha foco", async () => {
     const useCases: ITaskUseCases = {
       listTasks: jest.fn(async () => []),
+      listCategories: jest.fn(async () => []),
       getTask: jest.fn(),
       todayLocal: jest.fn(),
       createTask: jest.fn(),
@@ -236,6 +330,7 @@ describe("useTasksViewModel (navegação)", () => {
       toggleTaskCompletion: jest.fn(),
       togglePinTasks: jest.fn(),
       deleteTasks: jest.fn(),
+      reconcileScheduledReminders: jest.fn(async () => undefined),
     };
     const { result } = await renderHook(() => useTasksViewModel(useCases));
     await waitFor(() => expect(result.current[0].loading).toBe(false));
@@ -244,6 +339,7 @@ describe("useTasksViewModel (navegação)", () => {
       focusScreen();
     });
     expect(useCases.listTasks).toHaveBeenCalledTimes(callsBefore + 1);
+    expect(useCases.reconcileScheduledReminders).toHaveBeenCalled();
   });
 });
 

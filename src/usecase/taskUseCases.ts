@@ -1,15 +1,31 @@
+import { createDefaultCategories, type Category } from "@/model/entities/category";
+import { FOCUS_CYCLE_NOTIFICATION_ID } from "@/model/entities/focusSession";
 import type { LocalDate } from "@/model/entities/localDate";
+import { createStreakStar } from "@/model/entities/star";
 import {
   type CreateTaskInput,
   type Task,
   type UpdateTaskInput,
+  TASK_REMINDER_ROUTE,
+  buildTaskReminderId,
+  getTaskReminderTriggerAt,
   isStandaloneTask,
   isTaskCategoryId,
+  isTaskReminderId,
 } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
+import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
+import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
+import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { ITaskDataSource } from "@/model/datasources/iTaskDataSource";
 import type { IClockService } from "@/model/services/iClockService";
+import type {
+  INotificationService,
+  NotificationPermissionStatus,
+  ScheduleNotificationInput,
+} from "@/model/services/iNotificationService";
+import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
 import {
   normalizeDisplayDate,
@@ -37,6 +53,33 @@ const resolveOptionalPatch = (patch: string | null | undefined, current: string 
   return trimmed.length > 0 ? trimmed : undefined;
 };
 
+
+export const TASK_REMINDER_NOTIFICATION_TITLE = "Hora de estudar";
+
+/**
+ * Monta o payload de agendamento de lembrete local com textos acolhedores e metadados de rota
+ * para uma tarefa avulsa pendente com início no futuro (RF-0021, RN-0011).
+ */
+export function buildTaskReminderInput(
+  task: Pick<Task, "id" | "title" | "startDate" | "startTime" | "completed" | "routineId">,
+  referenceIso: string,
+): ScheduleNotificationInput | null {
+  const triggerAt = getTaskReminderTriggerAt(task, referenceIso);
+  if (!triggerAt) {
+    return null;
+  }
+  return Object.freeze({
+    id: buildTaskReminderId(task.id),
+    title: TASK_REMINDER_NOTIFICATION_TITLE,
+    body: `Sua tarefa "${task.title}" começa agora. Bons estudos!`,
+    triggerAt,
+    data: Object.freeze({
+      route: TASK_REMINDER_ROUTE,
+      taskId: task.id,
+    }),
+  });
+}
+
 /** Regras de aplicação para criação, conclusão, fixação e exclusão de tarefas. */
 export class TaskUseCases implements ITaskUseCases {
   constructor(
@@ -44,11 +87,40 @@ export class TaskUseCases implements ITaskUseCases {
     private readonly dailyActivityDataSource: IDailyActivityDataSource,
     private readonly clock: IClockService,
     private readonly generateId: () => string = defaultGenerateId,
+    private readonly starDataSource?: IStarDataSource,
+    private readonly categoryDataSource?: ICategoryDataSource,
+    private readonly notificationService?: INotificationService,
+    private readonly focusSessionDataSource?: IFocusSessionDataSource,
+    private readonly achievements?: IAchievementUseCases,
   ) {}
+
+  /**
+   * A categoria precisa existir (categorias.md, RF-0020). Sem o DataSource de categorias, só as
+   * padrão são aceitas, como antes da issue #212.
+   */
+  private async assertCategoryExists(category: string | undefined): Promise<void> {
+    if (category === undefined) {
+      return;
+    }
+    const exists = this.categoryDataSource
+      ? (await this.categoryDataSource.findById(category)) !== null
+      : isTaskCategoryId(category);
+    if (!exists) {
+      throw new ValidationError("Categoria de tarefa inválida.");
+    }
+  }
 
   /** Só as tarefas avulsas: as de rotina ficam na aba Rotinas (rotinas.md, R1). */
   async listTasks(): Promise<Task[]> {
     return (await this.taskDataSource.listAll()).filter(isStandaloneTask);
+  }
+
+  /** Lista as categorias persistidas no DataSource, com fallback para as 6 padrão (issue #213). */
+  async listCategories(): Promise<Category[]> {
+    if (this.categoryDataSource) {
+      return this.categoryDataSource.listAll();
+    }
+    return [...createDefaultCategories(this.clock.now())];
   }
 
   /** Só tarefas avulsas, como em `listTasks`: as de rotina são editadas na aba Rotinas. */
@@ -66,6 +138,7 @@ export class TaskUseCases implements ITaskUseCases {
 
   async createTask(input: CreateTaskInput): Promise<Task> {
     const normalized = validateCreateTaskInput(input);
+    await this.assertCategoryExists(normalized.category);
     const now = this.clock.now();
     const task: Task = Object.freeze({
       id: this.generateId(),
@@ -83,6 +156,7 @@ export class TaskUseCases implements ITaskUseCases {
     });
 
     await this.taskDataSource.create(task);
+    await this.syncTaskReminder(task, true);
     return task;
   }
 
@@ -106,9 +180,7 @@ export class TaskUseCases implements ITaskUseCases {
     if (input.category === null) {
       category = undefined;
     } else if (input.category !== undefined) {
-      if (!isTaskCategoryId(input.category)) {
-        throw new ValidationError("Categoria de tarefa inválida.");
-      }
+      await this.assertCategoryExists(input.category);
       category = input.category;
     }
 
@@ -132,9 +204,13 @@ export class TaskUseCases implements ITaskUseCases {
     await this.taskDataSource.update(updated);
 
     if (!existing.completed && updated.completed) {
-      await this.dailyActivityDataSource.recordDay(this.clock.todayLocal(), now);
+      const today = this.clock.todayLocal();
+      await this.dailyActivityDataSource.recordDay(today, now);
+      await this.starDataSource?.awardIfNew(createStreakStar(today, now));
+      await this.achievements?.checkAfterAction({ kind: "task", at: now });
     }
 
+    await this.syncTaskReminder(updated);
     return updated;
   }
 
@@ -153,11 +229,15 @@ export class TaskUseCases implements ITaskUseCases {
 
     await this.taskDataSource.update(updated);
 
-    // Concluir registra atividade do dia na sequência (RN-0002); reabrir mantém o dia (RF-0014 CA-04).
+    // Concluir registra atividade do dia na sequência e estrela (RN-0002, RN-0003); reabrir mantém ambos (RF-0014 CA-04).
     if (!existing.completed && updated.completed) {
-      await this.dailyActivityDataSource.recordDay(this.clock.todayLocal(), now);
+      const today = this.clock.todayLocal();
+      await this.dailyActivityDataSource.recordDay(today, now);
+      await this.starDataSource?.awardIfNew(createStreakStar(today, now));
+      await this.achievements?.checkAfterAction({ kind: "task", at: now });
     }
 
+    await this.syncTaskReminder(updated);
     return updated;
   }
 
@@ -196,5 +276,107 @@ export class TaskUseCases implements ITaskUseCases {
       return;
     }
     await this.taskDataSource.deleteMany(uniqueIds);
+    const nowIso = this.clock.now();
+    let endedActiveFocus = false;
+    if (this.focusSessionDataSource) {
+      const results = await Promise.all(
+        uniqueIds.map((id) => this.focusSessionDataSource!.endActiveByTarget("standalone-task", id, nowIso)),
+      );
+      endedActiveFocus = results.some(Boolean);
+    }
+    if (this.notificationService) {
+      await Promise.all([
+        ...uniqueIds.map((id) =>
+          this.notificationService!.cancel(buildTaskReminderId(id)).catch(() => undefined),
+        ),
+        ...(endedActiveFocus
+          ? [this.notificationService.cancel(FOCUS_CYCLE_NOTIFICATION_ID).catch(() => undefined)]
+          : []),
+      ]);
+    }
+  }
+
+  async reconcileScheduledReminders(): Promise<void> {
+    if (!this.notificationService) {
+      return;
+    }
+    try {
+      const status = await this.notificationService.getPermissionStatus();
+      if (status !== "granted") {
+        return;
+      }
+      const [tasks, scheduled] = await Promise.all([
+        this.listTasks(),
+        this.notificationService.listScheduled(),
+      ]);
+      const nowIso = this.clock.now();
+      const desiredById = new Map<string, ScheduleNotificationInput>();
+      for (const task of tasks) {
+        const reminder = buildTaskReminderInput(task, nowIso);
+        if (reminder) {
+          desiredById.set(reminder.id, reminder);
+        }
+      }
+
+      const scheduledById = new Map(scheduled.map((item) => [item.id, item]));
+      const orphanIds = scheduled
+        .filter((item) => isTaskReminderId(item.id) && !desiredById.has(item.id))
+        .map((item) => item.id);
+      await Promise.all(orphanIds.map((id) => this.notificationService!.cancel(id).catch(() => undefined)));
+
+      for (const desired of desiredById.values()) {
+        const current = scheduledById.get(desired.id);
+        const alreadyAligned =
+          current !== undefined &&
+          current.title === desired.title &&
+          current.body === desired.body &&
+          current.triggerAt === desired.triggerAt;
+        if (!alreadyAligned) {
+          await this.notificationService.schedule(desired);
+        }
+      }
+    } catch {
+      // Falha no serviço nativo nunca impede listar ou manipular tarefas (RF-0021 CA-05).
+    }
+  }
+
+  async ensureReminderPermission(): Promise<NotificationPermissionStatus> {
+    if (!this.notificationService) {
+      return "granted";
+    }
+    try {
+      const current = await this.notificationService.getPermissionStatus();
+      if (current === "granted") {
+        return "granted";
+      }
+      if (current === "undetermined") {
+        return await this.notificationService.requestPermission();
+      }
+      return current;
+    } catch {
+      return "denied";
+    }
+  }
+
+  private async syncTaskReminder(task: Task, isNew = false): Promise<void> {
+    if (!this.notificationService || !isStandaloneTask(task)) {
+      return;
+    }
+    try {
+      const reminder = buildTaskReminderInput(task, this.clock.now());
+      if (!reminder) {
+        if (!isNew) {
+          await this.notificationService.cancel(buildTaskReminderId(task.id));
+        }
+        return;
+      }
+      const permission = await this.ensureReminderPermission();
+      if (permission !== "granted") {
+        return;
+      }
+      await this.notificationService.schedule(reminder);
+    } catch {
+      // Falha técnica ou negativa de permissão nunca impede persistir a tarefa (RF-0021 CA-05).
+    }
   }
 }

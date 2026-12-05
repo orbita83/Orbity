@@ -111,4 +111,10 @@ describe("EditProfileNameModal", () => {
     fireEvent.press(saveButton);
     expect(defaultProps.onSave).not.toHaveBeenCalled();
   });
+
+  it("deve suportar orientação retrato e paisagem no Modal", async () => {
+    await render(<EditProfileNameModal {...defaultProps} />);
+    const tree = screen.toJSON() as { props?: { supportedOrientations?: string[] } };
+    expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
+  });
 });

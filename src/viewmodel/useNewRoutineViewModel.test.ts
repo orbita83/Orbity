@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
+import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import { DataSourceError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
@@ -59,6 +61,28 @@ const createUseCases = () => {
 };
 
 describe("useNewRoutineViewModel", () => {
+  it("ODS 1.4: atalho troca os dias, sugestão não repete passo e a descrição abre pelo botão", async () => {
+    const { useCases } = createUseCases();
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+
+    await act(async () => result.current[1].setDays([6, 0]));
+    expect(result.current[0].days).toEqual([0, 6]);
+    await act(async () => result.current[1].setDays([1, 2, 3, 4, 5]));
+    expect(result.current[0].days).toEqual([1, 2, 3, 4, 5]);
+
+    await act(async () => result.current[1].addSuggestedTask("Fazer exercícios"));
+    await act(async () => result.current[1].addSuggestedTask("Fazer exercícios"));
+    expect(result.current[0].tasks).toEqual(["Fazer exercícios"]);
+
+    expect(result.current[0].descriptionOpen).toBe(false);
+    await act(async () => result.current[1].openDescription());
+    expect(result.current[0].descriptionOpen).toBe(true);
+    await act(async () => result.current[1].reset());
+    expect(result.current[0].descriptionOpen).toBe(false);
+    await act(async () => result.current[1].setDescription("Cap. 2"));
+    expect(result.current[0].descriptionOpen).toBe(true);
+  });
+
   it("RF-0007 e RF-0012: exige nome e pelo menos um dia sem chamar o caso de uso nem perder o que foi digitado", async () => {
     const { useCases } = createUseCases();
     const create = jest.spyOn(useCases, "createRoutine");
@@ -94,7 +118,10 @@ describe("useNewRoutineViewModel", () => {
   });
 
   it("falha ao salvar mostra o aviso e preserva o formulário", async () => {
-    const failing = { createRoutine: () => Promise.reject(new DataSourceError()) } as unknown as IRoutineUseCases;
+    const failing = {
+      listCategories: () => Promise.resolve([]),
+      createRoutine: () => Promise.reject(new DataSourceError()),
+    } as unknown as IRoutineUseCases;
     const { result } = await renderHook(() => useNewRoutineViewModel(failing));
     await act(async () => result.current[1].setName("Matemática"));
     await act(async () => result.current[1].toggleDay(1));
@@ -112,6 +139,34 @@ describe("useNewRoutineViewModel", () => {
     expect(result.current[0].icon).toBe("general");
     await act(async () => result.current[1].setIcon("science"));
     expect(result.current[0].icon).toBe("science");
+  });
+
+  it("issue #213: carrega as categorias do DataSource para o seletor de ícone e atualiza ao ganhar foco", async () => {
+    const tasks = new MemoryTaskDataSource();
+    const routines = new MemoryRoutineDataSource(tasks);
+    const categories = new MemoryCategoryDataSource(tasks, routines);
+    await categories.create(createCategoryFixture({ id: "cat-fis", name: "Física", icon: "rocket" }), "fisica");
+    const useCases = new RoutineUseCases(
+      routines,
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      monday,
+      () => "r-1",
+      undefined,
+      undefined,
+      categories,
+    );
+
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await waitFor(() => expect(result.current[0].categories?.some((cat) => cat.id === "cat-fis")).toBe(true));
+
+    await act(async () => result.current[1].setName("Estudos de Física"));
+    await act(async () => result.current[1].setIcon("cat-fis"));
+    await act(async () => result.current[1].toggleDay(1));
+    await act(async () => result.current[1].submit());
+
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect((await useCases.getRoutine("r-1"))?.routine.icon).toBe("cat-fis");
   });
 });
 

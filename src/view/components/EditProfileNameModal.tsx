@@ -1,6 +1,7 @@
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
+import { SafeInputArea } from "./SafeInputArea";
 import { TextField } from "./TextField";
 import { cosmicBorders, themes, type OrbityTheme } from "../theme/tokens";
 
@@ -36,9 +37,23 @@ export const EditProfileNameModal = ({
   const close = saving ? () => undefined : onClose;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-      <KeyboardAvoidingView style={styles.scrim} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View accessibilityViewIsModal aria-modal style={styles.surface}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      supportedOrientations={["portrait", "landscape"]}
+      onRequestClose={close}
+      statusBarTranslucent
+    >
+      <SafeInputArea style={styles.scrim}>
+        <ScrollView
+          style={styles.scrimScroll}
+          contentContainerStyle={styles.scrimContent}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View accessibilityViewIsModal aria-modal style={styles.surface}>
           <View style={styles.header}>
             <Text accessibilityRole="header" allowFontScaling style={styles.title}>
               Editar nome
@@ -92,8 +107,9 @@ export const EditProfileNameModal = ({
               </Text>
             </Pressable>
           </View>
-        </View>
-      </KeyboardAvoidingView>
+          </View>
+        </ScrollView>
+      </SafeInputArea>
     </Modal>
   );
 };
@@ -103,12 +119,20 @@ const createStyles = (theme: OrbityTheme) =>
     scrim: {
       flex: 1,
       backgroundColor: theme.color.scrim,
+    },
+    scrimScroll: {
+      flex: 1,
+    },
+    scrimContent: {
+      flexGrow: 1,
       justifyContent: "center",
+      alignItems: "center",
       padding: theme.space.lg,
     },
     surface: {
-      // Ocupa a largura disponível entre as margens do véu.
+      // Ocupa a largura disponível entre as margens do véu, com limite em paisagem.
       width: "100%",
+      maxWidth: theme.size.dialogIcon * 5,
       gap: theme.space.md,
       padding: theme.space.lg,
       paddingTop: theme.space.sm,

@@ -1,3 +1,4 @@
+import type { Category } from "@/model/entities/category";
 import type {
   CreateRoutineInput,
   Routine,
@@ -5,11 +6,14 @@ import type {
   RoutineOverview,
   UpdateRoutineInput,
 } from "@/model/entities/routine";
+import type { DayChangeListener } from "@/model/services/iDayChangeService";
 
 /** Casos de uso de Rotinas (rotinas.md). O "hoje" é sempre a data local do relógio. */
 export interface IRoutineUseCases {
   /** Rotinas não excluídas, com o estado de hoje (RF-0008). */
   listRoutines(): Promise<RoutineOverview[]>;
+  /** Lista as categorias disponíveis no DataSource para o seletor de ícone e os cards de rotina (issue #213). */
+  listCategories(): Promise<Category[]>;
   /** `null` quando a rotina não existe ou foi excluída. */
   getRoutine(id: string): Promise<RoutineDetails | null>;
   /** Cria a rotina e as tarefas dela (RF-0007, RF-0012). */
@@ -31,4 +35,6 @@ export interface IRoutineUseCases {
   toggleRoutineTask(routineId: string, taskId: string): Promise<RoutineDetails>;
   /** Sobe a tarefa uma posição (alça do protótipo 3.2). */
   moveRoutineTaskUp(routineId: string, index: number): Promise<RoutineDetails>;
+  /** Inscreve um ouvinte para recarregar as rotinas na virada do dia local (issue #210). */
+  subscribeDayChange?(listener: DayChangeListener): () => void;
 }
