@@ -298,6 +298,30 @@ describe("useHomeViewModel", () => {
     expect(result.current[0].todayItems[0].done).toBe(true);
   });
 
+  it("duas novas tentativas ao mesmo tempo gravam uma vez só", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 8 }, () => summaryWith(1, 0, 1)));
+    const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false, startDate: "14/11/2026" };
+    const tasks = {
+      listTasks: jest.fn().mockResolvedValue([task]),
+      listCategories: jest.fn().mockResolvedValue([]),
+      todayLocal: () => today,
+      toggleTaskCompletion: jest.fn().mockRejectedValueOnce(new DataSourceError("gravação")).mockResolvedValue(undefined),
+    } as unknown as ITaskUseCases;
+    const routines = { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, { tasks, routines }));
+    await waitFor(() => expect(result.current[0].todayItems).toHaveLength(1));
+    await act(async () => {
+      await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
+    });
+    expect(result.current[0].toggleFailed).toBe(true);
+
+    await act(async () => {
+      const retry = result.current[1].retryToggle;
+      await Promise.all([retry(), retry()]);
+    });
+    expect(tasks.toggleTaskCompletion).toHaveBeenCalledTimes(2);
+  });
+
   it("um segundo toque no mesmo item, com a gravação pendente, é ignorado", async () => {
     const useCases = useCasesFrom(...Array.from({ length: 6 }, () => summaryWith(1, 0, 1)));
     const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false, startDate: "14/11/2026" };

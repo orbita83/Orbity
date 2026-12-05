@@ -294,15 +294,11 @@ export const useHomeViewModel = (
     return refreshAll();
   }, [refreshAll]);
 
-  const toggleTodayItem = useCallback(
+  /** Grava a conclusão (ou o desfazer) de um item; quem chama reserva o item em `pendingToggles`. */
+  const runToggle = useCallback(
     async (item: HomeTodayItem): Promise<void> => {
       const earnedBefore = latestSummary.current?.stars?.earnedToday ?? false;
       const isItem = (entry: HomeTodayItem) => entry.kind === item.kind && entry.id === item.id;
-      const key = `${item.kind}:${item.id}`;
-      // Um segundo toque com a gravação anterior pendente é ignorado: duas reversões fora de ordem deixariam
-      // na tela um estado que não foi salvo.
-      if (pendingToggles.current.has(key)) return;
-      pendingToggles.current.add(key);
       setFailedToggle(null);
       // Marca na hora (feedback imediato); a releitura confirma o estado salvo.
       setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: !item.done } : entry)));
@@ -322,8 +318,6 @@ export const useHomeViewModel = (
           setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: item.done } : entry)));
           setFailedToggle(item);
         }
-      } finally {
-        pendingToggles.current.delete(key);
       }
       await refreshAll();
       // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
@@ -335,28 +329,66 @@ export const useHomeViewModel = (
   );
 
   /**
-   * Repete a intenção do toque que falhou, não uma inversão às cegas: relê o "Para hoje" e só grava se o item
-   * ainda está como antes. Se ele já mudou em Tarefas ou Rotinas (ou sumiu), o aviso some sem gravar nada.
+   * Reserva o item do começo ao fim (leitura, gravação e releitura): um toque ou uma nova tentativa no mesmo
+   * item, com outra em andamento, é ignorado. Duas gravações fora de ordem deixariam na tela um estado que
+   * não foi salvo, e `toggleTaskCompletion` inverte o estado salvo.
    */
-  const retryToggle = useCallback(async (): Promise<void> => {
-    const failed = failedToggle;
-    if (!failed) return;
-    let items: readonly HomeTodayItem[];
+  const withItemReserved = useCallback(async (item: HomeTodayItem, run: () => Promise<void>): Promise<void> => {
+    const key = `${item.kind}:${item.id}`;
+    if (pendingToggles.current.has(key)) return;
+    pendingToggles.current.add(key);
     try {
-      items = await readAgenda();
-    } catch {
-      // Sem a leitura não dá para saber o estado salvo: o aviso continua para tentar de novo.
-      return;
+      await run();
+    } finally {
+      pendingToggles.current.delete(key);
     }
-    if (!mounted.current) return;
-    const current = items.find((entry) => entry.kind === failed.kind && entry.id === failed.id);
-    if (!current || current.done !== failed.done) {
-      setFailedToggle(null);
-      setTodayItems(items);
-      return;
-    }
-    await toggleTodayItem(current);
-  }, [failedToggle, readAgenda, toggleTodayItem]);
+  }, []);
+
+  const toggleTodayItem = useCallback(
+    (item: HomeTodayItem): Promise<void> => withItemReserved(item, () => runToggle(item)),
+    [runToggle, withItemReserved],
+  );
+
+  /** Estado salvo do item, procurado pelo id (não pelo recorte do "Para hoje"); `null` se não existe hoje. */
+  const readSavedDone = useCallback(
+    async (item: HomeTodayItem): Promise<boolean | null> => {
+      if (item.kind === "task") {
+        const found = (await resolvedTasks?.listTasks())?.find((task) => task.id === item.id);
+        return found ? found.completed : null;
+      }
+      const found = (await resolvedRoutines?.listRoutines())?.find(
+        (overview) => overview.routine.id === item.id && overview.activeToday,
+      );
+      return found ? found.doneToday : null;
+    },
+    [resolvedRoutines, resolvedTasks],
+  );
+
+  /**
+   * Repete a intenção do toque que falhou, não uma inversão às cegas: relê o item pelo id e só grava se ele
+   * ainda está como antes. Se já mudou em Tarefas ou Rotinas (ou não existe mais hoje), o aviso some sem
+   * gravar nada.
+   */
+  const retryToggle = useCallback((): Promise<void> => {
+    const failed = failedToggle;
+    if (!failed) return Promise.resolve();
+    return withItemReserved(failed, async () => {
+      let saved: boolean | null;
+      try {
+        saved = await readSavedDone(failed);
+      } catch {
+        // Sem a leitura não dá para saber o estado salvo: o aviso continua para tentar de novo.
+        return;
+      }
+      if (!mounted.current) return;
+      if (saved !== failed.done) {
+        setFailedToggle(null);
+        await fetchAgenda();
+        return;
+      }
+      await runToggle(failed);
+    });
+  }, [failedToggle, fetchAgenda, readSavedDone, runToggle, withItemReserved]);
 
   const progress = summary?.progress;
   return [
