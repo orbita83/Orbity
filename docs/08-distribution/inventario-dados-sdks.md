@@ -2,6 +2,70 @@
 
 > Origem: T0013 — [#79](https://github.com/orbita83/Orbity/issues/79). Inspeção estática em 25/11/2026 para revisão da equipe.
 
+## Complemento de 04/12/2026 — preparação da conclusão da #176
+
+Inspeção estática da `development` em `4f98355a890d826297c3bb044f6614e513f403db`. Este complemento descreve código e lockfile desse commit; preserva o inventário histórico abaixo e não identifica o AAB instalado ou distribuído. As alterações locais de outra atividade Android não fazem parte deste recorte.
+
+### Dados adicionados ou alterados desde o inventário histórico
+
+| Grupo | Dados e finalidade observados | Persistência e retenção observadas | Evidência no recorte |
+| --- | --- | --- | --- |
+| Perfil | `id`, `name`; identificação e personalização local | SQLite, migração v8; substitui o adapter em memória do recorte histórico | `src/di/persistence.ts`, `src/infra/datasources/sqliteProfileDataSource.ts` |
+| Sessões de foco | Identificador, tipo/id/título da atividade, duração, fase, estado, ciclos, tempos de início/fim/pausa, tempo acumulado e atualização | SQLite, migrações v7/v10; sem expiração automática ou operação de apagar histórico identificada no adapter | `src/infra/database/migrations.ts`, `src/infra/datasources/sqliteFocusSessionDataSource.ts` |
+| Conquistas | Identificador da conquista, instante/data de desbloqueio; contagem diária de tarefas concluídas para avaliar conquistas | SQLite, migrações v9/v11; sem exclusão ou expiração automática identificada no adapter | `src/infra/datasources/sqliteAchievementDataSource.ts` |
+| Cosmos | Estrela adquirida, constelação e custo líquido; mundo equipado. Saldo calculado com estrelas, foco e aquisições | SQLite, migração v10; sem expiração automática ou operação de excluir aquisições identificada no adapter. Não representa pagamento em dinheiro | `src/infra/datasources/sqliteCosmosDataSource.ts`, `src/di/persistence.ts` |
+| Onboarding | Chave `onboarding_completed`, valor `true`; evitar repetir a apresentação inicial | SQLite, migração v11; sem prazo automático identificado | `src/infra/datasources/sqliteOnboardingDataSource.ts` |
+
+A persistência de produção é composta em `src/di/persistence.ts`. A alternativa Cosmos em memória depende de `__DEV__` e de uma variável de desenvolvimento positiva; não é a persistência padrão de produção. Limpar os dados do aplicativo não comprova exclusão de backups do sistema ou mensagens de suporte.
+
+### Dependências e renderização a incorporar à revisão
+
+| Dependência direta de execução | Versão resolvida no lockfile |
+| --- | --- |
+| `@expo/dom-webview` | `57.0.1` |
+| `@expo/ui` | `57.0.25` |
+| `@shopify/react-native-skia` | `2.6.2` |
+| `expo` | `57.0.30` |
+| `expo-constants` | `57.0.24` |
+| `expo-dev-client` | `57.0.21` |
+| `expo-device` | `57.0.2` |
+| `expo-font` | `57.0.4` |
+| `expo-glass-effect` | `57.0.4` |
+| `expo-image` | `57.0.5` |
+| `expo-linking` | `57.0.13` |
+| `expo-notifications` | `57.0.25` |
+| `expo-router` | `57.0.28` |
+| `expo-splash-screen` | `57.0.10` |
+| `expo-sqlite` | `57.0.7` |
+| `expo-status-bar` | `57.0.1` |
+| `expo-symbols` | `57.0.3` |
+| `expo-system-ui` | `57.0.4` |
+| `react` | `19.2.3` |
+| `react-dom` | `19.2.3` |
+| `react-native` | `0.86.3` |
+| `react-native-gesture-handler` | `2.32.0` |
+| `react-native-reanimated` | `4.5.1` |
+| `react-native-safe-area-context` | `5.7.0` |
+| `react-native-screens` | `4.26.2` |
+| `react-native-svg` | `15.15.4` |
+| `react-native-web` | `0.21.4` |
+| `react-native-webview` | `13.16.1` |
+| `react-native-worklets` | `0.10.1` |
+| `three` | `0.187.0` |
+
+Skia é usado na renderização gráfica (`src/view/components/CosmicSkyCanvas.tsx`, `ProceduralPlanetCanvas.tsx`). Three.js e React Native WebView participam da cena de planetas (`src/view/planets/planet-scene.tsx`, `planetWebEntry.ts`). A WebView recebe HTML embutido e uma URL-base `https://orbity.local/`; a presença dessa URL-base não comprova uma requisição remota. A ponte recebe/envia mensagens da cena; o comportamento nativo e o tráfego efetivo continuam sujeitos à verificação do artefato.
+
+A busca estática por `fetch`, `XMLHttpRequest`, `WebSocket` e URLs no código TS/TSX de produto, excluindo o bundle gerado, encontrou a URL pública da política e a URL-base da cena, sem integração explícita de backend de estudos identificada. Isso não certifica ausência de rede por bibliotecas, código gerado, desenvolvimento ou serviços do Android.
+
+### Evidências ainda necessárias para concluir a #176
+
+- Público-alvo confirmado pelo operador em 04/12: estudantes a partir de 13 anos, incluindo adolescentes e adultos. Para nome público e responsabilidade de manutenção, consultar a fonte única em [identidade e propriedade, Seção 10.1](./identidade-e-propriedade.md#101-identidade-pública-e-manutenção-da-política--04122026). As decisões foram aplicadas à revisão do HTML; revisão formal e publicação continuam pendentes.
+- Confirmar recebimento de mensagem de teste e acompanhamento do canal de suporte; nenhum e-mail foi enviado nesta atividade.
+- Revisar o HTML com os dados atuais acima, mantendo o conteúdo da inscrição de testadores já integrado em 02/12; conferir separadamente a operação desse formulário e dos provedores.
+- O operador confirmou em 04/12 navegação da política no versionCode 2 (`0.1.0`). O [registro da política](./politica-de-privacidade.md#evidência-do-aab-versioncode-2-e-teste-da-política--04122026) identifica o build EAS e o checkout do Actions. A data exata desse teste e a identidade binária por hash não foram verificadas; não reatribuir a data do relato histórico de 30/11 ao build de 02/12.
+- Revisar o artefato de referência e registrar o que foi comprovado sobre permissões, rede e backup na #79; retirar linguagem provisória da página pública apenas com fatos suficientes.
+- Consolidar aprovação e critérios de aceitação. O vínculo no Play Console continua na #177 e não é declarado concluído por este levantamento.
+
 ## 1. Referência e limites
 
 **Nota de integração de 29/11/2026 — #176:** este inventário preserva o recorte de 25/11/2026 descrito abaixo. A política do PR #292 considera uma implementação posterior, incluindo perfil persistido em SQLite, sessões de foco e avisos de fim de ciclo/pausa. Consulte a [comparação de referências](./politica-de-privacidade.md#sincronização-com-o-inventário-integrado) antes de reutilizar a linha de perfil em memória ou o levantamento de lembretes como descrição do app atual. Essa nota não certifica o AAB nem encerra as verificações de produção da #79.

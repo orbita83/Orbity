@@ -15,13 +15,14 @@
     <header>
       <p>Orbity · organização e hábitos de estudo</p>
       <h1>Política de privacidade</h1>
-      <p>Última atualização: <time datetime="2026-12-02">2 de dezembro de 2026</time>.</p>
-      <p>A equipe de desenvolvimento do Orbity mantém esta política e atende dúvidas sobre privacidade pelo e-mail <a href="mailto:suporte.orbity@gmail.com">suporte.orbity@gmail.com</a>.</p>
+      <p>Última atualização: <time datetime="2026-12-04">4 de dezembro de 2026</time>.</p>
+      <p>O desenvolvedor público do Orbity é <strong>Cássio Sampaio</strong>. A equipe de desenvolvimento do Orbity é responsável pela manutenção desta política e atende dúvidas sobre privacidade pelo e-mail oficial <a href="mailto:suporte.orbity@gmail.com">suporte.orbity@gmail.com</a>.</p>
     </header>
 
     <section aria-labelledby="escopo">
       <h2 id="escopo">Sobre esta política</h2>
-      <p>Esta política descreve o tratamento de dados na implementação Android do Orbity, versão 0.1.0, examinada em 28 de novembro de 2026, nos canais de contato e de consulta desta página e na página de inscrição de testadores do Orbity, descrita em <a href="#testadores">Inscrição de testadores</a>. Uma mesma versão nominal pode corresponder a builds diferentes. O artefato de produção histórico ainda precisa ser confrontado com esta implementação; não há confirmação integral do comportamento de seus componentes nativos.</p>
+      <p>Esta política descreve o tratamento de dados na implementação Android do Orbity, versão 0.1.0, examinada em 4 de dezembro de 2026, nos canais de contato e de consulta desta página e na página de inscrição de testadores do Orbity, descrita em <a href="#testadores">Inscrição de testadores</a>. Uma mesma versão nominal pode corresponder a builds diferentes. O artefato de produção histórico ainda precisa ser confrontado com esta implementação; não há confirmação integral do comportamento de seus componentes nativos.</p>
+      <p>O Orbity é destinado a estudantes a partir de <strong>13 anos</strong>, incluindo adolescentes e adultos, com foco em organização acadêmica, produtividade e gerenciamento de tarefas e rotinas.</p>
       <p>O perfil do estudante é local. A implementação examinada não oferece cadastro de conta remota, autenticação ou sincronização dos estudos com um servidor da equipe.</p>
     </section>
 
@@ -33,6 +34,9 @@
         <li><strong>Rotinas:</strong> título, descrição, ícone, dias escolhidos, tarefas vinculadas, datas e marcações de conclusão por dia, para organizar a repetição das atividades.</li>
         <li><strong>Sessões de foco:</strong> identificador, tarefa ou rotina vinculada e cópia de seu título, duração escolhida, fase, estado, ciclos concluídos, tempos de início, término, pausa e atualização e tempo acumulado de foco, para operar e retomar o cronômetro e consultar a última sessão encerrada.</li>
         <li><strong>Atividade e estrelas:</strong> dias de atividade, datas de registro, identificadores, origem e chaves de eventos de recompensa, para calcular a sequência de estudos e preservar o progresso.</li>
+        <li><strong>Conquistas:</strong> identificador, instante e data de desbloqueio e contagem diária de tarefas concluídas, para acompanhar as conquistas alcançadas.</li>
+        <li><strong>Cosmos:</strong> estrelas adquiridas, constelações, custo em estrelas do aplicativo e mundo equipado, para preservar a personalização e calcular o saldo. Essas aquisições usam recompensas do aplicativo, sem pagamento em dinheiro.</li>
+        <li><strong>Apresentação inicial:</strong> registro local de conclusão do onboarding, para evitar repetir a apresentação a cada abertura.</li>
         <li><strong>Categorias:</strong> identificador, nome, nome normalizado, ícone, indicação de categoria padrão e datas de criação e atualização, para classificar tarefas e rotinas.</li>
         <li><strong>Lembretes:</strong> identificador, título e corpo, horário de disparo e referência à tarefa ou à sessão de foco, para apresentar avisos locais de tarefas e de fim de ciclo ou pausa e abrir a tela correspondente.</li>
       </ul>
@@ -41,7 +45,7 @@
 
     <section aria-labelledby="armazenamento">
       <h2 id="armazenamento">Armazenamento e proteção</h2>
-      <p>Perfil, tarefas, rotinas, categorias, sessões de foco, atividade e estrelas são persistidos em um banco SQLite no aparelho. Os lembretes são entregues ao serviço de notificações do sistema. Esses identificadores são referências internas de registros, não contas remotas.</p>
+      <p>Perfil, tarefas, rotinas, categorias, sessões de foco, atividade, estrelas, conquistas, personalização do Cosmos e conclusão da apresentação inicial são persistidos em um banco SQLite no aparelho. Os lembretes são entregues ao serviço de notificações do sistema. Esses identificadores são referências internas de registros, não contas remotas.</p>
       <p>O código examinado não configura criptografia própria do banco por SQLCipher. A proteção também depende do sistema operacional, do bloqueio de tela e do controle de acesso ao aparelho. Não prometemos inviolabilidade ou apagamento seguro de todos os vestígios.</p>
       <p>O Android pode realizar cópias de segurança e transferência entre aparelhos conforme as regras efetivas do build e as configurações do sistema. A configuração final do artefato e o comportamento de restauração ainda precisam de verificação. Não afirmamos que todos os dados ficam exclusivamente no aparelho nem que a desinstalação elimina todas as cópias.</p>
     </section>
@@ -54,7 +58,7 @@
 
     <section aria-labelledby="terceiros">
       <h2 id="terceiros">Bibliotecas, serviços externos e compartilhamento</h2>
-      <p>O Orbity utiliza React Native e módulos Expo para interface, navegação, imagens, fontes, integração com o sistema, SQLite e notificações. O código de produto examinado não contém integração explícita de analytics, publicidade, backend de estudos ou obtenção de tokens de notificações remotas.</p>
+      <p>O Orbity utiliza React Native e módulos Expo para interface, navegação, imagens, fontes, integração com o sistema, SQLite e notificações, além de Skia, Three.js e React Native WebView na renderização das cenas e elementos gráficos. O código de produto examinado não contém integração explícita de analytics, publicidade, backend de estudos ou obtenção de tokens de notificações remotas.</p>
       <p>Essa constatação não comprova ausência de comunicação por bibliotecas ou componentes nativos. As dependências efetivamente incluídas, seus destinatários e eventuais transmissões do artefato de produção permanecem em verificação. Não declaramos ausência absoluta de coleta ou compartilhamento por terceiros.</p>
       <p>Ao abrir esta política pelo aplicativo, o sistema recebe apenas seu endereço público, sem acrescentar nome, tarefa ou identificador do estudante à URL. O navegador acessa o GitHub Pages, que pode tratar dados técnicos da conexão, como endereço IP, conforme a <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">política de privacidade do GitHub</a>. Esta página não inclui scripts de análise, formulários, cookies próprios ou recursos remotos de publicidade.</p>
       <p>Se você enviar e-mail ao suporte, a equipe receberá o endereço do remetente, o conteúdo e os anexos que você escolher enviar. O canal utiliza Gmail, sujeito à <a href="https://policies.google.com/privacy" rel="noreferrer">política de privacidade do Google</a>; o provedor pode processar informações em outros países conforme suas condições. Envie somente o necessário e nunca envie senhas, tokens ou cópias completas do banco.</p>
@@ -81,7 +85,7 @@
       <p>Você pode solicitar confirmação e informações sobre o tratamento de seus dados, acesso, correção, anonimização, bloqueio ou eliminação de dados desnecessários ou tratados irregularmente, informação sobre compartilhamento e os demais direitos previstos na LGPD, inclusive portabilidade nos termos da regulamentação, oposição e revogação de consentimento quando aplicáveis.</p>
       <p>Para exercer direitos ou tirar dúvidas, escreva para <a href="mailto:suporte.orbity@gmail.com">suporte.orbity@gmail.com</a>. A equipe analisará a solicitação conforme a legislação e os limites de acesso aos dados locais; solicitará apenas as informações necessárias para identificar e atender o pedido. Não é necessário enviar seus dados de estudo para pedir orientações.</p>
       <p>O tratamento deve ser limitado às finalidades informadas e à hipótese legal aplicável. Esta política não equivale a um consentimento genérico: a autorização do Android para notificações também não autoriza outras finalidades. Os direitos e deveres aplicáveis estão na <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm" rel="noreferrer">Lei Geral de Proteção de Dados Pessoais</a>. Você também pode recorrer à Autoridade Nacional de Proteção de Dados nos termos da lei.</p>
-      <p>Se você for responsável por uma criança ou adolescente, pode utilizar o mesmo contato para questões sobre seus dados. Este texto não presume que a definição de público-alvo ou as declarações da Google Play estejam aprovadas.</p>
+      <p>Se você for responsável por um adolescente, pode utilizar o mesmo contato para questões sobre seus dados. O aplicativo é destinado a pessoas a partir de 13 anos. Se identificar dados de alguém abaixo dessa idade nos canais mantidos pela equipe, entre em contato para que a situação seja analisada e sejam tomadas as medidas cabíveis.</p>
     </section>
 
     <section aria-labelledby="atualizacoes">
