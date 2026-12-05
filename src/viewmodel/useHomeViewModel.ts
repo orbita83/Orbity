@@ -349,17 +349,18 @@ export const useHomeViewModel = (
     [runToggle, withItemReserved],
   );
 
-  /** Estado salvo do item, procurado pelo id (não pelo recorte do "Para hoje"); `null` se não existe hoje. */
+  /**
+   * Estado salvo do item pelas mesmas regras do "Para hoje", mas sem o limite de itens: `null` se ele não é
+   * mais de hoje (excluído, reagendado para outro dia ou rotina fora do dia).
+   */
   const readSavedDone = useCallback(
     async (item: HomeTodayItem): Promise<boolean | null> => {
-      if (item.kind === "task") {
-        const found = (await resolvedTasks?.listTasks())?.find((task) => task.id === item.id);
-        return found ? found.completed : null;
-      }
-      const found = (await resolvedRoutines?.listRoutines())?.find(
-        (overview) => overview.routine.id === item.id && overview.activeToday,
+      if (!resolvedTasks || !resolvedRoutines) return null;
+      const [tasks, routines] = await Promise.all([resolvedTasks.listTasks(), resolvedRoutines.listRoutines()]);
+      const found = selectTodayAgenda(tasks, routines, resolvedTasks.todayLocal(), Number.POSITIVE_INFINITY).find(
+        (entry) => entry.kind === item.kind && entry.id === item.id,
       );
-      return found ? found.doneToday : null;
+      return found ? found.done : null;
     },
     [resolvedRoutines, resolvedTasks],
   );
