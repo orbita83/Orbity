@@ -29,7 +29,7 @@ const renderScreen = (overrides: Partial<AchievementsScreenContentProps> = {}) =
     pendingStars: 2,
     collecting: null,
     lastCollect: null,
-    returnTo: "profile",
+    returnTo: "settings",
     collect: jest.fn(async () => undefined),
     collectAll: jest.fn(async () => undefined),
     setQuery: jest.fn(),
@@ -182,7 +182,7 @@ describe("AchievementsScreenContent", () => {
     }
   });
 
-  it("volta ao perfil pelo cabeçalho", async () => {
+  it("volta às configurações pelo cabeçalho", async () => {
     const props = await renderScreen();
     await fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY.backLabel }));
     expect(props.onReturn).toHaveBeenCalledTimes(1);

@@ -47,17 +47,8 @@ describe("useSettingsViewModel", () => {
     expect(openPolicy).toHaveBeenCalledTimes(2);
   });
 
-  it("volta para Meu perfil pela ação da tela", async () => {
+  it("volta para o Início pela ação da tela, de onde a engrenagem a abre", async () => {
     const { result } = await renderHook(() => useSettingsViewModel());
-    expect(result.current[0].returnTo).toBe("profile");
-    result.current[1].handleReturn();
-    expect(mockReplace).toHaveBeenCalledWith("/profile");
-  });
-
-  it("aberta pela engrenagem do Início, volta para o Início", async () => {
-    mockParams = { from: "home" };
-    const { result } = await renderHook(() => useSettingsViewModel());
-    expect(result.current[0].returnTo).toBe("home");
     result.current[1].handleReturn();
     expect(mockReplace).toHaveBeenCalledWith("/");
   });
@@ -72,7 +63,7 @@ describe("useSettingsViewModel", () => {
       expect(listener).toHaveBeenCalledWith("hardwareBackPress", expect.any(Function));
       const handler = listener.mock.calls[0][1];
       expect(handler({} as never)).toBe(true);
-      expect(mockReplace).toHaveBeenCalledWith("/profile");
+      expect(mockReplace).toHaveBeenCalledWith("/");
       await view.unmount();
       expect(remove).toHaveBeenCalledTimes(1);
       expect(listener).toHaveBeenCalledTimes(1);

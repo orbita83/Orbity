@@ -32,7 +32,7 @@ const theme = themes.cosmic;
 const DIALOG_MAX_WIDTH = theme.size.dialogIcon * 5;
 
 export type CategoriesScreenContentProps = CategoriesState &
-  Omit<CategoriesActions, "handleReturnToProfile"> & {
+  Omit<CategoriesActions, "handleReturnToSettings"> & {
     onReturn: () => void;
   };
 

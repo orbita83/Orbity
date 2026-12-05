@@ -35,12 +35,12 @@ const createUseCases = () => {
 };
 
 describe("useCategoriesViewModel", () => {
-  it("volta para Meu perfil pela ação da tela", async () => {
+  it("volta para Configurações pela ação da tela", async () => {
     const { useCases } = createUseCases();
     const { result } = await renderHook(() => useCategoriesViewModel(useCases));
     await waitFor(() => expect(result.current[0].loading).toBe(false));
-    result.current[1].handleReturnToProfile();
-    expect(mockReplace).toHaveBeenCalledWith("/profile");
+    result.current[1].handleReturnToSettings();
+    expect(mockReplace).toHaveBeenCalledWith("/settings");
   });
 
   it("trata o voltar do Android enquanto a tela está aberta e remove o listener ao sair", async () => {
@@ -55,7 +55,7 @@ describe("useCategoriesViewModel", () => {
       expect(listener).toHaveBeenCalledWith("hardwareBackPress", expect.any(Function));
       const handler = listener.mock.calls[0][1];
       expect(handler({} as never)).toBe(true);
-      expect(mockReplace).toHaveBeenCalledWith("/profile");
+      expect(mockReplace).toHaveBeenCalledWith("/settings");
       await view.unmount();
       expect(remove).toHaveBeenCalledTimes(1);
     } finally {

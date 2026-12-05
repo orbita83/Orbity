@@ -143,12 +143,12 @@ describe("useAchievementsViewModel", () => {
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.schema"));
   });
 
-  it("volta para Meu perfil pela ação da tela", async () => {
+  it("volta para Configurações pela ação da tela", async () => {
     const stable = fakeUseCases(async () => PROGRESS);
     const { result } = await renderHook(() => useAchievementsViewModel(stable));
-    expect(result.current[0].returnTo).toBe("profile");
+    expect(result.current[0].returnTo).toBe("settings");
     result.current[1].handleReturn();
-    expect(mockReplace).toHaveBeenCalledWith("/profile");
+    expect(mockReplace).toHaveBeenCalledWith("/settings");
   });
 
   it("aberta pelo troféu do Início, volta para o Início", async () => {
@@ -171,7 +171,7 @@ describe("useAchievementsViewModel", () => {
       expect(listener).toHaveBeenCalledWith("hardwareBackPress", expect.any(Function));
       const handler = listener.mock.calls[0][1];
       expect(handler({} as never)).toBe(true);
-      expect(mockReplace).toHaveBeenCalledWith("/profile");
+      expect(mockReplace).toHaveBeenCalledWith("/settings");
       await view.unmount();
       expect(remove).toHaveBeenCalledTimes(1);
     } finally {

@@ -11,7 +11,7 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 - `MainTabBar.tsx`
   - `MainTabBar({ state, navigation }: MainTabBarProps)`: barra de abas customizada para o `Tabs` do Expo Router; usada em `src/app/_layout.tsx`. Renderiza `NavBar` com `theme={themes.cosmic}` dentro de um `View` com `paddingBottom: insets.bottom` (`useSafeAreaInsets`).
   - `MainTabBarProps`: tipo derivado de `Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0]`.
-  - Mapeamentos internos (não exportados) `routeByTab` / `tabByRoute`: `inicio` <-> `index`, `tarefas` <-> `tasks`, `rotinas` <-> `routines`, `cosmos` <-> `cosmos`, `perfil` <-> `profile`.
+  - Mapeamentos internos (não exportados) `routeByTab` / `tabByRoute`: `inicio` <-> `index`, `tarefas` <-> `tasks`, `rotinas` <-> `routines`, `cosmos` <-> `cosmos`. Configurações, Conquistas e Categorias não têm aba e escondem a barra.
 - `AppLifecycle.tsx`: `AppLifecycle()`, componente raiz sem UI montado uma vez em `src/app/_layout.tsx`. Só chama `useAppLifecycleViewModel()` e retorna `null`. Na inicialização, faz os lembretes aparecerem com o app em primeiro plano (#269) e passa a abrir Tarefas ao tocar num lembrete, a partir de qualquer tela e no início a frio (#270). Também reagenda os lembretes futuros quando a permissão de alarmes exatos muda (#293). Fica depois do `Tabs`, para que o navegador já exista quando essa navegação rodar.
 - `CheckCircle.tsx`: `CheckCircle({ checked, onToggle, accessibilityLabel, disabled?, pop? })`, círculo de concluir com papel `checkbox` e alvo de 48 dp; com `pop`, o ✓ pula ao marcar (`motion.pop`, "Para hoje").
 - `EarnedStarNotice.tsx`: `EarnedStarNotice({ message, reduceMotion })`, aviso da estrela do dia na Tela Inicial (ODS 1.4): moeda e texto em `color.action-subtle` com contorno dourado, visível por `motion.toast.visible` e anunciado sem mover o foco.
@@ -49,9 +49,9 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
   - `MaterialSymbolProps`.
 - `NavBar.tsx`
   - `NavBar(props: NavBarProps)`: barra de navegação inferior com `accessibilityRole="tablist"`; padrões `visible = true`, `theme = themes.light`, `tabs = DEFAULT_NAV_TABS`.
-  - `NavTabId`: `"inicio" | "tarefas" | "rotinas" | "cosmos" | "perfil"`.
+  - `NavTabId`: `"inicio" | "tarefas" | "rotinas" | "cosmos"`.
   - `NavTabItem`: `{ id, label, iconSymbol: MaterialSymbolName, accessibilityHint }`.
-  - `DEFAULT_NAV_TABS`: cinco abas (Início/`home`, Tarefas/`description`, Rotinas/`autorenew`, Cosmos/`auto_awesome`, Perfil/`person`).
+  - `DEFAULT_NAV_TABS`: quatro abas (Início/`home`, Tarefas/`description`, Rotinas/`autorenew`, Cosmos/`star`).
   - `NavBarProps`: `activeTab`, `onSelectTab`, `visible?`, `theme?`, `tabs?`.
 - `PrimaryButton.tsx`
   - `PrimaryButton(props: PrimaryButtonProps)`: botão primário com `accessibilityRole="button"`, `accessibilityLabel={label}` e anel de foco.

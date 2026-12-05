@@ -45,7 +45,7 @@ export type AchievementsState = {
   collecting: string | null;
   lastCollect: AchievementCollect | null;
   /** Tela de onde Conquistas foi aberta: o voltar leva de volta a ela (`from=home` vem do Início). */
-  returnTo: "home" | "profile";
+  returnTo: "home" | "settings";
 };
 
 export type AchievementsActions = {
@@ -59,7 +59,7 @@ export type AchievementsActions = {
   /** Fecha o detalhe e volta à lista. */
   closeDetail: () => void;
   reload: () => Promise<void>;
-  /** Volta para a tela de origem: Início (atalho do troféu) ou Meu perfil. */
+  /** Volta para a tela de origem: Início (atalho do troféu) ou Configurações. */
   handleReturn: () => void;
 };
 
@@ -74,7 +74,7 @@ const normalize = (value: string): string =>
 /**
  * Tela Conquistas (UC-0013, FL-0013, issue #216). Carrega o catálogo com o progresso ao ganhar foco,
  * esconde as secretas ainda não descobertas (também da busca) e volta para a tela de origem (Início
- * ou Meu perfil) pelo botão da tela e pelo voltar do Android.
+ * ou Configurações) pelo botão da tela e pelo voltar do Android.
  */
 export const useAchievementsViewModel = (
   achievementUseCases?: IAchievementUseCases,
@@ -85,7 +85,7 @@ export const useAchievementsViewModel = (
   const cosmos =
     achievementUseCases && !cosmosUseCases ? undefined : resolveUseCase(cosmosUseCases, container.useCases.cosmos);
   const params = useLocalSearchParams<{ highlight?: string; from?: string }>();
-  const returnTo = params.from === "home" ? "home" : "profile";
+  const returnTo = params.from === "home" ? "home" : "settings";
   const [all, setAll] = useState<readonly AchievementProgress[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorKey, setErrorKey] = useState<AchievementsErrorKey | null>(null);
@@ -162,7 +162,7 @@ export const useAchievementsViewModel = (
   const collectAll = useCallback(() => runCollect("all", () => useCases.collectAllStars()), [runCollect, useCases]);
 
   const handleReturn = useCallback(() => {
-    router.replace(returnTo === "home" ? "/" : "/profile");
+    router.replace(returnTo === "home" ? "/" : "/settings");
   }, [returnTo]);
 
   useFocusEffect(

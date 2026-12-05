@@ -134,12 +134,12 @@ export function resolveCategoryDisplay(
 }
 
 /**
- * Textos da tela Categorias (Perfil → Categorias, RF-0020, UC-0015, FL-0015, issue #213).
+ * Textos da tela Categorias (Configurações → Categorias, RF-0020, UC-0015, FL-0015, issue #213).
  * Todos os textos mantêm tom acolhedor e não punitivo (design-system/01-principios.md).
  */
 export const CATEGORIES_COPY = {
   title: "Categorias",
-  backLabel: "Voltar ao perfil",
+  backLabel: "Voltar às configurações",
   subtitle: "Organize suas matérias e temas de estudo do seu jeito.",
   new: "Nova categoria",
   loading: "Carregando suas categorias…",

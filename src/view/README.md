@@ -17,7 +17,7 @@ Camada de apresentação do Orbity. Contém os componentes de tela exportados co
   - `routine-details.tsx` -> `RoutineDetailsScreen`; lê o `id` da rota e liga `useRoutineDetailsViewModel` a `RoutineDetailsScreenContent` (detalhe, conclusão e confirmação de exclusão); importado por `src/app/routine-details.tsx`.
   - Textos e formatação de dias das telas de Rotinas em `routinesCopy.ts`; rotinas de exemplo só para histórias e testes em `__fixtures__/routines.fixture.ts`.
   - `cosmos.tsx` -> `CosmosScreen` (título "Cosmos"); importado por `src/app/cosmos.tsx`.
-  - `profile.tsx` -> `ProfileScreen` (título "Perfil"); importado por `src/app/profile.tsx`.
+  - `settings.tsx` -> `SettingsScreen` (Configurações, com a seção Meu perfil e Privacidade); importado por `src/app/settings.tsx`.
 - Subdiretórios:
   - [components](./components/README.md): componentes nomeados `MainTabBar`, `PlaceholderScreen`, `TaskCard`, `FilterChips`, `FilterChipItem`, `MaterialSymbol`, `NavBar`, `PrimaryButton` e tipos/constantes associados (`NavTabId`, `DEFAULT_NAV_TABS`, `TaskFilter`, `DEFAULT_TASK_FILTERS`, `MaterialSymbolName`, ...). `MainTabBar` é usado em `src/app/_layout.tsx`.
   - [theme](./theme/README.md): `tokens.ts` com `primitives`, `cosmicColors`, `accessibilityTokens`, `sharedTokens`, `ThemeMode`, `OrbityTheme` e `themes` (`light`, `dark`, `cosmic`).
@@ -27,7 +27,7 @@ Camada de apresentação do Orbity. Contém os componentes de tela exportados co
 - Telas são exportadas como `default`; componentes reutilizáveis são exportados de forma nomeada.
 - Os textos de placeholder são neutros e não punitivos (ex.: "Suas tarefas aparecerão aqui quando esta área estiver pronta.").
 - Telas e componentes estilizam apenas via tokens de `theme/tokens.ts`; as telas placeholder e a barra de abas usam `themes.cosmic` (fixado em `PlaceholderScreen` e `MainTabBar`), enquanto os demais componentes usam `themes.light` como padrão quando `theme` não é informado.
-- As abas de `NavBar` (`NavTabId`) correspondem às rotas `index`, `tasks`, `routines`, `cosmos` e `profile` pelo mapeamento em `MainTabBar`, e cada rota tem uma tela correspondente nesta pasta.
+- As abas de `NavBar` (`NavTabId`) correspondem às rotas `index`, `tasks`, `routines` e `cosmos` pelo mapeamento em `MainTabBar`, e cada rota tem uma tela correspondente nesta pasta.
 
 ## Side Effects
 

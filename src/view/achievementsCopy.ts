@@ -4,7 +4,7 @@ import type { MaterialSymbolName } from "./components/MaterialSymbol";
 /** Textos da tela Conquistas, do detalhe (#333) e do toast (#216). Tom encorajador (01-principios.md). */
 export const ACHIEVEMENTS_COPY = {
   title: "Conquistas",
-  backLabel: "Voltar ao perfil",
+  backLabel: "Voltar às configurações",
   backLabelHome: "Voltar ao início",
   subtitle: "Seu progresso fica guardado, mesmo depois de uma pausa.",
   search: "Buscar conquistas",

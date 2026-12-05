@@ -164,8 +164,8 @@ export const useHomeViewModel = (
   const mounted = useRef(true);
 
   const handleOpenFocus = useCallback(() => router.navigate("/focus-session"), []);
-  // `from` diz para onde o voltar de Configurações e de Conquistas leva (aqui, de volta ao Início).
-  const handleOpenSettings = useCallback(() => router.navigate({ pathname: "/settings", params: { from: "home" } }), []);
+  // Configurações sempre volta ao Início; em Conquistas, `from` diz que o voltar leva ao Início.
+  const handleOpenSettings = useCallback(() => router.navigate("/settings"), []);
   const handleOpenAchievements = useCallback(
     () => router.navigate({ pathname: "/achievements", params: { from: "home" } }),
     [],
