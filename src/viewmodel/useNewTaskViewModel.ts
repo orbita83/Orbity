@@ -426,7 +426,10 @@ export const useNewTaskViewModel = (
     (value: string) => {
       updateSchedule((current) => {
         if (!value) return { ...current, startDate: "", startTime: "", endDate: "", endTime: "" };
-        return { ...current, startDate: value, endDate: current.endTime ? value : "" };
+        const start = parseMinutes(current.startTime);
+        if (start === null) return { ...current, startDate: value, endDate: current.endTime ? value : "" };
+        // Mesmo dia, mantendo a duração: um término salvo em outro dia não fica antes do início.
+        return applySchedule({ ...current, startDate: value }, start, start + durationOf(current));
       });
       setActivePicker(null);
     },

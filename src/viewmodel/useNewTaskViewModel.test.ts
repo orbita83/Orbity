@@ -452,6 +452,39 @@ describe("useNewTaskViewModel (agenda da Nova tarefa, ODS 1.4)", () => {
     expect(result.current[0].endMovedToSameDay).toBe(true);
   });
 
+  it("trocar o dia de uma tarefa que vira a meia-noite mantém o término depois do início", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t4",
+        title: "Plantão de estudos",
+        startDate: "15/11/2026",
+        startTime: "22:00",
+        endDate: "16/11/2026",
+        endTime: "07:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t4" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].otherDayEnd).not.toBeNull());
+
+    await act(async () => result.current[1].selectDay("17/11/2026"));
+
+    expect(result.current[0].fields).toMatchObject({
+      startDate: "17/11/2026",
+      startTime: "22:00",
+      endDate: "17/11/2026",
+      endTime: "23:00",
+    });
+    expect(result.current[0].endMovedToSameDay).toBe(true);
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+  });
+
   it("período, − e +, duração e término ficam no mesmo dia e viram os campos de sempre", async () => {
     const { useCases } = createVmDependencies();
     const { result } = await renderHook(() => useNewTaskViewModel(useCases));
