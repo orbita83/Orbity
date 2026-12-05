@@ -94,6 +94,18 @@ Os valores vêm da [variante cósmica](02-tokens.md#variante-cósmica). A tabela
 | Botão de ícone "+" de Rotinas: fundo `action` / rodapé e campo `navbar.bg` | `#7137F5` | `#0D0D29` | 3,22:1 | 3:1 | Aprovado (#284; antes 1,26:1 com `action-subtle`) |
 | Ícone do botão "+" `on-action` / `action` | `#FAF9FF` | `#7137F5` | 5,62:1 | 3:1 | Aprovado (#284) |
 
+#### Pares novos da 1.4
+
+Verificados em `tests/ods-theme.test.cjs` ("Moeda, cores de categoria e reflexo (1.4)"); os valores completos estão em [02-tokens.md](02-tokens.md#moeda-14).
+
+| Uso e tokens | Primeiro plano | Fundo | Razão | Mínimo | Resultado |
+| --- | --- | --- | --- | --- | --- |
+| Moeda `coin.base` / fundo, card e `action-subtle` | `#FFB52E` | `#030417`, `#141332`, `#232052` | 11,51:1; 10,18:1; 8,50:1 | 3:1 | Aprovado |
+| Estrela gravada `coin.glyph` / `coin.base` e `coin.dark` | `#3A2600` | `#FFB52E`, `#C98A12` | 8,17:1; 4,89:1 | 3:1 | Aprovado |
+| Ícones de categoria `category.*` / card | seis tons | `#141332` | 9,73:1 a 13,75:1 | 3:1 | Aprovado |
+| Ícones de categoria `category.*` / fundo tingido a 12% | seis tons | card com o tom a 12% | 7,74:1 a 10,45:1 | 3:1 | Aprovado |
+| Rótulo do botão no pico do reflexo `on-action` / `action` + `effect.shine` | `#FAF9FF` | `#7137F5` com branco a 12% | 4,61:1 | 4,5:1 | Aprovado |
+
 Na 1.2, a porcentagem do progresso ficava **fora da barra**, ao lado do contador. Na 1.3, ela vai para o meio da barra: o branco passa nas duas partes (trilha e preenchimento), então o texto continua legível em qualquer avanço, inclusive metade sobre cada parte. Se o preenchimento ficar mais claro que `#8648FA`, refaça essa conta. O fio `color.border-subtle` (1,16:1 sobre o card) é decorativo e só serve para separar camadas, junto com a diferença de superfície e a sombra. **Nenhum controle pode depender dele** (WCAG 1.4.11): campos, seletores, chips e opções usam `color.border-control`, com no mínimo 3:1. O estado pressionado por escala e opacidade não altera texto nem fundo de forma persistente; a opacidade 0,8 é momentânea, durante o toque.
 
 **Correções em preparação para 1.1.0:** o hover anterior `#8252FC` resultava em 4,40:1 com `text`, abaixo de 4,5:1 para texto comum. A parada final anterior `#713BF5` resultava em 2,60:1 sobre `track`, abaixo de 3:1 quando o indicador gráfico precisa ser distinguido. A nova cor `#8648FA` foi escolhida para ambos os papéis; os resultados acima não comprovam os gradientes inteiros.

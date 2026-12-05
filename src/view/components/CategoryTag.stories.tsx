@@ -61,3 +61,11 @@ export const TodasAsCategorias: Story = {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: themes.cosmic.space.sm },
 });
+export const ComTom: Story = {
+  name: "Com tom (1.4)",
+  args: { label: "Leitura", symbol: "menu_book", hue: "orange" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText("Categoria: Leitura")).toBeTruthy();
+  },
+};

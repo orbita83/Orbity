@@ -16,11 +16,11 @@ import {
   FOCUS_DURATIONS,
   LONG_BREAK_MINUTES,
   SHORT_BREAK_MINUTES,
-  type FocusDuration,
   type FocusSessionActions,
   type FocusSessionState,
   type FocusTarget,
 } from "../viewmodel/useFocusSessionViewModel";
+import { CoinIcon } from "./components/CoinIcon";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CosmicSky } from "./components/CosmicSky";
 import { FocusSessionStage } from "./components/FocusSessionStage";
@@ -30,6 +30,7 @@ import { PlanetStreakView } from "./components/PlanetStreakView";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
+import { TaskPickerModal } from "./components/TaskPickerModal";
 import {
   FOCUS_COPY,
   formatFocusAnnouncement,
@@ -50,86 +51,11 @@ export type FocusSessionScreenContentProps = FocusSessionState &
     readonly onBack: () => void;
   };
 
-const TargetOption = ({
-  target,
-  selected,
-  onSelect,
-}: {
-  target: FocusTarget;
-  selected: boolean;
-  onSelect: () => void;
-}) => {
-  const kindLabel =
-    target.kind === "routine"
-      ? FOCUS_COPY["targets.kind.routine"]
-      : FOCUS_COPY["targets.kind.task"];
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={`${target.title}, ${kindLabel}`}
-      onPress={onSelect}
-      style={({ pressed }) => [
-        styles.targetOption,
-        selected && styles.targetOptionSelected,
-        pressed && styles.pressed,
-      ]}
-    >
-      <MaterialSymbol
-        name={target.kind === "routine" ? "autorenew" : "assignment"}
-        color={selected ? cosmicColors.focus : theme.color["on-surface-variant"]}
-        size={theme.navbar.iconSize}
-      />
-      <View style={styles.targetTexts}>
-        <Text allowFontScaling style={styles.targetTitle}>
-          {target.title}
-        </Text>
-        <Text allowFontScaling style={styles.targetKind}>
-          {kindLabel}
-        </Text>
-      </View>
-      <MaterialSymbol
-        name={selected ? "check_circle" : "chevron_right"}
-        filled={selected}
-        color={selected ? cosmicColors.focus : cosmicColors.inactive}
-        size={theme.navbar.iconSize}
-      />
-    </Pressable>
-  );
-};
+const kindLabelOf = (target: FocusTarget): string =>
+  target.kind === "routine" ? FOCUS_COPY["targets.kind.routine"] : FOCUS_COPY["targets.kind.task"];
 
-const DurationOption = ({
-  minutes,
-  selected,
-  onSelect,
-}: {
-  minutes: FocusDuration;
-  selected: boolean;
-  onSelect: () => void;
-}) => (
-  <Pressable
-    accessibilityRole="radio"
-    accessibilityState={{ checked: selected }}
-    accessibilityLabel={formatFocusCopy("duration.optionA11y", { minutes })}
-    onPress={onSelect}
-    style={({ pressed }) => [
-      styles.durationChip,
-      selected && styles.durationChipSelected,
-      pressed && styles.pressed,
-    ]}
-  >
-    {selected ? (
-      <MaterialSymbol
-        name="check"
-        color={theme.color["on-surface"]}
-        size={theme.space.md}
-      />
-    ) : null}
-    <Text allowFontScaling style={styles.durationLabel}>
-      {formatFocusCopy("duration.option", { minutes })}
-    </Text>
-  </Pressable>
-);
+const starsLabel = (count: number): string =>
+  count === 1 ? FOCUS_COPY["reward.one"] : formatFocusCopy("reward.other", { count });
 
 /**
  * Apresentação pura da tela do Modo Foco (Pomodoro, RF-0019, RN-0001, RN-0006, EC-0007, issue #217).
@@ -174,6 +100,12 @@ export const FocusSessionScreenContent = ({
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const [pickerVisible, setPickerVisible] = useState(false);
+  const durationIndex = FOCUS_DURATIONS.indexOf(selectedDuration);
+  const stepDuration = (delta: number) => {
+    const next = FOCUS_DURATIONS[durationIndex + delta];
+    if (next !== undefined) selectDuration(next);
+  };
 
   const width = frame.width || window.width;
   const height = frame.height || window.height;
@@ -352,17 +284,6 @@ export const FocusSessionScreenContent = ({
                 from={cosmicGradients.card[0]}
                 to={cosmicGradients.card[1]}
               />
-              <Text
-                accessibilityRole="header"
-                allowFontScaling
-                style={styles.sectionTitle}
-              >
-                {FOCUS_COPY["targets.title"]}
-              </Text>
-              <Text allowFontScaling style={styles.sectionSubtitle}>
-                {FOCUS_COPY["targets.subtitle"]}
-              </Text>
-
               {targets.length === 0 ? (
                 <View style={styles.inlineRowTop}>
                   <MaterialSymbol
@@ -375,56 +296,114 @@ export const FocusSessionScreenContent = ({
                   </Text>
                 </View>
               ) : (
-                <View accessibilityRole="radiogroup" style={styles.targetList}>
-                  {targets.map((target) => (
-                    <TargetOption
-                      key={`${target.kind}:${target.id}`}
-                      target={target}
-                      selected={
-                        selectedTarget?.kind === target.kind &&
-                        selectedTarget?.id === target.id
-                      }
-                      onSelect={() => selectTarget(target)}
-                    />
-                  ))}
-                </View>
+                <Pressable
+                  testID="focus-target-row"
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    selectedTarget
+                      ? formatFocusCopy("targets.a11y", {
+                          title: selectedTarget.title,
+                          kind: kindLabelOf(selectedTarget),
+                        })
+                      : FOCUS_COPY["targets.chooseA11y"]
+                  }
+                  onPress={() => setPickerVisible(true)}
+                  style={({ pressed }) => [styles.setupRow, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
+                >
+                  <MaterialSymbol
+                    name={selectedTarget?.kind === "routine" ? "autorenew" : "assignment"}
+                    color={cosmicColors.focus}
+                    size={theme.navbar.iconSize}
+                  />
+                  <View style={styles.targetTexts}>
+                    <Text allowFontScaling style={styles.rowCaption}>
+                      {selectedTarget ? kindLabelOf(selectedTarget) : FOCUS_COPY["targets.title"]}
+                    </Text>
+                    <Text allowFontScaling style={styles.targetTitle}>
+                      {selectedTarget?.title ?? FOCUS_COPY["targets.choose"]}
+                    </Text>
+                  </View>
+                  <MaterialSymbol name="chevron_right" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+                </Pressable>
               )}
-            </View>
 
-            <View style={styles.card}>
-              <GradientSurface
-                from={cosmicGradients.card[0]}
-                to={cosmicGradients.card[1]}
-              />
-              <Text
-                accessibilityRole="header"
-                allowFontScaling
-                style={styles.sectionTitle}
-              >
-                {FOCUS_COPY["duration.title"]}
-              </Text>
-              <Text allowFontScaling style={styles.sectionSubtitle}>
-                {formatFocusCopy("duration.subtitle", {
-                  shortBreak: SHORT_BREAK_MINUTES,
-                  longBreak: LONG_BREAK_MINUTES,
-                  cycles: CYCLES_BEFORE_LONG_BREAK,
-                })}
-              </Text>
+              <View style={styles.divider} />
+
+              <View style={[styles.setupRow, styles.durationRow]}>
+                <MaterialSymbol name="timer" color={cosmicColors.focus} size={theme.navbar.iconSize} />
+                <View style={[styles.targetTexts, styles.durationTexts]}>
+                  <Text allowFontScaling style={styles.rowCaption}>
+                    {FOCUS_COPY["duration.title"]}
+                  </Text>
+                  <Text allowFontScaling style={styles.breaksText}>
+                    {formatFocusCopy("duration.breaks", {
+                      shortBreak: SHORT_BREAK_MINUTES,
+                      longBreak: LONG_BREAK_MINUTES,
+                    })}
+                  </Text>
+                </View>
+                <View
+                  testID="focus-duration-stepper"
+                  accessible
+                  accessibilityRole="adjustable"
+                  accessibilityLabel={FOCUS_COPY["duration.a11y"]}
+                  accessibilityValue={{ text: formatFocusCopy("duration.valueA11y", { minutes: selectedDuration }) }}
+                  accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+                  onAccessibilityAction={(event) => {
+                    if (event.nativeEvent.actionName === "increment") stepDuration(1);
+                    if (event.nativeEvent.actionName === "decrement") stepDuration(-1);
+                  }}
+                  style={styles.stepper}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={FOCUS_COPY["duration.decrease"]}
+                    accessibilityState={{ disabled: durationIndex <= 0 }}
+                    disabled={durationIndex <= 0}
+                    onPress={() => stepDuration(-1)}
+                    style={({ pressed }) => [
+                      styles.stepButton,
+                      durationIndex <= 0 && styles.stepDisabled,
+                      pressed && styles.pressed,
+                      pressed && !reduceMotion && styles.pressedScale,
+                    ]}
+                  >
+                    <MaterialSymbol name="remove" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
+                  </Pressable>
+                  <Text allowFontScaling style={styles.stepValue}>
+                    {formatFocusCopy("duration.value", { minutes: selectedDuration })}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={FOCUS_COPY["duration.increase"]}
+                    accessibilityState={{ disabled: durationIndex >= FOCUS_DURATIONS.length - 1 }}
+                    disabled={durationIndex >= FOCUS_DURATIONS.length - 1}
+                    onPress={() => stepDuration(1)}
+                    style={({ pressed }) => [
+                      styles.stepButton,
+                      durationIndex >= FOCUS_DURATIONS.length - 1 && styles.stepDisabled,
+                      pressed && styles.pressed,
+                      pressed && !reduceMotion && styles.pressedScale,
+                    ]}
+                  >
+                    <MaterialSymbol name="add" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
+                  </Pressable>
+                </View>
+              </View>
 
               <View
-                accessibilityRole="radiogroup"
-                style={styles.durationGrid}
+                accessible
+                accessibilityLabel={formatFocusCopy("reward.a11y", {
+                  stars: starsLabel(starsPerBlock),
+                  minutes: selectedDuration,
+                })}
+                style={styles.rewardRow}
               >
-                {FOCUS_DURATIONS.map((minutes) => (
-                  <DurationOption
-                    key={minutes}
-                    minutes={minutes}
-                    selected={selectedDuration === minutes}
-                    onSelect={() => selectDuration(minutes)}
-                  />
-                ))}
+                <CoinIcon size="text" />
+                <Text allowFontScaling style={styles.rewardText}>
+                  {formatFocusCopy("reward.perBlock", { stars: starsLabel(starsPerBlock) })}
+                </Text>
               </View>
-              <Text style={styles.sectionSubtitle}>Recompensa por bloco de {selectedDuration} min: {starsPerBlock} ★</Text>
             </View>
 
             {validationError || errorKey === "error.action" ? (
@@ -442,6 +421,7 @@ export const FocusSessionScreenContent = ({
 
             <PrimaryButton
               theme={theme}
+              shine
               label={FOCUS_COPY["start.cta"]}
               icon={
                 <MaterialSymbol
@@ -465,6 +445,26 @@ export const FocusSessionScreenContent = ({
         )}
         </ScrollView>
       )}
+
+      <TaskPickerModal
+        visible={pickerVisible}
+        title={FOCUS_COPY["targets.picker"]}
+        closeLabel={FOCUS_COPY["targets.pickerClose"]}
+        options={targets.map((target) => ({
+          id: `${target.kind}:${target.id}`,
+          value: `${target.kind}:${target.id}`,
+          label: target.title,
+          hint: kindLabelOf(target),
+          icon: target.kind === "routine" ? "autorenew" : "assignment",
+        }))}
+        selectedValue={selectedTarget ? `${selectedTarget.kind}:${selectedTarget.id}` : ""}
+        onSelect={(value) => {
+          const target = targets.find((item) => `${item.kind}:${item.id}` === value);
+          if (target) selectTarget(target);
+          setPickerVisible(false);
+        }}
+        onClose={() => setPickerVisible(false)}
+      />
 
       <ConfirmDialog
         visible={confirmEndVisible}
@@ -563,6 +563,66 @@ const styles = StyleSheet.create({
     borderColor: theme.color.action,
     backgroundColor: cosmicColors.track,
   },
+  setupRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.md,
+    minHeight: theme.target.minSize,
+  },
+  rowCaption: {
+    ...theme.font.caption,
+    color: theme.color["on-surface-variant"],
+  },
+  breaksText: {
+    ...theme.font.caption,
+    color: theme.color["on-surface-variant"],
+  },
+  divider: {
+    height: theme.divider.width,
+    backgroundColor: cosmicBorders.sheet,
+  },
+  // Com fonte grande, o seletor desce para uma linha própria, alinhado à direita, sem cortar nada.
+  durationRow: {
+    flexWrap: "wrap",
+    rowGap: theme.space.sm,
+  },
+  durationTexts: {
+    minWidth: theme.target.minSize + theme.space.lg,
+  },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.primitive["space-4"],
+    marginLeft: "auto",
+  },
+  stepButton: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-control"],
+    backgroundColor: cosmicColors.sheet,
+  },
+  stepDisabled: {
+    opacity: theme.button.opacityDisabled,
+  },
+  stepValue: {
+    ...theme.font["card-title"],
+    color: theme.color["on-surface"],
+    minWidth: theme.target.minSize,
+    textAlign: "center",
+  },
+  rewardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+  },
+  rewardText: {
+    ...theme.font["body-sm"],
+    color: theme.color["on-surface-variant"],
+  },
   targetTexts: {
     flex: 1,
     gap: theme.primitive["space-4"],
@@ -629,6 +689,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: theme.motion.opacityPressed,
+  },
+  // Com movimento reduzido, só a opacidade marca o toque (03-fundamentos.md).
+  pressedScale: {
     transform: [{ scale: theme.motion.scalePressed }],
   },
 });

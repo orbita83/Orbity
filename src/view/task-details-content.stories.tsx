@@ -11,8 +11,9 @@ const PROTOTYPE_TASK: TaskDetails = {
   id: "c",
   title: "Estudar para IHC",
   description: "Revisar os princípios de Nielsen e o capítulo de acessibilidade.",
-  startLabel: "20/10/2026 · 14:00",
-  endLabel: "20/10/2026 · 15:00",
+  start: { weekday: 2, day: 20, month: 10, year: 2026, time: "14:00" },
+  end: { weekday: 2, day: 20, month: 10, year: 2026, time: "15:00" },
+  durationMinutes: 60,
   category: "reading",
   completed: false,
 };
@@ -51,11 +52,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<TaskDetailsScreenContentProps>;
 
-export const Pendente: Story = { name: "2.4 · Detalhe da tarefa" };
-export const Concluida: Story = { name: "2.4 · Tarefa concluída", args: { task: { ...PROTOTYPE_TASK, completed: true } } };
+export const Pendente: Story = { name: "0.4 · Detalhe da tarefa" };
+export const Concluida: Story = { name: "0.4 · Tarefa concluída", args: { task: { ...PROTOTYPE_TASK, completed: true } } };
 export const SemDatas: Story = {
-  name: "2.4 · Sem datas e sem categoria",
-  args: { task: { ...PROTOTYPE_TASK, startLabel: undefined, endLabel: undefined, category: undefined, description: undefined } },
+  name: "0.4 · Sem datas e sem categoria",
+  args: { task: { ...PROTOTYPE_TASK, start: undefined, end: undefined, durationMinutes: undefined, category: undefined, description: undefined } },
 };
 export const NaoEncontrada: Story = { name: "Tarefa não encontrada", args: { task: null } };
 export const Interativa: Story = { name: "Interativa · concluir e reabrir", render: () => <InteractiveDetails /> };

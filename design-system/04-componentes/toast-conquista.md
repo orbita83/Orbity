@@ -22,7 +22,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 3. Medalha: [caixa de conquista](cartao-conquista.md) desbloqueada com lado `target.min-size` (48 dp).
 4. Título: "Conquista alcançada!" (ou "Conquista secreta descoberta!") em `font.label` e `color.focus`.
 5. Nome da conquista em `font.card-title` e `color.on-surface`, sem limite de linhas.
-6. Recompensa: estrela preenchida de `space.md` em `color.focus` e "+1 estrela" em `font.caption` com `color.on-surface-variant`.
+6. Recompensa (1.4): [moeda](moeda.md) `coin.size.badge` e "N estrelas para coletar" em `font.caption` com `color.on-surface-variant`. As estrelas só entram no saldo quando o estudante coleta na tela Conquistas.
 7. Fila (opcional): "+N na fila" em `font.caption` com `cosmicColors.inactive`.
 
 ## Variantes
@@ -47,7 +47,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 ## Acessibilidade
 
 - Contraste: mesmos pares do [snackbar](snackbar.md) (`on-surface` e `focus` sobre `surface-variant`), mais `on-surface-variant` na recompensa; os valores ainda precisam ser calculados e registrados em `06-acessibilidade.md`.
-- O nome acessível repete o texto visível, na ordem (WCAG 2.5.3): "Conquista alcançada! Primeira tarefa. +1 estrela. Toque para ver suas conquistas."
+- O nome acessível repete o texto visível, na ordem (WCAG 2.5.3): "Conquista alcançada! Primeira tarefa. 1 estrela para coletar. Toque para ver suas conquistas."
 - Com movimento reduzido, o toque não aplica `motion.scale-pressed`; fica só a opacidade.
 - O nome da conquista não tem limite de linhas: com a fonte ampliada, o cartão cresce.
 - O aviso some sozinho, mas nada se perde: a conquista e a data ficam na tela Conquistas (WCAG 2.2.1 não se aplica a um aviso que não exige ação).

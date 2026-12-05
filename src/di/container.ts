@@ -21,6 +21,7 @@ import { ProfileUseCases } from "@/usecase/profileUseCases";
 
 import { MemoryAchievementEvents } from "@/infra/services/memoryAchievementEvents";
 import { MemoryCosmosEvents } from "@/infra/services/memoryCosmosEvents";
+import { ExpoAudioSoundService } from "@/infra/services/expoAudioSoundService";
 import { ExpoNotificationService } from "@/infra/services/expoNotificationService";
 import { NativeExternalLinkService } from "@/infra/services/nativeExternalLinkService";
 import type { IExternalLinkService } from "@/model/services/iExternalLinkService";
@@ -41,6 +42,7 @@ import type { ICosmosEvents } from "@/model/services/iCosmosEvents";
 import type { IClockService } from "@/model/services/iClockService";
 import type { IDayChangeService } from "@/model/services/iDayChangeService";
 import type { INotificationService } from "@/model/services/iNotificationService";
+import type { ISoundService } from "@/model/services/iSoundService";
 import { AchievementUseCases } from "@/usecase/achievementUseCases";
 import { CategoryUseCases } from "@/usecase/categoryUseCases";
 import { FocusUseCases } from "@/usecase/focusUseCases";
@@ -223,6 +225,8 @@ export type AppServices = {
   notifications: INotificationService;
   achievementEvents: IAchievementEvents;
   cosmosEvents: ICosmosEvents;
+  /** Opcional: sem ele (testes e composições parciais), a coleta de estrelas fica em silêncio. */
+  sound?: ISoundService;
 };
 
 /** Casos de uso expostos às ViewModels. */
@@ -256,6 +260,7 @@ function composeAchievementUseCases(dataSources: AppDataSources, services: AppSe
       dailyActivity: IDailyActivityDataSource;
       clock: IClockService;
       events: IAchievementEvents;
+      sound?: ISoundService;
     }) =>
       new AchievementUseCases(
         deps.achievements,
@@ -266,6 +271,8 @@ function composeAchievementUseCases(dataSources: AppDataSources, services: AppSe
         deps.dailyActivity,
         deps.clock,
         deps.events,
+        undefined,
+        deps.sound,
       ),
     {
       achievements: dataSources.achievements,
@@ -276,6 +283,7 @@ function composeAchievementUseCases(dataSources: AppDataSources, services: AppSe
       dailyActivity: dataSources.dailyActivity,
       clock: services.clock,
       events: services.achievementEvents,
+      sound: services.sound,
     },
   );
 }
@@ -296,6 +304,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
         notifications: new ExpoNotificationService(),
         achievementEvents: new MemoryAchievementEvents(),
         cosmosEvents: new MemoryCosmosEvents(),
+        sound: new ExpoAudioSoundService(),
       };
     },
     useCases: (

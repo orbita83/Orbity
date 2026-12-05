@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Pressable, StyleSheet } from "react-native";
 import { themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
+const POP_EASING = Easing.bezier(...theme.motion.popEasing);
 
 export type CheckCircleProps = {
   checked: boolean;
@@ -11,11 +13,30 @@ export type CheckCircleProps = {
   /** Nome lido pelo leitor de tela, com a ação e o item (ex.: "Concluir tarefa Revisar SOLID"). */
   accessibilityLabel: string;
   disabled?: boolean;
+  /** O ✓ pula ao marcar (`motion.pop`), como em "Para hoje" na Tela Inicial. */
+  pop?: boolean;
 };
 
 /** Círculo de concluir das listas de Tarefas e Rotinas: 24 dp visíveis dentro de um alvo de 48 dp. */
-export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = false }: CheckCircleProps) => {
+export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = false, pop = false }: CheckCircleProps) => {
   const reduceMotion = useReduceMotion();
+  const [progress] = useState(() => new Animated.Value(1));
+  const wasChecked = useRef(checked);
+
+  useEffect(() => {
+    const before = wasChecked.current;
+    wasChecked.current = checked;
+    if (!pop || reduceMotion || before || !checked) return undefined;
+    progress.setValue(0);
+    const animation = Animated.timing(progress, { toValue: 1, duration: theme.motion.pop, easing: POP_EASING, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [checked, pop, progress, reduceMotion]);
+
+  const popStyle =
+    checked && pop
+      ? { opacity: progress, transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [theme.motion.popFrom, 1] }) }] }
+      : null;
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -31,9 +52,9 @@ export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = 
         pressed && !reduceMotion && styles.pressedScale,
       ]}
     >
-      <View style={[styles.circle, checked && styles.checked]}>
+      <Animated.View style={[styles.circle, checked && styles.checked, popStyle]}>
         {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
-      </View>
+      </Animated.View>
     </Pressable>
   );
 };

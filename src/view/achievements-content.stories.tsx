@@ -26,6 +26,8 @@ const STORY_ITEMS: AchievementProgress[] = ACHIEVEMENT_CATALOG.filter(
     current: date ? definition.target : Math.min(CURRENT[definition.id] ?? 0, definition.target),
     unlocked: Boolean(date),
     unlockedDate: date ? LocalDate.parse(date) : null,
+    // A primeira tarefa já foi coletada; as outras desbloqueadas esperam o Coletar (ODS 1.4).
+    collected: definition.id === "first-task" ? definition.reward : 0,
   };
 });
 
@@ -37,6 +39,14 @@ const baseArgs: AchievementsScreenContentProps = {
   query: "",
   highlightId: null,
   selected: null,
+  balance: 7,
+  pendingCount: 2,
+  pendingStars: 3,
+  collecting: null,
+  lastCollect: null,
+  returnTo: "settings",
+  collect: fn(async () => undefined),
+  collectAll: fn(async () => undefined),
   setQuery: fn(),
   openDetail: fn(),
   closeDetail: fn(),

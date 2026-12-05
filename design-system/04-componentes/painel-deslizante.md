@@ -1,5 +1,7 @@
 # Painel deslizante de foco (FocusBottomSheet)
 
+> **Removido na 1.4.** A nova Tela Inicial mostra tudo sem painel ([05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-f1-f2)); `FocusBottomSheet`, `focusSheetGeometry` e `useFocusSheetMotion` saíram do código. Este documento fica como registro histórico.
+
 **Origem:** Adaptado de Material 3 Standard Bottom Sheets para organizar foco e progresso sem retirar a navegação do estudante. A composição de F1/F2 está em [05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-f1-f2); os valores de cor estão em [02-tokens.md](../02-tokens.md#variante-cósmica).
 
 ## Uso e anatomia

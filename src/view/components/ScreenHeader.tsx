@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
@@ -15,6 +16,10 @@ export type ScreenHeaderProps = {
   /** Respiro horizontal para recortes de tela em paisagem. */
   insetLeft?: number;
   insetRight?: number;
+  /** Conteúdo à direita do título (ex.: o saldo de estrelas nas Conquistas). */
+  trailing?: ReactNode;
+  /** Título discreto (`font.card-title`, `color.on-surface-variant`) dos formulários da 1.4, que destacam o próprio campo. */
+  subtle?: boolean;
 };
 
 /** Cabeçalho das telas que abrem por cima de uma aba: botão de 48 dp e título da tela. */
@@ -25,6 +30,8 @@ export const ScreenHeader = ({
   backLabel,
   insetLeft = 0,
   insetRight = 0,
+  trailing,
+  subtle = false,
 }: ScreenHeaderProps) => {
   const reduceMotion = useReduceMotion();
   return (
@@ -49,9 +56,10 @@ export const ScreenHeader = ({
           size={theme.navbar.iconSize}
         />
       </Pressable>
-      <Text accessibilityRole="header" allowFontScaling style={styles.title}>
+      <Text accessibilityRole="header" allowFontScaling style={[styles.title, subtle && styles.titleSubtle]}>
         {title}
       </Text>
+      {trailing}
     </View>
   );
 };
@@ -76,4 +84,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: theme.motion.opacityPressed },
   pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
   title: { ...theme.font.title, color: theme.color["on-surface"], flex: 1 },
+  titleSubtle: { ...theme.font["card-title"], color: theme.color["on-surface-variant"] },
 });

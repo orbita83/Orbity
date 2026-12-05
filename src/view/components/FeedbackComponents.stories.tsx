@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { fn } from "storybook/test";
 import { ROUTINES_COPY, formatRoutinesCopy } from "../routinesCopy";
-import { TASKS_COPY, formatTasksCopy } from "../tasksCopy";
 import { themes } from "../theme/tokens";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ContextualActionBar, ContextualHeader } from "./ContextualActionBar";
@@ -40,26 +39,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ExclusaoTarefaIndividual: Story = {
-  name: "ConfirmDialog · exclusão individual de tarefa",
-  args: {
-    title: TASKS_COPY["delete.title.one"],
-    message: TASKS_COPY["delete.message"],
-    cancelLabel: TASKS_COPY["delete.cancel"],
-    confirmLabel: TASKS_COPY["delete.confirm"],
-  },
-};
-
-export const ExclusaoTarefasMultiplas: Story = {
-  name: "ConfirmDialog · exclusão múltipla de tarefas",
-  args: {
-    title: formatTasksCopy("delete.title.other", { n: 2 }),
-    message: TASKS_COPY["delete.message"],
-    cancelLabel: TASKS_COPY["delete.cancel"],
-    confirmLabel: TASKS_COPY["delete.confirm"],
-  },
-};
-
 export const ConfirmacaoDestrutiva: Story = {
   name: "ConfirmDialog · exclusão de rotina",
   render: (args) => (
@@ -84,13 +63,20 @@ export const SelecaoMultipla: Story = {
   name: "ContextualHeader e ContextualActionBar",
   render: () => (
     <View style={styles.selection}>
-      <ContextualHeader countLabel="2 selecionadas" onCancel={fn()} />
+      <ContextualHeader
+        count={2}
+        countWord="selecionadas"
+        toggleAllLabel="Selecionar todas"
+        onToggleAll={fn()}
+        onCancel={fn()}
+        popKey="a,b"
+      />
       <View style={styles.spacer} />
       <ContextualActionBar
+        accessibilityLabel="Ações das tarefas selecionadas"
         actions={[
-          { id: "pin", label: "Fixar", icon: "push_pin", onPress: fn() },
-          { id: "all", label: "Marcar todas", icon: "done_all", onPress: fn() },
-          { id: "delete", label: "Excluir (2)", icon: "delete_outline", onPress: fn(), destructive: true },
+          { id: "pin", label: "Fixar", accessibilityLabel: "Fixar 2 tarefas", icon: "push_pin", onPress: fn(), variant: "tonal" },
+          { id: "delete", label: "Excluir", accessibilityLabel: "Excluir 2 tarefas", icon: "delete_outline", onPress: fn(), variant: "destructive", badge: 2 },
         ]}
       />
     </View>

@@ -32,13 +32,11 @@ export type ProfileActions = {
   readonly handleOpenAchievements: () => void;
   /** Abre o atalho Categorias. */
   readonly handleOpenCategories: () => void;
-  /** Abre o atalho Configurações. */
-  readonly handleOpenSettings: () => void;
 };
 
 /**
- * Hook de apresentação da tela Meu perfil, responsável por gerenciar estados de
- * identificação, carregamento, erros e o fluxo de edição do nome do estudante.
+ * Hook de apresentação do perfil (seção "Meu perfil" de Configurações), responsável por gerenciar
+ * estados de identificação, carregamento, erros e o fluxo de edição do nome do estudante.
  */
 export function useProfileViewModel(
   overrideUseCase?: IProfileUseCases,
@@ -149,15 +147,12 @@ export function useProfileViewModel(
   }, []);
 
   const handleOpenAchievements = useCallback((): void => {
-    router.navigate("/achievements");
+    // `from` explícito: Conquistas também abre pelo troféu do Início (`from=home`).
+    router.navigate({ pathname: "/achievements", params: { from: "settings" } });
   }, []);
 
   const handleOpenCategories = useCallback((): void => {
     router.navigate("/categories");
-  }, []);
-
-  const handleOpenSettings = useCallback((): void => {
-    router.navigate("/settings");
   }, []);
 
   return [
@@ -179,7 +174,6 @@ export function useProfileViewModel(
       clearError,
       handleOpenAchievements,
       handleOpenCategories,
-      handleOpenSettings,
     },
   ];
 }

@@ -19,7 +19,7 @@ const meta = {
     onSelectTab: { control: false },
     activeTab: {
       control: "select",
-      options: ["inicio", "tarefas", "rotinas", "cosmos", "perfil"] satisfies NavTabId[],
+      options: ["inicio", "tarefas", "rotinas", "cosmos"] satisfies NavTabId[],
       description: "Identificador da aba atualmente selecionada.",
     },
     visible: {
@@ -70,13 +70,8 @@ export const CosmosAtivo: Story = {
   args: { activeTab: "cosmos" },
 };
 
-export const PerfilAtivo: Story = {
-  name: "5. Perfil ativo",
-  args: { activeTab: "perfil" },
-};
-
 export const Interativa: Story = {
-  name: "6. Navegação interativa (Controlada)",
+  name: "5. Navegação interativa (Controlada)",
   render: (args, context) => {
     const InteractiveNavBar = () => {
       const [currentTab, setCurrentTab] = useState<NavTabId>("inicio");

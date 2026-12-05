@@ -10,9 +10,9 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 const byId = (id: string) => ACHIEVEMENT_CATALOG.find((definition) => definition.id === id)!;
 
 const items: AchievementProgress[] = [
-  { definition: byId("first-task"), current: 1, unlocked: true, unlockedDate: LocalDate.parse("2026-12-01") },
-  { definition: byId("streak-7"), current: 5, unlocked: false, unlockedDate: null },
-  { definition: byId("night-owl"), current: 1, unlocked: true, unlockedDate: LocalDate.parse("2026-12-02") },
+  { definition: byId("first-task"), current: 1, unlocked: true, unlockedDate: LocalDate.parse("2026-12-01"), collected: 1 },
+  { definition: byId("streak-7"), current: 5, unlocked: false, unlockedDate: null, collected: 0 },
+  { definition: byId("night-owl"), current: 1, unlocked: true, unlockedDate: LocalDate.parse("2026-12-02"), collected: 0 },
 ];
 
 const renderScreen = (overrides: Partial<AchievementsScreenContentProps> = {}) => {
@@ -24,6 +24,14 @@ const renderScreen = (overrides: Partial<AchievementsScreenContentProps> = {}) =
     query: "",
     highlightId: null,
     selected: null,
+    balance: 7,
+    pendingCount: 1,
+    pendingStars: 2,
+    collecting: null,
+    lastCollect: null,
+    returnTo: "settings",
+    collect: jest.fn(async () => undefined),
+    collectAll: jest.fn(async () => undefined),
     setQuery: jest.fn(),
     openDetail: jest.fn(),
     closeDetail: jest.fn(),
@@ -42,7 +50,7 @@ describe("AchievementsScreenContent", () => {
   it("mostra alcançadas com a data e metas com o progresso, ambos no nome acessível", async () => {
     await renderScreen();
 
-    expect(screen.getByLabelText("Primeira tarefa, desbloqueada em 01/12/2026")).toBeTruthy();
+    expect(screen.getByLabelText("Primeira tarefa, desbloqueada em 01/12/2026. Vale 1 estrela")).toBeTruthy();
     expect(screen.getByText("Desbloqueada em 01/12/2026")).toBeTruthy();
     expect(screen.getByText("5 de 7 dias")).toBeTruthy();
     expect(screen.getByLabelText(/Sequência de 7 dias, 5 de 7 dias/)).toBeTruthy();
@@ -74,17 +82,61 @@ describe("AchievementsScreenContent", () => {
 
   it("#333: tocar numa conquista pede o detalhe dela", async () => {
     const props = await renderScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Primeira tarefa, desbloqueada em 01/12/2026" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Primeira tarefa, desbloqueada em 01/12/2026. Vale 1 estrela" }));
     expect(props.openDetail).toHaveBeenCalledWith("first-task");
   });
 
-  it("#333: o detalhe da alcançada mostra a medalha, o critério, a data e a estrela", async () => {
+  it("#333: o detalhe da alcançada mostra a medalha, o critério, a data e as estrelas coletadas", async () => {
     await renderScreen({ selected: items[0] });
 
     expect(screen.getByRole("header", { name: "Primeira tarefa" })).toBeTruthy();
     expect(screen.getAllByText(byId("first-task").criterion).length).toBeGreaterThan(0);
     expect(screen.getByText(ACHIEVEMENTS_COPY["detail.unlocked"])).toBeTruthy();
-    expect(screen.getByText(ACHIEVEMENTS_COPY["detail.reward"])).toBeTruthy();
+    expect(screen.getAllByText("1 estrela coletada").length).toBeGreaterThan(0);
+  });
+
+  it("ODS 1.4: a conquista com estrelas pendentes tem o botão Coletar, e o detalhe também", async () => {
+    const props = await renderScreen({ selected: items[2] });
+
+    const buttons = screen.getAllByRole("button", { name: "Coletar 2 estrelas de Coruja do cosmos" });
+    expect(buttons.length).toBe(2);
+    await fireEvent.press(buttons[0]);
+    expect(props.collect).toHaveBeenCalledWith("night-owl");
+  });
+
+  it("ODS 1.4: durante uma coleta, as outras coletas ficam desabilitadas", async () => {
+    await renderScreen({ selected: items[2], collecting: "first-task" });
+
+    for (const button of screen.getAllByRole("button", { name: "Coletar 2 estrelas de Coruja do cosmos" })) {
+      expect(button.props.accessibilityState.disabled).toBe(true);
+    }
+  });
+
+  it("ODS 1.4: mostra o saldo no topo e o valor de cada conquista", async () => {
+    await renderScreen();
+
+    expect(screen.getByLabelText("7 estrelas disponíveis")).toBeTruthy();
+    expect(screen.getByLabelText(/Sequência de 7 dias, 5 de 7 dias.*Vale 2 estrelas/)).toBeTruthy();
+  });
+
+  it("ODS 1.4: com mais de uma conquista pendente, oferece Coletar tudo", async () => {
+    const props = await renderScreen({ pendingCount: 2, pendingStars: 3 });
+
+    expect(screen.getByText("2 conquistas com 3 estrelas para coletar")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Coletar tudo: 3 estrelas de 2 conquistas" }));
+    expect(props.collectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("ODS 1.4: anuncia o resultado da coleta ao leitor de tela", async () => {
+    await renderScreen({ lastCollect: { target: "night-owl", amount: 2, balance: 9, key: 1 }, balance: 9 });
+
+    expect(screen.getByText("+2 estrelas coletadas. Saldo: 9 estrelas.")).toBeTruthy();
+  });
+
+  it("ODS 1.4: sem o saldo novo, o anúncio fica só com a quantidade", async () => {
+    await renderScreen({ lastCollect: { target: "night-owl", amount: 2, balance: null, key: 1 }, balance: 7 });
+
+    expect(screen.getByText("+2 estrelas coletadas.")).toBeTruthy();
   });
 
   it("#333: o detalhe da ainda não alcançada mostra o progresso e quanto falta, sem tom punitivo", async () => {
@@ -130,9 +182,14 @@ describe("AchievementsScreenContent", () => {
     }
   });
 
-  it("volta ao perfil pelo cabeçalho", async () => {
+  it("volta às configurações pelo cabeçalho", async () => {
     const props = await renderScreen();
     await fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY.backLabel }));
     expect(props.onReturn).toHaveBeenCalledTimes(1);
+  });
+
+  it("aberta pelo Início, o cabeçalho diz que volta ao início", async () => {
+    await renderScreen({ returnTo: "home" });
+    expect(screen.getByRole("button", { name: ACHIEVEMENTS_COPY.backLabelHome })).toBeTruthy();
   });
 });

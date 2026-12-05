@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Category } from "@/model/entities/category";
 import type { RoutineListItem, RoutinesActions, RoutinesState } from "../viewmodel/useRoutinesViewModel";
 import { CheckCircle } from "./components/CheckCircle";
-import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { IconTile } from "./components/IconTile";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
@@ -21,9 +21,12 @@ import {
   formatRoutinesCopy,
   taskCountLabel,
 } from "./routinesCopy";
+import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
 import { CosmicSky } from "./components/CosmicSky";
 import { GradientSurface } from "./components/GradientSurface";
+import { SelectedCardSurface } from "./components/SelectedCardSurface";
+import { SelectionMark } from "./components/SelectionMark";
 import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
@@ -50,6 +53,8 @@ type RoutineCardProps = {
   onOptions: (anchor: OptionsMenuAnchor | null) => void;
   selectionMode: boolean;
   selected: boolean;
+  /** Muda a cada mudança na seleção; a marca preenchida pula quando ele muda (ODS 1.4). */
+  selectionKey: string;
   onToggleSelected: () => void;
 };
 
@@ -75,6 +80,7 @@ const RoutineCard = ({
   onOptions,
   selectionMode,
   selected,
+  selectionKey,
   onToggleSelected,
 }: RoutineCardProps) => {
   const hold = useHoldFill();
@@ -87,7 +93,7 @@ const RoutineCard = ({
   const openDetail = returnText ? `${detail}, ${returnText}` : detail;
   const body = (
     <>
-      <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} />
+      <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
       <View style={styles.cardText}>
         <Text allowFontScaling style={[styles.cardTitle, routine.doneToday && styles.done]}>
           {routine.title}
@@ -114,12 +120,8 @@ const RoutineCard = ({
         onPress={onToggleSelected}
         style={({ pressed }) => [styles.card, selected && styles.cardSelected, pressed && styles.pressed]}
       >
-        <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
-        <View style={styles.selectionTarget}>
-          <View style={[styles.selectionMark, selected && styles.selectionMarkOn]}>
-            {selected ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
-          </View>
-        </View>
+        <SelectedCardSurface selected={selected} />
+        <SelectionMark selected={selected} popKey={selectionKey} />
         <View style={styles.cardMain}>{body}</View>
       </Pressable>
     );
@@ -129,14 +131,20 @@ const RoutineCard = ({
     <View style={[styles.card, hold.holding && styles.cardHolding]} onLayout={hold.onLayout}>
       <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
       {hold.ready ? (
-        <Animated.View pointerEvents="none" style={[styles.holdFill, { transform: [{ translateX: hold.translateX }] }]} />
+        <Animated.View pointerEvents="none" style={[styles.holdFill, { transform: [{ translateX: hold.translateX }] }]}>
+          <GradientSurface from={cosmicGradients.hold[0]} to={cosmicGradients.hold[1]} horizontal translucent />
+        </Animated.View>
       ) : null}
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={formatRoutinesCopy("card.open", { name: routine.title, detail: openDetail })}
         accessibilityHint={ROUTINES_COPY["card.hint"]}
         onPress={onOpen}
-        onLongPress={onLongPress}
+        onLongPress={() => {
+          // A seleção troca o card de forma antes de o dedo soltar: o preenchimento zera aqui.
+          hold.reset();
+          onLongPress();
+        }}
         onPressIn={hold.start}
         onPressOut={hold.end}
         delayLongPress={theme.motion.durationHold}
@@ -182,7 +190,8 @@ export const RoutinesScreenContent = ({
   startSelection,
   toggleSelected,
   cancelSelection,
-  selectAll,
+  allSelected,
+  toggleSelectAll,
   requestDelete,
   cancelDelete,
   confirmDelete,
@@ -198,6 +207,8 @@ export const RoutinesScreenContent = ({
   const [menu, setMenu] = useState<{ id: string; anchor: OptionsMenuAnchor | null } | null>(null);
   const menuRoutine = menu ? visibleRoutines.find((routine) => routine.id === menu.id) : undefined;
   const deleteCount = pendingDelete?.ids.length ?? 0;
+  // Muda a cada mudança na seleção: o número e as marcas preenchidas pulam (motion.selection.pop).
+  const selectionKey = selectedIds.join(",");
   const deleteTasks = pendingDelete?.taskCount ?? 0;
 
   return (
@@ -205,8 +216,12 @@ export const RoutinesScreenContent = ({
       <CosmicSky />
       {selectionMode ? (
         <ContextualHeader
-          countLabel={selectedCount === 1 ? ROUTINES_COPY["selection.one"] : formatRoutinesCopy("selection.other", { n: selectedCount })}
+          count={selectedCount}
+          countWord={selectedCount === 1 ? ROUTINES_COPY["selection.word.one"] : ROUTINES_COPY["selection.word.other"]}
+          toggleAllLabel={allSelected ? ROUTINES_COPY["selection.clear"] : ROUTINES_COPY["selection.selectAll"]}
+          onToggleAll={toggleSelectAll}
           onCancel={cancelSelection}
+          popKey={selectionKey}
         />
       ) : null}
       <ScrollView
@@ -214,7 +229,8 @@ export const RoutinesScreenContent = ({
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: selectionMode ? theme.space.md : insets.top + theme.primitive["space-32"],
+            paddingTop: selectionMode ? theme.space.sm : insets.top + theme.primitive["space-32"],
+            ...(selectionMode ? { paddingBottom: theme.size.dockClearance + insets.bottom } : null),
             paddingLeft: theme.space.md + insets.left,
             paddingRight: theme.space.md + insets.right,
           },
@@ -282,6 +298,7 @@ export const RoutinesScreenContent = ({
               onOptions={(anchor) => setMenu({ id: routine.id, anchor })}
               selectionMode={selectionMode}
               selected={selectedIds.includes(routine.id)}
+              selectionKey={selectionKey}
               onToggleSelected={() => toggleSelected(routine.id)}
             />
           ))}
@@ -296,14 +313,17 @@ export const RoutinesScreenContent = ({
 
       {selectionMode ? (
         <ContextualActionBar
+          accessibilityLabel={ROUTINES_COPY["selection.actions"]}
           actions={[
-            { id: "all", label: ROUTINES_COPY["selection.selectAll"], icon: "done_all", onPress: selectAll },
             {
               id: "delete",
-              label: formatRoutinesCopy("selection.delete", { n: selectedCount }),
+              label: ROUTINES_COPY["selection.deleteLabel"],
+              accessibilityLabel:
+                selectedCount === 1 ? ROUTINES_COPY["selection.delete.one"] : formatRoutinesCopy("selection.delete.other", { n: selectedCount }),
               icon: "delete_outline",
+              variant: "destructive",
+              badge: selectedCount,
               onPress: () => requestDelete(),
-              destructive: true,
               disabled: selectedCount === 0,
             },
           ]}
@@ -331,33 +351,30 @@ export const RoutinesScreenContent = ({
         }
       />
 
-      <ConfirmDialog
+      <DeleteConfirmSheet
         visible={pendingDelete !== null}
-        icon="delete_outline"
-        title={
-          deleteCount === 1
-            ? formatRoutinesCopy("delete.title", { name: pendingDelete?.title ?? "" })
-            : formatRoutinesCopy("delete.title.many", { n: deleteCount })
-        }
+        title={deleteCount === 1 ? ROUTINES_COPY["sheet.title.one"] : formatRoutinesCopy("delete.title.many", { n: deleteCount })}
         message={
-          deleteCount === 1
-            ? deleteTasks === 1
-              ? ROUTINES_COPY["delete.message.one"]
-              : formatRoutinesCopy("delete.message.other", { n: deleteTasks })
-            : formatRoutinesCopy("delete.message.many", { n: deleteTasks })
+          deleteTasks === 0
+            ? ROUTINES_COPY["sheet.message.none"]
+            : deleteTasks === 1
+              ? ROUTINES_COPY["sheet.message.one"]
+              : formatRoutinesCopy("sheet.message.other", { n: deleteTasks })
         }
-        cancelLabel={ROUTINES_COPY["delete.cancel"]}
-        confirmLabel={deleteCount === 1 ? ROUTINES_COPY["delete.confirm"] : formatRoutinesCopy("selection.delete", { n: deleteCount })}
+        items={(pendingDelete?.items ?? []).map((routine) => ({
+          key: routine.id,
+          title: routine.title,
+          detail: taskCountLabel(routine.taskCount),
+          icon: getRoutineIconSymbol(routine.icon, categories),
+          hue: getRoutineIconHue(routine.icon, categories),
+        }))}
+        moreLabel={deleteCount - 3 === 1 ? ROUTINES_COPY["sheet.more.one"] : formatRoutinesCopy("sheet.more.other", { n: deleteCount - 3 })}
+        itemsLabel={ROUTINES_COPY["sheet.items"]}
+        cancelLabel={ROUTINES_COPY["sheet.cancel"]}
+        confirmLabel={ROUTINES_COPY["sheet.confirm"]}
         onCancel={cancelDelete}
         onConfirm={confirmDelete}
-      >
-        <View style={styles.note}>
-          <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
-          <Text allowFontScaling style={styles.noteText}>
-            {ROUTINES_COPY["delete.note"]}
-          </Text>
-        </View>
-      </ConfirmDialog>
+      />
 
       {lastDeleted ? (
         <View
@@ -418,7 +435,7 @@ const styles = StyleSheet.create({
   },
   cardSelected: { borderColor: theme.color.action, borderWidth: theme.focus.ringWidth },
   cardHolding: { borderColor: theme.color.action },
-  holdFill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.color["action-subtle"] },
+  holdFill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   optionsButton: {
     alignItems: "center",
     justifyContent: "center",
@@ -426,20 +443,6 @@ const styles = StyleSheet.create({
     minWidth: theme.target.minSize,
     borderRadius: theme.radius.md,
   },
-  selectionTarget: { width: theme.target.minSize, height: theme.target.minSize, alignItems: "center", justifyContent: "center" },
-  // Marca igual ao CheckCircle (circulo-concluir.md, "Marca de seleção").
-  selectionMark: {
-    width: theme.navbar.iconSize,
-    height: theme.navbar.iconSize,
-    borderRadius: theme.navbar.iconSize / 2,
-    borderWidth: theme.focus.ringWidth,
-    borderColor: theme.color.action,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  selectionMarkOn: { backgroundColor: theme.color.action },
-  note: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  noteText: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"], flex: 1 },
   cardMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: theme.space.md, borderRadius: theme.radius.md },
   cardText: { flex: 1, minWidth: 0 },
   cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },

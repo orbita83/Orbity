@@ -6,6 +6,14 @@
 
 --------------------------------------------------------------------------------
 
+## Atualização da 1.4: nova Tela Inicial (03/12/2026)
+
+Aprovada pelo operador com a página 0.4 do protótipo. A composição de planeta central e painel deslizante (D-decisões do painel, `FocusBottomSheet`, `focusSheetGeometry`, `useFocusSheetMotion` e `FocusSheetStage`) foi removida; onde este design falar do painel, vale esta seção e o [padrão F1/F2](../../design-system/05-padroes.md#2-navegação-e-modo-foco-f1-f2) da 1.4.
+
+- **Domínio:** `buildStreakWeek` (semana de segunda a domingo em `streak.ts`) e `selectTodayAgenda` (`todayAgenda.ts`, até 5 itens de hoje, pendentes primeiro). `HomeSummary` ganha `week` e `localNow`.
+- **ViewModel:** `useHomeViewModel(home?, focus?, achievements?, extras?)` passa a ler também o nome (Perfil), o saldo e a constelação (Cosmos), o resumo das conquistas e o "Para hoje" (Tarefas e Rotinas), cada um complementar: uma falha mantém o resto. Concluir pelo "Para hoje" usa `toggleTaskCompletion` e `completeOccurrence`/`reopenOccurrence`. A navegação continua na ViewModel (Cosmos, Conquistas, Tarefas, Configurações e foco).
+- **Tela:** `StreakWeekCard`, atalhos do saldo e do troféu, `ProgressRing`, card do Modo Foco e "Para hoje". "Como funciona?" sai da Tela Inicial e vai para Configurações (ver #353).
+
 ## Overview
 
 A aba Início é a primeira tela do Orbity ([UC-0009](../04-specifications/use-cases/UC-0009-consultar-tela-inicial.md), [FL-0009](../04-specifications/flows/FL-0009.md)). Na `development`, ela é um placeholder (`src/view/HomeScreen.tsx`), e as camadas `model`, `usecase`, `infra` e `viewmodel` estão vazias.

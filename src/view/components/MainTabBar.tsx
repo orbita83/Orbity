@@ -10,18 +10,14 @@ const routeByTab: Record<NavTabId, string> = {
   tarefas: "tasks",
   rotinas: "routines",
   cosmos: "cosmos",
-  perfil: "profile",
 };
 
+// Configurações, Conquistas e Categorias não têm aba: abrem por cima, sem a barra.
 const tabByRoute: Record<string, NavTabId> = {
-  achievements: "perfil",
-  categories: "perfil",
-  settings: "perfil",
   index: "inicio",
   tasks: "tarefas",
   routines: "rotinas",
   cosmos: "cosmos",
-  profile: "perfil",
 };
 
 export type MainTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];

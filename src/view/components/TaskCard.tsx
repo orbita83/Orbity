@@ -5,6 +5,8 @@ import { CheckCircle } from "./CheckCircle";
 import { CategoryTag } from "./CategoryTag";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
+import { SelectedCardSurface } from "./SelectedCardSurface";
+import { SelectionMark } from "./SelectionMark";
 import type { OptionsMenuAnchor } from "./OptionsMenu";
 
 /** Categoria já pronta para exibir: o chamador converte o id em rótulo e ícone. */
@@ -31,6 +33,8 @@ export type TaskCardProps = {
   /** Modo de seleção múltipla: o card inteiro alterna a seleção. */
   selectionMode?: boolean;
   selected?: boolean;
+  /** Muda a cada mudança na seleção; a marca preenchida pula quando ele muda (ODS 1.4). */
+  selectionKey?: string;
   onToggleSelected?: () => void;
   theme?: OrbityTheme;
 };
@@ -47,6 +51,7 @@ export const TaskCard = ({
   pinned = false,
   selectionMode = false,
   selected = false,
+  selectionKey = "",
   onToggleSelected,
   theme = themes.cosmic,
 }: TaskCardProps) => {
@@ -87,14 +92,15 @@ export const TaskCard = ({
         onPress={onToggleSelected}
         style={({ pressed }) => [styles.card, selected && styles.cardSelected, pressed && styles.pressed]}
       >
-        {/* ODS 1.3: o card selecionado mantém o fundo normal; o destaque é a borda de 2 dp em color.action. */}
-        {cosmic ? <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} /> : null}
-        <View style={styles.selectionTarget}>
-          <View style={[styles.selectionMark, selected && styles.selectionMarkOn]}>
-            {selected ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
-          </View>
-        </View>
+        {/* ODS 1.4: o selecionado ganha o fundo tingido, a borda de 2 dp em color.action e a marca de 28 dp. */}
+        {cosmic ? <SelectedCardSurface selected={selected} /> : null}
+        <SelectionMark selected={selected} popKey={selectionKey} />
         {content}
+        {pinned ? (
+          <View accessible accessibilityRole="image" accessibilityLabel="Fixada" style={styles.pin}>
+            <MaterialSymbol name="push_pin" filled color={theme.color["on-surface-variant"]} size={theme.space.md} />
+          </View>
+        ) : null}
       </Pressable>
     );
   }
@@ -103,7 +109,9 @@ export const TaskCard = ({
     <View style={[styles.card, hold.holding && styles.cardHolding]} onLayout={hold.onLayout}>
       {cosmic ? <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} /> : null}
       {hold.ready ? (
-        <Animated.View pointerEvents="none" style={[styles.holdFill, { transform: [{ translateX: hold.translateX }] }]} />
+        <Animated.View pointerEvents="none" style={[styles.holdFill, { transform: [{ translateX: hold.translateX }] }]}>
+          {cosmic ? <GradientSurface from={cosmicGradients.hold[0]} to={cosmicGradients.hold[1]} horizontal translucent /> : null}
+        </Animated.View>
       ) : null}
       <CheckCircle
         checked={completed}
@@ -122,7 +130,15 @@ export const TaskCard = ({
               : undefined
         }
         onPress={onPress}
-        onLongPress={onLongPress}
+        onLongPress={
+          onLongPress
+            ? () => {
+                // A seleção troca o card de forma antes de o dedo soltar: o preenchimento zera aqui.
+                hold.reset();
+                onLongPress();
+              }
+            : undefined
+        }
         onPressIn={onLongPress ? hold.start : undefined}
         onPressOut={onLongPress ? hold.end : undefined}
         delayLongPress={theme.motion.durationHold}
@@ -184,7 +200,8 @@ const createStyles = (theme: OrbityTheme, completed: boolean) =>
       right: 0,
       bottom: 0,
       left: 0,
-      backgroundColor: theme.color["action-subtle"],
+      // ODS 1.4: no cósmico, o preenchimento é o gradiente cosmicGradients.hold desenhado por dentro.
+      backgroundColor: theme.componentOverrides?.cardSurface ? undefined : theme.color["action-subtle"],
     },
     pressed: { opacity: theme.motion.opacityPressed },
     contentPressable: { flex: 1, minWidth: 0 },
@@ -212,21 +229,4 @@ const createStyles = (theme: OrbityTheme, completed: boolean) =>
       minWidth: theme.target.minSize,
       borderRadius: theme.radius.md,
     },
-    selectionTarget: {
-      width: theme.target.minSize,
-      height: theme.target.minSize,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    // Marca igual ao CheckCircle (circulo-concluir.md, "Marca de seleção").
-    selectionMark: {
-      width: theme.navbar.iconSize,
-      height: theme.navbar.iconSize,
-      borderRadius: theme.navbar.iconSize / 2,
-      borderWidth: theme.focus.ringWidth,
-      borderColor: theme.color.action,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    selectionMarkOn: { backgroundColor: theme.color.action },
   });

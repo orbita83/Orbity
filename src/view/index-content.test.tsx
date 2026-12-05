@@ -3,31 +3,43 @@ import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { LocalDate } from "@/model/entities/localDate";
 import type { HomeSummary } from "@/model/entities/homeSummary";
-import { HOME_COPY, PUNITIVE_TERMS } from "@/view/homeCopy";
+import { buildStreakWeek } from "@/model/entities/streak";
+import { HOME_COPY, PUNITIVE_TERMS, formatCopy } from "@/view/homeCopy";
 import { HomeScreenContent, type HomeScreenContentProps } from "@/view/index-content";
+import type { HomeTodayItem } from "@/viewmodel/useHomeViewModel";
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 760 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
-const today = LocalDate.parse("2026-11-14");
+const today = LocalDate.parse("2026-12-03");
 
 const emptySummary: HomeSummary = {
   streak: { currentDays: 0, lastActiveDate: null, asOf: today },
   progress: { completed: 0, total: 0, ratio: null },
   focus: { canStart: false, reason: "no-targets", durations: [5, 10, 15, 20, 25, 30], defaultDuration: 15 },
+  week: buildStreakWeek([], today),
+  localNow: "2026-12-03T09:00:00",
+};
+
+const activeSummary: HomeSummary = {
+  streak: { currentDays: 2, lastActiveDate: today, asOf: today },
+  progress: { completed: 1, total: 4, ratio: 0.25 },
+  focus: {
+    canStart: true,
+    reason: null,
+    durations: [5, 10, 15, 20, 25, 30],
+    defaultDuration: 15,
+    lastSession: { targetTitle: "Revisar SOLID", focusedMinutes: 25, completedCycles: 1, endedAt: "" },
+  },
+  stars: { total: 3, earnedToday: true },
+  week: buildStreakWeek([today, today.addDays(-1)], today),
+  localNow: "2026-12-03T15:00:00",
 };
 
 const propsWith = (overrides: Partial<HomeScreenContentProps> = {}): HomeScreenContentProps => ({
   status: "ready",
   error: null,
   summary: emptySummary,
-  progressLabel: "0/0",
-  sheetStage: "stage1_1",
   reduceMotion: true,
   onRetry: jest.fn(),
-  onCycleSheetStage: jest.fn(),
-  onCollapseSheet: jest.fn(),
-  onExpandSheet: jest.fn(),
-  onReduceSheet: jest.fn(),
-  onSetSheetStage: jest.fn(),
   ...overrides,
 });
 
@@ -41,27 +53,30 @@ const renderContent = (props: HomeScreenContentProps) =>
 // Inclui textos visíveis e nomes acessíveis da árvore renderizada.
 const allText = () => JSON.stringify(screen.toJSON());
 
-describe("HomeScreenContent", () => {
-  it("CUJ 1: estado vazio mostra 0, o convite à jornada, 0/0 e o foco bloqueado", async () => {
+describe("HomeScreenContent (ODS 1.4)", () => {
+  it("CUJ 1: estado vazio mostra 0 dias, o convite, 0 de 0 e o foco bloqueado com o motivo", async () => {
     await renderContent(propsWith());
 
     expect(screen.getByText("0")).toBeTruthy();
-    // O convite à jornada não aparece no planeta (protótipo), mas segue no nome acessível.
-    expect(screen.getByLabelText(`0 dias de sequência. ${HOME_COPY["streak.empty"]}`)).toBeTruthy();
-    expect(screen.getByText("0/0")).toBeTruthy();
+    // ODS 1.4 (revisto em 04/12/2026): o convite de 0 dias fica só no nome acessível do card.
+    expect(screen.queryByText(HOME_COPY["streak.empty"])).toBeNull();
+    expect(screen.getByLabelText(new RegExp(HOME_COPY["streak.empty"]))).toBeTruthy();
+    expect(screen.getByText(formatCopy("progress.value", { completed: 0, total: 0 }))).toBeTruthy();
+    expect(screen.getByText(HOME_COPY["progress.empty"])).toBeTruthy();
 
     const start = screen.getByRole("button", { name: HOME_COPY["focus.start"] });
     expect(start.props.accessibilityState.disabled).toBe(true);
     expect(start.props.accessibilityHint).toBe(HOME_COPY["focus.blocked"]);
     expect(screen.getByText(HOME_COPY["focus.blocked"])).toBeTruthy();
-    expect(screen.getByText(HOME_COPY["achievements.title"])).toBeTruthy();
+    expect(screen.getByText(HOME_COPY["today.empty"])).toBeTruthy();
   });
 
-  it("D23: o cabeçalho mostra a marca e o botão de Configurações ativo quando onOpenSettings existe", async () => {
+  it("cabeçalho: data, saudação pelo horário e Configurações ativo quando onOpenSettings existe", async () => {
     const onOpenSettings = jest.fn();
-    const view = await renderContent(propsWith({ onOpenSettings }));
+    const view = await renderContent(propsWith({ name: "Ana", onOpenSettings }));
 
-    expect(screen.getByRole("header", { name: HOME_COPY.brand })).toBeTruthy();
+    expect(screen.getByText("Quinta-feira, 3 de dezembro")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Bom dia, Ana" })).toBeTruthy();
     const settings = screen.getByRole("button", { name: HOME_COPY.settings });
     expect(settings.props.accessibilityState.disabled).toBe(false);
     await fireEvent.press(settings);
@@ -73,6 +88,99 @@ describe("HomeScreenContent", () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByRole("button", { name: HOME_COPY.settings }).props.accessibilityState.disabled).toBe(true);
+  });
+
+  it("sequência: o card lê os dias, a semana e o dia de hoje num só rótulo", async () => {
+    await renderContent(propsWith({ summary: activeSummary }));
+
+    expect(
+      screen.getByLabelText("2 dias de sequência. Sua semana: estudou quarta e quinta. Hoje é quinta."),
+    ).toBeTruthy();
+  });
+
+  it("atalhos: saldo abre o Cosmos e o troféu abre Conquistas, com o contexto no rótulo", async () => {
+    const onOpenCosmos = jest.fn();
+    const onOpenAchievements = jest.fn();
+    await renderContent(
+      propsWith({
+        summary: activeSummary,
+        balance: 12,
+        constellation: { name: "Lyra", lit: 3, total: 5, planetName: "Aurora" },
+        achievements: { unlocked: 2, total: 20, next: null },
+        onOpenCosmos,
+        onOpenAchievements,
+      }),
+    );
+
+    const coin = screen.getByRole("button", {
+      name: "Saldo de 12 estrelas. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
+    });
+    expect(screen.getByText("Lyra 3/5")).toBeTruthy();
+    await fireEvent.press(coin);
+    expect(onOpenCosmos).toHaveBeenCalledTimes(1);
+
+    const trophy = screen.getByRole("button", { name: /^Conquistas: 2 de 20 alcançadas/ });
+    expect(screen.getByText("2/20")).toBeTruthy();
+    await fireEvent.press(trophy);
+    expect(onOpenAchievements).toHaveBeenCalledTimes(1);
+  });
+
+  it("progresso e foco: porcentagem em texto, estrela do dia e última sessão", async () => {
+    const onStartFocus = jest.fn();
+    await renderContent(propsWith({ summary: activeSummary, onStartFocus }));
+
+    // O número do anel é decorativo (fica no rótulo do card); a busca inclui os ocultos ao leitor de tela.
+    expect(screen.getByText("25%", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(HOME_COPY["progress.starEarnedToday"])).toBeTruthy();
+    expect(screen.getByText('Última sessão: 25 min em "Revisar SOLID"')).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: HOME_COPY["focus.start"] }));
+    expect(onStartFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it("Para hoje: concluir pelo círculo e Ver tudo abre Tarefas", async () => {
+    const items: HomeTodayItem[] = [
+      { id: "t1", kind: "task", title: "Lista de cálculo", done: false, categoryIcon: "mathematics", timeRange: "14:00" },
+      { id: "r1", kind: "routine", title: "Manhã", done: true, taskCount: 1 },
+    ];
+    const onToggleTodayItem = jest.fn();
+    const onOpenTasks = jest.fn();
+    await renderContent(propsWith({ summary: activeSummary, todayItems: items, onToggleTodayItem, onOpenTasks }));
+
+    expect(screen.getByText("Tarefa · 14:00")).toBeTruthy();
+    expect(screen.getByText("Rotina · 1 tarefa")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Concluir Lista de cálculo" }));
+    expect(onToggleTodayItem).toHaveBeenCalledWith(items[0]);
+    expect(screen.getByRole("checkbox", { name: "Desmarcar Manhã" }).props.accessibilityState.checked).toBe(true);
+
+    await fireEvent.press(screen.getByRole("link", { name: HOME_COPY["today.seeAllLabel"] }));
+    expect(onOpenTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it("ODS 1.4, passo 7: o aviso da estrela do dia aparece só depois do ganho", async () => {
+    const view = await renderContent(propsWith());
+    expect(screen.queryByText(HOME_COPY["starEarned.notice"])).toBeNull();
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HomeScreenContent {...propsWith({ starCelebration: 1 })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole("alert", { name: HOME_COPY["starEarned.notice"] })).toBeTruthy();
+  });
+
+  it("NIE-9: quando um toque em \"Para hoje\" não é salvo, o aviso oferece tentar de novo", async () => {
+    const onRetryToggle = jest.fn();
+    const view = await renderContent(propsWith());
+    expect(screen.queryByText(HOME_COPY["error.toggle"])).toBeNull();
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HomeScreenContent {...propsWith({ toggleFailed: true, onRetryToggle })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText(HOME_COPY["error.toggle"])).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: HOME_COPY["error.retry"] }));
+    expect(onRetryToggle).toHaveBeenCalledTimes(1);
   });
 
   it("CUJ 4: carregando mostra esqueleto acessível", async () => {
@@ -89,7 +197,6 @@ describe("HomeScreenContent", () => {
 
     expect(screen.getByText(HOME_COPY["error.persistence"])).toBeTruthy();
     expect(screen.queryByText("0")).toBeNull();
-    expect(screen.queryByText("0/0")).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: HOME_COPY["error.retry"] }));
     expect(onRetry).toHaveBeenCalledTimes(1);
@@ -104,105 +211,13 @@ describe("HomeScreenContent", () => {
     expect(screen.queryByRole("button", { name: HOME_COPY["error.retry"] })).toBeNull();
   });
 
-  it("o botão do painel alterna entre abrir e fechar", async () => {
-    const view = await renderContent(propsWith({ sheetStage: "stage1_1" }));
-    expect(screen.getByRole("button", { name: HOME_COPY["sheet.open"] })).toBeTruthy();
-
-    await view.rerender(
-      <SafeAreaProvider initialMetrics={metrics}>
-        <HomeScreenContent {...propsWith({ sheetStage: "stage1_2" })} />
-      </SafeAreaProvider>,
-    );
-    expect(screen.getByRole("button", { name: HOME_COPY["sheet.close"] })).toBeTruthy();
-  });
-
-  it("com o painel recolhido, o convite inclui o texto visível no rótulo acessível e abre o painel", async () => {
-    const onExpandSheet = jest.fn();
-    await renderContent(propsWith({ sheetStage: "collapsed", onExpandSheet }));
-
-    const invite = screen.getByRole("button", { name: `${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}` });
-    expect(invite.props.accessibilityLabel).toContain(HOME_COPY["sheet.invite"]);
-    await fireEvent.press(invite);
-    expect(onExpandSheet).toHaveBeenCalled();
-  });
-
-  describe("arraste vertical no cenário", () => {
-    // Evento mínimo do sistema de responder: um toque que foi de `fromY` para `toY` em `timestamp`.
-    const touchEvent = (fromY: number, toY: number, timestamp: number) => ({
-      nativeEvent: { touches: [{}] },
-      touchHistory: {
-        numberActiveTouches: 1,
-        indexOfSingleActiveTouch: 0,
-        mostRecentTimeStamp: timestamp,
-        touchBank: [
-          {
-            touchActive: true,
-            startPageX: 200,
-            startPageY: fromY,
-            previousPageX: 200,
-            previousPageY: fromY,
-            currentPageX: 200,
-            currentPageY: toY,
-            startTimeStamp: 1,
-            previousTimeStamp: timestamp - 1,
-            currentTimeStamp: timestamp,
-          },
-        ],
-      },
-    });
-
-    // Segue a ordem do sistema de responder. O mesmo elemento que reivindica o toque precisa
-    // receber a soltura (antes, um Pressable sobrescrevia esses handlers e o arraste se perdia).
-    const swipe = (fromY: number, toY: number) => {
-      const hero = screen.getByTestId("home-hero");
-      const start = touchEvent(fromY, fromY, 1);
-      hero.props.onStartShouldSetResponderCapture(start);
-      expect(hero.props.onStartShouldSetResponder(start)).toBe(true);
-      hero.props.onResponderGrant(start);
-      if (toY !== fromY) hero.props.onResponderMove(touchEvent(fromY, toY, 2));
-      hero.props.onResponderRelease(touchEvent(toY, toY, 3));
-    };
-
-    it("tocar no planeta abre um estágio só", async () => {
-      const onExpandSheet = jest.fn();
-      await renderContent(propsWith({ sheetStage: "collapsed", onExpandSheet }));
-      swipe(500, 500);
-      expect(onExpandSheet).toHaveBeenCalledTimes(1);
-    });
-
-    it("um arraste curto e indeciso não muda o painel", async () => {
-      const onExpandSheet = jest.fn();
-      const onReduceSheet = jest.fn();
-      await renderContent(propsWith({ sheetStage: "stage1_1", onExpandSheet, onReduceSheet }));
-      swipe(500, 490);
-      expect(onExpandSheet).not.toHaveBeenCalled();
-      expect(onReduceSheet).not.toHaveBeenCalled();
-    });
-
-    it("arrastar para cima abre o painel", async () => {
-      const onExpandSheet = jest.fn();
-      await renderContent(propsWith({ sheetStage: "collapsed", onExpandSheet }));
-      swipe(500, 400);
-      expect(onExpandSheet).toHaveBeenCalledTimes(1);
-    });
-
-    it("arrastar para baixo reduz o painel", async () => {
-      const onReduceSheet = jest.fn();
-      const onExpandSheet = jest.fn();
-      await renderContent(propsWith({ sheetStage: "stage1_1", onReduceSheet, onExpandSheet }));
-      swipe(400, 500);
-      expect(onReduceSheet).toHaveBeenCalledTimes(1);
-      expect(onExpandSheet).not.toHaveBeenCalled();
-    });
-  });
-
   it("RNF-0002: nenhum texto na tela tem termo punitivo", async () => {
-    await renderContent(propsWith());
+    await renderContent(propsWith({ summary: activeSummary }));
     const text = allText().toLocaleLowerCase("pt-BR");
     for (const term of PUNITIVE_TERMS) expect(text).not.toContain(term);
   });
 
-  it("WCAG 1.3.4: adapta cabeçalho, planeta e convite para paisagem com área segura horizontal", async () => {
+  it("WCAG 1.3.4: em paisagem, o conteúdo respeita a área segura horizontal", async () => {
     const landscapeMetrics = {
       frame: { x: 0, y: 0, width: 844, height: 310 },
       insets: { top: 24, bottom: 0, left: 44, right: 44 },
@@ -210,17 +225,14 @@ describe("HomeScreenContent", () => {
 
     await render(
       <SafeAreaProvider initialMetrics={landscapeMetrics}>
-        <HomeScreenContent {...propsWith({ sheetStage: "collapsed", onOpenSettings: jest.fn() })} />
+        <HomeScreenContent {...propsWith({ onOpenSettings: jest.fn() })} />
       </SafeAreaProvider>,
     );
 
-    const brand = screen.getByRole("header", { name: HOME_COPY.brand });
-    const headerView = brand.parent;
-    const headerStyle = StyleSheet.flatten(headerView?.props.style);
-    expect(headerStyle.paddingLeft).toBe(16 + 44);
-    expect(headerStyle.paddingRight).toBe(16 + 44);
+    const scroll = screen.getByTestId("home-scroll");
+    const style = StyleSheet.flatten(scroll.props.contentContainerStyle);
+    expect(style.paddingLeft).toBe(16 + 44);
+    expect(style.paddingRight).toBe(16 + 44);
     expect(screen.getByRole("button", { name: HOME_COPY.settings })).toBeTruthy();
-    expect(screen.getByText("0")).toBeTruthy();
-    expect(screen.getByRole("button", { name: `${HOME_COPY["sheet.invite"]}. ${HOME_COPY["sheet.open"]}` })).toBeTruthy();
   });
 });

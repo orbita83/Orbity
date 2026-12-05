@@ -1,29 +1,45 @@
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NewRoutineActions, NewRoutineState } from "../viewmodel/useNewRoutineViewModel";
 import { ROUTINE_ICONS } from "../viewmodel/useRoutinesViewModel";
+import { getRoutineIconHue } from "./categoryCopy";
+import { CategoryChooser, type CategoryChoice } from "./components/CategoryChooser";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-import { GradientSurface } from "./components/GradientSurface";
+import { EnterTransition } from "./components/EnterTransition";
+import { FormCard } from "./components/FormCard";
+import { HeroTitleField } from "./components/HeroTitleField";
+import { IconTile } from "./components/IconTile";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { SafeInputArea } from "./components/SafeInputArea";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { SuccessDialog } from "./components/SuccessDialog";
-import { TextField } from "./components/TextField";
+import { TextButton } from "./components/TextButton";
 import {
+  DAY_PRESETS,
   ROUTINES_COPY,
-  formatDays,
+  ROUTINE_STEP_SUGGESTIONS,
+  formatFormDays,
   formatRoutinesCopy,
   getRoutineIconLabel,
   getRoutineIconSymbol,
+  stepCountLabel,
+  weekdayLetter,
   weekdayLong,
-  weekdayShort,
 } from "./routinesCopy";
-import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
+import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
-const WEEK = [0, 1, 2, 3, 4, 5, 6] as const;
+/** Semana de segunda a domingo (0 = domingo), como no protótipo. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
+/** Ícones de 20 dp (erro, ✕ do passo) e chips compactos de 32 dp, com área de toque de 48 dp. */
+const SMALL_ICON = theme.space.md + theme.primitive["space-4"];
+const CHIP_HEIGHT = theme.space.lg + theme.space.sm;
+const STEP_MARK = SMALL_ICON;
+const ADD_BUTTON = theme.space.lg;
 
 export type NewRoutineScreenContentProps = NewRoutineState &
   Omit<NewRoutineActions, "handleLeave"> & {
@@ -33,24 +49,12 @@ export type NewRoutineScreenContentProps = NewRoutineState &
     onFinish: () => void;
   };
 
-const FieldError = ({ message }: { message: string }) => (
-  <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>
-    <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
-    <Text allowFontScaling style={styles.errorText}>
-      {message}
-    </Text>
-  </View>
-);
-
-const GroupLabel = ({ label, requirement }: { label: string; requirement: "obrigatório" | "opcional" }) => (
-  <Text accessibilityRole="header" allowFontScaling style={styles.groupLabel}>
-    {label} <Text style={styles.requirement}>({requirement})</Text>
-  </Text>
-);
+const sameDays = (a: readonly number[], b: readonly number[]) =>
+  a.length === b.length && [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
 
 /**
- * Formulário de Nova rotina (protótipo 3.1, RF-0007 e RF-0012). Também é a edição (RF-0009, UC-0007,
- * #137): mesmos campos preenchidos, "Salvar alterações" e confirmação ao sair com alterações.
+ * Formulário de Nova rotina (ODS 1.4, "Nova rotina", RF-0007 e RF-0012). Também é a edição (RF-0009,
+ * UC-0007, #137): mesmos campos preenchidos, "Salvar" e "Descartar alterações?" ao sair com alterações.
  */
 export const NewRoutineScreenContent = ({
   name,
@@ -68,32 +72,51 @@ export const NewRoutineScreenContent = ({
   loading,
   discardVisible,
   categories,
+  descriptionOpen,
   setName,
   setIcon,
   setDescription,
   toggleDay,
+  setDays,
   setDraft,
   addTask,
+  addSuggestedTask,
   removeTask,
-  moveTaskUp,
   submit,
   requestLeave,
   cancelLeave,
+  openDescription,
   onBack,
   onFinish,
 }: NewRoutineScreenContentProps) => {
   const insets = useSafeAreaInsets();
-  const iconOptions =
-    categories && categories.length > 0
-      ? ["general", ...categories.map((category) => category.id)]
-      : ROUTINE_ICONS;
+  const reduceMotion = useReduceMotion();
+  const [descriptionFocused, setDescriptionFocused] = useState(false);
+  const [focusDescription, setFocusDescription] = useState(false);
+
+  const iconOptions: readonly string[] =
+    categories && categories.length > 0 ? ["general", ...categories.map((category) => category.id)] : ROUTINE_ICONS;
+  const iconChoices: readonly CategoryChoice[] = iconOptions.map((option) => ({
+    id: option,
+    label: getRoutineIconLabel(option, categories),
+    symbol: getRoutineIconSymbol(option, categories),
+    hue: getRoutineIconHue(option, categories),
+  }));
+  const currentIcon = iconChoices.find((choice) => choice.id === icon) ?? iconChoices[0];
+  const suggestions = (ROUTINE_STEP_SUGGESTIONS[icon] ?? []).filter((title) => !tasks.includes(title));
+  const successName = name.trim() || ROUTINES_COPY["created.fallbackName"];
+
   const leave = () => {
     if (requestLeave()) onBack();
   };
+  const pressedStyles = (pressed: boolean) => [pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale];
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={editing ? ROUTINES_COPY["form.editTitle"] : ROUTINES_COPY["form.title"]}
+        variant="close"
+        subtle
         backLabel={editing ? ROUTINES_COPY["form.editBack"] : ROUTINES_COPY["form.back"]}
         onBack={leave}
         insetLeft={insets.left}
@@ -113,57 +136,48 @@ export const NewRoutineScreenContent = ({
             <SkeletonCards accessibilityLabel={ROUTINES_COPY["details.loading"]} />
           ) : (
             <>
-              <TextField
-                label={ROUTINES_COPY["form.name"]}
-                requirement="required"
-                value={name}
-                onChangeText={setName}
-                placeholder={ROUTINES_COPY["form.name.placeholder"]}
-                error={nameError ? ROUTINES_COPY["form.name.error"] : null}
-              />
-
-              <View style={styles.group}>
-                <GroupLabel label={ROUTINES_COPY["form.icon"]} requirement="opcional" />
-                <View accessibilityRole="radiogroup" accessibilityLabel={ROUTINES_COPY["form.icon"]} style={styles.iconGrid}>
-                  {iconOptions.map((option) => {
-                    const selected = option === icon;
-                    return (
-                      <Pressable
-                        key={option}
-                        accessibilityRole="radio"
-                        accessibilityLabel={getRoutineIconLabel(option, categories)}
-                        accessibilityState={{ checked: selected }}
-                        aria-checked={selected}
-                        onPress={() => setIcon(option)}
-                        style={({ pressed }) => [styles.iconOption, selected && styles.optionOn, pressed && styles.pressed]}
-                      >
-                        <MaterialSymbol
-                          name={getRoutineIconSymbol(option, categories)}
-                          filled
-                          color={selected ? theme.color["on-action"] : cosmicColors.focus}
-                          size={theme.navbar.iconSize}
-                        />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <Text allowFontScaling style={styles.helper}>
-                  {ROUTINES_COPY["form.icon.helper"]}
-                </Text>
+              <View style={styles.hero}>
+                <IconTile icon={currentIcon.symbol} hue={currentIcon.hue} size="lg" popKey={icon} />
+                <HeroTitleField
+                  label={ROUTINES_COPY["form.name.label"]}
+                  accessibilityLabel={ROUTINES_COPY["form.name"]}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder={ROUTINES_COPY["form.name.placeholder"]}
+                  error={nameError ? ROUTINES_COPY["form.name.error"] : null}
+                />
+                <CategoryChooser
+                  accessibilityLabel={ROUTINES_COPY["form.icon"]}
+                  options={iconChoices}
+                  selectedId={icon}
+                  onSelect={setIcon}
+                  showLabel={false}
+                />
               </View>
 
-              <TextField
-                label={ROUTINES_COPY["form.description"]}
-                requirement="optional"
-                value={description}
-                onChangeText={setDescription}
-                placeholder={ROUTINES_COPY["form.description.placeholder"]}
-                multiline
-              />
-
-              <View style={styles.group}>
-                <GroupLabel label={ROUTINES_COPY["form.days"]} requirement="obrigatório" />
-                <View style={styles.grid}>
+              <FormCard style={styles.cardTight}>
+                <View style={styles.cardHeader}>
+                  <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                    {ROUTINES_COPY["form.when"]}
+                  </Text>
+                  {daysError ? (
+                    <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.daysError}>
+                      <MaterialSymbol name="error" filled color={theme.color.error} size={SMALL_ICON} />
+                      <Text allowFontScaling style={styles.daysErrorText}>
+                        {ROUTINES_COPY["form.days.error"]}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      allowFontScaling
+                      style={[styles.summary, days.length > 0 && styles.summaryActive]}
+                    >
+                      {formatFormDays(days)}
+                    </Text>
+                  )}
+                </View>
+                <View style={styles.week}>
                   {WEEK.map((day) => {
                     const on = days.includes(day);
                     return (
@@ -172,81 +186,146 @@ export const NewRoutineScreenContent = ({
                         accessibilityRole="checkbox"
                         accessibilityLabel={weekdayLong(day)}
                         accessibilityState={{ checked: on }}
-                        aria-checked={on}
                         onPress={() => toggleDay(day)}
-                        style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && styles.pressed]}
+                        style={({ pressed }) => [styles.dayCell, ...pressedStyles(pressed)]}
                       >
-                        <Text allowFontScaling style={[styles.dayLabel, on && styles.dayLabelOn]}>
-                          {weekdayShort(day)}
-                        </Text>
+                        <View style={[styles.dayCircle, on && styles.dayCircleOn]}>
+                          <Text allowFontScaling style={[styles.dayLetter, on && styles.dayLetterOn]}>
+                            {weekdayLetter(day)}
+                          </Text>
+                        </View>
                       </Pressable>
                     );
                   })}
                 </View>
-                <Text allowFontScaling style={styles.helper}>
-                  {days.length > 0 ? formatDays(days) : ROUTINES_COPY["form.days.helper"]}
-                </Text>
-                {daysError ? <FieldError message={ROUTINES_COPY["form.days.error"]} /> : null}
-              </View>
+                <View style={styles.chips}>
+                  {DAY_PRESETS.map((preset) => {
+                    const on = sameDays(days, preset.days);
+                    return (
+                      <Pressable
+                        key={preset.key}
+                        accessibilityRole="button"
+                        accessibilityLabel={preset.label}
+                        accessibilityState={{ selected: on }}
+                        onPress={() => setDays(preset.days)}
+                        style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
+                      >
+                        <View style={[styles.chip, on && styles.chipOn]}>
+                          <Text allowFontScaling style={styles.chipLabel}>
+                            {preset.label}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </FormCard>
 
-              <View style={styles.group}>
-                <GroupLabel label={`${ROUTINES_COPY["form.tasks"]}`} requirement="opcional" />
+              <FormCard style={styles.stepsCard}>
+                <View style={[styles.cardHeader, styles.stepsHeader]}>
+                  <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                    {ROUTINES_COPY["form.steps"]}
+                  </Text>
+                  {tasks.length > 0 ? (
+                    <Text allowFontScaling style={styles.stepCount}>
+                      {stepCountLabel(tasks.length)}
+                    </Text>
+                  ) : null}
+                </View>
                 {tasks.map((title, index) => (
-                  <View key={`${title}-${index}`} style={styles.task}>
-                    <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={formatRoutinesCopy(index === 0 ? "task.first" : "task.moveUp", { name: title })}
-                      onPress={() => moveTaskUp(index)}
-                      style={styles.iconButton}
-                    >
-                      <MaterialSymbol
-                        name="arrow_upward"
-                        color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
-                        size={theme.navbar.iconSize}
-                      />
-                    </Pressable>
-                    <Text allowFontScaling numberOfLines={1} style={styles.taskTitle}>
-                      <Text style={styles.requirement}>{index + 1}. </Text>
+                  <EnterTransition key={`${title}-${index}`} style={styles.step}>
+                    <View style={styles.stepMark} />
+                    <Text allowFontScaling style={styles.stepTitle}>
                       {title}
                     </Text>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={formatRoutinesCopy("task.remove", { name: title })}
                       onPress={() => removeTask(index)}
-                      style={styles.iconButton}
+                      style={({ pressed }) => [styles.stepRemove, ...pressedStyles(pressed)]}
                     >
-                      <MaterialSymbol name="close" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+                      <MaterialSymbol name="close" color={cosmicColors.inactive} size={SMALL_ICON} />
                     </Pressable>
-                  </View>
+                  </EnterTransition>
                 ))}
-                {tasks.length === 0 ? (
-                  <Text allowFontScaling style={styles.helper}>
-                    {ROUTINES_COPY["form.tasks.empty"]}
-                  </Text>
-                ) : null}
-                <View style={styles.addRow}>
+                <View style={styles.step}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ROUTINES_COPY["form.steps.add"]}
+                    onPress={addTask}
+                    style={({ pressed }) => [styles.addTarget, ...pressedStyles(pressed)]}
+                  >
+                    <View style={styles.addButton}>
+                      <MaterialSymbol name="add" color={theme.color["on-action"]} size={theme.space.md + theme.primitive["space-4"] / 2} />
+                    </View>
+                  </Pressable>
                   <TextInput
-                    accessibilityLabel={ROUTINES_COPY["form.tasks.draftLabel"]}
+                    accessibilityLabel={ROUTINES_COPY["form.steps.draftLabel"]}
                     allowFontScaling
                     value={draft}
                     onChangeText={setDraft}
                     onSubmitEditing={addTask}
-                    placeholder={ROUTINES_COPY["form.tasks.add"]}
+                    submitBehavior="submit"
+                    placeholder={ROUTINES_COPY["form.steps.add"]}
                     placeholderTextColor={cosmicColors.inactive}
+                    selectionColor={cosmicColors.focus}
+                    cursorColor={cosmicColors.focus}
                     returnKeyType="done"
                     style={styles.addInput}
                   />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={ROUTINES_COPY["form.tasks.addLabel"]}
-                    onPress={addTask}
-                    style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
-                  >
-                    <MaterialSymbol name="add" color={theme.color["on-action"]} size={theme.navbar.iconSize} />
-                  </Pressable>
                 </View>
-              </View>
+                {suggestions.length > 0 ? (
+                  <View style={[styles.chips, styles.suggestions]}>
+                    {suggestions.map((title) => (
+                      <Pressable
+                        key={title}
+                        accessibilityRole="button"
+                        accessibilityLabel={formatRoutinesCopy("form.steps.suggest", { name: title })}
+                        onPress={() => addSuggestedTask(title)}
+                        style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
+                      >
+                        <View style={[styles.chip, styles.suggestion]}>
+                          <MaterialSymbol name="add" color={cosmicColors.focus} size={theme.space.md} />
+                          <Text allowFontScaling style={styles.chipLabel}>
+                            {title}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </FormCard>
+
+              {descriptionOpen ? (
+                <EnterTransition>
+                  <TextInput
+                    accessibilityLabel={ROUTINES_COPY["form.description"]}
+                    value={description}
+                    onChangeText={setDescription}
+                    placeholder={ROUTINES_COPY["form.description.placeholder"]}
+                    placeholderTextColor={cosmicColors.inactive}
+                    selectionColor={cosmicColors.focus}
+                    cursorColor={cosmicColors.focus}
+                    autoFocus={focusDescription}
+                    onFocus={() => setDescriptionFocused(true)}
+                    onBlur={() => setDescriptionFocused(false)}
+                    multiline
+                    textAlignVertical="top"
+                    allowFontScaling
+                    style={[styles.description, descriptionFocused && styles.descriptionFocused]}
+                  />
+                </EnterTransition>
+              ) : (
+                <TextButton
+                  label={ROUTINES_COPY["form.description.add"]}
+                  icon="add"
+                  onPress={() => {
+                    setFocusDescription(true);
+                    openDescription();
+                  }}
+                  style={styles.addDescription}
+                />
+              )}
             </>
           )}
         </ScrollView>
@@ -261,27 +340,39 @@ export const NewRoutineScreenContent = ({
           ]}
         >
           {/* Falha ao salvar: texto e ícone, e o formulário continua preenchido (05-padroes.md, F7). */}
-          {formError ? <FieldError message={formError} /> : null}
+          {formError ? (
+            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.formError}>
+              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+              <Text allowFontScaling style={styles.formErrorText}>
+                {formError}
+              </Text>
+            </View>
+          ) : null}
           <PrimaryButton
             theme={theme}
             label={editing ? ROUTINES_COPY["form.editSubmit"] : ROUTINES_COPY["form.submit"]}
             onPress={submit}
             disabled={submitting || loading}
+            shineCalm
           />
         </View>
       </SafeInputArea>
-      {/* Variante Sucesso do Modal (modal.md), como o "Tarefa criada!" de Tarefas. */}
       <SuccessDialog
         visible={created}
         title={editing ? ROUTINES_COPY["updated.title"] : ROUTINES_COPY["created.title"]}
-        message={editing ? ROUTINES_COPY["updated.message"] : ROUTINES_COPY["created.message"]}
+        message={editing ? ROUTINES_COPY["updated.message"] : formatRoutinesCopy("created.message", { name: successName })}
         actionLabel={editing ? ROUTINES_COPY["updated.action"] : ROUTINES_COPY["created.action"]}
+        illustration={
+          <EnterTransition variant="pop">
+            <IconTile icon={currentIcon.symbol} hue={currentIcon.hue} size="xl" />
+          </EnterTransition>
+        }
         onClose={onFinish}
       />
-      {/* Variante Confirmação do Modal: confirmar o descarte usa o estilo primário e continuar editando usa o secundário. */}
+      {/* Variante Descarte do Modal (1.4): sem ícone e sem ✕; "Continuar editando" e o voltar fecham. */}
       <ConfirmDialog
         visible={discardVisible}
-        icon="edit"
+        dismissible={false}
         title={ROUTINES_COPY["discard.title"]}
         message={ROUTINES_COPY["discard.message"]}
         cancelLabel={ROUTINES_COPY["discard.cancel"]}
@@ -299,83 +390,101 @@ export const NewRoutineScreenContent = ({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.surface },
   scroll: { flex: 1 },
-  form: { gap: theme.space.lg, paddingHorizontal: theme.space.md, paddingTop: theme.space.sm, paddingBottom: theme.space.lg },
-  group: { gap: theme.space.sm },
-  groupLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
-  requirement: { color: theme.color["on-surface-variant"] },
-  helper: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
-  grid: { flexDirection: "row", gap: theme.primitive["space-4"] },
-  iconGrid: { flexDirection: "row", flexWrap: "wrap", gap: theme.primitive["space-4"] },
-  option: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: theme.target.minSize,
+  form: { gap: theme.space.lg, paddingTop: theme.space.sm, paddingBottom: theme.space.lg },
+  hero: { alignItems: "center", gap: theme.space.md, paddingTop: theme.space.sm },
+  cardTight: { gap: theme.space.sm + theme.primitive["space-4"] },
+  cardHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: theme.space.sm },
+  cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
+  summary: { ...theme.font.label, color: theme.color["on-surface-variant"] },
+  summaryActive: { color: cosmicColors.focus },
+  daysError: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexShrink: 1 },
+  daysErrorText: { ...theme.font.label, color: theme.color["on-surface"], flexShrink: 1 },
+  week: { flexDirection: "row", justifyContent: "space-between", gap: theme.primitive["space-4"] / 2 },
+  dayCell: { flex: 1, minWidth: 0, minHeight: theme.target.minSize, alignItems: "center", justifyContent: "center" },
+  dayCircle: {
+    width: "100%",
+    maxWidth: theme.target.minSize,
+    aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: theme.radius.md,
+    borderRadius: theme.target.minSize / 2,
     borderWidth: theme.border.widthThin,
     borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
-  iconOption: {
-    minWidth: theme.target.minSize,
-    minHeight: theme.target.minSize,
-    paddingHorizontal: theme.space.sm,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: theme.color["border-control"],
-    backgroundColor: theme.navbar.bg,
-  },
-  optionOn: { backgroundColor: theme.color.action, borderColor: theme.color.action, borderWidth: theme.focus.ringWidth },
-  pressed: { opacity: theme.motion.opacityPressed },
-  dayLabel: { ...theme.font.label, color: theme.color["on-surface"] },
-  dayLabelOn: { fontWeight: "700", color: theme.color["on-action"] },
-  error: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  errorText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
-  task: {
+  dayCircleOn: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.action, backgroundColor: theme.color.action },
+  dayLetter: { ...theme.font.label, color: theme.color["on-surface"] },
+  dayLetterOn: { fontWeight: theme.font.title.fontWeight },
+  chips: { flexDirection: "row", flexWrap: "wrap", columnGap: theme.space.sm },
+  // Chip compacto de 32 dp com área de toque de 48 dp (06-acessibilidade.md, "Expansão de toque").
+  chipTarget: { minHeight: theme.target.minSize, justifyContent: "center" },
+  chip: {
+    minHeight: CHIP_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.primitive["space-4"],
-    padding: theme.primitive["space-4"],
+    paddingVertical: theme.primitive["space-4"],
+    paddingHorizontal: theme.space.sm + theme.primitive["space-4"],
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.card,
-    backgroundColor: cosmicColors.card,
-    overflow: "hidden",
+    borderColor: cosmicBorders.sheet,
   },
-  taskTitle: { ...theme.font.body, color: theme.color["on-surface"], flex: 1, minWidth: 0 },
-  iconButton: {
+  chipOn: { borderColor: theme.color.action, backgroundColor: theme.color["action-subtle"] },
+  chipLabel: { ...theme.font.label, color: theme.color["on-surface"] },
+  suggestions: { marginTop: -theme.space.sm },
+  suggestion: { paddingLeft: theme.space.sm, borderStyle: "dashed", borderColor: theme.color["border-control"] },
+  stepsCard: { gap: theme.primitive["space-4"], paddingBottom: theme.space.sm },
+  stepsHeader: { paddingBottom: theme.primitive["space-4"] },
+  stepCount: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
+  step: { flexDirection: "row", alignItems: "center", gap: theme.space.sm + theme.primitive["space-4"], minHeight: theme.target.minSize },
+  stepMark: {
+    width: STEP_MARK,
+    height: STEP_MARK,
+    borderRadius: STEP_MARK / 2,
+    borderWidth: theme.focus.ringWidth,
+    borderColor: theme.color["border-control"],
+  },
+  stepTitle: { ...theme.font.body, color: theme.color["on-surface"], flex: 1, minWidth: 0 },
+  stepRemove: {
     width: theme.target.minSize,
     height: theme.target.minSize,
+    marginRight: -(theme.space.sm + theme.primitive["space-4"]),
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radius.md,
   },
-  addRow: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  addInput: {
-    ...theme.font.body,
-    flex: 1,
-    minWidth: 0,
-    minHeight: theme.target.minSize,
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderStyle: "dashed",
-    borderColor: theme.color["border-control"],
-    backgroundColor: theme.navbar.bg,
-    color: theme.color["on-surface"],
+  // "+" de 24 dp com área de 48 dp: a margem negativa mantém o círculo no lugar do desenho.
+  addTarget: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    marginHorizontal: -(theme.target.minSize - ADD_BUTTON) / 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   addButton: {
-    width: theme.target.minSize,
-    height: theme.target.minSize,
+    width: ADD_BUTTON,
+    height: ADD_BUTTON,
+    borderRadius: ADD_BUTTON / 2,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: theme.radius.md,
-    // Botão de ícone preenchido (#284): o fundo `action` separa o botão com ≥ 3:1 do fundo, do card e do `navbar.bg`.
     backgroundColor: theme.color.action,
   },
+  addInput: { ...theme.font.body, flex: 1, minWidth: 0, minHeight: theme.target.minSize, padding: 0, color: theme.color["on-surface"] },
+  addDescription: { alignSelf: "flex-start", marginLeft: -theme.space.sm },
+  description: {
+    ...theme.font.body,
+    minHeight: theme.size.dialogIcon,
+    paddingVertical: theme.space.sm + theme.primitive["space-4"],
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.sheet,
+    backgroundColor: theme.color["surface-variant"],
+    color: theme.color["on-surface"],
+  },
+  descriptionFocused: { borderColor: cosmicColors.focus },
+  formError: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  formErrorText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
   footer: {
     gap: theme.space.sm,
     paddingTop: theme.space.md,
@@ -385,4 +494,6 @@ const styles = StyleSheet.create({
     borderTopColor: theme.color["border-subtle"],
     boxShadow: theme.shadow.bar,
   },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
 });

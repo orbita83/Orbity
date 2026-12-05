@@ -14,10 +14,9 @@ import { FOCUS_COPY, formatFocusCopy, nextPhaseCtaLabel } from "../focusCopy";
 import {
   cosmicBorders,
   cosmicColors,
-  cosmicGradients,
   themes,
 } from "../theme/tokens";
-import { GradientSurface } from "./GradientSurface";
+import { ChargeBar } from "./ChargeBar";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { PlanetStreakView } from "./PlanetStreakView";
 import { PrimaryButton } from "./PrimaryButton";
@@ -207,21 +206,15 @@ export const FocusSessionStage = ({
             }}
             style={styles.progressTrack}
           >
-            {phaseProgress > 0 ? (
-              <View
-                style={[
-                  styles.progressFill,
-                  { width: `${Math.min(100, phaseProgress * 100)}%` },
-                ]}
-              >
-                <GradientSurface
-                  from={cosmicGradients.progress[0]}
-                  to={cosmicGradients.progress[1]}
-                  horizontal
-                />
-              </View>
-            ) : null}
+            <ChargeBar
+              progress={phaseProgress}
+              running={isRunning && !cycleCompleted}
+              reduceMotion={reduceMotion}
+            />
           </View>
+
+          {/* Espaço fixo para o aviso: pausar, retomar ou concluir não empurra o resto da tela. */}
+          <View testID="focus-status-slot" style={styles.statusSlot}>
 
           {cycleCompleted ? (
             <View
@@ -251,6 +244,7 @@ export const FocusSessionStage = ({
               </Text>
             </View>
           ) : null}
+          </View>
 
           <Text allowFontScaling style={styles.focusedSummary}>
             {formatFocusCopy("session.focusedSoFar", {
@@ -474,15 +468,11 @@ const styles = StyleSheet.create({
   progressTrack: {
     width: "100%",
     maxWidth: PROGRESS_MAX_WIDTH,
-    height: theme.space.sm,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.progress.track,
-    overflow: "hidden",
   },
-  progressFill: {
-    height: "100%",
-    borderRadius: theme.radius.md,
-    overflow: "hidden",
+  statusSlot: {
+    minHeight: theme.primitive["space-32"],
+    alignItems: "center",
+    justifyContent: "center",
   },
   completedHintRow: {
     flexDirection: "row",

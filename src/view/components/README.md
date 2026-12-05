@@ -11,13 +11,20 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 - `MainTabBar.tsx`
   - `MainTabBar({ state, navigation }: MainTabBarProps)`: barra de abas customizada para o `Tabs` do Expo Router; usada em `src/app/_layout.tsx`. Renderiza `NavBar` com `theme={themes.cosmic}` dentro de um `View` com `paddingBottom: insets.bottom` (`useSafeAreaInsets`).
   - `MainTabBarProps`: tipo derivado de `Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0]`.
-  - Mapeamentos internos (não exportados) `routeByTab` / `tabByRoute`: `inicio` <-> `index`, `tarefas` <-> `tasks`, `rotinas` <-> `routines`, `cosmos` <-> `cosmos`, `perfil` <-> `profile`.
+  - Mapeamentos internos (não exportados) `routeByTab` / `tabByRoute`: `inicio` <-> `index`, `tarefas` <-> `tasks`, `rotinas` <-> `routines`, `cosmos` <-> `cosmos`. Configurações, Conquistas e Categorias não têm aba e escondem a barra.
 - `AppLifecycle.tsx`: `AppLifecycle()`, componente raiz sem UI montado uma vez em `src/app/_layout.tsx`. Só chama `useAppLifecycleViewModel()` e retorna `null`. Na inicialização, faz os lembretes aparecerem com o app em primeiro plano (#269) e passa a abrir Tarefas ao tocar num lembrete, a partir de qualquer tela e no início a frio (#270). Também reagenda os lembretes futuros quando a permissão de alarmes exatos muda (#293). Fica depois do `Tabs`, para que o navegador já exista quando essa navegação rodar.
-- `CheckCircle.tsx`: `CheckCircle({ checked, onToggle, accessibilityLabel, disabled? })`, círculo de concluir com papel `checkbox` e alvo de 48 dp.
+- `CheckCircle.tsx`: `CheckCircle({ checked, onToggle, accessibilityLabel, disabled?, pop? })`, círculo de concluir com papel `checkbox` e alvo de 48 dp; com `pop`, o ✓ pula ao marcar (`motion.pop`, "Para hoje").
+- `EarnedStarNotice.tsx`: `EarnedStarNotice({ message, reduceMotion })`, aviso da estrela do dia na Tela Inicial (ODS 1.4): moeda e texto em `color.action-subtle` com contorno dourado, visível por `motion.toast.visible` e anunciado sem mover o foco.
 - `SuccessDialog.tsx`: `SuccessDialog({ visible, title, message, actionLabel, onClose, secondaryActionLabel?, onSecondaryAction? })`, variante de sucesso do Modal ("Tarefa criada!"). A ação secundária só aparece com o rótulo e o callback (ex.: convite para alarmes exatos, #293).
-- `ConfirmDialog.tsx`: `ConfirmDialog(props)`, variante Confirmação do Modal; a ação de confirmação (`confirmLabel`) recebe `PrimaryButton` (`onConfirm`) e o ✕ e a ação de cancelamento (`cancelLabel`, estilo secundário com borda) chamam `onCancel`.
-- `ContextualActionBar.tsx`: `ContextualHeader({ countLabel, onCancel })` e `ContextualActionBar({ actions })` para a seleção múltipla; `ContextualAction` = `{ id, label, icon, onPress, destructive?, disabled? }`.
-- `IconTile.tsx`: `IconTile({ icon })`, quadro decorativo com o ícone de uma rotina.
+- `ConfirmDialog.tsx`: `ConfirmDialog(props)`, variante Confirmação do Modal; a ação de confirmação (`confirmLabel`) recebe `PrimaryButton` (`onConfirm`) e o ✕ e a ação de cancelamento (`cancelLabel`, estilo secundário com borda) chamam `onCancel`. Fica no detalhe da rotina, em Categorias, no descarte e no fim da sessão de foco.
+- `DeleteConfirmSheet.tsx`: `DeleteConfirmSheet(props)`, folha de confirmação de exclusão das listas de Tarefas e Rotinas (ODS 1.4): até 3 itens (`items`, com `+ N` em `moreLabel`), Cancelar e Excluir destrutivo (`button.bgDestructive`), subida em `motion.sheet.enter` e itens em cascata.
+- `ContextualActionBar.tsx`: seleção múltipla do ODS 1.4. `ContextualHeader({ count, countWord, toggleAllLabel, onToggleAll, onCancel, popKey })` mostra o ✕ "Sair da seleção", o número em `font.count` (pula a cada mudança, `motion.selection.pop`) e Selecionar todas/Limpar, e desce ao entrar (`motion.selection.header`). `ContextualActionBar({ actions, accessibilityLabel })` é o dock flutuante (`shadow.dock`), que sobe ao entrar (`motion.selection.dock`); `ContextualAction` = `{ id, label, accessibilityLabel?, icon, onPress, variant?: "tonal" | "destructive", badge?, disabled? }`.
+- `SelectionMark.tsx`: `SelectionMark({ selected, popKey })`, marca de seleção de 28 dp (`size.selection-mark`) num alvo de 48 dp, que pula a cada mudança na seleção quando marcada. Decorativa: o estado fica no `checkbox` do card.
+- `SelectedCardSurface.tsx`: `SelectedCardSurface({ selected })`, fundo do card cósmico com o gradiente `card-selected` que aparece em `motion.selection.card`.
+- `IconTile.tsx`: `IconTile({ icon, hue?, size? })`, quadro decorativo com o ícone de uma rotina ou categoria; `hue` pinta o ícone e o fundo a 12% (cores de categoria, ODS 1.4) e `size` é `md` (60 dp) ou `sm` (40 dp).
+- `StreakWeekCard.tsx`: `StreakWeekCard({ days, week, reduceMotion })`, sequência da Tela Inicial com a chama que tremula (`motion.flame.flicker`) e a semana de segunda a domingo (dia estudado dourado com ✓ e pulo `motion.pop`, hoje tracejado) com a onda `motion.week.float`; `describeStreakWeek` monta o rótulo único do leitor de tela.
+- `ProgressRing.tsx`: `ProgressRing({ ratio, label, reduceMotion })`, anel de progresso do dia (`size.progress-ring`, 80 dp) em `cosmicGradients.progress-ring`, que cresce em `motion.ring.fill`, com a luz líquida (`effect.liquid.*`) só no trecho preenchido; decorativo, o valor fica no rótulo do card.
+- `ChargeBar.tsx`: `ChargeBar({ progress, running, reduceMotion })`, barra do ciclo do Modo Foco com a carga (`effect.charge.*`): listras, aura e núcleo, sem mudar a altura da barra; `chargeSpeedFor` escolhe uma das três velocidades. O papel `progressbar` fica no componente pai.
 - `CategoryTag.tsx`: `CategoryTag({ label, symbol, theme? })`, tag informativa e não interativa da categoria de estudo, anunciada como "Categoria: <rótulo>" (`design-system/04-componentes/tag-categoria.md`).
 - `SafeInputArea.tsx`: `SafeInputArea({ children, style? })`, área de formulário que sobe com o teclado para o campo em edição não ficar escondido (#263).
 - `ScreenHeader.tsx`: `ScreenHeader({ title, onBack, variant?, backLabel })`, cabeçalho das telas empilhadas (seta ou ✕).
@@ -42,9 +49,9 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
   - `MaterialSymbolProps`.
 - `NavBar.tsx`
   - `NavBar(props: NavBarProps)`: barra de navegação inferior com `accessibilityRole="tablist"`; padrões `visible = true`, `theme = themes.light`, `tabs = DEFAULT_NAV_TABS`.
-  - `NavTabId`: `"inicio" | "tarefas" | "rotinas" | "cosmos" | "perfil"`.
+  - `NavTabId`: `"inicio" | "tarefas" | "rotinas" | "cosmos"`.
   - `NavTabItem`: `{ id, label, iconSymbol: MaterialSymbolName, accessibilityHint }`.
-  - `DEFAULT_NAV_TABS`: cinco abas (Início/`home`, Tarefas/`description`, Rotinas/`autorenew`, Cosmos/`auto_awesome`, Perfil/`person`).
+  - `DEFAULT_NAV_TABS`: quatro abas (Início/`home`, Tarefas/`description`, Rotinas/`autorenew`, Cosmos/`star`).
   - `NavBarProps`: `activeTab`, `onSelectTab`, `visible?`, `theme?`, `tabs?`.
 - `PrimaryButton.tsx`
   - `PrimaryButton(props: PrimaryButtonProps)`: botão primário com `accessibilityRole="button"`, `accessibilityLabel={label}` e anel de foco.
@@ -71,4 +78,4 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 ## Verification
 
 - Run: `npm test`
-- Testes existentes nesta pasta: `MainTabBar.test.tsx`, `PlaceholderScreen.test.tsx`, `PrimaryButton.test.tsx`, `FocusBottomSheet.test.tsx`, `FormControls.test.tsx` e `FeedbackComponents.test.tsx`.
+- Testes existentes nesta pasta: `MainTabBar.test.tsx`, `PlaceholderScreen.test.tsx`, `PrimaryButton.test.tsx`, `FormControls.test.tsx` e `FeedbackComponents.test.tsx`.

@@ -13,14 +13,15 @@ export type SettingsState = {
 };
 
 export type SettingsActions = {
-  /** Volta para Meu perfil, de onde o atalho Configurações abre. */
-  handleReturnToProfile: () => void;
+  /** Volta para o Início, de onde a engrenagem abre Configurações. */
+  handleReturn: () => void;
   handleOpenPrivacyPolicy: () => Promise<void>;
 };
 
 /**
- * Estado e navegação de Configurações. Volta para Meu perfil pelo botão da tela e, no
- * Android, pelo voltar do sistema, inclusive quando a tela foi aberta direto pela URL.
+ * Estado e navegação de Configurações (privacidade). O perfil, na mesma tela, vem de
+ * `useProfileViewModel`. Volta para o Início pelo botão da tela e, no Android, pelo voltar do
+ * sistema, inclusive quando a tela foi aberta direto pela URL.
  */
 export const useSettingsViewModel = (override?: IPrivacyUseCases): [SettingsState, SettingsActions] => {
   const privacy = resolveUseCase(override, container.useCases.privacy);
@@ -43,8 +44,8 @@ export const useSettingsViewModel = (override?: IPrivacyUseCases): [SettingsStat
       setOpeningPolicy(false);
     }
   }, [privacy]);
-  const handleReturnToProfile = useCallback(() => {
-    router.replace("/profile");
+  const handleReturn = useCallback(() => {
+    router.replace("/");
   }, []);
 
   // O voltar do Android só é tratado enquanto a tela está em foco.
@@ -52,12 +53,12 @@ export const useSettingsViewModel = (override?: IPrivacyUseCases): [SettingsStat
     useCallback(() => {
       if (Platform.OS !== "android") return;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-        handleReturnToProfile();
+        handleReturn();
         return true;
       });
       return () => subscription.remove();
-    }, [handleReturnToProfile]),
+    }, [handleReturn]),
   );
 
-  return [{ policyUrl: PRIVACY_POLICY_URL, openingPolicy, error }, { handleReturnToProfile, handleOpenPrivacyPolicy }];
+  return [{ policyUrl: PRIVACY_POLICY_URL, openingPolicy, error }, { handleReturn, handleOpenPrivacyPolicy }];
 };

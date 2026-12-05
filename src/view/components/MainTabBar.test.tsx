@@ -8,7 +8,7 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => mockInsets,
 }));
 
-const routes = ["index", "tasks", "routines", "cosmos", "profile", "new-routine"].map(
+const routes = ["index", "tasks", "routines", "cosmos", "new-routine"].map(
   (name) => ({ key: `${name}-key`, name }),
 );
 
@@ -49,7 +49,7 @@ describe("MainTabBar", () => {
   });
 
   it("some nas telas empilhadas, como Nova rotina e Modo Foco", async () => {
-    await render(<MainTabBar {...createProps(5).props} />);
+    await render(<MainTabBar {...createProps(4).props} />);
     expect(screen.queryByRole("tab")).toBeNull();
 
     const { props } = createProps(0);
@@ -70,15 +70,20 @@ describe("MainTabBar", () => {
     emit.mockReturnValue({ defaultPrevented: true });
     await render(<MainTabBar {...props} />);
 
-    await fireEvent.press(screen.getByRole("tab", { name: /Aba Perfil/ }));
+    await fireEvent.press(screen.getByRole("tab", { name: /Aba Cosmos/ }));
     expect(navigate).not.toHaveBeenCalled();
   });
-  it.each(["achievements", "categories", "settings"])("mantém cinco abas e seleciona Perfil na rota %s", async (name) => {
-    const { props } = createProps(5);
+  it("mostra quatro abas, sem Perfil", async () => {
+    await render(<MainTabBar {...createProps(0).props} />);
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.queryByRole("tab", { name: /Aba Perfil/ })).toBeNull();
+  });
+
+  it.each(["achievements", "categories", "settings"])("some na rota %s, aberta por cima das abas", async (name) => {
+    const { props } = createProps(0);
     const hiddenRoutes = [...routes, { key: `${name}-key`, name }];
     await render(<MainTabBar {...props} state={{ ...props.state, routes: hiddenRoutes, index: hiddenRoutes.length - 1 }} />);
-    expect(screen.getAllByRole("tab")).toHaveLength(5);
-    expect(screen.getByRole("tab", { name: /Aba Perfil/ }).props.accessibilityState.selected).toBe(true);
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 
   it("respeita insets horizontais de área segura em paisagem", async () => {

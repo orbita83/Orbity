@@ -1,45 +1,106 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CosmicSky } from "./components/CosmicSky";
+import { EditProfileNameModal } from "./components/EditProfileNameModal";
+import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { ProfileHeaderCard } from "./components/ProfileHeaderCard";
+import { ProfileMetricsCard } from "./components/ProfileMetricsCard";
+import { ProfileShortcutItem } from "./components/ProfileShortcutItem";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { themes } from "./theme/tokens";
+import { useProfileViewModel, type ProfileActions, type ProfileState } from "../viewmodel/useProfileViewModel";
 import { useSettingsViewModel, type SettingsActions, type SettingsState } from "../viewmodel/useSettingsViewModel";
 
-type SettingsScreenProps = { viewModel?: SettingsState & SettingsActions };
+type SettingsViewModel = SettingsState & SettingsActions;
+type ProfileViewModel = ProfileState & ProfileActions;
 
-const SettingsContent = ({ viewModel }: { viewModel: SettingsState & SettingsActions }) => (
-  <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
-    <ScreenHeader title="Configurações" backLabel="Voltar ao perfil" onBack={viewModel.handleReturnToProfile} />
+export type SettingsScreenProps = {
+  /** Privacidade e navegação da tela. */
+  viewModel?: SettingsViewModel;
+  /** Seção "Meu perfil": nome, métricas e atalhos (antes na aba Perfil). */
+  profileViewModel?: ProfileViewModel;
+};
+
+const SettingsContent = ({ viewModel, profileViewModel: profile }: Required<SettingsScreenProps>) => (
+  <SafeAreaView style={styles.screen}>
+    <CosmicSky />
+    <ScreenHeader title="Configurações" backLabel="Voltar ao início" onBack={viewModel.handleReturn} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text accessibilityRole="header" style={styles.title}>Privacidade</Text>
-      <Text style={styles.body}>Saiba como o Orbity utiliza os seus dados e como entrar em contato com a equipe.</Text>
-      <PrimaryButton
-        label="Política de privacidade"
-        accessibilityRole="link"
-        accessibilityHint="Abre a política no navegador externo. Requer conexão com a internet."
-        onPress={() => { void viewModel.handleOpenPrivacyPolicy(); }}
-        disabled={viewModel.openingPolicy}
-        busy={viewModel.openingPolicy}
-        theme={theme}
-      />
-      {viewModel.openingPolicy ? <Text accessibilityLiveRegion="polite" style={styles.body}>Abrindo o navegador…</Text> : null}
-      {viewModel.error ? (
-        <View accessibilityLiveRegion="polite">
-          <Text accessibilityRole="alert" style={styles.body}>{viewModel.error}</Text>
-        </View>
-      ) : null}
-      <Text selectable style={styles.address}>{viewModel.policyUrl}</Text>
+      <View style={styles.section}>
+        <Text allowFontScaling accessibilityRole="header" style={styles.sectionTitle}>Meu perfil</Text>
+        {profile.error ? (
+          <View style={styles.errorContainer}>
+            <MaterialSymbol name="info" color={theme.color.error} size={theme.space.lg} />
+            <Text style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {profile.error}
+            </Text>
+            <PrimaryButton
+              label="Tentar novamente"
+              accessibilityHint="Tentar carregar o perfil novamente"
+              onPress={() => { profile.clearError(); void profile.loadProfile(); }}
+              theme={theme}
+            />
+          </View>
+        ) : null}
+        <ProfileHeaderCard
+          name={profile.profile?.name ?? ""}
+          loading={profile.loading}
+          onEditPress={profile.openEditNameModal}
+          theme={theme}
+        />
+        <ProfileMetricsCard metrics={profile.profile} loading={profile.loading} theme={theme} />
+      </View>
+
+      <View style={styles.section}>
+        <Text allowFontScaling accessibilityRole="header" style={styles.sectionTitle}>Atalhos</Text>
+        <ProfileShortcutItem icon="star" title="Conquistas" description="Acompanhe suas conquistas" onPress={profile.handleOpenAchievements} loading={profile.loading} theme={theme} />
+        <ProfileShortcutItem icon="category" title="Categorias" description="Organize suas categorias de estudo" onPress={profile.handleOpenCategories} loading={profile.loading} theme={theme} />
+      </View>
+
+      <View style={styles.section}>
+        <Text allowFontScaling accessibilityRole="header" style={styles.sectionTitle}>Privacidade</Text>
+        <Text style={styles.body}>Saiba como o Orbity utiliza os seus dados e como entrar em contato com a equipe.</Text>
+        <PrimaryButton
+          label="Política de privacidade"
+          accessibilityRole="link"
+          accessibilityHint="Abre a política no navegador externo. Requer conexão com a internet."
+          onPress={() => { void viewModel.handleOpenPrivacyPolicy(); }}
+          disabled={viewModel.openingPolicy}
+          busy={viewModel.openingPolicy}
+          theme={theme}
+        />
+        {viewModel.openingPolicy ? <Text accessibilityLiveRegion="polite" style={styles.body}>Abrindo o navegador…</Text> : null}
+        {viewModel.error ? (
+          <View accessibilityLiveRegion="polite">
+            <Text accessibilityRole="alert" style={styles.body}>{viewModel.error}</Text>
+          </View>
+        ) : null}
+        <Text selectable style={styles.address}>{viewModel.policyUrl}</Text>
+      </View>
     </ScrollView>
+
+    <EditProfileNameModal
+      visible={profile.isEditingName}
+      name={profile.nameInput}
+      saving={profile.saving}
+      validationError={profile.validationError}
+      onChangeName={profile.setNameInput}
+      onSave={profile.saveName}
+      onClose={profile.closeEditNameModal}
+      theme={theme}
+    />
   </SafeAreaView>
 );
 
 const SettingsConnected = () => {
   const [state, actions] = useSettingsViewModel();
-  return <SettingsContent viewModel={{ ...state, ...actions }} />;
+  const [profileState, profileActions] = useProfileViewModel();
+  return <SettingsContent viewModel={{ ...state, ...actions }} profileViewModel={{ ...profileState, ...profileActions }} />;
 };
 
-const SettingsScreen = ({ viewModel }: SettingsScreenProps) => viewModel
-  ? <SettingsContent viewModel={viewModel} />
+const SettingsScreen = ({ viewModel, profileViewModel }: SettingsScreenProps) => viewModel && profileViewModel
+  ? <SettingsContent viewModel={viewModel} profileViewModel={profileViewModel} />
   : <SettingsConnected />;
 
 export default SettingsScreen;
@@ -47,8 +108,15 @@ export default SettingsScreen;
 const theme = themes.cosmic;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.surface },
-  content: { padding: theme.space.md, gap: theme.space.md },
-  title: { ...theme.font.title, color: theme.color["on-surface"] },
+  content: { padding: theme.space.md, paddingBottom: theme.space.lg, gap: theme.space.lg },
+  section: { gap: theme.space.sm },
+  sectionTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   body: { ...theme.font.body, color: theme.color["on-surface"] },
   address: { ...theme.font.body, color: theme.color["on-surface-variant"] },
+  errorContainer: {
+    gap: theme.space.sm, backgroundColor: theme.color["surface-variant"],
+    borderRadius: theme.radius.md, borderColor: theme.color.error,
+    borderWidth: theme.divider.width, padding: theme.space.md,
+  },
+  errorText: { ...theme.font.label, color: theme.color["on-surface"] },
 });

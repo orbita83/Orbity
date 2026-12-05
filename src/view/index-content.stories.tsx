@@ -1,42 +1,65 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { buildStreakWeek } from "../model/entities/streak";
 import { LocalDate } from "../model/entities/localDate";
 import type { HomeSummary } from "../model/entities/homeSummary";
+import type { HomeTodayItem } from "../viewmodel/useHomeViewModel";
 import { HomeScreenContent, type HomeScreenContentProps } from "./index-content";
 import { themes } from "./theme/tokens";
 
 // Histórias com props fixas: nunca importam @/di (Technical Plan §7).
-const zeroMetrics = { frame: { x: 0, y: 0, width: 390, height: 760 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
-const today = LocalDate.parse("2026-11-14");
+const zeroMetrics = { frame: { x: 0, y: 0, width: 390, height: 900 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
+const today = LocalDate.parse("2026-12-03");
 const noop = () => undefined;
 
 const summaryWith = (currentDays: number, completed: number, total: number): HomeSummary => ({
   streak: { currentDays, lastActiveDate: currentDays > 0 ? today : null, asOf: today },
   progress: { completed, total, ratio: total === 0 ? null : completed / total },
-  focus: { canStart: false, reason: "no-targets", durations: [5, 10, 15, 20, 25, 30], defaultDuration: 15 },
+  focus: {
+    canStart: total > 0,
+    reason: total > 0 ? null : "no-targets",
+    durations: [5, 10, 15, 20, 25, 30, 45],
+    defaultDuration: 15,
+    lastSession: total > 0 ? { targetTitle: "Revisar SOLID", focusedMinutes: 25, completedCycles: 1, endedAt: "" } : null,
+  },
+  stars: { total: 12, earnedToday: completed > 0 },
+  week: buildStreakWeek(
+    Array.from({ length: Math.min(currentDays, 4) }, (_, index) => today.addDays(-index)),
+    today,
+  ),
+  localNow: "2026-12-03T09:30:00",
 });
+
+const todayItems: HomeTodayItem[] = [
+  { id: "r1", kind: "routine", title: "Manhã de estudos", done: false, categoryId: "reading", categoryIcon: "reading", taskCount: 3 },
+  { id: "t1", kind: "task", title: "Lista de exercícios de cálculo", done: false, categoryId: "mathematics", categoryIcon: "mathematics", timeRange: "14:00–15:00" },
+  { id: "t2", kind: "task", title: "Revisar SOLID", done: true, categoryId: "programming", categoryIcon: "programming" },
+];
 
 const baseArgs: HomeScreenContentProps = {
   status: "ready",
   error: null,
   summary: summaryWith(0, 0, 0),
-  progressLabel: "0/0",
-  sheetStage: "collapsed",
+  name: "Ana",
+  balance: 0,
+  constellation: { name: "Lyra", lit: 0, total: 5, planetName: "Aurora" },
+  achievements: { unlocked: 0, total: 20, next: null },
+  todayItems: [],
   reduceMotion: false,
   onRetry: noop,
-  onCycleSheetStage: noop,
-  onCollapseSheet: noop,
-  onExpandSheet: noop,
-  onReduceSheet: noop,
-  onSetSheetStage: noop,
+  onStartFocus: noop,
+  onOpenSettings: noop,
+  onOpenAchievements: noop,
+  onOpenCosmos: noop,
+  onOpenTasks: noop,
+  onToggleTodayItem: noop,
 };
 
 const meta = {
   title: "Telas/Início",
   component: HomeScreenContent,
   args: baseArgs,
-  argTypes: { sheetStage: { control: "select", options: ["collapsed", "stage1_1", "stage1_2"] } },
   parameters: { cosmicHome: true, layout: "fullscreen" },
   decorators: [
     (Story) => (
@@ -53,20 +76,34 @@ export default meta;
 type Story = StoryObj<HomeScreenContentProps>;
 
 export const Vazio: Story = { name: "Vazio · sem atividades" };
-export const VazioPainelAberto: Story = { name: "Vazio · painel aberto", args: { sheetStage: "stage1_1" } };
-export const VazioPainelExpandido: Story = { name: "Vazio · painel expandido", args: { sheetStage: "stage1_2" } };
 export const ComSequencia: Story = {
-  name: "Com sequência · 12 dias, 1/25",
-  args: { summary: summaryWith(12, 1, 25), progressLabel: "1/25", sheetStage: "collapsed" },
-};
-export const ComSequenciaPainelAberto: Story = {
-  name: "Com sequência · painel aberto",
-  args: { summary: summaryWith(12, 1, 25), progressLabel: "1/25", sheetStage: "stage1_1" },
+  name: "Com sequência · 4 dias, 1/5",
+  args: {
+    summary: summaryWith(4, 1, 5),
+    balance: 12,
+    constellation: { name: "Lyra", lit: 3, total: 5, planetName: "Aurora" },
+    todayItems,
+  },
 };
 export const ProgressoCompleto: Story = {
-  name: "Progresso · 100% (25/25)",
-  args: { summary: summaryWith(12, 25, 25), progressLabel: "25/25", sheetStage: "stage1_1" },
+  name: "Progresso · 100% (5/5)",
+  args: { summary: summaryWith(4, 5, 5), balance: 15, todayItems: todayItems.map((item) => ({ ...item, done: true })) },
 };
+export const EstrelaDoDia: Story = {
+  name: "Estrela do dia · aviso, saldo e moeda",
+  args: {
+    summary: summaryWith(4, 1, 5),
+    balance: 13,
+    constellation: { name: "Lyra", lit: 3, total: 5, planetName: "Aurora" },
+    todayItems,
+    starCelebration: 1,
+  },
+};
+export const MovimentoReduzido: Story = {
+  name: "Movimento reduzido",
+  args: { summary: summaryWith(4, 1, 5), todayItems, reduceMotion: true },
+};
+export const Carregando: Story = { name: "Carregando", args: { status: "loading", summary: null } };
 export const Erro: Story = {
   name: "Erro · nova tentativa",
   args: { status: "error", summary: null, error: { messageKey: "error.persistence", retryable: true } },
@@ -77,5 +114,5 @@ export const ErroDeEsquema: Story = {
 };
 
 const styles = StyleSheet.create({
-  frame: { width: 390, height: 760, backgroundColor: themes.cosmic.color.surface },
+  frame: { width: 390, height: 900, backgroundColor: themes.cosmic.color.surface },
 });

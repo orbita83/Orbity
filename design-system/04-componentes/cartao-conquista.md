@@ -52,7 +52,7 @@ Referências locais: [05-padroes.md](../05-padroes.md) (F1/F2 e F3), [modal.md](
 
 ## Lacunas
 
-- Resolvido na #216: o catálogo tem conquistas de tarefas, rotinas, foco, estrelas e sequência, além de cinco secretas. Cada conquista desbloqueada dá uma estrela no Cosmos (RF-0017; ver [grafo-constelacao.md](grafo-constelacao.md)).
+- Resolvido na #216: o catálogo tem conquistas de tarefas, rotinas, foco, estrelas e sequência, além de cinco secretas. Desde a 1.4, cada conquista vale estrelas pela dificuldade (1 inicial, 2 média, 3 difícil, 5 épica e 2 nas secretas; RF-0017). Na lista, o item mostra o valor num chip com a [moeda](moeda.md); alcançada e ainda não coletada, ganha contorno `coin.base` e o botão **Coletar** abaixo. Depois de coletar, a moeda do chip fica a 50% e o botão dá lugar ao texto "N estrelas coletadas".
 - Carrossel automático com pausa ou rolagem pelo dedo (até decidir, rolagem pelo dedo).
 
 ## Código

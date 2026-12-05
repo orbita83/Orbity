@@ -238,3 +238,37 @@ test("permite react-native-webview, three e try/catch apenas na fronteira WebGL 
   });
   expect(violations.map(({ ruleId }) => ruleId)).toEqual(["ARCH-001", "ARCH-001", "ARCH-005"]);
 });
+
+test("ADR-0006: só o serviço de som importa expo-audio e os sons de assets/sounds", () => {
+  const allowed = {
+    "src/model/services/iSoundService.ts": 'export interface ISoundService { play(effect: "coin"): Promise<void>; }',
+    "src/infra/services/expoAudioSoundService.ts": `
+      import type { ISoundService } from "@/model/services/iSoundService";
+      import * as Audio from "expo-audio";
+      const coin = require("@/assets/sounds/coin.wav");
+      export class ExpoAudioSoundService implements ISoundService {
+        async play() { try { Audio.createAudioPlayer(coin).play(); } catch {} }
+      }
+    `,
+  };
+  expect(lintFixture(allowed)).toEqual({
+    ok: true,
+    violations: [],
+    checkedFiles: Object.keys(modules).length + Object.keys(allowed).length,
+  });
+
+  const { violations } = lintFixture({
+    "src/infra/services/otherSoundService.ts": `
+      import * as Audio from "expo-audio";
+      const coin = require("@/assets/sounds/coin.wav");
+      export const play = () => Audio.createAudioPlayer(coin);
+    `,
+    "src/view/components/CoinButton.tsx": `
+      const coin = require("@/assets/sounds/coin.wav");
+      export const CoinButton = () => coin;
+    `,
+  });
+  const rules = Object.groupBy(violations, ({ file }) => file);
+  expect(rules["src/infra/services/otherSoundService.ts"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001", "ARCH-001"]);
+  expect(rules["src/view/components/CoinButton.tsx"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+});
