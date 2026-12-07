@@ -5,11 +5,12 @@ import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSo
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError } from "@/model/errors";
+import { DataSourceError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_ROUTINE_DETAILS } from "@/view/__fixtures__/routines.fixture";
 import { useRoutineDetailsViewModel } from "@/viewmodel/useRoutineDetailsViewModel";
+import { INACTIVE_NOTICE_MS } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -220,5 +221,49 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
       focusScreen();
     });
     await waitFor(() => expect(result.current[0].routine?.doneToday).toBe(true));
+  });
+
+  it("issue #344: toggleTask, completeAll e undoAll fora do dia exibem aviso temporário sem alterar a rotina", async () => {
+    jest.useFakeTimers();
+    try {
+      const inactiveRoutine = {
+        ...PROTOTYPE_ROUTINE_DETAILS,
+        activeToday: false,
+        days: [5],
+        nextActiveDay: { date: LocalDate.parse("2026-11-20"), weekday: 5 as const, daysAhead: 4 as const },
+      };
+      const { result } = await renderHook(() => useRoutineDetailsViewModel(inactiveRoutine));
+
+      await act(async () => result.current[1].toggleTask("b"));
+      expect(result.current[0].completedCount).toBe(1);
+      expect(result.current[0].inactiveNotice).toMatchObject({ days: [5], nonce: 1 });
+
+      await act(async () => result.current[1].completeAll());
+      expect(result.current[0].doneToday).toBe(false);
+      expect(result.current[0].inactiveNotice?.nonce).toBe(2);
+
+      await act(async () => result.current[1].undoAll());
+      expect(result.current[0].inactiveNotice?.nonce).toBe(3);
+
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS);
+      });
+      expect(result.current[0].inactiveNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("issue #344: ValidationError ao concluir no detalhe mostra aviso em vez de error.save", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new ValidationError("Esta rotina não é de hoje."));
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].errorKey).toBeNull();
   });
 });

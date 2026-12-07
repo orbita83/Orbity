@@ -86,17 +86,27 @@ describe("RoutinesScreenContent", () => {
     expect(props.undoDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("R6: fora do dia, o círculo fica desabilitado e o motivo aparece em texto", async () => {
-    const props = listProps({ visibleRoutines: [PROTOTYPE_INACTIVE_ROUTINE], totalCount: 0, doneTodayCount: 0 });
+  it("R6 / #344: fora do dia, o círculo continua acionável para exibir o aviso com o próximo dia", async () => {
+    const props = listProps({
+      visibleRoutines: [PROTOTYPE_INACTIVE_ROUTINE],
+      totalCount: 0,
+      doneTodayCount: 0,
+      inactiveNotice: {
+        days: [5],
+        nextActiveDay: { date: LocalDate.parse("2026-11-20"), weekday: 5, daysAhead: 4 },
+        nonce: 1,
+      },
+    });
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
     expect(screen.getByText(ROUTINES_COPY["inactive.today"])).toBeTruthy();
     // ODS 1.3: sem resumo ao lado de "Hoje"; o motivo fica no próprio card.
     expect(screen.queryByText(ROUTINES_COPY["summary.noneToday"])).toBeNull();
     const circle = screen.getByRole("checkbox", { name: "Concluir rotina Revisão de fim de semana hoje" });
-    expect(circle.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(circle.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
     await fireEvent.press(circle);
-    expect(props.toggleDoneToday).not.toHaveBeenCalled();
+    expect(props.toggleDoneToday).toHaveBeenCalledWith(PROTOTYPE_INACTIVE_ROUTINE.id);
+    expect(screen.getByRole("alert")).toHaveTextContent("Esta rotina é de sexta-feira. Volte nesse dia para concluí-la.");
   });
 
   it("F8: carregando mostra o esqueleto e não o estado vazio; um erro aparece com texto", async () => {
@@ -476,19 +486,29 @@ describe("RoutineDetailsScreenContent", () => {
     expect(screen.queryByText(ROUTINES_COPY["details.allDone"])).toBeNull();
   });
 
-  it("R6: fora do dia, concluir e marcar ficam desabilitados com o motivo em texto", async () => {
-    const props = detailsProps({ routine: { ...PROTOTYPE_ROUTINE_DETAILS, activeToday: false } });
+  it("R6 / #344: fora do dia, concluir e marcar continuam acionáveis e exibem o aviso informativo", async () => {
+    const props = detailsProps({
+      routine: { ...PROTOTYPE_ROUTINE_DETAILS, activeToday: false },
+      inactiveNotice: {
+        days: [1, 3, 5],
+        nextActiveDay: { date: LocalDate.parse("2026-11-18"), weekday: 3, daysAhead: 2 },
+        nonce: 1,
+      },
+    });
     await inSafeArea(<RoutineDetailsScreenContent {...props} />);
 
     expect(screen.getByText(ROUTINES_COPY["inactive.today"])).toBeTruthy();
     const complete = screen.getByRole("button", { name: ROUTINES_COPY["details.completeAll"] });
-    expect(complete.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(complete.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
     const circle = screen.getByRole("checkbox", { name: "Concluir Resolver a lista de exercícios" });
-    expect(circle.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(circle.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
     await fireEvent.press(complete);
     await fireEvent.press(circle);
-    expect(props.completeAll).not.toHaveBeenCalled();
-    expect(props.toggleTask).not.toHaveBeenCalled();
+    expect(props.completeAll).toHaveBeenCalledTimes(1);
+    expect(props.toggleTask).toHaveBeenCalledWith("b");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Esta rotina é de Seg, Qua e Sex. Volta na quarta-feira para você concluí-la.",
+    );
   });
 
   it("#137: Editar abre a edição da rotina, mesmo fora do dia", async () => {

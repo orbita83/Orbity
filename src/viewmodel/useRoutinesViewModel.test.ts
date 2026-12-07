@@ -5,12 +5,12 @@ import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSo
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError } from "@/model/errors";
+import { DataSourceError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINES } from "@/view/__fixtures__/routines.fixture";
-import { UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
+import { INACTIVE_NOTICE_MS, UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -318,5 +318,39 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES]));
     result.current[1].handleEditRoutine("mat");
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/new-routine", params: { id: "mat" } });
+  });
+
+  it("issue #344: tocar numa rotina fora do dia exibe aviso temporário sem concluir", async () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = await renderHook(() => useRoutinesViewModel([PROTOTYPE_INACTIVE_ROUTINE]));
+
+      await act(async () => result.current[1].toggleDoneToday(PROTOTYPE_INACTIVE_ROUTINE.id));
+      expect(result.current[0].visibleRoutines[0].doneToday).toBe(false);
+      expect(result.current[0].inactiveNotice).toMatchObject({
+        days: PROTOTYPE_INACTIVE_ROUTINE.days,
+        nonce: 1,
+      });
+
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS);
+      });
+      expect(result.current[0].inactiveNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("issue #344: ValidationError na conclusão (virada do dia) mostra aviso de rotina inativa em vez de error.save", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new ValidationError("Esta rotina não é de hoje."));
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].errorKey).toBeNull();
   });
 });
