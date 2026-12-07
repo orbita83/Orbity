@@ -54,7 +54,7 @@ describe("OnboardingScreen", () => {
     expect(view.getByText(ONBOARDING_COPY.splash.slogan)).toBeTruthy();
     expect(loop).not.toHaveBeenCalled();
 
-    await fireEvent.press(view.getByTestId("onboarding-splash-surface"));
+    await fireEvent.press(view.getByRole("button", { name: ONBOARDING_COPY.splash.continueLabel }));
     expect(mockActions.handleDismissSplash).toHaveBeenCalledTimes(1);
     expect(mockPlanetProps).toHaveLength(0);
   });

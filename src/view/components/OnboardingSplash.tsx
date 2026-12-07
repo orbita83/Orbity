@@ -84,7 +84,7 @@ export const OnboardingSplash = ({ reduceMotion = false, onContinue }: Onboardin
         },
       ]}
     >
-      <CosmicSky />
+      <CosmicSky reduceMotion={reduceMotion} />
       <Pressable
         testID="onboarding-splash-surface"
         accessible={false}
@@ -144,6 +144,22 @@ export const OnboardingSplash = ({ reduceMotion = false, onContinue }: Onboardin
           </View>
         </ScrollView>
       </Pressable>
+      {onContinue ? (
+        <View style={styles.footer}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ONBOARDING_COPY.splash.continueLabel}
+            accessibilityHint={ONBOARDING_COPY.splash.continueHint}
+            accessibilityState={{ disabled: false }}
+            onPress={onContinue}
+            style={({ pressed }) => [styles.continueButton, pressed && styles.continuePressed]}
+          >
+            <Text allowFontScaling style={styles.continueLabel}>
+              {ONBOARDING_COPY.splash.continueText}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -199,5 +215,25 @@ const styles = StyleSheet.create({
   },
   dotStatic: {
     opacity: 1,
+  },
+  footer: {
+    paddingHorizontal: theme.space.md,
+    paddingBottom: theme.space.lg,
+    alignItems: "center",
+  },
+  continueButton: {
+    minHeight: theme.target.minSize,
+    minWidth: theme.target.minSize,
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  continuePressed: {
+    opacity: theme.feedback.pressedOpacity,
+  },
+  continueLabel: {
+    ...theme.font.label,
+    color: cosmicColors.focus,
   },
 });

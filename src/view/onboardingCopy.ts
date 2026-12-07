@@ -31,6 +31,7 @@ export const ONBOARDING_COPY = {
     brand: "Orbity",
     slogan: "Seu universo de estudos, no seu ritmo.",
     loadingLabel: "Carregando apresentação do Orbity",
+    continueText: "Continuar",
     continueLabel: "Continuar para a apresentação",
     continueHint: "Avança para o primeiro passo do onboarding.",
   },

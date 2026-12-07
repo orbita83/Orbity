@@ -1,8 +1,17 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import { Animated } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import type { CosmicSkyProps } from "@/view/components/CosmicSky";
 import { OnboardingSplash, type OnboardingSplashProps } from "@/view/components/OnboardingSplash";
 import { ONBOARDING_COPY } from "@/view/onboardingCopy";
+
+const mockSkyProps: CosmicSkyProps[] = [];
+jest.mock("@/view/components/CosmicSky", () => ({
+  CosmicSky: (props: CosmicSkyProps) => {
+    mockSkyProps.push(props);
+    return null;
+  },
+}));
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -17,6 +26,10 @@ const renderSplash = (props: OnboardingSplashProps = {}) =>
   );
 
 describe("OnboardingSplash", () => {
+  beforeEach(() => {
+    mockSkyProps.length = 0;
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
   });
@@ -32,12 +45,13 @@ describe("OnboardingSplash", () => {
     expect(view.getByTestId("splash-dot-2")).toBeTruthy();
   });
 
-  it("não inicia animação de pulso quando reduceMotion está ativo", async () => {
+  it("não inicia animação de pulso e mantém o céu estático quando reduceMotion está ativo", async () => {
     const loop = jest.spyOn(Animated, "loop");
 
     await renderSplash({ reduceMotion: true });
 
     expect(loop).not.toHaveBeenCalled();
+    expect(mockSkyProps[mockSkyProps.length - 1]?.reduceMotion).toBe(true);
   });
 
   it("inicia a animação dos três pontos quando reduceMotion está desativado", async () => {
@@ -53,17 +67,25 @@ describe("OnboardingSplash", () => {
 
     expect(loop).toHaveBeenCalledTimes(3);
     expect(start).toHaveBeenCalledTimes(3);
+    expect(mockSkyProps[mockSkyProps.length - 1]?.reduceMotion).toBe(false);
 
     await view.unmount();
     expect(stop).toHaveBeenCalledTimes(3);
   });
 
-  it("chama onContinue ao tocar na splash", async () => {
+  it("oferece ação acessível de avanço imediato e mantém o toque na superfície", async () => {
     const onContinue = jest.fn();
     const view = await renderSplash({ reduceMotion: true, onContinue });
 
-    await fireEvent.press(view.getByTestId("onboarding-splash-surface"));
+    const continueButton = view.getByRole("button", { name: ONBOARDING_COPY.splash.continueLabel });
+    expect(continueButton.props.accessibilityHint).toBe(ONBOARDING_COPY.splash.continueHint);
+    expect(continueButton.props.accessibilityState).toEqual({ disabled: false });
+    expect(view.getByText(ONBOARDING_COPY.splash.continueText)).toBeTruthy();
 
+    await fireEvent.press(continueButton);
     expect(onContinue).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(view.getByTestId("onboarding-splash-surface"));
+    expect(onContinue).toHaveBeenCalledTimes(2);
   });
 });
