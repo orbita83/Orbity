@@ -13,6 +13,8 @@ export type PrimaryButtonProps = {
   /** Link externo mantém o mesmo visual, com semântica de link para leitores de tela. */
   accessibilityRole?: "button" | "link";
   disabled?: boolean;
+  /** Aparência suavizada sem bloquear o toque, para a ViewModel responder com um aviso explicativo. */
+  inactive?: boolean;
   /** Ação em andamento (ex.: "Salvando..."): anuncia `busy` ao leitor de tela. */
   busy?: boolean;
   theme?: OrbityTheme;
@@ -36,6 +38,7 @@ export const PrimaryButton = ({
   accessibilityHint,
   accessibilityRole = "button",
   disabled = false,
+  inactive = false,
   busy = false,
   theme = themes.light,
   icon,
@@ -45,7 +48,8 @@ export const PrimaryButton = ({
 }: PrimaryButtonProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const reduceMotion = useReduceMotion();
-  const styles = createStyles(theme, isFocused, disabled);
+  const visuallyDisabled = disabled || inactive;
+  const styles = createStyles(theme, isFocused, visuallyDisabled);
 
   return (
     <View style={styles.focusContainer}>
@@ -64,7 +68,7 @@ export const PrimaryButton = ({
           pressed && !reduceMotion && styles.buttonPressedScale,
         ]}
       >
-        {shine && !disabled ? <ShineSweep calm={shineCalm} delay={shineCalm ? effectTokens.shine.delayForm + shineDelay : shineDelay} /> : null}
+        {shine && !visuallyDisabled ? <ShineSweep calm={shineCalm} delay={shineCalm ? effectTokens.shine.delayForm + shineDelay : shineDelay} /> : null}
         <View style={styles.content}>
           {icon}
           <Text allowFontScaling style={styles.label}>

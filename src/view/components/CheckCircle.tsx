@@ -12,16 +12,29 @@ export type CheckCircleProps = {
   onToggle: () => void;
   /** Nome lido pelo leitor de tela, com a ação e o item (ex.: "Concluir tarefa Revisar SOLID"). */
   accessibilityLabel: string;
+  /** Dica opcional lida pelo leitor de tela (ex.: rotina fora do dia). */
+  accessibilityHint?: string;
   disabled?: boolean;
+  /** Aparência suavizada sem bloquear o toque, para a ViewModel explicar por que a ação está indisponível. */
+  inactive?: boolean;
   /** O ✓ pula ao marcar (`motion.pop`), como em "Para hoje" na Tela Inicial. */
   pop?: boolean;
 };
 
 /** Círculo de concluir das listas de Tarefas e Rotinas: 24 dp visíveis dentro de um alvo de 48 dp. */
-export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = false, pop = false }: CheckCircleProps) => {
+export const CheckCircle = ({
+  checked,
+  onToggle,
+  accessibilityLabel,
+  accessibilityHint,
+  disabled = false,
+  inactive = false,
+  pop = false,
+}: CheckCircleProps) => {
   const reduceMotion = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(1));
   const wasChecked = useRef(checked);
+  const visuallyDisabled = disabled || inactive;
 
   useEffect(() => {
     const before = wasChecked.current;
@@ -41,13 +54,14 @@ export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = 
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ checked, disabled }}
       aria-checked={checked}
       disabled={disabled}
       onPress={onToggle}
       style={({ pressed }) => [
         styles.target,
-        disabled && styles.disabled,
+        visuallyDisabled && styles.disabled,
         pressed && styles.pressed,
         pressed && !reduceMotion && styles.pressedScale,
       ]}

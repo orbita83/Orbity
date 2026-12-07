@@ -17,6 +17,7 @@ import {
   getRoutineIconSymbol,
   ROUTINES_COPY,
   formatDays,
+  formatInactiveRoutineNotice,
   formatRoutineReturn,
   formatRoutinesCopy,
   taskCountLabel,
@@ -31,8 +32,10 @@ import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
 
-export type RoutinesScreenContentProps = RoutinesState &
-  Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine"> & {
+export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice"> &
+  Partial<Pick<RoutinesState, "inactiveNotice">> &
+  Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice"> &
+  Partial<Pick<RoutinesActions, "dismissInactiveNotice">> & {
     onCreateRoutine: () => void;
     onOpenRoutine: (id: string) => void;
     /** "•••" → Editar. */
@@ -155,8 +158,9 @@ const RoutineCard = ({
       <CheckCircle
         checked={routine.doneToday}
         onToggle={onToggle}
-        disabled={inactive}
+        inactive={inactive}
         accessibilityLabel={formatRoutinesCopy(routine.doneToday ? "card.uncomplete" : "card.complete", { name: routine.title })}
+        accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
       />
       <Pressable
         accessibilityRole="button"
@@ -178,6 +182,7 @@ export const RoutinesScreenContent = ({
   doneTodayCount,
   query,
   lastDeleted,
+  inactiveNotice = null,
   categories,
   loading,
   errorKey,
@@ -390,6 +395,21 @@ export const RoutinesScreenContent = ({
             message={formatRoutinesCopy("deleted.message", { name: lastDeleted.title })}
             actionLabel={ROUTINES_COPY["deleted.undo"]}
             onAction={undoDelete}
+          />
+        </View>
+      ) : inactiveNotice ? (
+        <View
+          style={[
+            styles.snackbar,
+            {
+              left: theme.space.md + insets.left,
+              right: theme.space.md + insets.right,
+            },
+          ]}
+        >
+          <Snackbar
+            icon="calendar_today"
+            message={formatInactiveRoutineNotice(inactiveNotice.days, inactiveNotice.nextActiveDay)}
           />
         </View>
       ) : null}

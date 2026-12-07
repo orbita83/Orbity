@@ -11,10 +11,12 @@ import { PrimaryButton } from "./components/PrimaryButton";
 import { ProgressBar } from "./components/ProgressBar";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
+import { Snackbar } from "./components/Snackbar";
 import {
   getRoutineIconSymbol,
   ROUTINES_COPY,
   formatDays,
+  formatInactiveRoutineNotice,
   formatRoutineReturn,
   formatRoutinesCopy,
 } from "./routinesCopy";
@@ -24,9 +26,10 @@ import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
 
-export type RoutineDetailsScreenContentProps = RoutineDetailsState &
-  Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted" | "reload"> &
-  Partial<Pick<RoutineDetailsActions, "reload">> & {
+export type RoutineDetailsScreenContentProps = Omit<RoutineDetailsState, "inactiveNotice"> &
+  Partial<Pick<RoutineDetailsState, "inactiveNotice">> &
+  Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted" | "reload" | "dismissInactiveNotice"> &
+  Partial<Pick<RoutineDetailsActions, "reload" | "dismissInactiveNotice">> & {
     onBack: () => void;
     /** Abre a edição da rotina (RF-0009, UC-0007, #137). */
     onEdit: (id: string) => void;
@@ -49,6 +52,7 @@ export const RoutineDetailsScreenContent = ({
   completedCount,
   doneToday,
   confirmDeleteVisible,
+  inactiveNotice = null,
   categories,
   loading,
   errorKey,
@@ -231,8 +235,9 @@ export const RoutineDetailsScreenContent = ({
               <CheckCircle
                 checked={task.done}
                 onToggle={() => toggleTask(task.id)}
-                disabled={inactive}
+                inactive={inactive}
                 accessibilityLabel={formatRoutinesCopy(task.done ? "task.uncomplete" : "task.complete", { name: task.title })}
+                accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
               />
               <Text allowFontScaling style={[styles.taskTitle, task.done && styles.taskDone]}>
                 {task.title}
@@ -297,6 +302,23 @@ export const RoutineDetailsScreenContent = ({
         </Pressable>
       </ScrollView>
 
+      {inactiveNotice ? (
+        <View
+          style={[
+            styles.snackbar,
+            {
+              paddingLeft: theme.space.md + insets.left,
+              paddingRight: theme.space.md + insets.right,
+            },
+          ]}
+        >
+          <Snackbar
+            icon="calendar_today"
+            message={formatInactiveRoutineNotice(inactiveNotice.days, inactiveNotice.nextActiveDay)}
+          />
+        </View>
+      ) : null}
+
       <View
         style={[
           styles.footer,
@@ -316,8 +338,7 @@ export const RoutineDetailsScreenContent = ({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={ROUTINES_COPY["details.undoAll"]}
-            accessibilityState={{ disabled: inactive }}
-            disabled={inactive}
+            accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
             onPress={undoAll}
             style={({ pressed }) => [styles.secondary, inactive && styles.disabled, pressed && styles.pressed]}
           >
@@ -330,6 +351,7 @@ export const RoutineDetailsScreenContent = ({
           <PrimaryButton
             theme={theme}
             label={ROUTINES_COPY["details.completeAll"]}
+            accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
             icon={
               <MaterialSymbol
                 name="check"
@@ -338,7 +360,7 @@ export const RoutineDetailsScreenContent = ({
               />
             }
             onPress={completeAll}
-            disabled={inactive}
+            inactive={inactive}
             shine
             shineCalm
           />
@@ -510,4 +532,5 @@ const styles = StyleSheet.create({
   // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md; WCAG 1.4.1).
   alert: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   alertText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
+  snackbar: { paddingHorizontal: theme.space.md, paddingBottom: theme.space.sm },
 });

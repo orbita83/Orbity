@@ -4,12 +4,24 @@ import { BackHandler } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import { ROUTINE_ICONS, type NextActiveDay, type RoutineIcon, type RoutineOverview } from "@/model/entities/routine";
+import { ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 
 export { ROUTINE_ICONS, type RoutineIcon };
 
 /** Tempo (ms) em que o "Desfazer" fica disponível depois de excluir. Regra de comportamento, não token visual. */
 export const UNDO_WINDOW_MS = 8000;
+
+/** Tempo (ms) em que o aviso de rotina fora do dia permanece visível para leitura confortável (issue #344). */
+export const INACTIVE_NOTICE_MS = 5000;
+
+/** Dados do aviso exibido ao tocar num controle de rotina fora do dia. */
+export type InactiveRoutineNotice = {
+  days: number[];
+  nextActiveDay?: NextActiveDay;
+  /** Incrementado a cada toque para reiniciar o temporizador de leitura. */
+  nonce: number;
+};
 
 export type RoutinesErrorKey = "error.load" | "error.save";
 
@@ -37,6 +49,8 @@ export type RoutinesState = {
   query: string;
   /** Última rotina excluída, enquanto o aviso com "Desfazer" está na tela. */
   lastDeleted: RoutineListItem | null;
+  /** Aviso exibido quando o estudante toca num controle de rotina fora do dia (issue #344). */
+  inactiveNotice: InactiveRoutineNotice | null;
   /** Categorias salvas no DataSource para resolver o ícone de cada rotina (issue #213). */
   categories?: readonly Category[];
   loading: boolean;
@@ -62,6 +76,7 @@ export type RoutinesActions = {
   deleteRoutine: (id: string) => void;
   undoDelete: () => void;
   dismissDeleted: () => void;
+  dismissInactiveNotice: () => void;
   reload: () => Promise<void>;
   startSelection: (id: string) => void;
   toggleSelected: (id: string) => void;
@@ -110,6 +125,7 @@ export const useRoutinesViewModel = (
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [query, setQuery] = useState("");
   const [lastDeleted, setLastDeleted] = useState<{ item: RoutineListItem; index: number } | null>(null);
+  const [inactiveNotice, setInactiveNotice] = useState<InactiveRoutineNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<RoutinesErrorKey | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
@@ -159,13 +175,25 @@ export const useRoutinesViewModel = (
     });
   }, [isPrototypeMode, reload, useCases]);
 
+  const showInactiveNotice = useCallback((target: Pick<RoutineListItem, "days" | "nextActiveDay">) => {
+    setInactiveNotice((current) => ({
+      days: target.days,
+      ...(target.nextActiveDay ? { nextActiveDay: target.nextActiveDay } : {}),
+      nonce: (current?.nonce ?? 0) + 1,
+    }));
+  }, []);
+
   /** Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. */
   const runAction = useCallback(
-    (action: () => Promise<unknown>) => {
+    (action: () => Promise<unknown>, onValidationError?: () => void) => {
       void action().then(
         () => reload(),
-        () => {
+        (error: unknown) => {
           if (!mounted.current) return;
+          if (error instanceof ValidationError && onValidationError) {
+            onValidationError();
+            return reload();
+          }
           setErrorKey("error.save");
           return reload().then(() => {
             if (mounted.current) setErrorKey("error.save");
@@ -184,19 +212,27 @@ export const useRoutinesViewModel = (
   const toggleDoneToday = useCallback(
     (id: string) => {
       const target = routines.find((routine) => routine.id === id);
-      if (!target || !target.activeToday) return;
+      if (!target) return;
+      if (!target.activeToday) {
+        showInactiveNotice(target);
+        return;
+      }
       // Resposta imediata na tela; o caso de uso confirma em seguida.
       setRoutines((current) => current.map((routine) => (routine.id === id ? { ...routine, doneToday: !routine.doneToday } : routine)));
       if (isPrototypeMode) return;
-      runAction(() => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)));
+      runAction(
+        () => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)),
+        () => showInactiveNotice(target),
+      );
     },
-    [isPrototypeMode, routines, runAction, useCases],
+    [isPrototypeMode, routines, runAction, showInactiveNotice, useCases],
   );
 
   const deleteRoutine = useCallback(
     (id: string) => {
       const index = routines.findIndex((routine) => routine.id === id);
       if (index < 0) return;
+      setInactiveNotice(null);
       setLastDeleted({ item: routines[index], index });
       setRoutines(routines.filter((routine) => routine.id !== id));
       if (isPrototypeMode) return;
@@ -218,6 +254,7 @@ export const useRoutinesViewModel = (
   }, [isPrototypeMode, lastDeleted, runAction, useCases]);
 
   const dismissDeleted = useCallback(() => setLastDeleted(null), []);
+  const dismissInactiveNotice = useCallback(() => setInactiveNotice(null), []);
 
   // O aviso com "Desfazer" fica na tela por um tempo e some sozinho (snackbar.md).
   useEffect(() => {
@@ -225,6 +262,13 @@ export const useRoutinesViewModel = (
     const timer = setTimeout(() => setLastDeleted(null), UNDO_WINDOW_MS);
     return () => clearTimeout(timer);
   }, [lastDeleted]);
+
+  // O aviso de rotina fora do dia fica tempo suficiente para leitura e reinicia a cada toque (#344).
+  useEffect(() => {
+    if (!inactiveNotice) return;
+    const timer = setTimeout(() => setInactiveNotice(null), INACTIVE_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [inactiveNotice]);
 
   // Recarrega ao voltar para a aba, para refletir o que mudou no detalhe ou em Nova rotina.
   useFocusEffect(
@@ -340,6 +384,7 @@ export const useRoutinesViewModel = (
       doneTodayCount: today.filter((routine) => routine.doneToday).length,
       query,
       lastDeleted: lastDeleted?.item ?? null,
+      inactiveNotice,
       categories,
       loading,
       errorKey,
@@ -354,6 +399,7 @@ export const useRoutinesViewModel = (
       deleteRoutine,
       undoDelete,
       dismissDeleted,
+      dismissInactiveNotice,
       reload,
       startSelection,
       toggleSelected,
