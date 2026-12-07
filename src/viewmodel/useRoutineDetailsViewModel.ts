@@ -130,13 +130,13 @@ export const useRoutineDetailsViewModel = (
     return () => clearTimeout(timer);
   }, [inactiveNotice]);
 
-  /** Aplica a resposta mais nova do caso de uso; uma falha vira aviso sem apagar a tela. Diz se deu certo. */
+  /** Aplica a resposta mais nova do caso de uso; uma falha vira aviso sem apagar a tela. */
   const track = useCallback(
     (
       promise: Promise<RoutineDetailsEntity | null>,
       failure: RoutineDetailsErrorKey,
-      onValidationError?: () => void,
-    ): Promise<boolean> => {
+      deferValidationError = false,
+    ): Promise<"ok" | "validation" | "error"> => {
       const request = ++latestRequest.current;
       const isCurrent = () => mounted.current && request === latestRequest.current;
       return promise.then(
@@ -146,18 +146,18 @@ export const useRoutineDetailsViewModel = (
             setErrorKey(null);
             setLoading(false);
           }
-          return true;
+          return "ok" as const;
         },
         (error: unknown) => {
           if (isCurrent()) {
-            if (error instanceof ValidationError && onValidationError) {
-              onValidationError();
-            } else {
-              setErrorKey(failure);
+            if (error instanceof ValidationError && deferValidationError) {
+              setLoading(false);
+              return "validation" as const;
             }
+            setErrorKey(failure);
             setLoading(false);
           }
-          return false;
+          return "error" as const;
         },
       );
     },
@@ -197,26 +197,34 @@ export const useRoutineDetailsViewModel = (
     (
       update: (current: RoutineDetails) => RoutineDetails,
       call: (id: string) => Promise<RoutineDetailsEntity>,
-      onValidationError?: () => void,
+      checkInactiveOnValidationError = false,
     ) => {
       if (!routine) return;
       setRoutine(update(routine));
       if (isPrototypeMode) return;
       const id = routine.id;
-      void track(call(id), "error.save", onValidationError).then((ok) => {
-        if (ok || !mounted.current) return;
-        // Depois de uma falha, mostra o que ficou salvo e mantém o aviso.
+      void track(call(id), "error.save", checkInactiveOnValidationError).then((outcome) => {
+        if (outcome === "ok" || !mounted.current) return;
+        // Depois de uma falha, recarrega o estado salvo; só mostra aviso de dia inativo se confirmado.
         useCases.getRoutine(id).then(
           (loaded) => {
-            if (mounted.current && loaded) {
-              const details = toDetails(loaded);
-              setRoutine(details);
-              if (!details.activeToday && onValidationError) {
+            if (!mounted.current) return;
+            const details = loaded ? toDetails(loaded) : null;
+            setRoutine(details);
+            if (outcome === "validation") {
+              if (details && !details.activeToday) {
+                setErrorKey(null);
                 showInactiveNotice(details);
+              } else {
+                setErrorKey("error.save");
               }
             }
           },
-          () => undefined,
+          () => {
+            if (mounted.current && outcome === "validation") {
+              setErrorKey("error.save");
+            }
+          },
         );
       });
     },
@@ -233,7 +241,7 @@ export const useRoutineDetailsViewModel = (
       act(
         (current) => ({ ...current, tasks: current.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)) }),
         (routineKey) => useCases.toggleRoutineTask(routineKey, id),
-        () => showInactiveNotice(routine),
+        true,
       );
     },
     [act, routine, showInactiveNotice, useCases],
@@ -257,7 +265,7 @@ export const useRoutineDetailsViewModel = (
     act(
       (current) => ({ ...current, doneToday: true, tasks: current.tasks.map((task) => ({ ...task, done: true })) }),
       (routineKey) => useCases.completeOccurrence(routineKey),
-      () => showInactiveNotice(routine),
+      true,
     );
   }, [act, routine, showInactiveNotice, useCases]);
 
@@ -270,7 +278,7 @@ export const useRoutineDetailsViewModel = (
     act(
       (current) => ({ ...current, doneToday: false, tasks: current.tasks.map((task) => ({ ...task, done: false })) }),
       (routineKey) => useCases.reopenOccurrence(routineKey),
-      () => showInactiveNotice(routine),
+      true,
     );
   }, [act, routine, showInactiveNotice, useCases]);
 

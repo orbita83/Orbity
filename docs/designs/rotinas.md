@@ -72,7 +72,7 @@ Numa segunda-feira, o estudante abre "Matemática" (Seg a Sex) e marca uma taref
 Depois de concluir, o estudante desmarca uma tarefa: a rotina continua concluída. "Desmarcar todos" reabre a rotina, e a sequência continua igual.
 
 ### CUJ 4: Rotina fora do dia
-Num sábado, "Matemática" aparece na lista com o círculo desabilitado e o texto "Esta rotina não é de hoje.". O resumo "Hoje" não conta essa rotina.
+Num sábado, "Matemática" aparece na lista indicando quando volta (ex.: "Volta na segunda-feira"), com o círculo em aparência inativa e acionável. Ao tocar no círculo da lista ou nos controles do detalhe, o app exibe um aviso informativo (`Snackbar`) explicando os dias da rotina e quando ela volta, sem concluí-la. O resumo "Hoje" não conta essa rotina.
 
 ### CUJ 5: Excluir e desfazer
 No detalhe, o estudante toca em "Excluir rotina" e confirma. A lista mostra "Rotina Matemática excluída." com "Desfazer". Desfazer devolve a rotina com as tarefas e o estado do dia.

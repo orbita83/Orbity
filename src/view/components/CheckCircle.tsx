@@ -34,7 +34,6 @@ export const CheckCircle = ({
   const reduceMotion = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(1));
   const wasChecked = useRef(checked);
-  const visuallyDisabled = disabled || inactive;
 
   useEffect(() => {
     const before = wasChecked.current;
@@ -61,12 +60,12 @@ export const CheckCircle = ({
       onPress={onToggle}
       style={({ pressed }) => [
         styles.target,
-        visuallyDisabled && styles.disabled,
+        disabled && styles.disabled,
         pressed && styles.pressed,
         pressed && !reduceMotion && styles.pressedScale,
       ]}
     >
-      <Animated.View style={[styles.circle, checked && styles.checked, popStyle]}>
+      <Animated.View style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked, popStyle]}>
         {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
       </Animated.View>
     </Pressable>
@@ -92,6 +91,12 @@ const styles = StyleSheet.create({
     borderColor: theme.color.action,
     alignItems: "center",
     justifyContent: "center",
+  },
+  // Contorno de controle (#7A70B8, contraste 4,14:1 sobre o card, 06-acessibilidade.md) + traço tracejado:
+  // distingue visualmente a rotina fora do dia sem perder o contraste mínimo de 3:1 (ACE-1 / WCAG 1.4.11).
+  circleInactive: {
+    borderColor: theme.color["border-control"],
+    borderStyle: "dashed",
   },
   checked: { backgroundColor: theme.color.action },
 });

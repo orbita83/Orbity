@@ -254,16 +254,31 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     }
   });
 
-  it("issue #344: ValidationError ao concluir no detalhe mostra aviso em vez de error.save", async () => {
-    const { useCases } = createUseCases("2026-11-16");
-    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
-    jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new ValidationError("Esta rotina não é de hoje."));
+  it("issue #344: ValidationError na virada do dia recarrega e mostra aviso com o próximo retorno atualizado", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: ["Revisar"] });
 
     const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
     await waitFor(() => expect(result.current[0].routine).not.toBeNull());
 
+    // O dia vira para quinta (2026-11-19): o caso de uso lança ValidationError e o detalhe recarrega como inativo.
+    setDay("2026-11-19");
     await act(async () => result.current[1].completeAll());
     await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
     expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("issue #344: ValidationError com rotina ainda ativa (tarefa não encontrada) mantém error.save sem aviso de dia inativo", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    jest.spyOn(useCases, "toggleRoutineTask").mockRejectedValue(new ValidationError("Tarefa não encontrada nesta rotina."));
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    await act(async () => result.current[1].toggleTask("id-2"));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].inactiveNotice).toBeNull();
   });
 });

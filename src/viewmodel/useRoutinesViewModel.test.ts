@@ -341,16 +341,73 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     }
   });
 
-  it("issue #344: ValidationError na conclusão (virada do dia) mostra aviso de rotina inativa em vez de error.save", async () => {
+  it("issue #344: ValidationError na virada do dia recarrega e mostra aviso com o próximo retorno atualizado", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: [] }); // seg e qua
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    // O dia vira para quinta (2026-11-19) antes de o app recarregar: o próximo dia agora é segunda (weekday 1), não quarta.
+    setDay("2026-11-19");
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("issue #344: ValidationError sem dia inativo (rotina não encontrada) mantém error.save sem aviso falso", async () => {
     const { useCases } = createUseCases("2026-11-16");
     await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
-    jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new ValidationError("Esta rotina não é de hoje."));
+    jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new ValidationError("Rotina não encontrada."));
 
     const { result } = await renderHook(() => useRoutinesViewModel(useCases));
     await waitFor(() => expect(result.current[0].loading).toBe(false));
 
     await act(async () => result.current[1].toggleDoneToday("id-1"));
-    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
-    expect(result.current[0].errorKey).toBeNull();
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
+
+  it("issue #344: só conta os 5 s do aviso de rotina inativa depois que o Desfazer sai da tela", async () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE]));
+
+      await act(async () => result.current[1].deleteRoutine("mat"));
+      expect(result.current[0].lastDeleted?.id).toBe("mat");
+
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await act(async () => result.current[1].toggleDoneToday(PROTOTYPE_INACTIVE_ROUTINE.id));
+      expect(result.current[0].inactiveNotice).not.toBeNull();
+
+      // Passam mais 5 s enquanto "Desfazer" ainda ocupa o Snackbar: o aviso não pode expirar escondido.
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS);
+      });
+      expect(result.current[0].lastDeleted?.id).toBe("mat");
+      expect(result.current[0].inactiveNotice).not.toBeNull();
+
+      // Quando "Desfazer" termina (mais 2 s), o aviso de inativa passa a aparecer e conta 5 s inteiros.
+      await act(async () => {
+        jest.advanceTimersByTime(UNDO_WINDOW_MS - 1000 - INACTIVE_NOTICE_MS);
+      });
+      expect(result.current[0].lastDeleted).toBeNull();
+      expect(result.current[0].inactiveNotice).not.toBeNull();
+
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS - 1);
+      });
+      expect(result.current[0].inactiveNotice).not.toBeNull();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(result.current[0].inactiveNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

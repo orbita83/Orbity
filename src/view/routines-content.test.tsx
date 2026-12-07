@@ -104,6 +104,7 @@ describe("RoutinesScreenContent", () => {
     expect(screen.queryByText(ROUTINES_COPY["summary.noneToday"])).toBeNull();
     const circle = screen.getByRole("checkbox", { name: "Concluir rotina Revisão de fim de semana hoje" });
     expect(circle.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
+    expect(circle.props.style).not.toEqual(expect.arrayContaining([expect.objectContaining({ opacity: 0.6 })]));
     await fireEvent.press(circle);
     expect(props.toggleDoneToday).toHaveBeenCalledWith(PROTOTYPE_INACTIVE_ROUTINE.id);
     expect(screen.getByRole("alert")).toHaveTextContent("Esta rotina é de sexta-feira. Volte nesse dia para concluí-la.");

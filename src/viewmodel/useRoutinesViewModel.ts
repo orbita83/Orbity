@@ -141,8 +141,8 @@ export const useRoutinesViewModel = (
   }, []);
 
   // Os setState ficam só nos callbacks da promessa; a resposta mais nova vence.
-  const reload = useCallback((): Promise<void> => {
-    if (isPrototypeMode) return Promise.resolve();
+  const loadRoutines = useCallback((): Promise<RoutineListItem[] | null> => {
+    if (isPrototypeMode) return Promise.resolve(null);
     const request = ++latestRequest.current;
     const isCurrent = () => mounted.current && request === latestRequest.current;
     return Promise.all([
@@ -150,19 +150,26 @@ export const useRoutinesViewModel = (
       useCases.listCategories(),
     ]).then(
       ([loaded, loadedCategories]) => {
-        if (!isCurrent()) return;
-        setRoutines(loaded.map(toListItem));
+        const items = loaded.map(toListItem);
+        if (!isCurrent()) return null;
+        setRoutines(items);
         setCategories(loadedCategories);
         setErrorKey(null);
         setLoading(false);
+        return items;
       },
       () => {
-        if (!isCurrent()) return;
+        if (!isCurrent()) return null;
         setErrorKey("error.load");
         setLoading(false);
+        return null;
       },
     );
   }, [isPrototypeMode, useCases]);
+
+  const reload = useCallback(async (): Promise<void> => {
+    await loadRoutines();
+  }, [loadRoutines]);
 
   useEffect(() => {
     void reload();
@@ -185,14 +192,23 @@ export const useRoutinesViewModel = (
 
   /** Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. */
   const runAction = useCallback(
-    (action: () => Promise<unknown>, onValidationError?: () => void) => {
+    (action: () => Promise<unknown>, inactiveCheckId?: string) => {
       void action().then(
         () => reload(),
         (error: unknown) => {
           if (!mounted.current) return;
-          if (error instanceof ValidationError && onValidationError) {
-            onValidationError();
-            return reload();
+          if (error instanceof ValidationError && inactiveCheckId) {
+            return loadRoutines().then((reloaded) => {
+              if (!mounted.current) return;
+              const updated = reloaded?.find((routine) => routine.id === inactiveCheckId);
+              if (updated && !updated.activeToday) {
+                showInactiveNotice(updated);
+                return;
+              }
+              if (reloaded !== null) {
+                setErrorKey("error.save");
+              }
+            });
           }
           setErrorKey("error.save");
           return reload().then(() => {
@@ -201,7 +217,7 @@ export const useRoutinesViewModel = (
         },
       );
     },
-    [reload],
+    [loadRoutines, reload, showInactiveNotice],
   );
 
   const visibleRoutines = useMemo(() => {
@@ -220,10 +236,7 @@ export const useRoutinesViewModel = (
       // Resposta imediata na tela; o caso de uso confirma em seguida.
       setRoutines((current) => current.map((routine) => (routine.id === id ? { ...routine, doneToday: !routine.doneToday } : routine)));
       if (isPrototypeMode) return;
-      runAction(
-        () => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)),
-        () => showInactiveNotice(target),
-      );
+      runAction(() => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)), id);
     },
     [isPrototypeMode, routines, runAction, showInactiveNotice, useCases],
   );
@@ -263,12 +276,12 @@ export const useRoutinesViewModel = (
     return () => clearTimeout(timer);
   }, [lastDeleted]);
 
-  // O aviso de rotina fora do dia fica tempo suficiente para leitura e reinicia a cada toque (#344).
+  // O aviso de rotina fora do dia só conta seu prazo quando pode ser exibido (sem competir com "Desfazer").
   useEffect(() => {
-    if (!inactiveNotice) return;
+    if (!inactiveNotice || lastDeleted) return;
     const timer = setTimeout(() => setInactiveNotice(null), INACTIVE_NOTICE_MS);
     return () => clearTimeout(timer);
-  }, [inactiveNotice]);
+  }, [inactiveNotice, lastDeleted]);
 
   // Recarrega ao voltar para a aba, para refletir o que mudou no detalhe ou em Nova rotina.
   useFocusEffect(
