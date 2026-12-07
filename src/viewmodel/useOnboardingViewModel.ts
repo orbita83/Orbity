@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import type { IOnboardingUseCases } from "@/usecase/iOnboardingUseCases";
@@ -7,7 +7,12 @@ import type { IOnboardingUseCases } from "@/usecase/iOnboardingUseCases";
 /** Quantidade de passos da apresentação (padrão F0, design-system/05-padroes.md). */
 export const ONBOARDING_STEP_COUNT = 4;
 
+/** Duração da tela 0 (Splash) antes de avançar automaticamente para o primeiro passo (ms). */
+export const ONBOARDING_SPLASH_DURATION_MS = 1800;
+
 export type OnboardingState = {
+  /** Verdadeiro enquanto exibe a splash inicial (tela 0) antes dos quatro passos. */
+  showSplash: boolean;
   /** Passo atual, de 1 a `totalSteps`. */
   step: number;
   totalSteps: number;
@@ -15,6 +20,8 @@ export type OnboardingState = {
 };
 
 export type OnboardingActions = {
+  /** Encerra a splash imediatamente e mostra o primeiro passo da apresentação. */
+  handleDismissSplash: () => void;
   /** Avança um passo; no último passo conclui a apresentação e abre a Início. */
   handleNext: () => void;
   /** Volta um passo; no primeiro passo não faz nada. */
@@ -24,15 +31,30 @@ export type OnboardingActions = {
 };
 
 /**
- * Estado e navegação do onboarding (F0). Concluir e pular têm o mesmo efeito: registram que a apresentação
- * foi vista e trocam para a Início. Se o registro falhar, o estudante segue para a Início do mesmo jeito
- * (nada bloqueia o acesso, 05-padroes.md F0); a apresentação só reaparece na próxima abertura.
- * No Android, o voltar do sistema volta um passo e, no primeiro, segue o comportamento padrão.
+ * Estado e navegação do onboarding (F0). Começa pela splash interna (tela 0) e avança para os quatro
+ * passos após um intervalo breve ou por toque. Concluir e pular têm o mesmo efeito: registram que a
+ * apresentação foi vista e trocam para a Início. Se o registro falhar, o estudante segue para a Início
+ * do mesmo jeito (nada bloqueia o acesso, 05-padroes.md F0); a apresentação só reaparece na próxima
+ * abertura. No Android, o voltar do sistema volta um passo a partir do passo 2 e, na splash ou no
+ * primeiro passo, segue o comportamento padrão.
  */
 export const useOnboardingViewModel = (override?: IOnboardingUseCases): [OnboardingState, OnboardingActions] => {
   const onboarding = resolveUseCase(override, container.useCases.onboarding);
+  const [showSplash, setShowSplash] = useState(true);
   const [step, setStep] = useState(1);
   const leavingRef = useRef(false);
+
+  const handleDismissSplash = useCallback(() => {
+    setShowSplash(false);
+  }, []);
+
+  useEffect(() => {
+    if (!showSplash) return;
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, ONBOARDING_SPLASH_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [showSplash]);
 
   const handleLeave = useCallback(async () => {
     if (leavingRef.current) return;
@@ -63,17 +85,17 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
 
   useFocusEffect(
     useCallback(() => {
-      if (Platform.OS !== "android" || step === 1) return;
+      if (Platform.OS !== "android" || showSplash || step === 1) return;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
         handleBack();
         return true;
       });
       return () => subscription.remove();
-    }, [handleBack, step]),
+    }, [handleBack, showSplash, step]),
   );
 
   return [
-    { step, totalSteps: ONBOARDING_STEP_COUNT, isLastStep: step === ONBOARDING_STEP_COUNT },
-    { handleNext, handleBack, handleSkip },
+    { showSplash, step, totalSteps: ONBOARDING_STEP_COUNT, isLastStep: step === ONBOARDING_STEP_COUNT },
+    { handleDismissSplash, handleNext, handleBack, handleSkip },
   ];
 };
