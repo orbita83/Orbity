@@ -5,9 +5,9 @@
 ## 1. Entrada e Onboarding (F0)
 
 - **Objetivo:** Apresentar o app e liberar acesso rápido à Tela Inicial.
-- **Componentes:** Splash com logo e slogan (`font.title`, `font.body`), Carrossel de 4 passos com indicadores de etapa (`space.sm`, `color.action`), Botão "Próximo" (`button.bg`, `button.label`, `button.radius`, `font.label`), Botão "✕" (Pular) (`color.on-surface`, `font.label`, `space.md`).
+- **Componentes:** Splash interna no tema cósmico (`CosmicSky`, planeta estático `PlanetIllustration bare`, marca **Orbity** em `font.brand`, slogan *"Seu universo de estudos, no seu ritmo."* em `font.body` e três pontos pulsando em `color.focus` que ficam estáticos com movimento reduzido), Carrossel de 4 passos com indicadores de etapa (`space.sm`, `color.action`), Botão "Próximo" (`button.bg`, `button.label`, `button.radius`, `font.label`), Botão "✕" (Pular) (`color.on-surface`, `font.label`, `space.md`).
 - **Passos:**
-  1. Splash exibe logo e slogan.
+  1. Splash exibe o planeta, a marca **Orbity**, o slogan e três pontos pulsando; avança automaticamente para o passo 1 após breve intervalo ou imediatamente por toque.
   2. Carrossel apresenta recursos; estudante avança com "Próximo" ou sai via "✕".
   3. Fim do fluxo direciona para **1. Tela Inicial**.
 - **Estados:**
