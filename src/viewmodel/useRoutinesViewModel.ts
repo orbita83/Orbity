@@ -132,6 +132,7 @@ export const useRoutinesViewModel = (
   const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
+  const latestLoad = useRef<Promise<RoutineListItem[] | null>>(Promise.resolve(null));
 
   useEffect(() => {
     mounted.current = true;
@@ -141,17 +142,18 @@ export const useRoutinesViewModel = (
   }, []);
 
   // Os setState ficam só nos callbacks da promessa; a resposta mais nova vence.
+  // Se outra recarga substituir esta, devolve o resultado da recarga vigente em vez de `null`.
   const loadRoutines = useCallback((): Promise<RoutineListItem[] | null> => {
     if (isPrototypeMode) return Promise.resolve(null);
     const request = ++latestRequest.current;
-    const isCurrent = () => mounted.current && request === latestRequest.current;
-    return Promise.all([
+    const promise = Promise.all([
       useCases.listRoutines(),
       useCases.listCategories(),
     ]).then(
       ([loaded, loadedCategories]) => {
         const items = loaded.map(toListItem);
-        if (!isCurrent()) return null;
+        if (!mounted.current) return null;
+        if (request !== latestRequest.current) return latestLoad.current;
         setRoutines(items);
         setCategories(loadedCategories);
         setErrorKey(null);
@@ -159,12 +161,15 @@ export const useRoutinesViewModel = (
         return items;
       },
       () => {
-        if (!isCurrent()) return null;
+        if (!mounted.current) return null;
+        if (request !== latestRequest.current) return latestLoad.current;
         setErrorKey("error.load");
         setLoading(false);
         return null;
       },
     );
+    latestLoad.current = promise;
+    return promise;
   }, [isPrototypeMode, useCases]);
 
   const reload = useCallback(async (): Promise<void> => {

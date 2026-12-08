@@ -410,4 +410,40 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
       jest.useRealTimers();
     }
   });
+
+  it("issue #344: preserva o aviso quando outra recarga concorrente substitui a recuperação de ValidationError", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    setDay("2026-11-19"); // quinta: rotina fica fora do dia
+    const thursdayList = await useCases.listRoutines();
+    let resolveFirstReload: ((value: typeof thursdayList) => void) | undefined;
+    jest.spyOn(useCases, "listRoutines").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirstReload = resolve;
+        }),
+    );
+
+    // Dispara toggle na rotina agora inativa -> ValidationError -> inicia 1ª recarga (pendente).
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(resolveFirstReload).toBeDefined());
+
+    // Uma 2ª recarga concorrente conclui antes, tornando a 1ª obsoleta.
+    await act(async () => {
+      await result.current[1].reload();
+    });
+
+    // Quando a 1ª recarga enfim resolve, ela aproveita a recarga vigente e mantém o aviso.
+    await act(async () => {
+      resolveFirstReload?.(thursdayList);
+    });
+
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
+  });
 });

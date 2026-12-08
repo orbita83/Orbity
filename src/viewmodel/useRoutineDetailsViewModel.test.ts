@@ -281,4 +281,39 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     expect(result.current[0].inactiveNotice).toBeNull();
   });
+
+  it("issue #344: recuperação antiga de ValidationError não sobrescreve sucesso mais recente", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    const initialDetails = await useCases.getRoutine("id-1");
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    let resolveStaleGet: ((value: typeof initialDetails) => void) | undefined;
+    jest.spyOn(useCases, "toggleRoutineTask").mockRejectedValueOnce(new ValidationError("Tarefa não encontrada nesta rotina."));
+    jest.spyOn(useCases, "getRoutine").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStaleGet = resolve;
+        }),
+    );
+
+    // 1. Primeira ação falha e deixa a recuperação `getRoutine` pendente.
+    await act(async () => result.current[1].toggleTask("id-2"));
+    await waitFor(() => expect(resolveStaleGet).toBeDefined());
+
+    // 2. Uma ação mais nova (`completeAll`) conclui com sucesso antes de a recuperação antiga voltar.
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    expect(result.current[0].errorKey).toBeNull();
+
+    // 3. A recuperação antiga termina, mas não pode restabelecer `error.save` nem sobrescrever `doneToday`.
+    await act(async () => {
+      resolveStaleGet?.(initialDetails);
+    });
+    expect(result.current[0].doneToday).toBe(true);
+    expect(result.current[0].errorKey).toBeNull();
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
 });

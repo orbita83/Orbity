@@ -136,7 +136,7 @@ export const useRoutineDetailsViewModel = (
       promise: Promise<RoutineDetailsEntity | null>,
       failure: RoutineDetailsErrorKey,
       deferValidationError = false,
-    ): Promise<"ok" | "validation" | "error"> => {
+    ): Promise<{ outcome: "ok" | "validation" | "error"; request: number }> => {
       const request = ++latestRequest.current;
       const isCurrent = () => mounted.current && request === latestRequest.current;
       return promise.then(
@@ -146,18 +146,18 @@ export const useRoutineDetailsViewModel = (
             setErrorKey(null);
             setLoading(false);
           }
-          return "ok" as const;
+          return { outcome: "ok" as const, request };
         },
         (error: unknown) => {
           if (isCurrent()) {
             if (error instanceof ValidationError && deferValidationError) {
               setLoading(false);
-              return "validation" as const;
+              return { outcome: "validation" as const, request };
             }
             setErrorKey(failure);
             setLoading(false);
           }
-          return "error" as const;
+          return { outcome: "error" as const, request };
         },
       );
     },
@@ -203,12 +203,13 @@ export const useRoutineDetailsViewModel = (
       setRoutine(update(routine));
       if (isPrototypeMode) return;
       const id = routine.id;
-      void track(call(id), "error.save", checkInactiveOnValidationError).then((outcome) => {
-        if (outcome === "ok" || !mounted.current) return;
-        // Depois de uma falha, recarrega o estado salvo; só mostra aviso de dia inativo se confirmado.
+      void track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome, request }) => {
+        const isCurrent = () => mounted.current && request === latestRequest.current;
+        if (outcome === "ok" || !isCurrent()) return;
+        // Depois de uma falha, recarrega o estado salvo; só atualiza se esta solicitação ainda for a vigente.
         useCases.getRoutine(id).then(
           (loaded) => {
-            if (!mounted.current) return;
+            if (!isCurrent()) return;
             const details = loaded ? toDetails(loaded) : null;
             setRoutine(details);
             if (outcome === "validation") {
@@ -221,7 +222,7 @@ export const useRoutineDetailsViewModel = (
             }
           },
           () => {
-            if (mounted.current && outcome === "validation") {
+            if (isCurrent() && outcome === "validation") {
               setErrorKey("error.save");
             }
           },
