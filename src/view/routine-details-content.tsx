@@ -340,10 +340,14 @@ export const RoutineDetailsScreenContent = ({
             accessibilityLabel={ROUTINES_COPY["details.undoAll"]}
             accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
             onPress={undoAll}
-            style={({ pressed }) => [styles.secondary, inactive && styles.disabled, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.secondary, inactive && styles.secondaryInactive, pressed && styles.pressed]}
           >
-            <MaterialSymbol name="undo" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
-            <Text allowFontScaling style={styles.secondaryLabel}>
+            <MaterialSymbol
+              name="undo"
+              color={inactive ? theme.color["on-surface-variant"] : theme.color["on-surface"]}
+              size={theme.navbar.iconSize}
+            />
+            <Text allowFontScaling style={[styles.secondaryLabel, inactive && styles.secondaryLabelInactive]}>
               {ROUTINES_COPY["details.undoAll"]}
             </Text>
           </Pressable>
@@ -518,6 +522,9 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color["action-subtle"],
   },
   secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"] },
+  // Fora do dia o botão continua acionável: usa contorno tracejado e texto secundário sólido (7,80:1 / 3,46:1) em vez de opacidade reduzida.
+  secondaryInactive: { borderStyle: "dashed" },
+  secondaryLabelInactive: { color: theme.color["on-surface-variant"] },
   note: {
     flexDirection: "row",
     alignItems: "flex-start",

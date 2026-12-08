@@ -132,6 +132,7 @@ export const useRoutinesViewModel = (
   const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
+  const latestAction = useRef(0);
   const latestLoad = useRef<Promise<RoutineListItem[] | null>>(Promise.resolve(null));
 
   useEffect(() => {
@@ -198,26 +199,25 @@ export const useRoutinesViewModel = (
   /** Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. */
   const runAction = useCallback(
     (action: () => Promise<unknown>, inactiveCheckId?: string) => {
+      const actionId = ++latestAction.current;
       void action().then(
         () => reload(),
         (error: unknown) => {
-          if (!mounted.current) return;
+          if (!mounted.current || actionId !== latestAction.current) return;
           if (error instanceof ValidationError && inactiveCheckId) {
             return loadRoutines().then((reloaded) => {
-              if (!mounted.current) return;
+              if (!mounted.current || actionId !== latestAction.current) return;
               const updated = reloaded?.find((routine) => routine.id === inactiveCheckId);
               if (updated && !updated.activeToday) {
                 showInactiveNotice(updated);
                 return;
               }
-              if (reloaded !== null) {
-                setErrorKey("error.save");
-              }
+              setErrorKey("error.save");
             });
           }
           setErrorKey("error.save");
           return reload().then(() => {
-            if (mounted.current) setErrorKey("error.save");
+            if (mounted.current && actionId === latestAction.current) setErrorKey("error.save");
           });
         },
       );
@@ -250,6 +250,7 @@ export const useRoutinesViewModel = (
     (id: string) => {
       const index = routines.findIndex((routine) => routine.id === id);
       if (index < 0) return;
+      latestAction.current += 1;
       setInactiveNotice(null);
       setLastDeleted({ item: routines[index], index });
       setRoutines(routines.filter((routine) => routine.id !== id));

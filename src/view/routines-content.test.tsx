@@ -575,13 +575,18 @@ describe("RoutineDetailsScreenContent", () => {
     expect(props.reload).toHaveBeenCalledTimes(1);
   });
 
-  it("com Desmarcar todos fora do dia da rotina, aplica opacidade desabilitada", async () => {
+  it("com Desmarcar todos fora do dia da rotina, preserva contraste com contorno tracejado e segue acionável", async () => {
     const props = detailsProps({
       doneToday: true,
       routine: { ...PROTOTYPE_ROUTINE_DETAILS, activeToday: false, doneToday: true },
     });
     await inSafeArea(<RoutineDetailsScreenContent {...props} />);
     const undoBtn = screen.getByRole("button", { name: ROUTINES_COPY["details.undoAll"] });
-    expect(StyleSheet.flatten(undoBtn.props.style).opacity).toBe(themes.cosmic.button.opacityDisabled);
+    const style = StyleSheet.flatten(undoBtn.props.style);
+    expect(style.opacity).toBeUndefined();
+    expect(style.borderStyle).toBe("dashed");
+    expect(undoBtn.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
+    await fireEvent.press(undoBtn);
+    expect(props.undoAll).toHaveBeenCalledTimes(1);
   });
 });

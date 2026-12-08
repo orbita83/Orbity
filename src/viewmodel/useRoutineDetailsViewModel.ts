@@ -106,6 +106,8 @@ export const useRoutineDetailsViewModel = (
   const [errorKey, setErrorKey] = useState<RoutineDetailsErrorKey | null>(null);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
+  const latestAction = useRef(0);
+  const latestLoad = useRef<Promise<RoutineDetails | null>>(Promise.resolve(null));
 
   useEffect(() => {
     mounted.current = true;
@@ -164,6 +166,37 @@ export const useRoutineDetailsViewModel = (
     [],
   );
 
+  const loadRoutineDetails = useCallback(
+    (id: string): Promise<RoutineDetails | null> => {
+      const request = ++latestRequest.current;
+      const promise = useCases.getRoutine(id).then(
+        (loaded) => {
+          const details = loaded ? toDetails(loaded) : null;
+          if (!mounted.current) return null;
+          if (request !== latestRequest.current) {
+            return latestLoad.current === promise ? null : latestLoad.current;
+          }
+          setRoutine(details);
+          setErrorKey(null);
+          setLoading(false);
+          return details;
+        },
+        () => {
+          if (!mounted.current) return null;
+          if (request !== latestRequest.current) {
+            return latestLoad.current === promise ? null : latestLoad.current;
+          }
+          setErrorKey("error.load");
+          setLoading(false);
+          return null;
+        },
+      );
+      latestLoad.current = promise;
+      return promise;
+    },
+    [useCases],
+  );
+
   const reload = useCallback(async (): Promise<void> => {
     if (routineId === null) return;
     useCases.listCategories().then(
@@ -178,8 +211,8 @@ export const useRoutineDetailsViewModel = (
         }
       },
     );
-    await track(useCases.getRoutine(routineId), "error.load");
-  }, [routineId, track, useCases]);
+    await loadRoutineDetails(routineId);
+  }, [loadRoutineDetails, routineId, useCases]);
 
   useEffect(() => {
     void reload();
@@ -203,33 +236,28 @@ export const useRoutineDetailsViewModel = (
       setRoutine(update(routine));
       if (isPrototypeMode) return;
       const id = routine.id;
-      void track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome, request }) => {
-        const isCurrent = () => mounted.current && request === latestRequest.current;
-        if (outcome === "ok" || !isCurrent()) return;
-        // Depois de uma falha, recarrega o estado salvo; só atualiza se esta solicitação ainda for a vigente.
-        useCases.getRoutine(id).then(
-          (loaded) => {
-            if (!isCurrent()) return;
-            const details = loaded ? toDetails(loaded) : null;
-            setRoutine(details);
-            if (outcome === "validation") {
-              if (details && !details.activeToday) {
-                setErrorKey(null);
-                showInactiveNotice(details);
-              } else {
-                setErrorKey("error.save");
-              }
-            }
-          },
-          () => {
-            if (isCurrent() && outcome === "validation") {
+      const actionId = ++latestAction.current;
+      void track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome }) => {
+        const isCurrentAction = () => mounted.current && actionId === latestAction.current;
+        if (outcome === "ok" || !isCurrentAction()) return;
+        // Depois de uma falha, recarrega o estado salvo; recargas por foco/dia aproveitam `latestLoad`,
+        // mas qualquer nova ação invalida esta recuperação.
+        void loadRoutineDetails(id).then((details) => {
+          if (!isCurrentAction()) return;
+          if (outcome === "validation") {
+            if (details && !details.activeToday) {
+              setErrorKey(null);
+              showInactiveNotice(details);
+            } else {
               setErrorKey("error.save");
             }
-          },
-        );
+          } else {
+            setErrorKey("error.save");
+          }
+        });
       });
     },
-    [isPrototypeMode, routine, showInactiveNotice, track, useCases],
+    [isPrototypeMode, loadRoutineDetails, routine, showInactiveNotice, track],
   );
 
   const toggleTask = useCallback(

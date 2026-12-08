@@ -316,4 +316,40 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     expect(result.current[0].errorKey).toBeNull();
     expect(result.current[0].inactiveNotice).toBeNull();
   });
+
+  it("issue #344: preserva o aviso quando uma recarga por foco substitui a recuperação de ValidationError", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: ["Revisar"] });
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    setDay("2026-11-19"); // quinta: rotina fica fora do dia
+    const thursdayDetails = await useCases.getRoutine("id-1");
+    let resolveFirstGet: ((value: typeof thursdayDetails) => void) | undefined;
+    jest.spyOn(useCases, "getRoutine").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirstGet = resolve;
+        }),
+    );
+
+    // 1. completeAll recebe ValidationError e inicia a recuperação (pendente).
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(resolveFirstGet).toBeDefined());
+
+    // 2. Uma recarga concorrente (ex.: foco ou virada do dia) conclui antes.
+    await act(async () => {
+      await result.current[1].reload();
+    });
+
+    // 3. A recuperação antiga resolve e usa o resultado vigente para exibir `inactiveNotice`.
+    await act(async () => {
+      resolveFirstGet?.(thursdayDetails);
+    });
+
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
+  });
 });

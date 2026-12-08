@@ -446,4 +446,48 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
     expect(result.current[0].errorKey).toBeNull();
   });
+
+  it("issue #344: excluir uma rotina invalida recuperação pendente e não enfileira aviso dela", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    setDay("2026-11-19");
+    const thursdayList = await useCases.listRoutines();
+    let resolveStaleReload: ((value: typeof thursdayList) => void) | undefined;
+    jest.spyOn(useCases, "listRoutines").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStaleReload = resolve;
+        }),
+    );
+
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(resolveStaleReload).toBeDefined());
+
+    await act(async () => result.current[1].deleteRoutine("id-1"));
+    await act(async () => {
+      resolveStaleReload?.(thursdayList);
+    });
+
+    expect(result.current[0].lastDeleted?.id).toBe("id-1");
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
+
+  it("issue #344: se a recarga de recuperação após ValidationError falhar, mantém error.save visível", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    setDay("2026-11-19");
+    jest.spyOn(useCases, "listRoutines").mockRejectedValueOnce(new DataSourceError());
+
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
 });
