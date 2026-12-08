@@ -169,8 +169,8 @@ export const useRoutineDetailsViewModel = (
   const loadRoutineDetails = useCallback(
     (id: string): Promise<RoutineDetails | null> => {
       const request = ++latestRequest.current;
-      const promise = useCases.getRoutine(id).then(
-        (loaded) => {
+      const promise: Promise<RoutineDetails | null> = useCases.getRoutine(id).then(
+        (loaded): RoutineDetails | null | Promise<RoutineDetails | null> => {
           const details = loaded ? toDetails(loaded) : null;
           if (!mounted.current) return null;
           if (request !== latestRequest.current) {
@@ -181,7 +181,7 @@ export const useRoutineDetailsViewModel = (
           setLoading(false);
           return details;
         },
-        () => {
+        (): null | Promise<RoutineDetails | null> => {
           if (!mounted.current) return null;
           if (request !== latestRequest.current) {
             return latestLoad.current === promise ? null : latestLoad.current;
