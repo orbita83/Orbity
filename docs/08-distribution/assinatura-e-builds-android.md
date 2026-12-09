@@ -77,7 +77,7 @@ Os responsáveis estão definidos em [`identidade-e-propriedade.md` — Seção 
 
 - **Credenciais de assinatura (guarda, backup e recuperação):** @MailsonSousa88.
 - **Execução de builds na nuvem:** somente o proprietário da conta Expo, @MailsonSousa88.
-- **Envio do AAB à Google Play:** titular da conta Google Play e responsável pela aprovação de releases e submissões, definidos na [Seção 7](./identidade-e-propriedade.md#7-responsabilidades-e-governança) (atualmente @Cassiosampaio2016, formalizado pelo PR #244). O envio **não** exige o keystore: o titular recebe o `.aab` já assinado.
+- **Envio do AAB à Google Play:** titular da conta Google Play e responsável pela aprovação de releases e submissões, definidos na [Seção 7](./identidade-e-propriedade.md#7-responsabilidades-e-governança). O envio **não** exige o keystore: o titular recebe o `.aab` já assinado.
 
 Regras:
 
