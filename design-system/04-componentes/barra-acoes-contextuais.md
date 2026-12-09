@@ -12,7 +12,23 @@ Referências locais: [05-padroes.md](../05-padroes.md#4-gestão-de-tarefas-e-aç
 
 - Não use como navegação global ou junto da navbar.
 
-## Anatomia
+## Anatomia (1.4)
+
+Aprovada no protótipo do Claude Design (página 0.4, telas Tarefas e Rotinas) em 04/12/2026. Substitui a anatomia da 1.3, que fica abaixo como histórico.
+
+1. **Cabeçalho da seleção:** sem fundo próprio (fica sobre o céu da tela), com `space.lg` acima (somado à área segura). Da esquerda para a direita:
+   - "✕" de 48 dp, nome "Sair da seleção";
+   - o número de selecionadas em `font.count` (32/40, 700, algarismos tabulares) seguido de "selecionada" ou "selecionadas" em `font.body` e `color.on-surface-variant`, numa região ao vivo educada. O número dá um pulo (`motion.selection.pop`) a cada mudança na seleção;
+   - o botão de texto **Selecionar todas** (vira **Limpar** quando todas as visíveis estão marcadas), em `font.label` e `color.focus`, com alvo de 48 dp.
+   - Entra descendo 16 dp com `motion.selection.header`.
+   - Some o título da tela, o resumo, os filtros e o botão de criar; a lista sobe para `space.sm` abaixo do cabeçalho. Não há texto de ajuda.
+2. **Barra flutuante (dock):** solta das bordas, a `space.md` das laterais e `space.lg` do rodapé (somado à área segura), com padding `space.sm`, cantos `radius.sheet`, fundo `color.surface-variant`, contorno `cosmicTokens.color.sheetBorder` e sombra `shadow.dock`. Entra subindo 32 dp com `motion.selection.dock`. A lista ganha espaço embaixo (`size.dock-clearance`, 112 dp) para o último card não ficar atrás dela.
+3. **Ações do dock:** botões de largura igual, altura `size.dock-action` (56 dp), cantos `radius.lg`, contorno `cosmicTokens.color.sheetBorder`, ícone de 24 dp e rótulo em `font.label` e `color.on-surface`.
+   - **Fixar / Desafixar** (só Tarefas): fundo `color.action-subtle` e ícone `push_pin` em `color.focus`. Vira "Desafixar" quando todas as selecionadas estão fixadas.
+   - **Excluir:** fundo transparente, ícone em `color.error` e um selo com o número de selecionadas (24 dp de altura, `radius.md`, fundo `color.error`, número em `font.caption` peso 700 e `button.label-destructive`). Abre a [folha de confirmação](modal.md#confirmação-em-folha-14).
+   - Sem nada selecionado, as ações ficam com `button.opacity-disabled` e não agem. Marcar todas sai do dock: virou o Selecionar todas do cabeçalho.
+
+### Anatomia da 1.3 (histórico)
 
 1. **Cabeçalho fixo:** botão "✕" (48 dp) e texto "N selecionados" em `font.title` (24/32, 700; até a 1.2 era `font.label`, 14/20, pequeno demais para o título do cabeçalho); fundo `navbar.bg`, fio inferior `color.border-subtle` e `shadow.bar-top`.
 2. **Barra inferior:** ocupa exatamente o lugar da navbar; fundo `navbar.bg`, fio superior `color.border-subtle` e `shadow.bar`.
@@ -35,6 +51,8 @@ Referências locais: [05-padroes.md](../05-padroes.md#4-gestão-de-tarefas-e-aç
 
 ## Acessibilidade
 
+- **1.4:** o "✕" se chama "Sair da seleção". O número e a palavra formam a região ao vivo. Os botões do dock dizem a ação e a quantidade ("Fixar 2 tarefas", "Excluir 2 tarefas"), começando pelo texto visível. `color.focus` no Selecionar todas tem 10,14:1 sobre o fundo; o ícone do Fixar, 7,49:1 sobre `color.action-subtle`; o ícone do Excluir, 4,77:1 sobre o dock; o número do selo, 5,40:1.
+
 - "✕" tem nome "Cancelar seleção" e devolve o foco ao card de origem.
 - O contador é anunciado em região ao vivo educada.
 - Excluir combina ícone, texto e número; a confirmação é obrigatória por meio da variante Confirmação do [modal](modal.md), onde confirmar usa o estilo primário e cancelar usa o secundário.
@@ -50,4 +68,4 @@ Referências locais: [05-padroes.md](../05-padroes.md#4-gestão-de-tarefas-e-aç
 
 ## Código
 
-Implementado em [ContextualActionBar.tsx](../../src/view/components/ContextualActionBar.tsx): `ContextualHeader` (✕ "Cancelar seleção" e contador em região ao vivo) e `ContextualActionBar` (ações com ícone em `color.focus` e rótulo; `destructive` usa `color.error` no ícone; `disabled` usa `button.opacity-disabled`). Os dois respeitam a área segura. Testes em `FeedbackComponents.test.tsx`.
+**1.4:** `ContextualHeader` recebe o número, a palavra e o botão Selecionar todas/Limpar; `ContextualActionBar` vira o dock flutuante, com as variantes `tonal` (Fixar) e `destructive` (Excluir, com `badge`). Até a 1.3: implementado em [ContextualActionBar.tsx](../../src/view/components/ContextualActionBar.tsx): `ContextualHeader` (✕ "Cancelar seleção" e contador em região ao vivo) e `ContextualActionBar` (ações com ícone em `color.focus` e rótulo; `destructive` usa `color.error` no ícone; `disabled` usa `button.opacity-disabled`). Os dois respeitam a área segura. Testes em `FeedbackComponents.test.tsx`.

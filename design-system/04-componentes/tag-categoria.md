@@ -25,6 +25,7 @@ Referências locais: [card-tarefa.md](card-tarefa.md), [05-padroes.md](../05-pad
 
 | Variante | Uso | Tokens |
 | --- | --- | --- |
+| Com tom (1.4) | A categoria no resumo do detalhe da tarefa | Fundo `color.surface-variant` com o tom da categoria a 12% (`category.tint-opacity`), contorno `cosmicBorders.card`, ícone de 16 dp no tom, rótulo `color.on-surface` em `font.label`, `radius.md`, padding `space-4` em cima e embaixo, `space.sm` à esquerda e `space.md` à direita. Sem tom (categoria criada com ícone sem cor), fica igual à Padrão |
 | Padrão | Uma categoria dentro do card de tarefa | `color.action-subtle`, `color.on-surface`, `font.label`, `radius.md`, `space.sm`, `space-4`, `space.md` |
 
 Os três temas usam os mesmos papéis: cósmico (`#FAF9FF` sobre `#232052`), escuro legado (`#FFFFFF` sobre `purple-600`, `#9333EA`) e claro (`#1B1B1F` sobre `purple-200`, `#E9D5FF`).

@@ -5,9 +5,9 @@
 ## 1. Entrada e Onboarding (F0)
 
 - **Objetivo:** Apresentar o app e liberar acesso rápido à Tela Inicial.
-- **Componentes:** Splash com logo e slogan (`font.title`, `font.body`), Carrossel de 4 passos com indicadores de etapa (`space.sm`, `color.action`), Botão "Próximo" (`button.bg`, `button.label`, `button.radius`, `font.label`), Botão "✕" (Pular) (`color.on-surface`, `font.label`, `space.md`).
+- **Componentes:** Splash interna no tema cósmico (`CosmicSky`, planeta estático `PlanetIllustration bare`, marca **Orbity** em `font.brand`, slogan *"Seu universo de estudos, no seu ritmo."* em `font.body` e três pontos pulsando em `color.focus` que ficam estáticos com movimento reduzido), Carrossel de 4 passos com indicadores de etapa (`space.sm`, `color.action`), Botão "Próximo" (`button.bg`, `button.label`, `button.radius`, `font.label`), Botão "✕" (Pular) (`color.on-surface`, `font.label`, `space.md`).
 - **Passos:**
-  1. Splash exibe logo e slogan.
+  1. Splash exibe o planeta, a marca **Orbity**, o slogan e três pontos pulsando; avança automaticamente para o passo 1 após breve intervalo ou imediatamente por toque.
   2. Carrossel apresenta recursos; estudante avança com "Próximo" ou sai via "✕".
   3. Fim do fluxo direciona para **1. Tela Inicial**.
 - **Estados:**
@@ -18,6 +18,7 @@
 | **Vazio** | Primeiro slide com ilustração de boas-vindas e introdução | `font.title`, `font.body`, `space.lg` |
 | **Sucesso** | Transição imediata e fluida para Tela Inicial | `motion.duration.medium`, `motion.easing.standard` |
 
+- **Ilustrações (1.4):** como no protótipo do Claude Design (página 0.4), o planeta das boas-vindas e o do passo da sequência são parados (`PlanetIllustration`, vetorial). O das boas-vindas só tem o planeta e o anel, sem lua nem asteroides; o da sequência mostra o contador e as bolinhas da semana. O planeta animado (`ProceduralPlanet`) não aparece no onboarding.
 - **Faça:** Permita pular o onboarding a qualquer momento.
 - **Evite:** Bloquear o estudante com cadastros obrigatórios antes da tela inicial.
 
@@ -25,79 +26,47 @@
 
 ## 2. Navegação e Modo Foco (F1, F2)
 
-- **Objetivo:** Apresentar a sequência de estudos em um planeta centralizado, permitir a navegação entre as cinco abas e reunir foco, progresso diário e conquistas em um painel de atividade deslizante.
-- **Origem:** Composição cósmica consolidada em 22/10/2026 a partir da referência visual de três estados do protótipo. As decisões de composição e interação desta tela ficam neste padrão; os componentes reutilizáveis continuam documentados em [04-componentes/](04-componentes/).
-- **Componentes:** Cabeçalho com marca e acesso a Configurações; visualizador vetorial `PlanetStreakView`, composto por `PlanetIllustration` e contador de sequência; campo de estrelas `CosmicStarfield`; painel `FocusBottomSheet` com alça; cards de Modo Foco, Seu progresso, Conquistas, Última sessão e Como funciona?; `PrimaryButton` para iniciar ou encerrar foco; navbar `NavBar` com cinco abas; ícones `CosmicIcon` e modais de detalhes. Os componentes compartilhados usam `themes.cosmic`, o mesmo tema global de Tarefas e das demais telas.
+- **Objetivo:** Mostrar de relance como está o dia do estudante (sequência, saldo de estrelas, conquistas, progresso, Modo Foco e o que há para hoje) e levar a cada área com um toque, sem painel escondido.
+- **Origem:** Nova Tela Inicial da 1.4 (protótipo "Orbity · Protótipo", página 0.4, aprovado pelo operador em 03/12/2026). Substitui a composição de planeta central e painel deslizante (1.2/1.3), registrada em [08-home-cosmica.md](08-home-cosmica.md) e no [painel deslizante](04-componentes/painel-deslizante.md), que saiu do app.
+- **Componentes:** cabeçalho com data, saudação e Configurações; [sequência com a semana](04-componentes/visualizacao-sequencia.md#sequência-com-a-semana-streakweekcard-14) (`StreakWeekCard`); atalho do saldo com a [moeda](04-componentes/moeda.md) (`CoinIcon`) e a constelação em andamento; atalho do troféu com a contagem de conquistas e a próxima meta; [anel de progresso](04-componentes/barra-progresso.md#anel-de-progresso-progressring-14) (`ProgressRing`); card do Modo Foco com `PrimaryButton` com ▶ e reflexo laminado e a última sessão; lista "Para hoje", uma linha-card por item, com [círculo de concluir](04-componentes/circulo-concluir.md) à esquerda e [quadro de ícone](04-componentes/quadro-icone.md) pequeno na cor da categoria; aviso da estrela do dia; navbar `NavBar` com cinco abas. Tudo em `themes.cosmic`.
 - **Passos:**
 
-  1. Estudante acessa a Tela Inicial e visualiza o campo de estrelas, o planeta centralizado com a contagem textual de dias de sequência e o convite **Deslize para explorar**. O painel começa completamente recolhido.
-  2. Toque no planeta, toque no convite ou swipe para cima abre o estágio **1.1 — Intermediário**, deslocando o planeta para cima e revelando os cards de Modo Foco, Seu progresso e Conquistas.
-  3. Novo swipe para cima ou acionamento da alça abre o estágio **1.2 — Expandido**. O painel se posiciona abaixo do cabeçalho e acrescenta os cards Última sessão e Como funciona?.
-  4. Durante o arraste, o painel acompanha o dedo. A alça permite arrastar em qualquer posição de rolagem; puxar o conteúdo para baixo movimenta o painel somente quando o gesto começa no topo da lista. Se o conteúdo estiver rolado, o gesto permanece na lista.
-  5. Swipe para baixo reduz um estágio; um arraste longo pode recolher completamente. Movimentos curtos retornam à posição de origem. Toque na alça alterna os estágios, e `Escape` recolhe o painel na prévia por teclado.
-  6. A navbar permanece fixa e visível nos estágios recolhido, intermediário e expandido, com as abas **Início**, **Tarefas**, **Rotinas**, **Cosmos** e **Perfil**. Neste fluxo, somente a sessão de foco ativa oculta a navbar; a seleção múltipla de tarefas segue o padrão F6.
-  7. **Iniciar foco** apresenta cronômetro regressivo e a ação **Encerrar foco**. Ao encerrar, somente os minutos efetivamente decorridos são registrados na sessão (card Última sessão); não se acrescenta uma duração fixa fictícia. Desde a 1.2, o card **Seu progresso** (antes "Progresso de hoje") não conta minutos: conta as tarefas avulsas concluídas sobre o total geral e cada rotina de hoje como uma unidade, concluída pela ocorrência do dia ([RN-0007](../docs/02-requirements/business-rules/RN-0007.md)). O contador de sequência continua vinculado ao estado da ViewModel.
-  8. O estudante pode consultar os detalhes das conquistas, seus critérios, o resumo da última sessão e a explicação de funcionamento pelos respectivos cards. No painel, as conquistas aparecem como [caixas de conquista](04-componentes/cartao-conquista.md) sem rótulo de dias; o detalhe abre como modal (F3).
-  9. Configurações oferece a opção local de redução de movimento. As transições automáticas respeitam essa opção e a preferência do sistema. O conteúdo do painel admite rolagem quando a altura disponível ou o texto ampliado exigem.
+  1. O estudante abre o app e vê, de cima para baixo: a data e a saudação pelo horário ("Bom dia, Ana"), a sequência com a semana de segunda a domingo, os atalhos do saldo e do troféu, o progresso do dia, o Modo Foco e "Para hoje". As seções entram em cascata (`motion.stagger`), só na primeira vez.
+  2. O atalho do saldo mostra, de cima para baixo, a moeda, o número de estrelas com a palavra "estrelas" e a constelação em andamento (um ponto por estrela e "Lyra 3/5"). O toque abre o Cosmos.
+  3. O atalho do troféu mostra, de cima para baixo, o troféu em `color.focus`, as conquistas alcançadas sobre o total ("6/16 conquistas", com o "/16" menor) e a próxima meta visível mais perto de acontecer ("Próxima: Ritmo de estudo · 9/10"), com uma barra curta em `color.focus`. O toque abre Conquistas. A meta é sempre por ação, nunca por tempo.
+  4. O anel mostra a porcentagem do dia; ao lado, "N de M atividades concluídas" e um convite acolhedor (estrela de hoje, tudo concluído ou "crie uma tarefa"). Conta tarefas avulsas e cada rotina de hoje como uma unidade ([RN-0007](../docs/02-requirements/business-rules/RN-0007.md)).
+  5. **Iniciar foco** (ou **Retomar foco**, com sessão ativa) abre a sessão do Modo Foco. Sem tarefa nem rotina, o botão fica desabilitado e o motivo aparece em texto e na dica acessível.
+  6. "Para hoje" fica fora de card: o título e **Ver tudo** em cima e cada item numa linha-card própria (círculo de concluir à esquerda, quadro de ícone, título em `font.body` e o tipo com o horário embaixo). Lista até cinco itens: rotinas de hoje e tarefas avulsas de hoje, sem data ou atrasadas, primeiro as rotinas e depois as tarefas (as fixadas à frente, depois pela data e hora), com as pendentes antes das concluídas. O círculo conclui ou desfaz pelos mesmos casos de uso de Tarefas e Rotinas (rotina: concluir ou desmarcar a ocorrência de hoje). **Ver tudo** abre Tarefas. Ao concluir, o ✓ pula (`motion.pop`) e o item desce para o fim da lista.
+  7. Quando a primeira atividade do dia rende a estrela de hoje, o número do saldo pula (`motion.coin.bump`), a moeda dá uma volta (`motion.coin.flip`) e um aviso aparece sob o cabeçalho por `motion.toast.visible`: moeda de 20 dp e "Você conquistou uma nova estrela no seu cosmos hoje." em `font.label`, fundo `color.action-subtle`, contorno `cosmicColors.streakFlame`, `radius.md`. O aviso é anunciado sem mover o foco (região ao vivo educada) e não se repete ao reabrir a tela. Não é o "+1 hoje" antigo: só aparece no momento do ganho.
+  8. A tela recalcula ao ganhar foco, quando o app volta do segundo plano e na virada do dia, sem voltar para "carregando".
 
 - **Estados:**
 
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
-| **Recolhido** | Campo de estrelas vetorial, planeta centralizado, sequência no centro e convite Deslize para explorar; painel oculto e navbar visível | `cosmicTokens.color.background`, `cosmicTokens.planet`, `cosmicTokens.font.streak`, `cosmicTokens.font.streakLabel` |
-| **Intermediário — 1.1** | Planeta sobe e encolhe (190 de 320); painel a 35,4% da cena; painel com alça e cards de Modo Foco, Seu progresso e Conquistas; navbar visível | `cosmicTokens.color.sheet`, `cosmicTokens.color.card`, `cosmicTokens.radius.sheet`, `cosmicTokens.radius.card` |
-| **Expandido — 1.2** | Painel abaixo do cabeçalho, planeta oculto, com Última sessão e Como funciona? além dos cards anteriores; navbar visível | Os mesmos tokens do estágio intermediário e `cosmicTokens.font.title`, `cosmicTokens.font.body` |
-| **Sessão em andamento** | Contador regressivo, ação Encerrar foco e indicação textual de foco; navbar oculta | `cosmicTokens.color.action`, `cosmicTokens.color.text`, `cosmicTokens.font.button` |
-| **Carregando** | Esqueletos dos cards do painel e estado de carregamento anunciado | `cosmicTokens.color.card`, `cosmicTokens.color.track`, `cosmicTokens.radius.card` |
-| **Vazio** | Progresso zerado, ação Iniciar foco disponível e apresentação acolhedora da jornada | `cosmicTokens.font.title`, `cosmicTokens.font.body`, `cosmicTokens.color.muted` |
-| **Sucesso** | Contador textual de tarefas e rotinas concluídas sobre o total do dia, como "1 / 25", porcentagem no meio da barra (1.3; fora da barra na 1.2) e preenchimento proporcional exato (1.2; antes "15 / 25 min"); conquistas identificáveis por estado, ícone e nome acessível | `cosmicTokens.color.progress`, `cosmicTokens.color.progressEnd`, `cosmicTokens.color.track`, `cosmicTokens.color.unlocked` |
+| **Carregando** | Cabeçalho e esqueletos dos cards, anunciados como "Carregando seu progresso" | `color.surface-variant`, `color.action-subtle` |
+| **Vazio** | 0 dias com o convite "Sua jornada começa…", semana vazia, 0 de 0, "Crie uma tarefa ou rotina para começar", foco desabilitado com o motivo e "Nada marcado para hoje" | `font.body-sm`, `color.on-surface-variant` |
+| **Em andamento** | Dias estudados com ✓, hoje com contorno, anel preenchido com a luz líquida, botão Iniciar foco com o reflexo laminado | `color.action`, `color.focus`, `effect.liquid.*`, `effect.shine.*` |
+| **Tudo concluído** | Anel cheio, "Tudo concluído por hoje" e itens riscados no fim da lista | `color.on-surface-variant` |
+| **Erro** | Mensagem acolhedora e **Tentar de novo** (ou só a mensagem, se a versão do banco for mais nova) | `color.error` no ícone, `color.on-surface` no texto |
 
-- **Faça:** Preserve o planeta e o contador central como elementos vetoriais e textuais independentes de uma imagem de fundo; mantenha a sequência escalável e perceptível além da cor.
-- **Faça:** Mantenha a navbar visível nos três estágios do painel e ofereça abertura e recolhimento por gesto, toque e teclado, respeitando a redução de movimento.
-- **Faça:** Diferencie arrastar o painel de rolar os cards e preserve os limites dos três pontos de ancoragem.
-- **Faça:** Exponha nomes de controles, seleção das abas, valor textual do progresso e critérios das conquistas; oculte elementos decorativos do leitor de tela e siga [06-acessibilidade.md](06-acessibilidade.md).
-- **Faça (1.2):** Use a [barra de progresso](04-componentes/barra-progresso.md) com o contador "concluídas / total" e a porcentagem em texto ao lado da barra, nunca sobre o preenchimento.
-- **Faça (1.2):** Dê a cada caixa de conquista um nome acessível com posição e estado (ex.: "Conquista 2 de 6, desbloqueada"), sem rótulo visual de dias.
-- **Evite:** Exigir exclusivamente swipe, deixar o estudante sem saída, adicionar minutos fictícios ou introduzir mensagens e mecânicas punitivas.
-- **Evite:** Tratar a documentação do padrão ou a existência de histórias como comprovação de implementação e validação concluídas.
+- **Faça:** Mantenha cada número também em texto (dias, saldo, conquistas, porcentagem) e dê a cada card um nome acessível que diga tudo o que mostra ("2 dias de sequência. Sua semana: estudou quarta e quinta. Hoje é quinta.").
+- **Faça:** Use os efeitos de luz só onde o ODS permite: o reflexo laminado no botão principal (Iniciar foco) e a luz líquida no anel. Com movimento reduzido, a cascata, a chama, a onda e o pulo da semana, a luz, o preenchimento do anel e os pulos e o giro da estrela do dia param; o aviso aparece sem animar.
+- **Faça:** Mostre dia futuro da semana vazio, nunca como falta, e use o ✓ além da cor no dia estudado.
+- **Evite:** Voltar a colocar planeta, painel deslizante, "+1 hoje" ou "Como funciona?" na Tela Inicial. A ajuda ("Como funciona?") vai para Configurações.
+- **Evite:** Mensagens ou mecânicas punitivas, minutos fictícios e metas de conquista por tempo sozinho.
 
-### Tokens da variante
-
-As cores e lacunas estão em [02-tokens.md](02-tokens.md#variante-cósmica). `themes.cosmic` exporta os papéis semânticos implementados; referências a `cosmicTokens` nesta seção descrevem também recursos ainda não implementados.
+### Tokens da tela
 
 | Grupo | Decisão |
 | --- | --- |
-| Cores | Fundo, painel, cards, texto, ação, foco, progresso, conquistas e planeta: [variante cósmica](02-tokens.md#variante-cósmica) |
-| Acessibilidade | Texto escalável; nomes de controles e estados de seleção; modal nativo para detalhes |
-| Progresso | Altura `size.progress-height` (20 dp); preenchimento proporcional exato |
-| Conquistas | Cadeado e descrição acessível |
-| Tipografia | Marca `font.title` (24/32); sequência `font.streak` (64/64); título de card `font.card-title` (16/24, 600); descrição e texto de apoio `font.body-sm` (14/20); contador e botão `font.label`; navbar conforme `navbar.*` |
-| Forma | Botão `radius.md` (12 dp); card `radius.lg` (16 dp); painel `radius.sheet` (24 dp); medalhas em caixa arredondada `achievement.size` (60 dp, `radius.lg`) |
-| Movimento | Painel `motion.duration.medium` (300 ms) com `motion.easing.standard`; atualização instantânea com movimento reduzido |
-| Visualizador | Desenho do protótipo em grade de 280 × 280 (aspecto 1); 320/390 da largura quando recolhido, 190/320 no intermediário e oculto sob o painel no expandido; sequência como texto real |
-| Swipe | Ativação após 10 dp; movimento intencional de 48 dp ou velocidade de 0,55 dp/ms; projeção de 160 ms; limites nos três pontos de ancoragem |
+| Cores | Papéis de `themes.cosmic`; chama e dias estudados em `cosmicColors.streakFlame`; troféu, barra da próxima conquista e ícone do Foco em `color.focus` (revisto em 04/12/2026: o troféu era `streakFlame`); moeda em `coin.*`; ícones de "Para hoje" em `category.*` ([02-tokens.md](02-tokens.md#cores-de-categoria-14)) |
+| Tipografia | Saudação `font.title`; data `font.label`; número da sequência `font.count`; títulos de card `font.card-title`; textos de apoio `font.body-sm`; valores dos atalhos `font.title`; título dos itens de "Para hoje" `font.body` |
+| Forma | Cards com `cosmicGradients.card`, contorno `cosmicBorders.card` e `radius.lg`; card do Foco com `cosmicGradients.focus-card`, contorno `cosmicTokens.color.sheetBorder`, órbita decorativa no canto e o ícone num quadro de 48 dp sobre `color.surface`; linhas de "Para hoje" com fundo sólido `color.surface-variant`; anel `size.progress-ring` (80 dp, traço de 10 dp) com `cosmicGradients.progress-ring`; 12 dp (`space.sm` + 4) entre as seções |
+| Movimento | Cascata `motion.stagger` (60 ms, 12 dp, `motion.duration.medium`); chama `motion.flame.flicker`; semana `motion.week.float` e `motion.pop`; anel `motion.ring.fill` e `effect.liquid.period`; barra da conquista `motion.bar.fill`; estrela do dia `motion.coin.bump`, `motion.coin.flip` e `motion.toast.visible` |
+| Alvos | Configurações, atalhos, Ver tudo e círculos de concluir com 48 dp |
 
-No mobile, a tela ocupa a largura disponível e respeita as áreas seguras, utilizando a barra de status real do sistema (Android/iOS).
-
-### Arte e implementação de referência
-
-No protótipo de referência, o visualizador usa `react-native-svg`, já presente no projeto. `PlanetIllustration` desenha esfera, iluminação, relevo e anéis em camadas vetoriais. `PlanetStreakView` centraliza o contador e recebe a sequência da ViewModel, sem manter uma cópia independente. `CosmicStarfield` produz o campo de estrelas de forma determinística. O deslocamento do planeta acompanha o painel; não há imagem de fundo ou textura raster. A ilustração PNG da iteração anterior foi preservada como arte de referência e não é mais importada pela tela. Este protótipo não implementa rotação axial ou evolução visual por ponto de sequência.
-
-`HomeScreen` compõe a tela, `FocusBottomSheet` organiza os cards e `CosmicIcon` fornece os ícones. `useFocusSheetMotion` coordena arraste, limites, velocidade de soltura, rolagem e transições. O estado fica na ViewModel; dados e sessões usam o repositório em memória. Encerrar foco registra somente minutos efetivamente decorridos, sem adicionar os dez minutos fixos da versão anterior. Não há persistência entre recarregamentos. As outras abas permitem demonstrar a seleção, sem implementar seus módulos.
-
-Os arquivos específicos da tela e do visualizador descritos acima não estão presentes nesta branch documental. Esta seção especifica o protótipo de referência; não comprova que a integração já está disponível neste checkout.
-
-### Revisão e evidências do protótipo
-
-Na branch que disponibilizar a implementação de referência, execute `npm run storybook` e abra **Telas → Início cósmico → Referência · três estados lado a lado**. Há também histórias individuais para os estágios, foco ativo, estado vazio, carregamento e uma história com interação automatizada.
-
-O visualizador isolado fica em **Design System → Planeta e sequência**, com controle do número de dias e exemplos de 0, 12 e 365 dias.
-
-As verificações de lint, tipos e builds são registradas na entrega. A existência de uma história de interação não comprova sua execução; validação real em Android/iOS deve ser identificada separadamente.
-
-Na primeira iteração, lint, tipos, builds do Expo/Storybook e três verificações da ViewModel passaram. Na revisão do visualizador, lint, tipos e ambos os builds passaram novamente, assim como as três verificações existentes da ViewModel. Cinco verificações isoladas adicionais cobriram resolução de swipe/flick, limites em viewport pequeno, acompanhamento do dedo e recolhimento, interação com rolagem e retorno após cancelamento. Os testes usam um adaptador de animação sem duração real; não substituem a validação por toque em aparelho. O SVG do planeta foi renderizado e inspecionado visualmente de forma isolada.
-
-As verificações relatadas acima pertencem ao histórico do protótipo de referência e não foram reexecutadas nesta alteração documental. A disponibilidade dos componentes, das histórias e da rota inicial deve ser confirmada na branch de implementação.
+No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em paisagem, WCAG 1.3.4).
 
 ---
 
@@ -121,6 +90,38 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 - **Faça:** Preserve os dados digitados caso ocorra erro de validação e garanta identificação por texto e ícone (independência de cor e contraste).
 - **Evite:** Limpar formulários por falhas de preenchimento ou utilizar apenas texto colorido de baixo contraste para sinalizar erros.
 
+### Nova tarefa (1.4)
+
+- **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Nova tarefa (proposta)", com quatro decisões do operador em 04/12/2026: a faixa de dias ganha **Outra data**, o término também pode ser escolhido tocando nele, o reflexo do botão usa o ritmo de formulário (6 s) e o título ganha um rótulo visível pequeno.
+- **Cabeçalho:** ✕ "Fechar sem criar" (na edição, "Fechar sem salvar") e "Nova tarefa" em `font.card-title` com `color.on-surface-variant`, sobre o céu cósmico.
+- **Topo:** [quadro de ícone](04-componentes/quadro-icone.md) `lg` com a categoria; o [título em destaque](04-componentes/campos-formulario.md) ("Título" pequeno, campo grande "O que você vai estudar?"); a escolha da categoria em círculos de 48 dp (papel `radiogroup`, um `radio` por categoria, com o nome acessível), centralizados e com quebra de linha; abaixo, o nome da categoria escolhida em `font.label`, na cor dela (sem categoria, `color.on-surface-variant`). Círculo escolhido: preenchido no tom da categoria, contorno de 2 dp no mesmo tom e ícone em `color.surface`; os outros: fundo `navbar.bg`, contorno `cosmicTokens.color.sheetBorder` e ícone no tom (sem categoria, `color.focus`). Todas as categorias do estudante aparecem, inclusive as criadas por ele.
+- **Quando:** card com `cosmicGradients.card`. Título "Quando" e, à direita, o dia escolhido por extenso ("Hoje, 3 de dezembro", em `color.focus`; sem dia, "Sem data" em `color.on-surface-variant`), anunciado sem mover o foco. Faixa rolável de [chips de dia](02-tokens.md) (`size.day-chip`): "Sem data", Hoje, Amanhã e os cinco dias seguintes (dia da semana em cima, número embaixo) e, no fim, **Outra data**, que abre o seletor de datas com os próximos 90 dias. Uma data salva fora da faixa aparece como chip escolhido antes de Outra data. Chip escolhido: `color.action` com contorno de 2 dp; os outros: `navbar.bg` com contorno `cosmicTokens.color.sheetBorder`.
+- **Horário** (só com dia escolhido; entra com `motion.form.rise`): sem horário, três atalhos (Manhã 08:00, Tarde 14:00 e Noite 19:00, com ícones em `cosmicColors.streakFlame`, `category.orange` e `category.violet`) e **Outro**, de contorno tracejado em `color.border-control`. Com horário: − e + (48 dp, mudam o início em 15 minutos), **Início** tocável (abre a grade de horas) → **Término** em `color.focus`, também tocável (decisão de 04/12/2026), os dois em `font.title` com algarismos de largura fixa e `motion.form.tick` quando mudam; a faixa do dia das 6h à meia-noite (`size.time-bar`) com o bloco em `cosmicGradients.progress-ring` (`motion.form.block`) e as marcas 6h, 12h, 18h e 24h; a duração em quatro chips (25 min, 50 min, 1 h e 2 h; escolhido: `color.action-subtle` com contorno de 2 dp em `color.action` e negrito). Um término escolhido à mão, que não bate com nenhum chip, aparece como um quinto chip escolhido. O término fica sempre no mesmo dia, até 23:59. "Sem horário" volta aos atalhos. Por último, "Lembrete às 08:00" com o ícone de sino.
+- **Grade de horas:** diálogo (`radius.sheet`, `color.surface-variant`, `shadow.modal`) com "Que horas começa?" (ou "Que horas termina?"), as horas das 6 às 23 em até seis colunas de círculos de no mínimo 48 dp (em telas estreitas, quatro ou três colunas, para nenhum círculo ficar abaixo de 48 dp) e, depois do toque, os quatro quartos de hora ("08:00", "08:15"…) em dois botões largos de 64 dp, com a seta para voltar às horas. Escolher fecha o diálogo.
+- **Descrição:** fechada como o botão de texto "+ Adicionar descrição" em `color.focus`; aberta (ou já preenchida, na edição), campo de várias linhas com 96 dp de altura mínima, `radius.lg`, fundo `color.surface-variant` e contorno `cosmicTokens.color.sheetBorder` (`color.focus` em foco).
+- **Rodapé:** "Criar tarefa" (na edição, "Salvar alterações") com o reflexo de formulário (`effect.shine.period-form`), sobre `navbar.bg` com `shadow.bar`.
+- **Confirmação:** "Tarefa criada!" com o quadro de ícone `xl` da categoria no lugar do ✓, a mensagem com o título e o dia ("Revisar SOLID · Hoje às 08:00") e **Ver minhas tarefas**. O aviso de notificações desligadas e o convite de alarmes exatos (#293) continuam como antes.
+- **Dados:** o formulário continua gravando data e hora de início e de término; o término passa a ficar no mesmo dia do início. Tarefas antigas com término em outro dia mantêm o que foi salvo até o estudante mudar o dia ou o horário. Enquanto isso, o bloco Horário mostra "Termina em 16/11/2026 às 09:00" (com o ícone `info` e o texto em `font.body-sm`) e nenhum chip de duração fica marcado. Quando o estudante muda o dia ou o horário, o término passa para o mesmo dia do início e o bloco avisa: "O término agora fica no mesmo dia do início, às 09:15." Nada muda sem aviso.
+
+### Nova rotina (1.4)
+
+- **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Nova rotina (proposta)", com quatro decisões do operador em 04/12/2026: a descrição continua, recolhida em **Adicionar descrição**; a seta de reordenar sai do formulário (a ordem é a da inclusão); as tarefas da rotina se chamam **Passos** no formulário; o erro de dia leva ícone.
+- **Cabeçalho:** ✕ "Fechar sem criar" (na edição, "Fechar sem salvar") e o título em `font.card-title` com `color.on-surface-variant`, como na Nova tarefa. Na edição com alterações, o ✕ abre "Descartar alterações?".
+- **Topo:** [quadro de ícone](04-componentes/quadro-icone.md) `lg` com o ícone escolhido, que pula ao trocar; o [título em destaque](04-componentes/campos-formulario.md) ("Nome" pequeno, campo grande "Nome da rotina", erro "Dê um nome para a rotina."); e a escolha do ícone em círculos de 48 dp, igual à categoria da Nova tarefa: Geral (neutro, `color.focus`) e as categorias do estudante, cada uma no seu tom.
+- **Quando:** card com `cosmicGradients.card`. Título "Quando" e, à direita, o resumo ("Todo dia", "Seg a Sex", "Fim de semana", "Seg, Qua e Sex"; sem dia, "Nenhum dia"), anunciado sem mover o foco. Os sete dias em círculos de segunda a domingo (letras S T Q Q S S D, nome acessível por extenso, papel `checkbox`): marcado em `color.action` com contorno de 2 dp e negrito; desmarcado em `navbar.bg` com contorno `color.border-control`. Abaixo, três atalhos (Todo dia, Seg a Sex e Fim de semana) em chips de 32 dp com área de toque de 48 dp: o atalho que bate com os dias marcados fica em `color.action-subtle` com contorno `color.action`. Sem dia ao criar, o resumo vira "Escolha ao menos um dia" com o ícone de erro de 20 dp, como alerta.
+- **Passos:** card com o título "Passos" e a contagem ("3 passos"). Cada passo entra com `motion.form.rise` numa linha de 48 dp: círculo vazio de 20 dp em `color.border-control`, o nome e o ✕ "Remover {passo}" em `cosmicTokens.color.inactive`. A última linha é o campo "Adicionar passo" com o botão "+" de 24 dp em `color.action` (área de 48 dp); Enter também adiciona. Abaixo, até três sugestões pelo ícone escolhido, em chips tracejados (`color.border-control`) com "+" em `color.focus`, que somem quando já viraram passo; categorias criadas pelo estudante não têm sugestões.
+- **Descrição:** "+ Adicionar descrição", como na Nova tarefa; já aberta quando a rotina tem descrição.
+- **Rodapé:** "Criar rotina" (na edição, "Salvar") com o reflexo de formulário (`effect.shine.period-form`).
+- **Confirmação:** o quadro de ícone `xl` da rotina, "Rotina criada!" e "{nome} já está na sua lista." com **Ver minhas rotinas**; na edição, "Rotina atualizada!", "As alterações foram salvas." e **Ver rotina**.
+- **Descartar alterações?** (edição): [modal](04-componentes/modal.md) de descarte sem ícone e sem ✕, com "A rotina continua como estava.", **Descartar** (primário) e **Continuar editando** (secundário, também o voltar do Android).
+
+### Detalhe da rotina (1.4)
+
+- **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Detalhe da rotina", em 04/12/2026. O restante da tela segue a 1.3 (resumo, contador, setas de reordenar, círculos de concluir, Excluir rotina com confirmação).
+- **Progresso:** a [barra com luz líquida](04-componentes/barra-progresso.md#barra-com-luz-líquida-progressbar-14), que anda em `motion.progress.fill` quando um passo é concluído ou desmarcado.
+- **Rotina de hoje concluída:** o aviso entra com um esmaecer de `motion.duration.medium` e é anunciado sem mover o foco.
+- **Rodapé:** **Marcar como concluída** com o reflexo de formulário (`effect.shine.period-form`); fora dos dias da rotina, desabilitado e sem reflexo.
+
 ---
 
 ## 4. Gestão de Tarefas e Ações em Lote (F5, F6)
@@ -132,10 +133,10 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
   2. Abas filtram a visualização da lista por status (*Todos / Pendentes / Concluídas*). **Não há filtro por categoria nesta iteração** (issue #25): a categoria só aparece no card. Um filtro por categoria, se vier, precisa de especificação própria.
   3. Toque no card abre o **detalhe da tarefa** (2.4, 1.3), com Editar e "Marcar como concluída".
   4. O "•••" abre o [menu de opções](04-componentes/menu-opcoes.md) para **uma** tarefa: Editar, Fixar (ou Desafixar) e Excluir, que pede confirmação ("Excluir tarefa?") (1.3).
-  5. *Long-press* (com o preenchimento de `motion.duration.hold`, 1.3) entra no modo de seleção múltipla (2.3), para **várias** tarefas; navbar é substituída por:
+  5. *Long-press* (com o preenchimento de `motion.duration.hold`, 1.3) entra no modo de seleção múltipla (2.3), para **várias** tarefas. **Desde a 1.4** (protótipo 0.4), a seleção tem o cabeçalho com o número grande, "selecionadas" e Selecionar todas/Limpar, e o dock flutuante com Fixar e Excluir com selo ([barra-acoes-contextuais.md](04-componentes/barra-acoes-contextuais.md#anatomia-14)); o card selecionado ganha o fundo em gradiente ([card-tarefa.md](04-componentes/card-tarefa.md#seleção-14)). Até a 1.3, a navbar era substituída por:
      - Topo: cabeçalho fixo "✕ · N selecionadas" (`font.title` desde a 1.3; `font.label` na 1.2), com fio `color.border-subtle` e `shadow.bar-top` (1.2).
      - Barra inferior: **Fixar**, **Marcar todas** (ícones em `color.on-surface-variant` desde a 1.3) e **Excluir (n)** com ícone em `color.error` e rótulo legível em `color.on-surface` (`font.label`), no lugar exato da navbar, com fio `color.border-subtle` e `shadow.bar` (1.2).
-  6. "✕" cancela a seleção e restaura a navbar. Editar não aparece na seleção (1.3): é sempre de uma tarefa só.
+  6. "✕" cancela a seleção e restaura a navbar. Editar não aparece na seleção (1.3): é sempre de uma tarefa só. **Desde a 1.4**, cancelar a folha de exclusão (Cancelar, véu ou voltar) também sai da seleção: nenhuma tarefa ou rotina fica marcada. O mesmo vale para Rotinas (F8).
   7. Card selecionado (1.3): borda de 2 dp em `color.action` sobre o fundo normal do card e marca igual ao [CheckCircle](04-componentes/circulo-concluir.md).
 - **Estados:**
 
@@ -148,17 +149,26 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 - **Faça (1.2):** Divida a linha de filtros em colunas de largura igual, alinhadas ao botão Criar e aos cards; escreva prazos no formato "19/10 · 08:00–09:00".
 - **Faça (#25):** Mostre a categoria da tarefa como [tag](04-componentes/tag-categoria.md), com ícone e rótulo, antes do prazo na linha de metadados do card. Tarefa sem categoria não mostra tag. Com texto ampliado, tag e prazo quebram de linha, e o título nunca é truncado.
 - **Evite (#25):** Colar o rótulo da categoria ao prazo como texto solto, ou distinguir categorias só por cor.
-- **Faça:** Exija confirmação antes de apagar itens (individual ou em lote) com a variante Confirmação do [modal](04-componentes/modal.md), mantendo o botão "Excluir" no estilo primário existente (`PrimaryButton`) e "Manter tarefas" no estilo secundário existente.
+- **Faça (1.4):** Exija confirmação antes de apagar itens (individual ou em lote) com a folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14): título "Excluir tarefa?" ou "Excluir N tarefas?", "Dá para desfazer logo depois.", até 3 tarefas listadas, "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14). Depois de excluir, o `Snackbar` oferece "Desfazer".
 - **Evite:** Mensagens ou alertas punitivos ao desmarcar tarefas concluídas.
 
 ---
+
+### Detalhe da tarefa (1.4)
+
+- **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Detalhe da tarefa (proposta)", em 04/12/2026.
+- **Cabeçalho:** seta "Voltar para Tarefas", "Tarefa" em `font.title` e, à direita, o [botão de texto](04-componentes/botao.md#texto-14) **Editar** com o ícone `edit` de 20 dp em `color.focus`.
+- **Resumo:** card com `cosmicGradients.card`, padding `space.lg` em cima e embaixo e `space.md` dos lados; contorno `cosmicBorders.card` (concluída: `color.action`). Na primeira linha, o [quadro de ícone](04-componentes/quadro-icone.md) `md` da categoria (sem categoria, o neutro com `label`) e, à direita, o selo de estado: "Pendente" com um círculo vazio de 20 dp em `color.focus` (fundo `navbar.bg`, contorno `cosmicTokens.color.sheetBorder`) ou "Concluída" com o ✓ num círculo `color.action` (fundo `color.action-subtle`, contorno `color.action`), anunciado sem mover o foco. Embaixo, o título em `font.title` (concluída: `color.on-surface-variant` e riscado), a descrição em `font.body` e `color.on-surface-variant` e a [tag de categoria](04-componentes/tag-categoria.md) com tom (1.4); sem categoria, "Sem categoria" em `font.body-sm`.
+- **Quando:** card sólido (`color.surface-variant`, contorno `cosmicBorders.card`). Título "Quando" e, à direita, a duração ("1 h") num selo `color.action-subtle` com o ícone `timer` de 16 dp em `color.focus`, quando início e término têm hora. Linha do tempo decorativa: ponto cheio de 12 dp em `color.focus`, fio de 2 dp em `cosmicTokens.color.sheetBorder` e anel de 12 dp. Cada ponta mostra o rótulo ("Início", "Término") em `font.body-sm` e `color.on-surface-variant`, o dia ("ter, 20 de outubro") em `font.body` e a hora em `font.title` com algarismos de largura fixa; o leitor de tela ouve tudo junto ("Início: terça, 20 de outubro de 2026, 14:00"). Sem data, o ícone de calendário, "Sem data" e o botão de texto **Definir data**, que abre a edição.
+- **Rodapé:** pendente, **Marcar como concluída** com ✓ e o reflexo de formulário; concluída, **Desmarcar conclusão** com o ícone de desfazer no [botão secundário tonal](04-componentes/botao.md#secundário-tonal-14).
+- **Evite:** texto explicando onde excluir; a exclusão continua no "•••" e no toque longo da lista.
 
 ## 5. Execução e Conclusão de Rotina (F8)
 
 - **Objetivo:** Cumprir hábitos diários com tarefas reordenáveis e controle flexível.
 - **Componentes:** Cards de turno (`radius.lg`, `elevation.card`, `space.md`, `font.title`), Botões de mover para cima (`arrow_upward`) (`color.on-surface-variant`, `space.sm`), Botão "Marcar como concluída" (`button.bg`, `button.label`, `button.radius`), Botão secundário "Desmarcar todos" (`color.action`, `font.label`, `button.radius`).
 - **Passos:**
-  1. Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Fixar, Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez.
+  1. Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Fixar, Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez. Na 1.4, a seleção de rotinas usa o mesmo cabeçalho e o mesmo dock de Tarefas, só com Excluir.
   2. Tarefas podem ser reordenadas via botão "Mover para cima" (`arrow_upward`).
   3. Conclusão pode ser individual (item a item) ou total ("Marcar como concluída").
   4. Estado concluído risca itens e exibe "Desmarcar todos" para reversão.
@@ -170,7 +180,7 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 | **Vazio** | "Nenhuma tarefa nesta rotina" com atalho para adicionar | `font.body`, `button.bg`, `button.label`, `space.md` |
 | **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 
-- **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão da rotina pelo [modal](04-componentes/modal.md) compartilhado (`ConfirmDialog`), com "Excluir rotina" no estilo primário existente (`PrimaryButton`), "Manter rotina" no estilo secundário existente e aviso com "Desfazer" após excluir.
+- **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão na lista de rotinas pela folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14) (1.4; o detalhe da rotina segue com o `ConfirmDialog`, "Excluir rotina" e "Manter rotina", até ser redesenhado), com as rotinas listadas e quantas tarefas saem junto ("5 tarefas saem junto. Dá para desfazer."), "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14), e aviso com "Desfazer" após excluir.
 - **Evite:** Bloquear a reorganização de hábitos na rotina.
 
 ---
@@ -180,7 +190,7 @@ As verificações relatadas acima pertencem ao histórico do protótipo de refer
 - **Objetivo:** Visualizar marcos alcançados, acompanhar critérios de desbloqueio de novas conquistas e compartilhar vitórias de estudo.
 - **Componentes:** Campo de busca ("Buscar conquistas") (`radius.md`, `space.sm`, `font.body`, `color.focus`), Grade/Lista de cards de conquistas (`radius.lg`, `elevation.card`, `space.md`), Modal de detalhes da conquista (**1.4**) (desde a 1.2, [modal.md](04-componentes/modal.md): `radius.sheet`, `shadow.modal`, `color.scrim`, medalha de 120 dp em `radius.xl`, `space.lg`, `font.title`, `font.body`), Botão "Compartilhar" (`button.bg`, `button.label`, `button.radius`), Botão "✕" (Fechar) (`color.on-surface`, `font.label`).
 - **Passos:**
-  1. Acessa a tela de Conquistas (**1.3**) a partir do painel expandido (**1.2**) ou da aba Perfil.
+  1. Acessa a tela de Conquistas (**1.3**) a partir do atalho do troféu da Tela Inicial ou do atalho Conquistas em Configurações.
   2. Filtra ou busca conquistas pelo campo de busca.
   3. Toque em um card de conquista abre o modal de detalhes (**1.4**), exibindo título, descrição do critério, data de desbloqueio (ou progresso restante) e botão "Compartilhar".
   4. Botão "Compartilhar" dispara o compartilhamento nativo; botão "✕" fecha o modal e retorna à lista. O modal também fecha com `Escape` e com o gesto de voltar, e devolve o foco à conquista de origem.
@@ -206,16 +216,16 @@ A aba mostra o saldo, o seletor de constelações e o [mapa com lista acessível
 
 ---
 
-## 8. Perfil (F10)
+## 8. Perfil em Configurações (F10)
 
 - **Objetivo:** Consultar histórico consolidado de hábitos, total de horas dedicadas, gerenciar categorias e acessar preferências gerais do aplicativo.
 - **Componentes:** Cabeçalho de identificação do estudante com selo circular baseado em `target.min-size` (48 × 48 dp com raio de 24 dp, `font.title` para inicial e nome, `font.body` para subtítulo), Cards de métricas com sequência, horas e conquistas (`radius.lg`, `elevation.card`, `space.sm`, `font.title` para valor numérico, `font.label` para legenda, `color.action`), Atalhos navegáveis de Conquistas, Categorias e Ajustes com altura mínima `target.min-size` (48 dp), `radius.md`, `space.md`, `font.body` para título, `font.label` para descrição de apoio e `color.on-surface`.
 - **Passos:**
-  1. Estudante seleciona a aba **Perfil** na navbar fixa.
-  2. Visualiza o cabeçalho e os cards com métricas acumuladas (sequência de dias, horas e conquistas obtidas).
-  3. Toque em "Conquistas >" redireciona para a lista de conquistas (**1.3**).
-  4. Toque em "Categorias >" direciona para o gerenciamento de categorias e tags de estudo.
-  5. Toque em "Ajustes >" abre as configurações gerais do app (tema, notificações, conta).
+  1. Estudante toca na engrenagem da Tela Inicial e abre **Configurações**, sem a navbar (tela por cima das abas). O perfil não tem aba própria (decisão do operador, 05/12/2026).
+  2. Visualiza a seção **Meu perfil**: o cabeçalho com o nome editável e os cards com métricas acumuladas (sequência de dias, horas e conquistas obtidas).
+  3. Toque em "Conquistas >" redireciona para a lista de conquistas (**1.3**); o voltar retorna a Configurações.
+  4. Toque em "Categorias >" direciona para o gerenciamento de categorias e tags de estudo; o voltar retorna a Configurações.
+  5. Abaixo dos atalhos fica a seção **Privacidade**. O voltar de Configurações (botão da tela ou do Android) retorna ao Início.
 - **Estados:**
 
 | Situação | O que vê | Tokens |
@@ -234,16 +244,16 @@ A aba mostra o saldo, o seletor de constelações e o [mapa com lista acessível
 ## Resumo dos Fluxos (Excalidraw)
 
 - **F0 (Entrada):** Splash → Onboarding (4 passos) → 1. Tela Inicial.
-- **F1 (Navegação):** 5 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*, *Perfil*); visível nos três estágios do painel e oculta durante foco ativo ou seleção múltipla (2.3).
+- **F1 (Navegação):** 4 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*); visível nos três estágios do painel e oculta durante foco ativo ou seleção múltipla (2.3).
 - **F2 (Foco/Progresso):** Planeta → toque ou swipe para cima (1.1 Foco/Progresso) → expansão (1.2 com Última sessão e Como funciona?); swipe para baixo reduz ou recolhe o painel.
-- **F3 (Conquistas):** 1.2 / Perfil → 1.3 Lista → 1.4 Ver Conquista (detalhes e compartilhar).
+- **F3 (Conquistas):** Troféu do Início / Configurações → 1.3 Lista → 1.4 Ver Conquista (detalhes e compartilhar).
 - **F4 (Criar Tarefa):** 2. Lista → 2.1 Nova Tarefa → 2.2 Modal Sucesso → Lista atualizada.
 - **F5 (Gestão Tarefa):** Checkbox simples (concluir/desmarcar); abas de filtro por status; tag de categoria no card (sem filtro por categoria); menu "…".
 - **F6 (Seleção Múltipla):** Long-press na tarefa → 2.3 Barra contextual (Fixar, Marcar todas, Excluir).
 - **F7 (Criar Rotina):** [Rotinas] → [Nova Rotina] (nome, dias, tarefas reordenáveis por botão `arrow_upward`).
 - **F8 (Executar Rotina):** [Detalhe Rotina] → marcar itens ou "Marcar como concluída" → reverter via "Desmarcar todos".
 - **F9 (Cosmos):** [Cosmos] → toque na estrela → modal [Detalhe da Estrela].
-- **F10 (Perfil):** [Meu Perfil] (sequência, conquistas, horas) → atalhos para Conquistas, Categorias e Ajustes.
+- **F10 (Perfil):** Engrenagem do Início → [Configurações] com Meu perfil (sequência, conquistas, horas) → atalhos para Conquistas e Categorias, e Privacidade.
 
 ---
 

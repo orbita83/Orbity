@@ -4,7 +4,7 @@ import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 import { themes, type OrbityTheme } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 
-export type NavTabId = "inicio" | "tarefas" | "rotinas" | "cosmos" | "perfil";
+export type NavTabId = "inicio" | "tarefas" | "rotinas" | "cosmos";
 
 export type NavTabItem = {
   id: NavTabId;
@@ -37,12 +37,6 @@ export const DEFAULT_NAV_TABS: readonly NavTabItem[] = [
     label: "Cosmos",
     iconSymbol: "star",
     accessibilityHint: "Acessa o mapa de constelações e evolução positiva",
-  },
-  {
-    id: "perfil",
-    label: "Perfil",
-    iconSymbol: "person",
-    accessibilityHint: "Acessa suas métricas, histórico e preferências",
   },
 ] as const;
 

@@ -9,7 +9,15 @@ import type { IClockService } from "@/model/services/iClockService";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
 import { NotificationUseCases } from "@/usecase/notificationUseCases";
 import { TaskUseCases } from "@/usecase/taskUseCases";
-import { formatDisplayDateInput, formatDisplayTimeInput, useNewTaskViewModel } from "@/viewmodel/useNewTaskViewModel";
+import {
+  DAY_STRIP_DAYS,
+  DEFAULT_DURATION,
+  OTHER_DATE_DAYS,
+  PERIOD_STARTS,
+  formatDisplayDateInput,
+  formatDisplayTimeInput,
+  useNewTaskViewModel,
+} from "@/viewmodel/useNewTaskViewModel";
 import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
 
 // Navegação do Expo Router isolada.
@@ -361,6 +369,186 @@ describe("useNewTaskViewModel", () => {
       mockFocusCallbacks.forEach((run) => run());
     });
     await waitFor(() => expect(result.current[0].categoryOptions).toContain("cat-quimica"));
+  });
+});
+
+describe("useNewTaskViewModel (agenda da Nova tarefa, ODS 1.4)", () => {
+  it("monta a faixa de Hoje a +7 e escolhe o dia; Sem data limpa dia e horário", async () => {
+    const { useCases } = createVmDependencies();
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    expect(result.current[0].dayStrip).toHaveLength(DAY_STRIP_DAYS);
+    expect(result.current[0].dayStrip[0]).toEqual({ value: "15/11/2026", offset: 0, weekday: 0, day: 15, month: 11 });
+    expect(result.current[0].selectedDay).toBeNull();
+    expect(result.current[0].dateOptions).toHaveLength(OTHER_DATE_DAYS + 1);
+
+    await act(async () => result.current[1].openPicker("startDate"));
+    await act(async () => result.current[1].selectDay("16/11/2026"));
+    expect(result.current[0].fields.startDate).toBe("16/11/2026");
+    expect(result.current[0].selectedDay?.offset).toBe(1);
+    expect(result.current[0].activePicker).toBeNull();
+
+    await act(async () => result.current[1].setStartMinutes(PERIOD_STARTS.morning));
+    await act(async () => result.current[1].selectDay(""));
+    expect(result.current[0].fields).toMatchObject({ startDate: "", startTime: "", endDate: "", endTime: "" });
+    expect(result.current[0].startMinutes).toBeNull();
+  });
+
+  it("término salvo em outro dia fica como está até mudar o horário, e a mudança é avisada", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t2",
+        title: "Maratona de revisão",
+        startDate: "15/11/2026",
+        startTime: "08:00",
+        endDate: "16/11/2026",
+        endTime: "09:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t2" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].fields.title).toBe("Maratona de revisão"));
+
+    expect(result.current[0].otherDayEnd).toEqual({ date: "16/11/2026", time: "09:00" });
+    expect(result.current[0].durationMinutes).toBeNull();
+    expect(result.current[0].endMovedToSameDay).toBe(false);
+
+    // Salvar sem mexer no horário mantém o término no outro dia.
+    await act(async () => result.current[1].setField("title", "Maratona de revisão II"));
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect(await taskRepo.findById("t2")).toMatchObject({ endDate: "16/11/2026", endTime: "09:00" });
+  });
+
+  it("mudar o horário de um término em outro dia passa o término para o mesmo dia e avisa", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t3",
+        title: "Maratona de revisão",
+        startDate: "15/11/2026",
+        startTime: "08:00",
+        endDate: "16/11/2026",
+        endTime: "09:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t3" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].otherDayEnd).not.toBeNull());
+
+    await act(async () => result.current[1].shiftStart(15));
+
+    expect(result.current[0].fields).toMatchObject({ startTime: "08:15", endDate: "15/11/2026", endTime: "09:15" });
+    expect(result.current[0].otherDayEnd).toBeNull();
+    expect(result.current[0].endMovedToSameDay).toBe(true);
+  });
+
+  it("trocar o dia de uma tarefa que vira a meia-noite mantém o término depois do início", async () => {
+    const taskRepo = new MemoryTaskDataSource([
+      {
+        id: "t4",
+        title: "Plantão de estudos",
+        startDate: "15/11/2026",
+        startTime: "22:00",
+        endDate: "16/11/2026",
+        endTime: "07:00",
+        completed: false,
+        pinned: false,
+        createdAt: "2026-11-15T08:00:00-03:00",
+        updatedAt: "2026-11-15T08:00:00-03:00",
+      },
+    ]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), fixedClock);
+    mockParams = { id: "t4" };
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+    await waitFor(() => expect(result.current[0].otherDayEnd).not.toBeNull());
+
+    await act(async () => result.current[1].selectDay("17/11/2026"));
+
+    expect(result.current[0].fields).toMatchObject({
+      startDate: "17/11/2026",
+      startTime: "22:00",
+      endDate: "17/11/2026",
+      endTime: "23:00",
+    });
+    expect(result.current[0].endMovedToSameDay).toBe(true);
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+  });
+
+  it("período, − e +, duração e término ficam no mesmo dia e viram os campos de sempre", async () => {
+    const { useCases } = createVmDependencies();
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    await act(async () => result.current[1].selectDay("15/11/2026"));
+    await act(async () => result.current[1].setStartMinutes(PERIOD_STARTS.morning));
+    expect(result.current[0].fields).toMatchObject({ startTime: "08:00", endTime: "09:00", endDate: "15/11/2026" });
+    expect(result.current[0].durationMinutes).toBe(DEFAULT_DURATION);
+
+    await act(async () => result.current[1].shiftStart(-15));
+    expect(result.current[0].fields).toMatchObject({ startTime: "07:45", endTime: "08:45" });
+
+    await act(async () => result.current[1].setDurationMinutes(120));
+    expect(result.current[0].fields.endTime).toBe("09:45");
+    expect(result.current[0].durationMinutes).toBe(120);
+
+    await act(async () => result.current[1].setEndMinutes(7 * 60));
+    expect(result.current[0].fields.endTime).toBe("08:00");
+
+    await act(async () => result.current[1].setStartMinutes(23 * 60 + 45));
+    await act(async () => result.current[1].shiftStart(15));
+    expect(result.current[0].fields).toMatchObject({ startTime: "23:45", endTime: "23:59" });
+
+    await act(async () => result.current[1].clearTime());
+    expect(result.current[0].fields).toMatchObject({ startDate: "15/11/2026", startTime: "", endTime: "", endDate: "" });
+  });
+
+  it("grade de horário: hora, depois quarto de hora, para o início ou o término", async () => {
+    const { useCases } = createVmDependencies();
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    await act(async () => result.current[1].selectDay("15/11/2026"));
+    await act(async () => result.current[1].openTimePicker("start"));
+    expect(result.current[0].timePicker).toEqual({ target: "start", hour: null });
+    await act(async () => result.current[1].pickHour(14));
+    await act(async () => result.current[1].backToHours());
+    expect(result.current[0].timePicker).toEqual({ target: "start", hour: null });
+    await act(async () => result.current[1].pickHour(14));
+    await act(async () => result.current[1].pickQuarter(30));
+    expect(result.current[0].timePicker).toBeNull();
+    expect(result.current[0].startMinutes).toBe(14 * 60 + 30);
+
+    await act(async () => result.current[1].openTimePicker("end"));
+    await act(async () => result.current[1].pickHour(16));
+    await act(async () => result.current[1].pickQuarter(0));
+    expect(result.current[0].endMinutes).toBe(16 * 60);
+    expect(result.current[0].durationMinutes).toBe(90);
+
+    await act(async () => result.current[1].openTimePicker("start"));
+    await act(async () => result.current[1].closeTimePicker());
+    expect(result.current[0].timePicker).toBeNull();
+  });
+
+  it("a descrição abre pelo botão e já vem aberta quando tem texto", async () => {
+    const { useCases } = createVmDependencies();
+    const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+    expect(result.current[0].descriptionOpen).toBe(false);
+    await act(async () => result.current[1].openDescription());
+    expect(result.current[0].descriptionOpen).toBe(true);
+    await act(async () => result.current[1].reset());
+    expect(result.current[0].descriptionOpen).toBe(false);
+    await act(async () => result.current[1].setField("description", "Capítulo 3"));
+    expect(result.current[0].descriptionOpen).toBe(true);
   });
 });
 

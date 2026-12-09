@@ -10,7 +10,7 @@ import {
   type AchievementProgress,
 } from "@/model/entities/achievement";
 import { isStandaloneTask } from "@/model/entities/task";
-import { createAchievementStar } from "@/model/entities/star";
+import { countCollectedAchievementStars, createAchievementStar } from "@/model/entities/star";
 import { calculateStreak } from "@/model/entities/streak";
 import type { IAchievementDataSource } from "@/model/datasources/iAchievementDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
@@ -20,6 +20,7 @@ import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { ITaskDataSource } from "@/model/datasources/iTaskDataSource";
 import type { AchievementUnlockedListener, IAchievementEvents } from "@/model/services/iAchievementEvents";
 import type { IClockService } from "@/model/services/iClockService";
+import type { ISoundService } from "@/model/services/iSoundService";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 
 /** Faixas de horário das conquistas secretas de horário (conquistas.md, "Secretas"). */
@@ -27,9 +28,11 @@ const NIGHT_END_HOUR = 5;
 const EARLY_END_HOUR = 7;
 
 /**
- * Conquistas (RN-0005, issue #216, conquistas.md). Mede as métricas no momento da ação, registra as
- * conquistas atingidas com uma estrela cada e termina sempre: a estrela da conquista só atualiza a
- * métrica `stars` dentro do laço, que tem no máximo o tamanho do catálogo (D6).
+ * Conquistas (RN-0005, issue #216, conquistas.md). Mede as métricas no momento da ação e registra as
+ * conquistas atingidas. As estrelas de cada conquista (`definition.reward`) não entram sozinhas: o
+ * estudante as coleta pelo botão Coletar (ODS 1.4), uma estrela por unidade da recompensa, idempotente
+ * pela chave de cada unidade. Quem já tinha a estrela automática da versão anterior mantém essa estrela
+ * como a primeira unidade e coleta só o restante.
  */
 export class AchievementUseCases implements IAchievementUseCases {
   constructor(
@@ -42,10 +45,15 @@ export class AchievementUseCases implements IAchievementUseCases {
     private readonly clock: IClockService,
     private readonly events: IAchievementEvents,
     private readonly catalog: readonly AchievementDefinition[] = ACHIEVEMENT_CATALOG,
+    private readonly sound?: ISoundService,
   ) {}
 
   async listAchievements(): Promise<AchievementProgress[]> {
-    const [metrics, unlocked] = await Promise.all([this.measure(null), this.achievements.listUnlocked()]);
+    const [metrics, unlocked, starList] = await Promise.all([
+      this.measure(null),
+      this.achievements.listUnlocked(),
+      this.stars.listAll(),
+    ]);
     const byId = new Map(unlocked.map((item) => [item.achievementId, item]));
     return this.catalog.map((definition) => {
       const record = byId.get(definition.id);
@@ -54,8 +62,43 @@ export class AchievementUseCases implements IAchievementUseCases {
         current: record ? definition.target : Math.min(metrics[definition.metric], definition.target),
         unlocked: record !== undefined,
         unlockedDate: record?.unlockedDate ?? null,
+        collected: record ? countCollectedAchievementStars(starList, definition.id, definition.reward) : 0,
       });
     });
+  }
+
+  async collectStars(achievementId: string): Promise<number> {
+    return this.collect([achievementId]);
+  }
+
+  async collectAllStars(): Promise<number> {
+    const unlocked = await this.achievements.listUnlocked();
+    return this.collect(unlocked.map((item) => item.achievementId));
+  }
+
+  /**
+   * Credita as unidades que faltam de cada conquista desbloqueada e devolve quantas estrelas entraram
+   * agora. Tocar duas vezes não credita em dobro (chave por unidade). Com estrelas novas, toca o som.
+   */
+  private async collect(achievementIds: readonly string[]): Promise<number> {
+    const unlocked = await this.achievements.listUnlocked();
+    const unlockedIds = new Set(unlocked.map((item) => item.achievementId));
+    const today = this.clock.todayLocal();
+    const now = this.clock.now();
+    let credited = 0;
+    for (const id of achievementIds) {
+      const definition = this.catalog.find((item) => item.id === id);
+      if (!definition || !unlockedIds.has(id)) continue;
+      for (let unit = 1; unit <= definition.reward; unit += 1) {
+        if (await this.stars.awardIfNew(createAchievementStar(id, today, now, unit))) credited += 1;
+      }
+    }
+    if (credited > 0) {
+      await this.sound?.play("coin");
+      // As conquistas de estrelas (Primeira constelação, Céu estrelado) podem ter sido atingidas agora.
+      await this.checkAfterAction({ kind: "activity", at: now });
+    }
+    return credited;
   }
 
   async checkAfterAction(context: AchievementActionContext): Promise<AchievementDefinition[]> {
@@ -85,29 +128,17 @@ export class AchievementUseCases implements IAchievementUseCases {
 
   private async unlockReached(context: AchievementActionContext | null): Promise<AchievementDefinition[]> {
     const registered = await this.achievements.listUnlocked();
-    // D7: reconcilia a estrela das conquistas já registradas (idempotente pela chave do evento).
-    for (const item of registered) {
-      await this.stars.awardIfNew(createAchievementStar(item.achievementId, item.unlockedDate, item.unlockedAt));
-    }
-
     const metrics = await this.measure(context);
     const unlockedIds = new Set(registered.map((item) => item.achievementId));
     const today = this.clock.todayLocal();
     const now = this.clock.now();
+    // As estrelas das conquistas entram só na coleta, então uma passada pelo catálogo basta.
     const fresh: AchievementDefinition[] = [];
-
-    for (let round = 0; round < this.catalog.length; round += 1) {
-      const reached = findNewlyReached(this.catalog, metrics, unlockedIds);
-      if (reached.length === 0) break;
-      for (const definition of reached) {
-        // D7: estrela primeiro, registro depois; uma falha entre os dois é corrigida na próxima verificação.
-        await this.stars.awardIfNew(createAchievementStar(definition.id, today, now));
-        if (await this.achievements.unlockIfNew({ achievementId: definition.id, unlockedAt: now, unlockedDate: today })) {
-          fresh.push(definition);
-        }
-        unlockedIds.add(definition.id);
+    for (const definition of findNewlyReached(this.catalog, metrics, unlockedIds)) {
+      if (await this.achievements.unlockIfNew({ achievementId: definition.id, unlockedAt: now, unlockedDate: today })) {
+        fresh.push(definition);
       }
-      metrics.stars = await this.stars.countAll();
+      unlockedIds.add(definition.id);
     }
     return fresh;
   }

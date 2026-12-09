@@ -3,7 +3,7 @@ import { BackHandler, Platform } from "react-native";
 import { createDefaultCategories } from "@/model/entities/category";
 import type { Task } from "@/model/entities/task";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
-import { useTaskDetailsViewModel } from "@/viewmodel/useTaskDetailsViewModel";
+import { durationBetween, useTaskDetailsViewModel } from "@/viewmodel/useTaskDetailsViewModel";
 
 // Navegação do Expo Router isolada: o foco roda uma vez ao montar.
 const mockNavigate = jest.fn();
@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 
 describe("useTaskDetailsViewModel (protótipo 2.4)", () => {
-  it("carrega a tarefa pelo id da rota, com início e término em texto", async () => {
+  it("carrega a tarefa pelo id da rota, com início, término e duração", async () => {
     mockParams = { id: "t1" };
     const useCases = createUseCases(baseTask);
     const { result } = await renderHook(() => useTaskDetailsViewModel(undefined, useCases));
@@ -62,8 +62,9 @@ describe("useTaskDetailsViewModel (protótipo 2.4)", () => {
     expect(result.current[0].task).toMatchObject({
       id: "t1",
       title: "Estudar para IHC",
-      startLabel: "20/10/2026 · 14:00",
-      endLabel: "20/10/2026 · 15:00",
+      start: { weekday: 2, day: 20, month: 10, year: 2026, time: "14:00" },
+      end: { weekday: 2, day: 20, month: 10, year: 2026, time: "15:00" },
+      durationMinutes: 60,
       category: "programming",
       completed: false,
     });
@@ -120,5 +121,18 @@ describe("useTaskDetailsViewModel (protótipo 2.4)", () => {
       Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
       addSpy.mockRestore();
     }
+  });
+
+  it("sem hora ou com término antes do início, não calcula a duração", async () => {
+    const useCases = createUseCases({ ...baseTask, startTime: undefined, endDate: undefined, endTime: undefined });
+    const { result } = await renderHook(() => useTaskDetailsViewModel("t1", useCases));
+    await waitFor(() => expect(result.current[0].task).not.toBeNull());
+
+    expect(result.current[0].task?.start).toEqual({ weekday: 2, day: 20, month: 10, year: 2026, time: undefined });
+    expect(result.current[0].task?.end).toBeUndefined();
+    expect(result.current[0].task?.durationMinutes).toBeUndefined();
+    const day = { weekday: 2, day: 20, month: 10, year: 2026 };
+    expect(durationBetween({ ...day, time: "15:00" }, { ...day, time: "14:00" })).toBeUndefined();
+    expect(durationBetween({ ...day, time: "23:30" }, { ...day, day: 21, weekday: 3, time: "00:15" })).toBe(45);
   });
 });

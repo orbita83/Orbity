@@ -30,8 +30,8 @@ export type CategoriesState = {
 };
 
 export type CategoriesActions = {
-  /** Volta para Meu perfil, de onde o atalho Categorias abre. */
-  handleReturnToProfile: () => void;
+  /** Volta para Configurações, de onde o atalho Categorias abre. */
+  handleReturnToSettings: () => void;
   reload: () => Promise<void>;
   openCreate: () => void;
   openEdit: (category: Category, currentLabel?: string) => void;
@@ -47,7 +47,7 @@ export type CategoriesActions = {
 const DEFAULT_ICON: CategoryIconId = CATEGORY_ICON_IDS[6]; // "tag"
 
 /**
- * Estado e ações da tela Categorias (Perfil → Categorias, RF-0020, UC-0015, FL-0015, issue #213).
+ * Estado e ações da tela Categorias (Configurações → Categorias, RF-0020, UC-0015, FL-0015, issue #213).
  * Lista, cria, renomeia, troca o ícone e exclui categorias pelo `ICategoryUseCases`, ou opera em
  * memória quando recebe um array de `Category` (Storybook e testes de apresentação).
  */
@@ -82,8 +82,8 @@ export const useCategoriesViewModel = (
     };
   }, []);
 
-  const handleReturnToProfile = useCallback(() => {
-    router.replace("/profile");
+  const handleReturnToSettings = useCallback(() => {
+    router.replace("/settings");
   }, []);
 
   const reload = useCallback(async (): Promise<void> => {
@@ -113,11 +113,11 @@ export const useCategoriesViewModel = (
       void reload();
       if (Platform.OS !== "android") return;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-        handleReturnToProfile();
+        handleReturnToSettings();
         return true;
       });
       return () => subscription.remove();
-    }, [handleReturnToProfile, reload]),
+    }, [handleReturnToSettings, reload]),
   );
 
   const openCreate = useCallback(() => {
@@ -274,7 +274,7 @@ export const useCategoriesViewModel = (
       deletingCategory,
     },
     {
-      handleReturnToProfile,
+      handleReturnToSettings,
       reload,
       openCreate,
       openEdit,

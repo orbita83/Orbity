@@ -1,12 +1,13 @@
 {
   "name": "orbity",
   "main": "expo-router/entry",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "dependencies": {
     "@expo/dom-webview": "57.0.1",
     "@expo/ui": "~57.0.25",
     "@shopify/react-native-skia": "2.6.2",
     "expo": "~57.0.30",
+    "expo-audio": "~57.0.5",
     "expo-constants": "~57.0.22",
     "expo-dev-client": "~57.0.20",
     "expo-device": "~57.0.2",

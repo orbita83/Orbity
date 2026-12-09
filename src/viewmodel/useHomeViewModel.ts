@@ -3,16 +3,41 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import type { AchievementProgress } from "@/model/entities/achievement";
+import type { Category } from "@/model/entities/category";
+import { constellations, worlds } from "@/model/entities/cosmos";
 import type { HomeSummary } from "@/model/entities/homeSummary";
+import { selectTodayAgenda, type TodayAgendaItem } from "@/model/entities/todayAgenda";
 import { SchemaVersionError } from "@/model/errors";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import type { IHomeUseCases } from "@/usecase/iHomeUseCases";
-
-/** Estágio do painel de foco da Home: recolhido, intermediário ou aberto. */
-export type FocusSheetStage = "collapsed" | "stage1_1" | "stage1_2";
+import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
+import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
+import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
 
 export type HomeErrorMessageKey = "error.persistence" | "error.schema";
+
+/** Constelação em andamento no Cosmos, para o atalho do saldo (ODS 1.4). */
+export type HomeConstellation = {
+  readonly name: string;
+  readonly lit: number;
+  readonly total: number;
+  readonly planetName: string;
+};
+
+/** Resumo das conquistas para o atalho do troféu: contagem e a próxima meta visível. */
+export type HomeAchievements = {
+  readonly unlocked: number;
+  readonly total: number;
+  readonly next: AchievementProgress | null;
+};
+
+/** Item da lista "Para hoje", com o ícone de categoria já resolvido para a apresentação. */
+export type HomeTodayItem = TodayAgendaItem & {
+  /** Ícone de categoria (`CATEGORY_ICON_IDS`), quando a tarefa ou a rotina tem categoria. */
+  readonly categoryIcon?: string;
+};
 
 export type HomeState = {
   status: "loading" | "error" | "ready";
@@ -20,43 +45,36 @@ export type HomeState = {
   summary: HomeSummary | null;
   /** Texto "concluídas/total", sempre visível (RN-0007). */
   progressLabel: string;
-  sheetStage: FocusSheetStage;
-  /** Medalhas da faixa de Conquistas do painel: as últimas alcançadas e, depois, as próximas metas. */
-  panelAchievements: readonly AchievementProgress[];
+  /** Nome do estudante para a saudação (`null` enquanto carrega). */
+  name: string | null;
+  /** Saldo de estrelas do Cosmos (`null` enquanto carrega). */
+  balance: number | null;
+  constellation: HomeConstellation | null;
+  achievements: HomeAchievements | null;
+  todayItems: readonly HomeTodayItem[];
+  /**
+   * Sobe a cada vez que concluir um item rende a estrela de hoje (0: ainda não rendeu nesta visita).
+   * A View mostra o aviso e anima o saldo quando o número muda (ODS 1.4, passo 7).
+   */
+  starCelebration: number;
+  /** A aba está em foco; fora dela, as animações contínuas param (as abas continuam montadas). */
+  focused: boolean;
+  /** Concluir ou desfazer um item de "Para hoje" não foi salvo: a marcação voltou e a tela oferece tentar de novo. */
+  toggleFailed: boolean;
 };
 
 export type HomeActions = {
   retry: () => Promise<void>;
   refresh: () => Promise<void>;
-  handleCycleSheetStage: () => void;
-  handleCollapseSheet: () => void;
-  handleExpandSheet: () => void;
-  handleReduceSheet: () => void;
-  handleSetSheetStage: (stage: FocusSheetStage) => void;
+  /** Conclui ou desfaz um item de "Para hoje" pelos mesmos casos de uso de Tarefas e Rotinas. */
+  toggleTodayItem: (item: HomeTodayItem) => Promise<void>;
+  /** Repete o último toque de "Para hoje" que não foi salvo. */
+  retryToggle: () => Promise<void>;
   handleOpenFocus: () => void;
   handleOpenSettings: () => void;
   handleOpenAchievements: () => void;
-};
-
-/** Quantas medalhas cabem na faixa de Conquistas do painel (protótipo). */
-export const PANEL_ACHIEVEMENTS = 4;
-
-/**
- * Faixa do painel: as alcançadas mais recentes primeiro e, para completar, as próximas metas visíveis.
- * Secretas não descobertas nunca aparecem (conquistas.md D13).
- */
-export function selectPanelAchievements(all: readonly AchievementProgress[]): AchievementProgress[] {
-  const unlocked = all
-    .filter((item) => item.unlocked)
-    .sort((a, b) => (b.unlockedDate && a.unlockedDate ? b.unlockedDate.compare(a.unlockedDate) : 0));
-  const goals = all.filter((item) => !item.unlocked && !item.definition.hidden);
-  return [...unlocked, ...goals].slice(0, PANEL_ACHIEVEMENTS);
-}
-
-const NEXT_STAGE: Record<FocusSheetStage, FocusSheetStage> = {
-  collapsed: "stage1_1",
-  stage1_1: "stage1_2",
-  stage1_2: "collapsed",
+  handleOpenCosmos: () => void;
+  handleOpenTasks: () => void;
 };
 
 const toErrorState = (error: unknown): NonNullable<HomeState["error"]> => {
@@ -66,44 +84,94 @@ const toErrorState = (error: unknown): NonNullable<HomeState["error"]> => {
   return { messageKey: "error.persistence", retryable: true };
 };
 
+/** Primeira constelação ainda incompleta, ou a última quando todas estão completas. */
+export function selectCurrentConstellation(lit: readonly string[]): HomeConstellation {
+  const litSet = new Set(lit);
+  const current =
+    constellations.find((item) => item.stars.some((star) => !litSet.has(star.id))) ?? constellations[constellations.length - 1];
+  return {
+    name: current.name,
+    lit: current.stars.filter((star) => litSet.has(star.id)).length,
+    total: current.stars.length,
+    planetName: worlds.find((world) => world.id === current.worldId)?.name ?? "",
+  };
+}
+
 /**
- * Estado da Home. Recalcula ao montar e quando o app volta do segundo plano (D17, D21).
- * Um recálculo em segundo plano não volta para "carregando", e uma falha depois de pronto
- * não apaga o que já está na tela.
+ * Atalho do troféu: alcançadas sobre o catálogo (as secretas contam) e a próxima meta visível mais perto
+ * de acontecer, por ação, nunca por tempo sozinho.
+ */
+export function summarizeAchievements(all: readonly AchievementProgress[]): HomeAchievements {
+  const goals = all
+    .filter((item) => !item.unlocked && !item.definition.hidden)
+    .sort((a, b) => b.current / b.definition.target - a.current / a.definition.target);
+  return { unlocked: all.filter((item) => item.unlocked).length, total: all.length, next: goals[0] ?? null };
+}
+
+const categoryIconOf = (categoryId: string | undefined, categories: readonly Category[]): string | undefined => {
+  if (!categoryId) return undefined;
+  return categories.find((category) => category.id === categoryId)?.icon ?? categoryId;
+};
+
+/**
+ * Estado da Tela Inicial (ODS 1.4). Recalcula ao montar, ao ganhar foco e quando o app volta do
+ * segundo plano (D17, D21). Um recálculo em segundo plano não volta para "carregando", e uma falha
+ * depois de pronto não apaga o que já está na tela. Saldo, conquistas, nome e "Para hoje" são
+ * complementares: uma falha deles mantém o resto da tela.
  */
 export const useHomeViewModel = (
   homeUseCases?: IHomeUseCases,
   focusUseCases?: IFocusUseCases,
   achievementUseCases?: IAchievementUseCases,
+  extras?: {
+    tasks?: ITaskUseCases;
+    routines?: IRoutineUseCases;
+    profile?: IProfileUseCases;
+    cosmos?: ICosmosUseCases;
+  },
 ): [HomeState, HomeActions] => {
   const useCases = resolveUseCase(homeUseCases, container.useCases.home);
-  const resolvedFocus =
-    homeUseCases && !focusUseCases ? undefined : resolveUseCase(focusUseCases, container.useCases.focus);
+  // Em testes que injetam só a Home, as partes complementares ficam de fora, como o foco.
+  const injectedHome = homeUseCases !== undefined;
+  const pick = <T,>(given: T | undefined, fallback: () => T): T | undefined =>
+    given ?? (injectedHome ? undefined : fallback());
+  const resolvedFocus = pick(focusUseCases, () => container.useCases.focus);
+  const resolvedAchievements = pick(achievementUseCases, () => container.useCases.achievements);
+  const resolvedTasks = pick(extras?.tasks, () => container.useCases.tasks);
+  const resolvedRoutines = pick(extras?.routines, () => container.useCases.routines);
+  const resolvedProfile = pick(extras?.profile, () => container.useCases.profile);
+  const resolvedCosmos = pick(extras?.cosmos, () => container.useCases.cosmos);
+
   const [status, setStatus] = useState<HomeState["status"]>("loading");
   const [error, setError] = useState<HomeState["error"]>(null);
   const [summary, setSummary] = useState<HomeSummary | null>(null);
-  const [sheetStage, setSheetStage] = useState<FocusSheetStage>("collapsed");
-  // Em testes que injetam só a Home, as conquistas ficam de fora, como o foco.
-  const resolvedAchievements =
-    homeUseCases && !achievementUseCases
-      ? undefined
-      : resolveUseCase(achievementUseCases, container.useCases.achievements);
-  const [panelAchievements, setPanelAchievements] = useState<readonly AchievementProgress[]>([]);
+  const [name, setName] = useState<string | null>(null);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [constellation, setConstellation] = useState<HomeConstellation | null>(null);
+  const [achievements, setAchievements] = useState<HomeAchievements | null>(null);
+  const [todayItems, setTodayItems] = useState<readonly HomeTodayItem[]>([]);
+  const [starCelebration, setStarCelebration] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [failedToggle, setFailedToggle] = useState<HomeTodayItem | null>(null);
+  const latestSummary = useRef<HomeSummary | null>(null);
   const hasSummary = useRef(false);
   const latestRequest = useRef(0);
+  const latestAgenda = useRef(0);
+  const latestExtras = useRef(0);
+  const inFlight = useRef<Promise<void> | null>(null);
+  // Itens de "Para hoje" com uma gravação em andamento: um toque novo no mesmo item espera a anterior.
+  const pendingToggles = useRef(new Set<string>());
   const mounted = useRef(true);
 
-  const handleOpenFocus = useCallback(() => {
-    router.navigate("/focus-session");
-  }, []);
-
-  const handleOpenSettings = useCallback(() => {
-    router.navigate("/settings");
-  }, []);
-
-  const handleOpenAchievements = useCallback(() => {
-    router.navigate("/achievements");
-  }, []);
+  const handleOpenFocus = useCallback(() => router.navigate("/focus-session"), []);
+  // Configurações sempre volta ao Início; em Conquistas, `from` diz que o voltar leva ao Início.
+  const handleOpenSettings = useCallback(() => router.navigate("/settings"), []);
+  const handleOpenAchievements = useCallback(
+    () => router.navigate({ pathname: "/achievements", params: { from: "home" } }),
+    [],
+  );
+  const handleOpenCosmos = useCallback(() => router.navigate("/cosmos"), []);
+  const handleOpenTasks = useCallback(() => router.navigate("/tasks"), []);
 
   // Os setState ficam só nos callbacks da promessa, nunca de forma síncrona no efeito.
   const fetchHome = useCallback((): Promise<void> => {
@@ -113,6 +181,7 @@ export const useHomeViewModel = (
       (next) => {
         if (!isCurrent()) return;
         hasSummary.current = true;
+        latestSummary.current = next;
         setSummary(next);
         setError(null);
         setStatus("ready");
@@ -126,16 +195,75 @@ export const useHomeViewModel = (
     );
   }, [useCases]);
 
+  /** Lê o "Para hoje" salvo (rejeita se a leitura falhar). */
+  const readAgenda = useCallback(async (): Promise<readonly HomeTodayItem[]> => {
+    if (!resolvedTasks || !resolvedRoutines) return [];
+    const [tasks, routines, categories] = await Promise.all([
+      resolvedTasks.listTasks(),
+      resolvedRoutines.listRoutines(),
+      resolvedTasks.listCategories(),
+    ]);
+    return selectTodayAgenda(tasks, routines, resolvedTasks.todayLocal()).map((item) => ({
+      ...item,
+      categoryIcon: categoryIconOf(item.categoryId, categories),
+    }));
+  }, [resolvedRoutines, resolvedTasks]);
+
+  const fetchAgenda = useCallback((): Promise<void> => {
+    if (!resolvedTasks || !resolvedRoutines) return Promise.resolve();
+    // Só a leitura mais recente vale: uma resposta antiga não desfaz a marcação de um toque novo.
+    const request = ++latestAgenda.current;
+    return readAgenda().then(
+      (items) => {
+        if (!mounted.current || request !== latestAgenda.current) return;
+        setTodayItems(items);
+      },
+      // "Para hoje" é complementar: uma falha mantém a lista anterior.
+      () => undefined,
+    );
+  }, [readAgenda, resolvedRoutines, resolvedTasks]);
+
+  const fetchExtras = useCallback((): void => {
+    const request = ++latestExtras.current;
+    const isCurrent = () => mounted.current && request === latestExtras.current;
+    resolvedProfile?.getProfile().then(
+      (profile) => isCurrent() && setName(profile.name),
+      () => undefined,
+    );
+    resolvedCosmos?.load().then(
+      (snapshot) => {
+        if (!isCurrent()) return;
+        setBalance(snapshot.balance);
+        setConstellation(selectCurrentConstellation(snapshot.lit));
+      },
+      () => undefined,
+    );
+    resolvedAchievements?.listAchievements().then(
+      (all) => isCurrent() && setAchievements(summarizeAchievements(all)),
+      () => undefined,
+    );
+  }, [resolvedAchievements, resolvedCosmos, resolvedProfile]);
+
+  const refreshAll = useCallback((): Promise<void> => {
+    fetchExtras();
+    const reading = Promise.all([fetchHome(), fetchAgenda()]).then(() => undefined);
+    inFlight.current = reading;
+    void reading.then(() => {
+      if (inFlight.current === reading) inFlight.current = null;
+    });
+    return reading;
+  }, [fetchAgenda, fetchExtras, fetchHome]);
+
   useEffect(() => {
     mounted.current = true;
     // O estado inicial já é "carregando".
-    void fetchHome();
+    void refreshAll();
     const unsubscribeDay = useCases.subscribeDayChange?.(() => {
-      void fetchHome();
+      void refreshAll();
     });
     const appStateSubscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
-        void fetchHome();
+        void refreshAll();
       }
     });
     const unsubscribeNotification = resolvedFocus?.onCycleNotificationPress(() => {
@@ -147,48 +275,121 @@ export const useHomeViewModel = (
       appStateSubscription.remove();
       unsubscribeNotification?.();
     };
-  }, [fetchHome, handleOpenFocus, resolvedFocus, useCases]);
+  }, [handleOpenFocus, refreshAll, resolvedFocus, useCases]);
 
-  // Recalcula ao voltar para a aba, para refletir o que mudou em Tarefas e Rotinas.
+  // Recalcula ao voltar para a aba, para refletir o que mudou em Tarefas, Rotinas, Cosmos e Conquistas.
+  // O primeiro foco chega logo depois da montagem: com uma leitura em andamento, não lê tudo de novo.
+  // Fora de foco, a View para as animações contínuas (as abas continuam montadas).
   useFocusEffect(
     useCallback(() => {
-      void fetchHome();
-    }, [fetchHome]),
-  );
-
-  // A faixa de Conquistas é complementar: uma falha mantém as medalhas anteriores.
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      resolvedAchievements?.listAchievements().then(
-        (all) => {
-          if (active) setPanelAchievements(selectPanelAchievements(all));
-        },
-        () => undefined,
-      );
-      return () => {
-        active = false;
-      };
-    }, [resolvedAchievements]),
+      setFocused(true);
+      if (!inFlight.current) void refreshAll();
+      return () => setFocused(false);
+    }, [refreshAll]),
   );
 
   const retry = useCallback((): Promise<void> => {
     setStatus("loading");
     setError(null);
-    return fetchHome();
-  }, [fetchHome]);
+    return refreshAll();
+  }, [refreshAll]);
 
-  const handleCycleSheetStage = useCallback(() => setSheetStage((current) => NEXT_STAGE[current]), []);
-  const handleCollapseSheet = useCallback(() => setSheetStage("collapsed"), []);
-  const handleExpandSheet = useCallback(
-    () => setSheetStage((current) => (current === "collapsed" ? "stage1_1" : "stage1_2")),
-    [],
+  /** Grava a conclusão (ou o desfazer) de um item; quem chama reserva o item em `pendingToggles`. */
+  const runToggle = useCallback(
+    async (item: HomeTodayItem): Promise<void> => {
+      const earnedBefore = latestSummary.current?.stars?.earnedToday ?? false;
+      const isItem = (entry: HomeTodayItem) => entry.kind === item.kind && entry.id === item.id;
+      setFailedToggle(null);
+      // Marca na hora (feedback imediato); a releitura confirma o estado salvo.
+      setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: !item.done } : entry)));
+      let saved = true;
+      try {
+        if (item.kind === "task") {
+          await resolvedTasks?.toggleTaskCompletion(item.id);
+        } else if (item.done) {
+          await resolvedRoutines?.reopenOccurrence(item.id);
+        } else {
+          await resolvedRoutines?.completeOccurrence(item.id);
+        }
+      } catch {
+        saved = false;
+        // Volta a marcação na hora, sem depender da releitura (que também pode falhar), e oferece tentar de novo.
+        if (mounted.current) {
+          setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: item.done } : entry)));
+          setFailedToggle(item);
+        }
+      }
+      await refreshAll();
+      // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
+      if (saved && mounted.current && !item.done && !earnedBefore && latestSummary.current?.stars?.earnedToday) {
+        setStarCelebration((current) => current + 1);
+      }
+    },
+    [refreshAll, resolvedRoutines, resolvedTasks],
   );
-  const handleReduceSheet = useCallback(
-    () => setSheetStage((current) => (current === "stage1_2" ? "stage1_1" : "collapsed")),
-    [],
+
+  /**
+   * Reserva o item do começo ao fim (leitura, gravação e releitura): um toque ou uma nova tentativa no mesmo
+   * item, com outra em andamento, é ignorado. Duas gravações fora de ordem deixariam na tela um estado que
+   * não foi salvo, e `toggleTaskCompletion` inverte o estado salvo.
+   */
+  const withItemReserved = useCallback(async (item: HomeTodayItem, run: () => Promise<void>): Promise<void> => {
+    const key = `${item.kind}:${item.id}`;
+    if (pendingToggles.current.has(key)) return;
+    pendingToggles.current.add(key);
+    try {
+      await run();
+    } finally {
+      pendingToggles.current.delete(key);
+    }
+  }, []);
+
+  const toggleTodayItem = useCallback(
+    (item: HomeTodayItem): Promise<void> => withItemReserved(item, () => runToggle(item)),
+    [runToggle, withItemReserved],
   );
-  const handleSetSheetStage = useCallback((stage: FocusSheetStage) => setSheetStage(stage), []);
+
+  /**
+   * Estado salvo do item pelas mesmas regras do "Para hoje", mas sem o limite de itens: `null` se ele não é
+   * mais de hoje (excluído, reagendado para outro dia ou rotina fora do dia).
+   */
+  const readSavedDone = useCallback(
+    async (item: HomeTodayItem): Promise<boolean | null> => {
+      if (!resolvedTasks || !resolvedRoutines) return null;
+      const [tasks, routines] = await Promise.all([resolvedTasks.listTasks(), resolvedRoutines.listRoutines()]);
+      const found = selectTodayAgenda(tasks, routines, resolvedTasks.todayLocal(), Number.POSITIVE_INFINITY).find(
+        (entry) => entry.kind === item.kind && entry.id === item.id,
+      );
+      return found ? found.done : null;
+    },
+    [resolvedRoutines, resolvedTasks],
+  );
+
+  /**
+   * Repete a intenção do toque que falhou, não uma inversão às cegas: relê o item pelo id e só grava se ele
+   * ainda está como antes. Se já mudou em Tarefas ou Rotinas (ou não existe mais hoje), o aviso some sem
+   * gravar nada.
+   */
+  const retryToggle = useCallback((): Promise<void> => {
+    const failed = failedToggle;
+    if (!failed) return Promise.resolve();
+    return withItemReserved(failed, async () => {
+      let saved: boolean | null;
+      try {
+        saved = await readSavedDone(failed);
+      } catch {
+        // Sem a leitura não dá para saber o estado salvo: o aviso continua para tentar de novo.
+        return;
+      }
+      if (!mounted.current) return;
+      if (saved !== failed.done) {
+        setFailedToggle(null);
+        await fetchAgenda();
+        return;
+      }
+      await runToggle(failed);
+    });
+  }, [failedToggle, fetchAgenda, readSavedDone, runToggle, withItemReserved]);
 
   const progress = summary?.progress;
   return [
@@ -197,20 +398,25 @@ export const useHomeViewModel = (
       error,
       summary,
       progressLabel: `${progress?.completed ?? 0}/${progress?.total ?? 0}`,
-      sheetStage,
-      panelAchievements,
+      name,
+      balance,
+      constellation,
+      achievements,
+      todayItems,
+      starCelebration,
+      focused,
+      toggleFailed: failedToggle !== null,
     },
     {
       retry,
-      refresh: fetchHome,
-      handleCycleSheetStage,
-      handleCollapseSheet,
-      handleExpandSheet,
-      handleReduceSheet,
-      handleSetSheetStage,
+      refresh: refreshAll,
+      toggleTodayItem,
+      retryToggle,
       handleOpenFocus,
       handleOpenSettings,
       handleOpenAchievements,
+      handleOpenCosmos,
+      handleOpenTasks,
     },
   ];
 };

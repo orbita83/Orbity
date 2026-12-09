@@ -61,6 +61,28 @@ const createUseCases = () => {
 };
 
 describe("useNewRoutineViewModel", () => {
+  it("ODS 1.4: atalho troca os dias, sugestão não repete passo e a descrição abre pelo botão", async () => {
+    const { useCases } = createUseCases();
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+
+    await act(async () => result.current[1].setDays([6, 0]));
+    expect(result.current[0].days).toEqual([0, 6]);
+    await act(async () => result.current[1].setDays([1, 2, 3, 4, 5]));
+    expect(result.current[0].days).toEqual([1, 2, 3, 4, 5]);
+
+    await act(async () => result.current[1].addSuggestedTask("Fazer exercícios"));
+    await act(async () => result.current[1].addSuggestedTask("Fazer exercícios"));
+    expect(result.current[0].tasks).toEqual(["Fazer exercícios"]);
+
+    expect(result.current[0].descriptionOpen).toBe(false);
+    await act(async () => result.current[1].openDescription());
+    expect(result.current[0].descriptionOpen).toBe(true);
+    await act(async () => result.current[1].reset());
+    expect(result.current[0].descriptionOpen).toBe(false);
+    await act(async () => result.current[1].setDescription("Cap. 2"));
+    expect(result.current[0].descriptionOpen).toBe(true);
+  });
+
   it("RF-0007 e RF-0012: exige nome e pelo menos um dia sem chamar o caso de uso nem perder o que foi digitado", async () => {
     const { useCases } = createUseCases();
     const create = jest.spyOn(useCases, "createRoutine");

@@ -1,5 +1,7 @@
 # Tela inicial cósmica — protótipo para revisão
 
+> **Substituída na 1.4 (03/12/2026):** a Tela Inicial não tem mais planeta central nem painel deslizante. Vale o [padrão F1/F2](05-padroes.md#2-navegação-e-modo-foco-f1-f2) da 1.4; o texto abaixo é só histórico.
+
 > **Status (2026-11-15):** registro histórico do protótipo `feat/tela-principal-prototipo`. Desde a D23 do design, a Tela Inicial segue o protótipo do Claude Design ("Orbity · Protótipo Início e Tarefas", telas 1, 1.1 e 1.2); a tabela abaixo já reflete essa troca. Os valores visuais passam a seguir os tokens do ODS 1.2.0, conforme a tabela de tokens aprovada no design [`tela-inicial-base.md`](../docs/designs/tela-inicial-base.md) (Etapa 0.2a). A variante `appearance="cosmic"` deu lugar a `theme={themes.cosmic}`, e a sessão de foco, a última sessão e os diálogos ficaram fora da primeira entrega. Onde este texto divergir de [02-tokens.md](02-tokens.md) ou de [05-padroes.md](05-padroes.md), valem esses documentos.
 
 Direção visual autorizada pelo operador em 22/10/2026, baseada na referência de três telas fornecida na conversa. Para esta tela, esta especificação substitui as restrições anteriores de paleta, tipografia, geometria do planeta e comportamento de ocultação da navbar. Os componentes existentes continuam com seus temas claro e escuro; `PrimaryButton` e `NavBar` possuem a variante explícita `appearance="cosmic"`.

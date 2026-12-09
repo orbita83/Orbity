@@ -4,6 +4,16 @@
 >
 > Continua o registro de estrelas da #214 (migração v5, `IStarDataSource`). A revisão `/egm:egm-review` foi dispensada pelo operador (EGM é opcional, `AGENTS.md`, Seção 4), que aprovou o design depois da prévia interativa em 01/12/2026.
 
+## Atualização da 1.4: estrelas pela dificuldade e Coletar (03/12/2026)
+
+Aprovada pelo operador junto com a página 0.4 do protótipo. Diverge deste design nestes pontos, e onde divergir vale esta seção:
+
+- **Recompensa pela dificuldade (substitui "uma estrela por conquista"):** cada definição tem `reward`: 1 inicial, 2 média, 3 difícil, 5 épica e 2 nas secretas (`ACHIEVEMENT_REWARD` em `achievement.ts`). A meta continua sendo por ação, nunca por tempo sozinho.
+- **Coleta manual:** desbloquear não credita mais a estrela. `IAchievementUseCases` ganha `collectStars(id)` e `collectAllStars()`; cada estrela usa a chave `achievement:<id>` (a primeira) ou `achievement:<id>:<n>`, então coletar de novo não duplica. A estrela que a versão anterior concedeu sozinha conta como a primeira coletada. `AchievementProgress` ganha `collected`.
+- **Som:** coletar toca o som da moeda por `ISoundService` (implementado com `expo-audio` na infraestrutura, [ADR-0006](../05-architecture/decisions/ADR-0006.md)); a falha do som nunca quebra a coleta.
+- **Tela:** saldo `CoinBalance` no cabeçalho, aviso com **Coletar tudo**, chip com o valor e **Coletar** em cada conquista, moedas que voam até o saldo e anúncio para o leitor de tela. O toast diz "N estrelas para coletar" (D5 e CUJ 1 passam a valer com essa troca; no CUJ 1, o total sobe 1 com a sequência e mais 1 quando o estudante coleta).
+- **Economia em aberto:** com 1 estrela por dia e o foco a 1 estrela por 10 min, as 49 estrelas das quatro constelações acabam em cerca de 8 a 9 dias de uso; as conquistas são cerca de 20% da renda. O ritmo do foco e o preço das constelações não mudaram nesta entrega.
+
 ## Overview
 
 As conquistas passam a fazer parte do domínio. Esta mudança cria:

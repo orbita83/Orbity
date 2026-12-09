@@ -16,6 +16,8 @@ export type PlanetIllustrationProps = {
   focusActive?: boolean;
   /** Estágio progressivo de evolução visual durante a sessão ativa (RN-0006 CA-02, CA-03). */
   focusStage?: PlanetFocusStage;
+  /** Sem a lua, os asteroides e a quinta cratera, como o planeta das boas-vindas do onboarding (protótipo 0.4). */
+  bare?: boolean;
 };
 
 export type PlanetFocusOverlayProps = {
@@ -104,7 +106,7 @@ export const PlanetFocusOverlay = ({ focusStage }: PlanetFocusOverlayProps) => {
 
 // Camadas do protótipo do Claude Design: brilho, anel de trás, esfera com crateras,
 // metade da frente do anel, lua e dois asteroides. Tudo vetorial, sem imagem.
-export const PlanetIllustration = ({ focusActive = false, focusStage = 0 }: PlanetIllustrationProps = {}) => {
+export const PlanetIllustration = ({ focusActive = false, focusStage = 0, bare = false }: PlanetIllustrationProps = {}) => {
   const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const id = (name: string) => `planet-${instanceId}-${name}`;
   const paint = (name: string) => `url(#${id(name)})`;
@@ -163,7 +165,7 @@ export const PlanetIllustration = ({ focusActive = false, focusStage = 0 }: Plan
         <Ellipse cx={181} cy={101} rx={13} ry={9} fill={color.relief} opacity={0.45} />
         <Ellipse cx={179} cy={191} rx={21} ry={13} fill={color.shadow} opacity={0.5} />
         <Ellipse cx={119} cy={86} rx={9} ry={6} fill={color.light} opacity={0.45} />
-        <Ellipse cx={204} cy={144} rx={8} ry={6} fill={color.relief} opacity={0.5} />
+        {bare ? null : <Ellipse cx={204} cy={144} rx={8} ry={6} fill={color.relief} opacity={0.5} />}
       </G>
       <Circle cx={cx} cy={cy} r={r - 1} fill="none" stroke={color.border} strokeWidth={2} />
 
@@ -172,10 +174,14 @@ export const PlanetIllustration = ({ focusActive = false, focusStage = 0 }: Plan
         <Path d={highlightArc} fill="none" stroke={color.ringHighlight} strokeWidth={2} opacity={0.8} />
       </G>
 
-      <Circle cx={28} cy={40} r={28} fill={paint("moonGlow")} />
-      <Circle cx={28} cy={40} r={22} fill={paint("moon")} />
-      <Ellipse cx={249} cy={224} rx={13} ry={10} transform="rotate(18 249 224)" fill={paint("rock")} />
-      <Ellipse cx={237} cy={37} rx={9} ry={7} fill={paint("rock")} />
+      {bare ? null : (
+        <G>
+          <Circle cx={28} cy={40} r={28} fill={paint("moonGlow")} />
+          <Circle cx={28} cy={40} r={22} fill={paint("moon")} />
+          <Ellipse cx={249} cy={224} rx={13} ry={10} transform="rotate(18 249 224)" fill={paint("rock")} />
+          <Ellipse cx={237} cy={37} rx={9} ry={7} fill={paint("rock")} />
+        </G>
+      )}
 
       {/* Atributos orbitais progressivos exclusivos de sessão ativa (RN-0006 CA-02). */}
       {showFocusEvolution ? <FocusStarsGroup focusStage={focusStage} /> : null}

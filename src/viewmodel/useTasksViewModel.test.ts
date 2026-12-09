@@ -93,8 +93,14 @@ describe("useTasksViewModel", () => {
     await act(async () => result.current[1].toggleSelected("b"));
     expect(result.current[0].selectedIds).toEqual(["c"]);
 
-    await act(async () => result.current[1].selectAll());
+    await act(async () => result.current[1].toggleSelectAll());
     expect(result.current[0].selectedIds).toEqual(["a", "b", "c", "d"]);
+    expect(result.current[0].allSelected).toBe(true);
+
+    // ODS 1.4: com todas marcadas, "Limpar" desmarca todas e a seleção continua aberta.
+    await act(async () => result.current[1].toggleSelectAll());
+    expect(result.current[0].selectedIds).toEqual([]);
+    expect(result.current[0].selectionMode).toBe(true);
 
     await act(async () => result.current[1].cancelSelection());
     expect(result.current[0].selectionMode).toBe(false);
@@ -123,7 +129,12 @@ describe("useTasksViewModel", () => {
 
     await act(async () => result.current[1].cancelDelete());
     expect(result.current[0].totalCount).toBe(4);
+    // Cancelar a exclusão sai da seleção: nada fica marcado.
+    expect(result.current[0].confirmDeleteVisible).toBe(false);
+    expect(result.current[0].selectionMode).toBe(false);
+    expect(result.current[0].selectedIds).toEqual([]);
 
+    await act(async () => result.current[1].startSelection("a"));
     await act(async () => result.current[1].requestDelete());
     await act(async () => result.current[1].confirmDelete());
     expect(result.current[0].totalCount).toBe(3);

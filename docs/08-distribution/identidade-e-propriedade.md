@@ -184,7 +184,7 @@ Administrar o repositório GitHub **não** confere, automaticamente, propriedade
 
 **Alteração destas definições:** qualquer mudança de proprietário, responsável ou identificador deve ser proposta por Pull Request que atualize este documento, aprovada conforme o fluxo de revisão do [`CONTRIBUTING.md`](../../CONTRIBUTING.md) e registrada na [Seção 10](#10-registro-de-decisões).
 
-**Dados pessoais:** este documento identifica responsáveis apenas por seus usuários GitHub. E-mails, telefones, documentos pessoais e dados de pagamento não devem ser registrados no repositório.
+**Dados pessoais e contato institucional:** este documento identifica responsáveis por seus usuários GitHub e, quando expressamente autorizado pelo responsável e registrado neste documento, pelo nome público. Endereços institucionais expressamente autorizados para divulgação podem ser registrados, incluindo o canal oficial de suporte documentado em [política de privacidade](./politica-de-privacidade.md#decisões-e-revisão-de-04122026--conclusão-da-176-em-andamento). E-mails pessoais, telefones, documentos pessoais e dados de pagamento não devem ser registrados no repositório. A autorização de divulgação do contato não comprova o funcionamento nem o acompanhamento do canal.
 
 ## 8. Segurança e controle de acesso
 
@@ -245,6 +245,17 @@ Atualização confirmada pelo operador em 24/11/2026 e aprovada e integrada pelo
 | ------- | ----- | ------ | ----------- | ---- |
 | Proprietário Google Play atual | Conta pessoal, titular @Cassiosampaio2016; substitui a atribuição histórica a @MateusARJ | Aprovado | @Cassiosampaio2016 | 25/11/2026 |
 | Administração de publicação atual | Aprovação de releases e submissões por @Cassiosampaio2016, confirmada separadamente pelo operador | Aprovado | @Cassiosampaio2016 | 25/11/2026 |
+
+### 10.1. Identidade pública e manutenção da política — 04/12/2026
+
+Decisões confirmadas expressamente pelo operador @Cassiosampaio2016 na atividade da #176 e aplicadas à revisão do HTML no PR #361. O status `Proposto` abaixo indica que a formalização pela revisão da equipe ainda está pendente; não indica ausência de autorização do operador para preparar a alteração.
+
+| Decisão | Valor | Status | Responsável | Data |
+| ------- | ----- | ------ | ----------- | ---- |
+| Nome público do desenvolvedor | Cássio Sampaio | Proposto | @Cassiosampaio2016; revisão pela equipe | 04/12/2026 |
+| Manutenção da política de privacidade | Equipe de desenvolvimento do Orbity | Proposto | Equipe Orbity | 04/12/2026 |
+
+O nome público não redefine a titularidade administrativa da Seção 5 nem declara razão social, CNPJ ou encarregado. A identificação na ficha da loja e a publicação da revisão ainda precisam ser verificadas; não foram alteradas no Console nesta atividade. O procedimento operacional de manutenção e revisão semestral permanece em [política de privacidade](./politica-de-privacidade.md#manutenção).
 
 ## 11. Pendências para desbloquear as próximas tarefas
 

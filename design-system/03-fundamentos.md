@@ -51,7 +51,7 @@ Para componentes em qualquer tema:
 - Adote Material Symbols como conjunto padrão de ícones do Orbity. (Adaptado)
 - Use ícones de 24 dp como tamanho padrão para ações e elementos de navegação. (Herdado)
 - Adicione um rótulo textual aos ícones que não sejam universalmente reconhecíveis. (Adaptado)
-- Na navbar, use `home`, `description`, `autorenew`, `star` e `person` para Início, Tarefas, Rotinas, Cosmos e Perfil. `star` substitui `auto_awesome` na 1.2; `autorenew` permanece para Rotinas porque representa repetição. (Adaptado, 1.2)
+- Na navbar, use `home`, `description`, `autorenew` e `star` para Início, Tarefas, Rotinas e Cosmos. `star` substitui `auto_awesome` na 1.2; `autorenew` permanece para Rotinas porque representa repetição. (Adaptado, 1.2)
 - Forneça uma descrição acessível para ícones informativos e nomes acessíveis para controles interativos. (Herdado)
 
 ## Elevação

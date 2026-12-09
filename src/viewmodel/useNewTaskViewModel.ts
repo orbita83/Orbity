@@ -2,7 +2,9 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
+import { formatMinutes, parseDisplayDate, parseMinutes, toDisplayDate } from "@/model/entities/displayDate";
 import type { LocalDate } from "@/model/entities/localDate";
+import { weekdayOf } from "@/model/entities/routine";
 import { type TaskCategoryId } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
@@ -52,7 +54,39 @@ export type NewTaskState = {
   submitting: boolean;
   created: boolean;
   editing?: boolean;
+  /** Faixa "Quando" (ODS 1.4): hoje e os sete dias seguintes. */
+  dayStrip: readonly StripDay[];
+  /** Dia escolhido (`null`: sem data). */
+  selectedDay: StripDay | null;
+  /** Início, término e duração em minutos desde a meia-noite (`null`: sem horário). */
+  startMinutes: number | null;
+  endMinutes: number | null;
+  durationMinutes: number | null;
+  /**
+   * Término salvo em outro dia (tarefa criada antes da 1.4), mantido como está até o estudante mudar o horário
+   * ou o dia: a tela mostra "Termina em …" para nada sumir sem aviso.
+   */
+  otherDayEnd?: { readonly date: string; readonly time: string } | null;
+  /** O término salvo em outro dia passou para o mesmo dia do início por uma mudança do estudante: a tela avisa. */
+  endMovedToSameDay?: boolean;
+  /** Grade de horas aberta: para o início ou o término; `hour` preenchido mostra os quartos de hora. */
+  timePicker: TimePickerState | null;
+  /** Descrição aberta (ou já preenchida, na edição). */
+  descriptionOpen: boolean;
 };
+
+/** Um dia da faixa "Quando": a View monta "Hoje", "Amanhã" ou o dia da semana. */
+export type StripDay = {
+  readonly value: string;
+  /** Dias a partir de hoje (0: hoje; negativo: data passada salva). */
+  readonly offset: number;
+  /** 0 = domingo … 6 = sábado. */
+  readonly weekday: number;
+  readonly day: number;
+  readonly month: number;
+};
+
+export type TimePickerState = { readonly target: "start" | "end"; readonly hour: number | null };
 
 export type NewTaskActions = {
   setField: (field: NewTaskTextField, value: string) => void;
@@ -66,6 +100,23 @@ export type NewTaskActions = {
   handleClose: () => void;
   /** Abre a tela do sistema para permitir alarmes exatos e volta para a lista de Tarefas (#293). */
   allowExactReminders: () => void;
+  /** Escolhe o dia (`dd/mm/aaaa`) ou "Sem data" (vazio, que também tira o horário). */
+  selectDay: (value: string) => void;
+  /** Define o início mantendo a duração (atalhos Manhã, Tarde e Noite e a grade de horas). */
+  setStartMinutes: (minutes: number) => void;
+  /** − e +: muda o início em 15 minutos, mantendo a duração. */
+  shiftStart: (deltaMinutes: number) => void;
+  setDurationMinutes: (minutes: number) => void;
+  /** Término escolhido à mão, no mesmo dia e depois do início. */
+  setEndMinutes: (minutes: number) => void;
+  clearTime: () => void;
+  openTimePicker: (target: "start" | "end") => void;
+  pickHour: (hour: number) => void;
+  /** Escolhe o quarto de hora (0, 15, 30 ou 45) da hora escolhida e fecha a grade. */
+  pickQuarter: (minute: number) => void;
+  backToHours: () => void;
+  closeTimePicker: () => void;
+  openDescription: () => void;
 };
 
 const EMPTY_FIELDS: NewTaskFields = {
@@ -80,17 +131,64 @@ const EMPTY_FIELDS: NewTaskFields = {
 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
+/** Faixa "Quando": hoje e os sete dias seguintes (ODS 1.4). */
+export const DAY_STRIP_DAYS = 8;
+/** "Outra data" abre os próximos 90 dias (decisão do operador, 04/12/2026). */
+export const OTHER_DATE_DAYS = 90;
+export const DURATION_OPTIONS = [25, 50, 60, 120] as const;
+export const DEFAULT_DURATION = 60;
+/** Atalhos do Horário: Manhã 08:00, Tarde 14:00 e Noite 19:00. */
+export const PERIOD_STARTS = { morning: 8 * 60, afternoon: 14 * 60, night: 19 * 60 } as const;
+/** Horas da grade: das 6 às 23. */
+export const PICKER_FIRST_HOUR = 6;
+export const QUARTERS = [0, 15, 30, 45] as const;
+const STEP_MINUTES = 15;
+const LAST_START = 23 * 60 + 45;
+/** O término fica no mesmo dia do início. */
+export const LAST_MINUTE = 23 * 60 + 59;
+
+// A tela de Nova tarefa formata os horários pela própria ViewModel (a View não importa funções do model).
+export { formatMinutes };
+
+export function toStripDay(date: LocalDate, today: LocalDate): StripDay {
+  const offset = Math.round(
+    (Date.UTC(date.year, date.month - 1, date.day) - Date.UTC(today.year, today.month - 1, today.day)) / 86_400_000,
+  );
+  return { value: toDisplayDate(date), offset, weekday: weekdayOf(date), day: date.day, month: date.month };
+}
+
+/** Término em outro dia que o do início (só em tarefas salvas antes da 1.4). */
+const endsOnOtherDay = (fields: NewTaskFields): boolean =>
+  fields.startDate !== "" && fields.endDate !== "" && fields.endTime !== "" && fields.endDate !== fields.startDate;
+
+/** Duração atual dos campos, ou a padrão (1 h) quando ainda não há término. */
+const durationOf = (current: NewTaskFields): number => {
+  const start = parseMinutes(current.startTime);
+  const end = parseMinutes(current.endTime);
+  return start !== null && end !== null && end > start ? end - start : DEFAULT_DURATION;
+};
+
+/**
+ * Grava o horário nos campos de sempre: início e término no mesmo dia (ODS 1.4). Sem horário, tira o
+ * término; o domínio e a persistência não mudam.
+ */
+export function applySchedule(fields: NewTaskFields, start: number | null, end: number | null): NewTaskFields {
+  if (start === null) {
+    return { ...fields, startTime: "", endTime: "", endDate: "" };
+  }
+  const safeEnd = Math.min(LAST_MINUTE, Math.max(end ?? start + DEFAULT_DURATION, start + 1));
+  return { ...fields, startTime: formatMinutes(start), endTime: formatMinutes(safeEnd), endDate: fields.startDate };
+}
+
 const WEEKDAYS_PT = ["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."] as const;
 const PICKER_DAYS = 14;
 
 const pad2 = (value: number): string => String(value).padStart(2, "0");
 
-const toDisplayDate = (date: LocalDate): string => `${pad2(date.day)}/${pad2(date.month)}/${date.year}`;
-
 /** Gera opções de data a partir da data local atual (Hoje, Amanhã e próximos dias). */
-export function buildDatePickerOptions(today: LocalDate): readonly TaskPickerOption[] {
+export function buildDatePickerOptions(today: LocalDate, days = PICKER_DAYS): readonly TaskPickerOption[] {
   const options: TaskPickerOption[] = [{ id: "clear", label: "Sem data", value: "" }];
-  for (let offset = 0; offset < PICKER_DAYS; offset += 1) {
+  for (let offset = 0; offset < days; offset += 1) {
     const candidate = today.addDays(offset);
     const display = toDisplayDate(candidate);
     if (offset === 0) {
@@ -98,7 +196,7 @@ export function buildDatePickerOptions(today: LocalDate): readonly TaskPickerOpt
     } else if (offset === 1) {
       options.push({ id: "tomorrow", label: "Amanhã", hint: display, value: display });
     } else {
-      const weekday = WEEKDAYS_PT[new Date(Date.UTC(candidate.year, candidate.month - 1, candidate.day)).getUTCDay()];
+      const weekday = WEEKDAYS_PT[weekdayOf(candidate)];
       options.push({
         id: candidate.toString(),
         label: `${weekday}, ${display.slice(0, 5)}`,
@@ -211,6 +309,10 @@ export const useNewTaskViewModel = (
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState(false);
+  const [timePicker, setTimePicker] = useState<TimePickerState | null>(null);
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  // A tarefa carregada terminava em outro dia: se o término mudar para o mesmo dia, a tela avisa.
+  const [loadedOtherDayEnd, setLoadedOtherDayEnd] = useState(false);
   const mountedRef = useRef(true);
 
   if (trackedTaskId !== normalizedTaskId) {
@@ -223,6 +325,9 @@ export const useNewTaskViewModel = (
     setActivePicker(null);
     setSubmitting(false);
     setCreated(false);
+    setTimePicker(null);
+    setDescriptionExpanded(false);
+    setLoadedOtherDayEnd(false);
   }
 
   useEffect(() => {
@@ -251,10 +356,14 @@ export const useNewTaskViewModel = (
     loadCategories();
   }, [loadCategories]);
 
+  // A aba fica montada: ao voltar a ela, "Hoje" da faixa de dias acompanha a data do aparelho.
+  const [today, setToday] = useState<LocalDate>(() => useCases.todayLocal());
   useFocusEffect(
     useCallback(() => {
       loadCategories();
-    }, [loadCategories]),
+      const current = useCases.todayLocal();
+      setToday((previous) => (previous.equals(current) ? previous : current));
+    }, [loadCategories, useCases]),
   );
 
   useEffect(() => {
@@ -268,7 +377,7 @@ export const useNewTaskViewModel = (
         if (!active) {
           return;
         }
-        setFields({
+        const loaded: NewTaskFields = {
           title: found.title,
           description: found.description ?? "",
           startDate: found.startDate ?? "",
@@ -276,7 +385,9 @@ export const useNewTaskViewModel = (
           endDate: found.endDate ?? "",
           endTime: found.endTime ?? "",
           category: found.category,
-        });
+        };
+        setFields(loaded);
+        setLoadedOtherDayEnd(endsOnOtherDay(loaded));
       },
       () => {
         if (active) {
@@ -290,7 +401,100 @@ export const useNewTaskViewModel = (
     };
   }, [normalizedTaskId, useCases]);
 
-  const dateOptions = useMemo(() => buildDatePickerOptions(useCases.todayLocal()), [useCases]);
+  const dateOptions = useMemo(() => buildDatePickerOptions(today, OTHER_DATE_DAYS), [today]);
+  const dayStrip = useMemo(
+    () => Array.from({ length: DAY_STRIP_DAYS }, (_, offset) => toStripDay(today.addDays(offset), today)),
+    [today],
+  );
+  const parsedDay = parseDisplayDate(fields.startDate);
+  const selectedDay = parsedDay ? toStripDay(parsedDay, today) : null;
+  const startMinutes = parsedDay ? parseMinutes(fields.startTime) : null;
+  const parsedEnd = startMinutes === null ? null : parseMinutes(fields.endTime);
+  const endMinutes = parsedEnd !== null && startMinutes !== null && parsedEnd > startMinutes ? parsedEnd : null;
+  const otherDayEnd = startMinutes !== null && endsOnOtherDay(fields) ? { date: fields.endDate, time: fields.endTime } : null;
+  // Com o término em outro dia, nenhuma duração do mesmo dia está certa: nenhum chip fica marcado.
+  const durationMinutes =
+    otherDayEnd === null && startMinutes !== null && endMinutes !== null ? endMinutes - startMinutes : null;
+  const endMovedToSameDay = loadedOtherDayEnd && otherDayEnd === null && startMinutes !== null && fields.endTime !== "";
+
+  const updateSchedule = useCallback((change: (current: NewTaskFields) => NewTaskFields) => {
+    setFields(change);
+    setFormError(null);
+  }, []);
+
+  const selectDay = useCallback(
+    (value: string) => {
+      updateSchedule((current) => {
+        if (!value) return { ...current, startDate: "", startTime: "", endDate: "", endTime: "" };
+        const start = parseMinutes(current.startTime);
+        if (start === null) return { ...current, startDate: value, endDate: current.endTime ? value : "" };
+        // Mesmo dia, mantendo a duração: um término salvo em outro dia não fica antes do início.
+        return applySchedule({ ...current, startDate: value }, start, start + durationOf(current));
+      });
+      setActivePicker(null);
+    },
+    [updateSchedule],
+  );
+
+  const setStartMinutes = useCallback(
+    (minutes: number) => {
+      const start = Math.max(0, Math.min(LAST_START, minutes));
+      updateSchedule((current) => applySchedule(current, start, start + durationOf(current)));
+    },
+    [updateSchedule],
+  );
+
+  const shiftStart = useCallback(
+    (deltaMinutes: number) => {
+      updateSchedule((current) => {
+        const start = parseMinutes(current.startTime);
+        if (start === null) return current;
+        const next = Math.max(0, Math.min(LAST_START, start + deltaMinutes));
+        return applySchedule(current, next, next + durationOf(current));
+      });
+    },
+    [updateSchedule],
+  );
+
+  const setDurationMinutes = useCallback(
+    (minutes: number) => {
+      updateSchedule((current) => {
+        const start = parseMinutes(current.startTime);
+        return start === null ? current : applySchedule(current, start, start + minutes);
+      });
+    },
+    [updateSchedule],
+  );
+
+  const setEndMinutes = useCallback(
+    (minutes: number) => {
+      updateSchedule((current) => {
+        const start = parseMinutes(current.startTime);
+        if (start === null) return current;
+        // Término antes do início vira o primeiro quarto de hora depois dele.
+        return applySchedule(current, start, minutes > start ? minutes : start + STEP_MINUTES);
+      });
+    },
+    [updateSchedule],
+  );
+
+  const clearTime = useCallback(() => updateSchedule((current) => applySchedule(current, null, null)), [updateSchedule]);
+
+  const openTimePicker = useCallback((target: "start" | "end") => setTimePicker({ target, hour: null }), []);
+  const pickHour = useCallback((hour: number) => setTimePicker((current) => (current ? { ...current, hour } : current)), []);
+  const backToHours = useCallback(() => setTimePicker((current) => (current ? { ...current, hour: null } : current)), []);
+  const closeTimePicker = useCallback(() => setTimePicker(null), []);
+  const pickQuarter = useCallback(
+    (minute: number) => {
+      if (!timePicker || timePicker.hour === null) return;
+      const value = timePicker.hour * 60 + minute;
+      if (timePicker.target === "start") setStartMinutes(value);
+      else setEndMinutes(value);
+      setTimePicker(null);
+    },
+    [setEndMinutes, setStartMinutes, timePicker],
+  );
+  const openDescription = useCallback(() => setDescriptionExpanded(true), []);
 
   const setField = useCallback((field: NewTaskTextField, value: string) => {
     const formatted =
@@ -397,6 +601,8 @@ export const useNewTaskViewModel = (
     setActivePicker(null);
     setSubmitting(false);
     setCreated(false);
+    setTimePicker(null);
+    setDescriptionExpanded(false);
   }, []);
 
   const handleClose = useCallback(() => {
@@ -427,6 +633,15 @@ export const useNewTaskViewModel = (
       submitting,
       created,
       editing,
+      dayStrip,
+      selectedDay,
+      startMinutes,
+      endMinutes,
+      durationMinutes,
+      otherDayEnd,
+      endMovedToSameDay,
+      timePicker,
+      descriptionOpen: descriptionExpanded || fields.description.length > 0,
     },
     {
       setField,
@@ -437,6 +652,18 @@ export const useNewTaskViewModel = (
       reset,
       handleClose,
       allowExactReminders,
+      selectDay,
+      setStartMinutes,
+      shiftStart,
+      setDurationMinutes,
+      setEndMinutes,
+      clearTime,
+      openTimePicker,
+      pickHour,
+      pickQuarter,
+      backToHours,
+      closeTimePicker,
+      openDescription,
     },
   ];
 };

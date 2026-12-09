@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { CategoryTag } from "@/view/components/CategoryTag";
-import { themes } from "@/view/theme/tokens";
+import { cosmicBorders, themes } from "@/view/theme/tokens";
 
 describe("CategoryTag", () => {
   it("mostra o rótulo e anuncia a categoria ao leitor de tela", async () => {
@@ -33,6 +33,16 @@ describe("CategoryTag", () => {
       expect(tag.borderRadius).toBe(theme.radius.md);
     },
   );
+
+  it("com tom, mantém o nome acessível e pinta o ícone no tom sobre o card", async () => {
+    const theme = themes.cosmic;
+    await render(<CategoryTag label="Leitura" symbol="menu_book" hue="orange" theme={theme} />);
+
+    const tag = StyleSheet.flatten(screen.getByLabelText("Categoria: Leitura").props.style);
+    expect(tag.backgroundColor).toBe(theme.color["surface-variant"]);
+    expect(tag.borderColor).toBe(cosmicBorders.card);
+    expect(screen.getByText("Leitura")).toBeTruthy();
+  });
 
   it("respeita a escala de fonte do sistema", async () => {
     await render(<CategoryTag label="Idiomas" symbol="translate" />);

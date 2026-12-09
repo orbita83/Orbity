@@ -9,6 +9,7 @@ Este catálogo reúne os Architecture Decision Records (`ADR`) do Orbity. Cada A
 | ADR-0003 | Efeitos globais do app num componente raiz sem UI com ViewModel própria | Proposed | [ADR-0003](ADR-0003.md) |
 | ADR-0004 | Módulo nativo local para a permissão de alarmes exatos | Proposed | [ADR-0004](ADR-0004.md) |
 | ADR-0005 | Tela acesa no estudo ativo por serviço isolado de keep-awake | Proposed | [ADR-0005](ADR-0005.md) |
+| ADR-0006 | Sons de feedback com expo-audio isolados por contrato na infraestrutura | Proposed | [ADR-0006](ADR-0006.md) |
 
 ## Status de uma decisão
 

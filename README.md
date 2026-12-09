@@ -15,7 +15,7 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 [![Android](https://img.shields.io/badge/Android-alvo_principal-9333EA?style=for-the-badge&logo=android&logoColor=white)](#-build-e-distribuição-android)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/orbita83/Orbity/ci.yml?branch=development&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/orbita83/Orbity/actions/workflows/ci.yml)
-[![Versão](https://img.shields.io/badge/versão-0.1.0-A855F7?style=flat-square)](./CONTRIBUTING.md#4-processo-de-publicação-e-governança-de-releases)
+[![Versão](https://img.shields.io/badge/versão-0.2.0-A855F7?style=flat-square)](./CONTRIBUTING.md#4-processo-de-publicação-e-governança-de-releases)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-6366F1?style=flat-square)](./LICENSE)
 [![Storybook](https://img.shields.io/badge/Storybook-10-FF4785?style=flat-square&logo=storybook&logoColor=white)](./docs/storybook.md)
 [![Jest](https://img.shields.io/badge/testes-Jest-C21325?style=flat-square&logo=jest&logoColor=white)](./docs/06-quality/guia-testes.md)
@@ -73,7 +73,7 @@ Rotinas com ícone, dias da semana e tarefas próprias. Detalhe com progresso do
 Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém o planeta girando.
 
 #### 👤 Perfil
-Cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas, Categorias e Ajustes.
+Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas e Categorias.
 
 #### 🌠 Em construção
 **Cosmos** (constelação de estrelas de sequência e conquistas), **Conquistas**, **Categorias** e **Configurações** já têm rota e estão especificados no Design System.

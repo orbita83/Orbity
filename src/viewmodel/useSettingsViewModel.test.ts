@@ -3,8 +3,10 @@ import { BackHandler, Platform } from "react-native";
 import { useSettingsViewModel } from "@/viewmodel/useSettingsViewModel";
 
 const mockReplace = jest.fn();
+let mockParams: Record<string, string | undefined> = {};
 jest.mock("expo-router", () => ({
   router: { replace: (...args: unknown[]) => mockReplace(...args) },
+  useLocalSearchParams: () => mockParams,
   useFocusEffect: (callback: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import("react")>("react");
     React.useEffect(() => callback(), [callback]);
@@ -12,6 +14,11 @@ jest.mock("expo-router", () => ({
 }));
 
 describe("useSettingsViewModel", () => {
+  beforeEach(() => {
+    mockParams = {};
+    mockReplace.mockClear();
+  });
+
   it("impede abertura duplicada e libera nova tentativa ao terminar", async () => {
     let finish!: () => void;
     const openPolicy = jest.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
@@ -40,10 +47,10 @@ describe("useSettingsViewModel", () => {
     expect(openPolicy).toHaveBeenCalledTimes(2);
   });
 
-  it("volta para Meu perfil pela ação da tela", async () => {
+  it("volta para o Início pela ação da tela, de onde a engrenagem a abre", async () => {
     const { result } = await renderHook(() => useSettingsViewModel());
-    result.current[1].handleReturnToProfile();
-    expect(mockReplace).toHaveBeenCalledWith("/profile");
+    result.current[1].handleReturn();
+    expect(mockReplace).toHaveBeenCalledWith("/");
   });
 
   it("trata o voltar do Android enquanto a tela está aberta e remove o listener ao sair", async () => {
@@ -56,7 +63,7 @@ describe("useSettingsViewModel", () => {
       expect(listener).toHaveBeenCalledWith("hardwareBackPress", expect.any(Function));
       const handler = listener.mock.calls[0][1];
       expect(handler({} as never)).toBe(true);
-      expect(mockReplace).toHaveBeenCalledWith("/profile");
+      expect(mockReplace).toHaveBeenCalledWith("/");
       await view.unmount();
       expect(remove).toHaveBeenCalledTimes(1);
       expect(listener).toHaveBeenCalledTimes(1);

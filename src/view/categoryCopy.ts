@@ -1,6 +1,7 @@
 import type { Category, CategoryIconId } from "../model/entities/category";
 import type { TaskCategoryId } from "../model/entities/task";
 import type { MaterialSymbolName } from "./components/MaterialSymbol";
+import type { CategoryHue } from "./theme/tokens";
 
 /**
  * Rótulo e ícone de cada categoria de estudo (tarefas.md, T3). O domínio guarda só o id; a forma
@@ -58,6 +59,41 @@ export function getCategorySymbol(icon: string): MaterialSymbolName {
   return (CATEGORY_ICON_SYMBOLS as Readonly<Record<string, MaterialSymbolName | undefined>>)[icon] ?? NO_CATEGORY_SYMBOL;
 }
 
+/**
+ * Tom de cada ícone de categoria (ODS 1.4, "Cores de categoria"): só no ícone e no fundo dele a 12%.
+ * A categoria continua identificada pelo nome e pelo ícone, nunca só pela cor.
+ */
+export const CATEGORY_ICON_HUES: Readonly<Record<CategoryIconId, CategoryHue>> = {
+  mathematics: "sky",
+  rocket: "sky",
+  assignment: "sky",
+  reading: "orange",
+  star: "orange",
+  languages: "pink",
+  sparkle: "pink",
+  science: "lime",
+  bolt: "lime",
+  programming: "emerald",
+  document: "emerald",
+  music: "violet",
+  tag: "violet",
+  shapes: "violet",
+};
+
+/** Tom de um ícone de categoria; ícone desconhecido fica sem tom (cor neutra). */
+export function getCategoryHue(icon: string | undefined): CategoryHue | undefined {
+  return icon ? (CATEGORY_ICON_HUES as Readonly<Record<string, CategoryHue | undefined>>)[icon] : undefined;
+}
+
+/** Tom do ícone de uma rotina: o da categoria escolhida; a rotina geral fica sem tom. */
+export function getRoutineIconHue(
+  icon: string,
+  categories?: readonly Pick<Category, "id" | "icon">[],
+): CategoryHue | undefined {
+  if (icon === "general") return undefined;
+  return getCategoryHue(categories?.find((item) => item.id === icon)?.icon ?? icon);
+}
+
 /** Rótulos acessíveis em pt-BR para os 14 ícones disponíveis na escolha de categoria (issue #213). */
 export const CATEGORY_ICON_LABELS: Readonly<Record<CategoryIconId, string>> = {
   mathematics: "Cálculo",
@@ -98,12 +134,12 @@ export function resolveCategoryDisplay(
 }
 
 /**
- * Textos da tela Categorias (Perfil → Categorias, RF-0020, UC-0015, FL-0015, issue #213).
+ * Textos da tela Categorias (Configurações → Categorias, RF-0020, UC-0015, FL-0015, issue #213).
  * Todos os textos mantêm tom acolhedor e não punitivo (design-system/01-principios.md).
  */
 export const CATEGORIES_COPY = {
   title: "Categorias",
-  backLabel: "Voltar ao perfil",
+  backLabel: "Voltar às configurações",
   subtitle: "Organize suas matérias e temas de estudo do seu jeito.",
   new: "Nova categoria",
   loading: "Carregando suas categorias…",

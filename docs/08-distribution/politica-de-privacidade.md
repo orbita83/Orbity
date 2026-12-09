@@ -2,11 +2,41 @@
 
 Origem: [#176](https://github.com/orbita83/Orbity/issues/176). Refs [#79](https://github.com/orbita83/Orbity/issues/79), sem encerramento automático. Registro de 28/11/2026. Revisão humana e publicação ainda pendentes.
 
+## Evidência do AAB versionCode 2 e teste da política — 04/12/2026
+
+| Origem | Evidência confirmada | Limite |
+| --- | --- | --- |
+| Relato do operador sobre o Play Console | Versão `0.1.0`, versionCode `2`, pacote `2.aab`, lançamento em 02/12/2026 às 22:26, ativo e disponível aos testadores na faixa fechada | Horário conforme informado, sem fuso explicitado; não houve inspeção direta do Console nesta atividade |
+| [Actions, execução 46951637083](https://github.com/orbita83/Orbity/actions/runs/46951637083/job/143714381976) | Perfil Android `production`; checkout `353ddff3ef8cead35e038e8e22ba50c2c951d69a` em `development`; incremento de versionCode de 1 para 2 em 02/12 às 19:27 UTC; resultado `FINISHED` às 21:27 UTC | Logs confirmam a origem da solicitação e a conclusão do build; não são inspeção independente do AAB enviado |
+| EAS identificado pelos logs | Build ID [`b5e1f31c-57e4-44b0-91fb-c0b8d0b1ab00`](https://expo.dev/accounts/mailsons/projects/orbity/builds/b5e1f31c-57e4-44b0-91fb-c0b8d0b1ab00) | A página/JSON do EAS não foi consultada diretamente; não foi lido um valor independente de `gitCommitHash` |
+| [Manifesto do checkout](https://github.com/orbita83/Orbity/blob/353ddff3ef8cead35e038e8e22ba50c2c951d69a/app.json) | `expo.version: 0.1.0`, pacote `io.github.orbita83.orbity` | Configuração de código, sem extração do manifesto binário |
+| Confirmação do operador em 04/12/2026 | O teste de acesso à política foi realizado nessa versão `0.1.0`, versionCode `2`, do teste fechado | Relato humano, sem repetição do teste pelo agente; a data exata dessa execução não foi informada |
+
+A correspondência documental entre Console e Actions é sustentada pelo versionCode 2 e pela confirmação do operador. A identidade binária ainda não foi confrontada por SHA-256 do AAB. O build histórico de versionCode 1 é outro artefato e permanece com os limites de seu próprio recorte.
+
+A confirmação de 04/12 não altera a data nem a versão desconhecida do relato histórico de 30/11: esse relato antecede a geração do build 2. O registro atual identifica um teste no build 2 sem atribuir a ele a data anterior. Também não comprova a leitura da revisão de HTML ainda em preparação no PR #361, já que o conteúdo da URL pode mudar independentemente do app.
+
+**Situação:** a pendência de identificar a versão do teste de acesso recebe agora evidência por relato do operador e rastreabilidade documental. Continuam pendentes inspeção de permissões/rede/backup e SDKs do artefato na #79, confirmação operacional do suporte, revisão e publicação da atualização da política e vínculo/declarações pertinentes no Console (#177). Nenhum requisito de conformidade integral, resultado histórico ou issue é encerrado por este registro.
+
+## Decisões e revisão de 04/12/2026 — conclusão da #176 em andamento
+
+O operador confirmou nesta atividade:
+
+- Nome público do desenvolvedor e responsabilidade de manutenção: decisões centralizadas em [identidade e propriedade, Seção 10.1](./identidade-e-propriedade.md#101-identidade-pública-e-manutenção-da-política--04122026), com confirmação do operador e revisão formal da equipe pendente.
+- Público-alvo: **estudantes a partir de 13 anos**, incluindo adolescentes e adultos, com foco em organização acadêmica, produtividade e gerenciamento de tarefas e rotinas.
+- E-mail oficial de suporte: **suporte.orbity@gmail.com**. A confirmação do endereço não comprova recebimento de mensagem de teste ou acompanhamento da caixa; essas evidências continuam pendentes.
+
+O HTML foi atualizado com essas decisões e com dados de conquistas, Cosmos e apresentação inicial, além das bibliotecas gráficas do recorte `4f98355a890d826297c3bb044f6614e513f403db`. O [complemento do inventário](./inventario-dados-sdks.md#complemento-de-04122026--preparação-da-conclusão-da-176) registra os campos e as 30 dependências diretas de execução resolvidas no lockfile. A seção de inscrição de testadores integrada em 02/12 foi preservada.
+
+A faixa etária é decisão de produto; não comprova preenchimento de Público-alvo e conteúdo, classificação indicativa, enquadramento de todas as jurisdições ou aprovação no Play Console. Esses registros ficam na #177/#79. Foram consultadas em 04/12/2026 as fontes oficiais de [Dados do usuário](https://support.google.com/googleplay/android-developer/answer/10144311) e [Público-alvo e conteúdo](https://support.google.com/googleplay/android-developer/answer/9867159); não se presume dispensa de requisitos apenas pela idade mínima de 13 anos.
+
+O relato do teste Android no versionCode 2 e a rastreabilidade do build constam no complemento acima. Ainda faltam confirmação operacional do suporte, verificação pertinente do artefato na #79 e revisão/publicação desta atualização. As limitações do artefato permanecem explícitas; nenhuma inspeção de binário, captura de tráfego, restauração, envio de e-mail ou alteração do Console foi realizada. A #176 permanece aberta.
+
 ## Decisões aprovadas pelo operador
 
 - Hospedagem: GitHub Pages, em `https://orbita83.github.io/Orbity/privacidade/`.
 - Contato: `suporte.orbity@gmail.com`, informado como criado, configurado e disponível; nenhum e-mail de teste foi enviado nesta tarefa.
-- Manutenção: equipe de desenvolvimento do Orbity; aprovação pelos revisores da equipe.
+- Responsabilidade de manutenção: consultar [identidade e propriedade, Seção 10.1](./identidade-e-propriedade.md#101-identidade-pública-e-manutenção-da-política--04122026); aprovação pelos revisores da equipe.
 - Revisão a cada seis meses e sempre que mudarem práticas de dados, permissões, SDKs ou serviços externos.
 - Processo: Issue → implementação → Pull Request → revisão → publicação.
 - Histórico: commits, PRs e data da última atualização no texto. Mudanças relevantes devem ser comunicadas aos usuários; definir o canal na respectiva atualização, pois não existe comunicação automática implementada.

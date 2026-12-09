@@ -20,15 +20,15 @@ const findImageSource = (node: unknown): unknown => {
 };
 
 describe("AchievementToast", () => {
-  it("anuncia a conquista, a estrela e abre ao tocar", async () => {
+  it("anuncia a conquista, as estrelas para coletar e abre ao tocar", async () => {
     const onPress = jest.fn();
     await render(
-      <AchievementToast achievement={byId("first-task")} queued={0} leaving={false} reduceMotion onPress={onPress} />,
+      <AchievementToast achievement={byId("tasks-10")} queued={0} leaving={false} reduceMotion onPress={onPress} />,
     );
 
-    const toast = screen.getByRole("button", { name: /Conquista alcançada! Primeira tarefa\. \+1 estrela\. Toque/ });
+    const toast = screen.getByRole("button", { name: /Conquista alcançada! Ritmo de estudo\. 2 estrelas para coletar\. Toque/ });
     expect(toast.props.accessibilityLiveRegion).toBe("polite");
-    expect(screen.getByText(ACHIEVEMENTS_COPY["toast.reward"])).toBeTruthy();
+    expect(screen.getByText("2 estrelas para coletar")).toBeTruthy();
     await fireEvent.press(toast);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AchievementDefinition } from "@/model/entities/achievement";
 import type { UnlockedWorldEvent } from "@/model/entities/cosmos";
-import { ACHIEVEMENTS_COPY, ACHIEVEMENT_ICON_SYMBOLS, formatAchievementsCopy } from "../achievementsCopy";
+import { ACHIEVEMENTS_COPY, ACHIEVEMENT_ICON_SYMBOLS, formatAchievementsCopy, formatStars } from "../achievementsCopy";
 import { planetImages } from "../planetImages";
 import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
 import { AchievementBadge } from "./AchievementBadge";
-import { MaterialSymbol } from "./MaterialSymbol";
+import { CoinIcon } from "./CoinIcon";
 
 const theme = themes.cosmic;
 const [x1, y1, x2, y2] = theme.motion.easingStandard;
@@ -61,7 +61,7 @@ export const AchievementToast = ({
   const title = planet ? planet.world.name : achievement!.title;
   const rewardText = planet
     ? `+${planet.bonus} ${planet.bonus === 1 ? "estrela bônus" : "estrelas bônus"}`
-    : ACHIEVEMENTS_COPY["toast.reward"];
+    : formatAchievementsCopy("toast.reward", { stars: formatStars(achievement!.reward) });
   const accessibilityLabel = planet
     ? `${heading} ${title}. ${rewardText}. Toque para fechar.`
     : formatAchievementsCopy("toast.label", {
@@ -108,7 +108,7 @@ export const AchievementToast = ({
             {title}
           </Text>
           <View style={styles.reward}>
-            <MaterialSymbol name="star" filled color={cosmicColors.focus} size={theme.space.md} />
+            <CoinIcon size="badge" />
             <Text allowFontScaling style={styles.rewardLabel}>
               {rewardText}
             </Text>

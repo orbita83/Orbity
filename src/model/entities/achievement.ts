@@ -42,6 +42,11 @@ export type AchievementDefinition = {
   readonly icon: AchievementIcon;
   /** Secreta: fica fora da lista e da busca até ser descoberta (conquistas.md D13). */
   readonly hidden: boolean;
+  /**
+   * Estrelas que a conquista vale, coletadas pelo estudante (ODS 1.4, economia de estrelas): 1 inicial,
+   * 2 média, 3 difícil e 5 épica; as secretas valem 2.
+   */
+  readonly reward: number;
 };
 
 export type AchievementMetrics = Readonly<Record<AchievementMetric, number>>;
@@ -61,6 +66,8 @@ export type AchievementProgress = {
   readonly current: number;
   readonly unlocked: boolean;
   readonly unlockedDate: LocalDate | null;
+  /** Estrelas desta conquista já coletadas (0 até `definition.reward`). */
+  readonly collected: number;
 };
 
 /** Ação do estudante que disparou a verificação (conquistas.md D14). */
@@ -79,26 +86,31 @@ const define = (
   metric: AchievementMetric,
   target: number,
   icon: AchievementIcon,
+  reward: number,
   hidden = false,
-): AchievementDefinition => Object.freeze({ id, title, criterion, metric, target, icon, hidden });
+): AchievementDefinition => Object.freeze({ id, title, criterion, metric, target, icon, hidden, reward });
+
+/** Valor de cada conquista por dificuldade (ODS 1.4): nenhuma vale mais que cerca de um dia de estudo, exceto a épica. */
+export const ACHIEVEMENT_REWARD = Object.freeze({ initial: 1, medium: 2, hard: 3, epic: 5, secret: 2 });
+const R = ACHIEVEMENT_REWARD;
 
 /** Catálogo inicial da 0.2.0 (conquistas.md, "Catálogo"). Textos encorajadores (01-principios.md). */
 export const ACHIEVEMENT_CATALOG: readonly AchievementDefinition[] = Object.freeze([
-  define("first-task", "Primeira tarefa", "Conclua sua primeira tarefa.", "completedTasks", 1, "task"),
-  define("tasks-10", "Ritmo de estudo", "Conclua 10 tarefas.", "completedTasks", 10, "list"),
-  define("tasks-50", "Mente em órbita", "Conclua 50 tarefas.", "completedTasks", 50, "orbit"),
-  define("first-routine", "Primeira rotina", "Conclua sua primeira rotina.", "completedRoutines", 1, "routine"),
-  define("routines-10", "Rotina em dia", "Conclua 10 rotinas.", "completedRoutines", 10, "routine"),
-  define("first-focus", "Primeira sessão de foco", "Conclua sua primeira sessão de foco.", "focusSessions", 1, "timer"),
-  define("stars-5", "Primeira constelação", "Reúna 5 estrelas.", "stars", 5, "star"),
-  define("stars-20", "Céu estrelado", "Reúna 20 estrelas.", "stars", 20, "sky"),
-  define("streak-3", "Sequência de 3 dias", "Estude por 3 dias seguidos.", "currentStreak", 3, "fire"),
-  define("streak-7", "Sequência de 7 dias", "Estude por 7 dias seguidos.", "currentStreak", 7, "target"),
-  define("streak-14", "Sequência de 14 dias", "Estude por 14 dias seguidos.", "currentStreak", 14, "bolt"),
-  define("streak-30", "Sequência de 30 dias", "Estude por 30 dias seguidos.", "currentStreak", 30, "trophy"),
-  define("night-owl", "Coruja do cosmos", "Conclua uma tarefa entre meia-noite e 5h.", "nightCompletions", 1, "moon", true),
-  define("early-light", "Primeira luz", "Conclua uma tarefa entre 5h e 7h.", "earlyCompletions", 1, "sun", true),
-  define("marathon", "Maratona de estudos", "Conclua 5 tarefas no mesmo dia.", "tasksCompletedToday", 5, "bolt", true),
+  define("first-task", "Primeira tarefa", "Conclua sua primeira tarefa.", "completedTasks", 1, "task", R.initial),
+  define("tasks-10", "Ritmo de estudo", "Conclua 10 tarefas.", "completedTasks", 10, "list", R.medium),
+  define("tasks-50", "Mente em órbita", "Conclua 50 tarefas.", "completedTasks", 50, "orbit", R.hard),
+  define("first-routine", "Primeira rotina", "Conclua sua primeira rotina.", "completedRoutines", 1, "routine", R.initial),
+  define("routines-10", "Rotina em dia", "Conclua 10 rotinas.", "completedRoutines", 10, "routine", R.medium),
+  define("first-focus", "Primeira sessão de foco", "Conclua sua primeira sessão de foco.", "focusSessions", 1, "timer", R.initial),
+  define("stars-5", "Primeira constelação", "Reúna 5 estrelas.", "stars", 5, "star", R.initial),
+  define("stars-20", "Céu estrelado", "Reúna 20 estrelas.", "stars", 20, "sky", R.medium),
+  define("streak-3", "Sequência de 3 dias", "Estude por 3 dias seguidos.", "currentStreak", 3, "fire", R.initial),
+  define("streak-7", "Sequência de 7 dias", "Estude por 7 dias seguidos.", "currentStreak", 7, "target", R.medium),
+  define("streak-14", "Sequência de 14 dias", "Estude por 14 dias seguidos.", "currentStreak", 14, "bolt", R.hard),
+  define("streak-30", "Sequência de 30 dias", "Estude por 30 dias seguidos.", "currentStreak", 30, "trophy", R.epic),
+  define("night-owl", "Coruja do cosmos", "Conclua uma tarefa entre meia-noite e 5h.", "nightCompletions", 1, "moon", R.secret, true),
+  define("early-light", "Primeira luz", "Conclua uma tarefa entre 5h e 7h.", "earlyCompletions", 1, "sun", R.secret, true),
+  define("marathon", "Maratona de estudos", "Conclua 5 tarefas no mesmo dia.", "tasksCompletedToday", 5, "bolt", R.secret, true),
   define(
     "comeback",
     "De volta à órbita",
@@ -106,9 +118,10 @@ export const ACHIEVEMENT_CATALOG: readonly AchievementDefinition[] = Object.free
     "comebacks",
     1,
     "orbit",
+    R.secret,
     true,
   ),
-  define("deep-focus", "Foco profundo", "Complete 4 ciclos de foco numa mesma sessão.", "maxFocusCycles", 4, "timer", true),
+  define("deep-focus", "Foco profundo", "Complete 4 ciclos de foco numa mesma sessão.", "maxFocusCycles", 4, "timer", R.secret, true),
 ]);
 
 /** Pausa mínima, em dias sem estudo, para contar um retorno (conquista "De volta à órbita"). */

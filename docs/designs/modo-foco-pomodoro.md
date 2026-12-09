@@ -5,6 +5,14 @@
 >
 > Continua `tela-inicial-base.md` (D2, D5, D10, D11, D19 e D23) e reutiliza o serviço de notificações locais do [ADR-0002](../05-architecture/decisions/ADR-0002.md) (#209). A revisão `/egm:egm-review` é opcional (`AGENTS.md`, Seção 4).
 
+## Atualização da 1.4: configuração enxuta e carga da barra (03/12/2026)
+
+Aprovada pelo operador com a página 0.4 do protótipo. Só a apresentação mudou; a ViewModel, os casos de uso e a persistência continuam como abaixo.
+
+- **Entrada:** o Modo Foco abre pelo card do Modo Foco da nova Tela Inicial (o `FocusBottomSheet` citado em D1 saiu).
+- **Configuração:** um card com a atividade numa linha que abre o seletor (`TaskPickerModal`, itens `radio`), a duração num passo −/+ sobre `FOCUS_DURATIONS` (papel `adjustable`, ações de aumentar e diminuir) e o rendimento por bloco com a moeda. O botão **Iniciar foco** tem o reflexo laminado.
+- **Sessão:** a barra do ciclo usa `ChargeBar` (`effect.charge.*`, versão calma) e o aviso de pausa ou de ciclo concluído fica num espaço de altura fixa, para nada saltar.
+
 ## Overview
 
 O Modo Foco deixa de ser apenas uma trava estática no painel da Tela Inicial e passa a contar o tempo de verdade por meio de um cronômetro pomodoro persistido em SQLite (migração **v7**). Toda sessão exige vínculo obrigatório com uma tarefa avulsa ou rotina ativa ([RN-0001](../02-requirements/business-rules/RN-0001.md)), usa as durações de foco de 5 a 30 minutos e o bloco de 45 minutos ([RF-0019](../02-requirements/functional/RF-0019.md)), alterna com pausas curtas (5 min) e longas (15 min a cada 4 ciclos), agenda aviso local de término de ciclo (`focus-cycle-end`) e evolui os atributos visuais do planeta durante o foco ([RN-0006](../02-requirements/business-rules/RN-0006.md)).

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { cosmicBorders, themes } from "../theme/tokens";
 import { MaterialSymbol } from "./MaterialSymbol";
@@ -19,6 +20,11 @@ export type SuccessDialogProps = {
    */
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
+  /**
+   * Ilustração decorativa no lugar do ✓ (ex.: o quadro de 96 dp da categoria em "Tarefa criada!", ODS 1.4).
+   * Fica oculta do leitor de tela; o título e a mensagem dizem o que aconteceu.
+   */
+  illustration?: ReactNode;
 };
 
 /** Variante de sucesso do Modal do ODS (ex.: "Tarefa criada!", protótipo 2.2). */
@@ -30,6 +36,7 @@ export const SuccessDialog = ({
   onClose,
   secondaryActionLabel,
   onSecondaryAction,
+  illustration,
 }: SuccessDialogProps) => (
   <Modal
     visible={visible}
@@ -56,9 +63,15 @@ export const SuccessDialog = ({
         >
           <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
         </Pressable>
-        <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.icon}>
-          <MaterialSymbol name="check" color={theme.color.success} size={theme.size.dialogIcon / 2} />
-        </View>
+        {illustration ? (
+          <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.illustration}>
+            {illustration}
+          </View>
+        ) : (
+          <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.icon}>
+            <MaterialSymbol name="check" color={theme.color.success} size={theme.size.dialogIcon / 2} />
+          </View>
+        )}
         <View style={styles.texts}>
           <Text accessibilityRole="header" allowFontScaling style={styles.title}>
             {title}
@@ -124,6 +137,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  illustration: { alignSelf: "center" },
   texts: { gap: theme.primitive["space-4"] },
   title: { ...theme.font.title, color: theme.color["on-surface"], textAlign: "center" },
   message: { ...theme.font.body, color: theme.color["on-surface-variant"], textAlign: "center" },

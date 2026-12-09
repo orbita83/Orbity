@@ -4,7 +4,7 @@ import type { PlanetFocusStage } from "../../viewmodel/useFocusSessionViewModel"
 import { HOME_COPY, formatCopy, streakUnit } from "../homeCopy";
 import { planetColors, themes } from "../theme/tokens";
 import { PLANET_SPHERE_RATIO } from "../proceduralPlanetShader";
-import { PLANET_ARTBOARD, PLANET_SPHERE, PlanetFocusOverlay } from "./PlanetIllustration";
+import { PLANET_ARTBOARD, PLANET_SPHERE, PlanetFocusOverlay, PlanetIllustration } from "./PlanetIllustration";
 import { ProceduralPlanet } from "./ProceduralPlanet";
 
 const theme = themes.cosmic;
@@ -24,6 +24,8 @@ export type PlanetStreakViewProps = {
   reduceMotion?: boolean;
   /** Exibe o contador textual de sequência sobre o planeta (padrão: true). */
   showStreakText?: boolean;
+  /** Desenha o planeta parado do protótipo (`PlanetIllustration`) no lugar do planeta animado (`ProceduralPlanet`). */
+  still?: boolean;
 };
 
 /** Planeta com o número da sequência como texto real (visualizacao-sequencia.md e RN-0006). */
@@ -34,6 +36,7 @@ export const PlanetStreakView = ({
   focusStage = 0,
   reduceMotion = false,
   showStreakText = true,
+  still = false,
 }: PlanetStreakViewProps) => {
   const [pulse] = useState(() => new Animated.Value(1));
   const activeStage: PlanetFocusStage = focusActive ? focusStage : 0;
@@ -90,9 +93,15 @@ export const PlanetStreakView = ({
           },
         ]}
       >
-        <View pointerEvents="none" testID="planet-procedural-layer" style={styles.procedural}>
-          <ProceduralPlanet size={proceduralSide} still={reduceMotion} />
-        </View>
+        {still ? (
+          <View pointerEvents="none" testID="planet-illustration-layer" style={StyleSheet.absoluteFill}>
+            <PlanetIllustration />
+          </View>
+        ) : (
+          <View pointerEvents="none" testID="planet-procedural-layer" style={styles.procedural}>
+            <ProceduralPlanet size={proceduralSide} still={reduceMotion} />
+          </View>
+        )}
         {activeStage > 0 ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <PlanetFocusOverlay focusStage={activeStage} />

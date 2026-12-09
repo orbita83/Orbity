@@ -1,11 +1,33 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  AccessibilityInfo,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type GestureResponderEvent,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalDate } from "@/model/entities/localDate";
-import type { AchievementsActions, AchievementsState } from "@/viewmodel/useAchievementsViewModel";
-import { ACHIEVEMENTS_COPY, formatAchievementsCopy } from "./achievementsCopy";
+import {
+  pendingStarsOf,
+  type AchievementsActions,
+  type AchievementsState,
+} from "@/viewmodel/useAchievementsViewModel";
+import {
+  ACHIEVEMENTS_COPY,
+  formatAchievementsCopy,
+  formatCollectAnnouncement,
+  formatConquests,
+  formatPendingBanner,
+  formatStars,
+} from "./achievementsCopy";
 import { AchievementDetailDialog } from "./components/AchievementDetailDialog";
 import { AchievementListItem } from "./components/AchievementListItem";
+import { CoinBalance } from "./components/CoinBalance";
+import { CoinFlight, type CoinFlightRequest, type Point } from "./components/CoinFlight";
+import { CoinIcon } from "./components/CoinIcon";
 import { CosmicSky } from "./components/CosmicSky";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
 import { MaterialSymbol } from "./components/MaterialSymbol";
@@ -17,7 +39,7 @@ import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
 const theme = themes.cosmic;
 
 export type AchievementsScreenContentProps = AchievementsState &
-  Omit<AchievementsActions, "handleReturnToProfile"> & {
+  Omit<AchievementsActions, "handleReturn"> & {
     onReturn: () => void;
   };
 
@@ -39,6 +61,14 @@ export const AchievementsScreenContent = ({
   query,
   highlightId,
   selected,
+  balance,
+  pendingCount,
+  pendingStars,
+  collecting,
+  lastCollect,
+  returnTo,
+  collect,
+  collectAll,
   setQuery,
   openDetail,
   closeDetail,
@@ -47,12 +77,51 @@ export const AchievementsScreenContent = ({
 }: AchievementsScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const [searchFocused, setSearchFocused] = useState(false);
+  const [flight, setFlight] = useState<CoinFlightRequest | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const rootRef = useRef<View>(null);
+  const balanceRef = useRef<View>(null);
+  const flightStart = useRef<{ from: Point; to: Point } | null>(null);
   const positions = useRef(new Map<string, number>());
   const itemRefs = useRef(new Map<string, View>());
   const lastOpened = useRef<string | null>(null);
   const searching = query.trim() !== "";
   const firstLoad = loading && items.length === 0;
+
+  // Guarda de onde as moedas saem (o toque) e para onde vão (o saldo), em coordenadas da tela.
+  const rememberFlight = (event?: GestureResponderEvent) => {
+    flightStart.current = null;
+    const root = rootRef.current;
+    const target = balanceRef.current;
+    if (!event || !root || !target) return;
+    const { pageX, pageY } = event.nativeEvent;
+    root.measureInWindow((rootX, rootY) => {
+      target.measureInWindow((x, y, width, height) => {
+        flightStart.current = {
+          from: { x: pageX - rootX, y: pageY - rootY },
+          to: { x: x - rootX + height / 2, y: y - rootY + height / 2 },
+        };
+        // Coleta rápida: a resposta pode chegar antes da medição.
+        if (width === 0) flightStart.current = null;
+      });
+    });
+  };
+
+  // Uma coleta nova dispara as moedas e o anúncio ao leitor de tela.
+  useEffect(() => {
+    if (!lastCollect) return;
+    const start = flightStart.current;
+    if (start) setFlight({ key: lastCollect.key, from: start.from, to: start.to, count: lastCollect.amount });
+  }, [lastCollect]);
+
+  const collectFrom = (id: string) => (event?: GestureResponderEvent) => {
+    rememberFlight(event);
+    void collect(id);
+  };
+  const collectAllFrom = (event?: GestureResponderEvent) => {
+    rememberFlight(event);
+    void collectAll();
+  };
 
   // Ao chegar pelo toast, rola até a conquista em destaque.
   useEffect(() => {
@@ -78,15 +147,22 @@ export const AchievementsScreenContent = ({
     return () => clearTimeout(timer);
   }, [selected]);
 
+  const announcement = lastCollect ? formatCollectAnnouncement(lastCollect.amount, lastCollect.balance) : "";
+
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <View ref={rootRef} style={[styles.screen, { paddingTop: insets.top }]}>
       <CosmicSky />
+      {/* Anúncio discreto depois de cada coleta (o valor também aparece no saldo e no card). */}
+      <View accessibilityLiveRegion="polite" accessible={announcement !== ""} style={styles.srOnly}>
+        {announcement ? <Text key={lastCollect?.key}>{announcement}</Text> : null}
+      </View>
       <ScreenHeader
         title={ACHIEVEMENTS_COPY.title}
-        backLabel={ACHIEVEMENTS_COPY.backLabel}
+        backLabel={ACHIEVEMENTS_COPY[returnTo === "home" ? "backLabelHome" : "backLabel"]}
         onBack={onReturn}
         insetLeft={insets.left}
         insetRight={insets.right}
+        trailing={<CoinBalance ref={balanceRef} balance={balance} />}
       />
 
       <ScrollView
@@ -106,6 +182,29 @@ export const AchievementsScreenContent = ({
         <Text allowFontScaling style={styles.subtitle}>
           {ACHIEVEMENTS_COPY.subtitle}
         </Text>
+
+        {pendingCount > 1 && !searching ? (
+          <View style={styles.pendingBanner}>
+            <View style={styles.pendingRow}>
+              <CoinIcon size="text" />
+              <Text allowFontScaling style={styles.pendingText}>
+                {formatPendingBanner(pendingCount, pendingStars)}
+              </Text>
+            </View>
+            <PrimaryButton
+              theme={theme}
+              label={ACHIEVEMENTS_COPY["collect.all"]}
+              accessibilityLabel={formatAchievementsCopy("collect.allA11y", {
+                stars: formatStars(pendingStars),
+                count: formatConquests(pendingCount),
+              })}
+              busy={collecting === "all"}
+              disabled={collecting !== null}
+              shine
+              onPress={collectAllFrom}
+            />
+          </View>
+        ) : null}
 
         <View accessibilityRole="search" style={[styles.search, searchFocused && styles.searchFocused]}>
           <MaterialSymbol name="search" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
@@ -140,7 +239,7 @@ export const AchievementsScreenContent = ({
         {firstLoad ? <SkeletonCards accessibilityLabel={ACHIEVEMENTS_COPY.loading} /> : null}
 
         <View style={styles.list}>
-          {items.map((item) => (
+          {items.map((item, index) => (
             <View
               key={item.definition.id}
               onLayout={(event) => positions.current.set(item.definition.id, event.nativeEvent.layout.y)}
@@ -153,7 +252,13 @@ export const AchievementsScreenContent = ({
                 item={item}
                 unlockedOn={item.unlockedDate ? formatUnlockedDate(item.unlockedDate) : null}
                 highlighted={item.definition.id === highlightId}
+                pending={pendingStarsOf(item)}
+                collecting={collecting === item.definition.id}
+                collectDisabled={collecting !== null}
+                // Botões vizinhos brilham em momentos diferentes (effect.shine.period).
+                shineDelay={(index * theme.motion.durationMedium) % theme.motion.coinFlight}
                 onPress={() => openDetail(item.definition.id)}
+                onCollect={collectFrom(item.definition.id)}
               />
             </View>
           ))}
@@ -178,14 +283,39 @@ export const AchievementsScreenContent = ({
       <AchievementDetailDialog
         item={selected}
         unlockedOn={selected?.unlockedDate ? formatUnlockedDate(selected.unlockedDate) : null}
+        pending={selected ? pendingStarsOf(selected) : 0}
+        collecting={selected !== null && collecting === selected.definition.id}
+        collectDisabled={collecting !== null}
+        onCollect={
+          selected
+            ? () => {
+                // As moedas voam por baixo do detalhe aberto: sem origem, a coleta não dispara o voo.
+                flightStart.current = null;
+                void collect(selected.definition.id);
+              }
+            : undefined
+        }
         onClose={closeDetail}
       />
+      <CoinFlight request={flight} />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.surface },
+  srOnly: { position: "absolute", width: theme.border.widthThin, height: theme.border.widthThin, opacity: 0, overflow: "hidden" },
+  pendingBanner: {
+    gap: theme.space.sm,
+    padding: theme.space.md,
+    paddingBottom: theme.space.sm,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicColors.streakFlame,
+    backgroundColor: theme.color["action-subtle"],
+  },
+  pendingRow: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  pendingText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
   scroll: { flex: 1 },
   content: { gap: theme.space.md, paddingTop: theme.space.sm },
   subtitle: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },

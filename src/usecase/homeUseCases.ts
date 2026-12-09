@@ -2,7 +2,7 @@ import { DEFAULT_FOCUS_DURATION, FOCUS_DURATIONS } from "@/model/entities/focusD
 import { computeTotalFocusedMinutes } from "@/model/entities/focusSession";
 import type { HomeSummary } from "@/model/entities/homeSummary";
 import { createProgress } from "@/model/entities/progress";
-import { calculateStreak } from "@/model/entities/streak";
+import { buildStreakWeek, calculateStreak } from "@/model/entities/streak";
 import type { IActivityDataSource } from "@/model/datasources/iActivityDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
@@ -81,6 +81,8 @@ export class HomeUseCases implements IHomeUseCases {
         ...focusExtras,
       },
       stars: starsSummary,
+      week: buildStreakWeek(days, today),
+      localNow: this.clock.now(),
     };
   }
 }

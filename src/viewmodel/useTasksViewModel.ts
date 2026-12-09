@@ -38,9 +38,13 @@ export type TasksState = {
   selectedIds: string[];
   /** Verdadeiro quando todas as selecionadas estão fixadas; a ação passa a desafixar. */
   allSelectedPinned: boolean;
+  /** Verdadeiro quando todas as tarefas visíveis estão selecionadas: "Selecionar todas" vira "Limpar". */
+  allSelected: boolean;
   confirmDeleteVisible: boolean;
   /** Quantas tarefas a confirmação vai excluir (uma, pelo "•••", ou as selecionadas). */
   deleteCount: number;
+  /** Tarefas que a folha de confirmação lista (ODS 1.4), na ordem da lista. */
+  deleteItems: { id: string; title: string }[];
   /** Aviso curto de exclusão recente com opção de desfazer (#317). */
   deletedTasksNotice: DeletedTasksNotice | null;
   /** Categorias salvas no DataSource para exibir nome e ícone atualizados nos cards (issue #213). */
@@ -55,7 +59,8 @@ export type TasksActions = {
   startSelection: (id: string) => void;
   toggleSelected: (id: string) => void;
   cancelSelection: () => void;
-  selectAll: () => void;
+  /** "Selecionar todas" marca todas as visíveis; "Limpar", com todas marcadas, desmarca todas (ODS 1.4). */
+  toggleSelectAll: () => void;
   pinSelected: () => void;
   /** "•••" → Fixar ou Desafixar uma tarefa (menu-opcoes.md). */
   togglePinTask: (id: string) => void;
@@ -236,6 +241,11 @@ export const useTasksViewModel = (
   }, [isPrototypeMode, useCases]);
 
   const visibleTasks = useMemo(() => filterAndSortTasks(items, filter), [filter, items]);
+  const deleteItems = useMemo(() => {
+    if (!confirmDeleteVisible) return [];
+    const ids = new Set(deleteTargetId ? [deleteTargetId] : (selectedIds ?? []));
+    return items.filter((task) => ids.has(task.id)).map(({ id, title }) => ({ id, title }));
+  }, [confirmDeleteVisible, deleteTargetId, items, selectedIds]);
 
   const allSelectedPinned = useMemo(() => {
     if (!selectedIds || selectedIds.length === 0) {
@@ -281,7 +291,14 @@ export const useTasksViewModel = (
     setSelectedIds(null);
     setConfirmDeleteVisible(false);
   }, []);
-  const selectAll = useCallback(() => setSelectedIds(visibleTasks.map((task) => task.id)), [visibleTasks]);
+  const allSelected = useMemo(
+    () => visibleTasks.length > 0 && visibleTasks.every((task) => (selectedIds ?? []).includes(task.id)),
+    [selectedIds, visibleTasks],
+  );
+  const toggleSelectAll = useCallback(
+    () => setSelectedIds(allSelected ? [] : visibleTasks.map((task) => task.id)),
+    [allSelected, visibleTasks],
+  );
 
   const pinSelected = useCallback(() => {
     const ids = selectedIds ?? [];
@@ -348,9 +365,11 @@ export const useTasksViewModel = (
     setDeleteTargetId(id);
     setConfirmDeleteVisible(true);
   }, []);
+  // Cancelar a exclusão (Cancelar, véu ou voltar) também sai da seleção: nada fica marcado.
   const cancelDelete = useCallback(() => {
     setConfirmDeleteVisible(false);
     setDeleteTargetId(null);
+    setSelectedIds(null);
   }, []);
 
   const commitPendingDelete = useCallback(
@@ -466,8 +485,10 @@ export const useTasksViewModel = (
       selectionMode,
       selectedIds: selectedIds ?? [],
       allSelectedPinned,
+      allSelected,
       confirmDeleteVisible,
       deleteCount: deleteTargetId ? 1 : (selectedIds ?? []).length,
+      deleteItems,
       deletedTasksNotice,
       categories,
       loading,
@@ -479,7 +500,7 @@ export const useTasksViewModel = (
       startSelection,
       toggleSelected,
       cancelSelection,
-      selectAll,
+      toggleSelectAll,
       pinSelected,
       togglePinTask,
       requestDelete,

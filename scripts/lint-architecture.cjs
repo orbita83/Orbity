@@ -21,6 +21,7 @@ const LAYOUT_PACKAGES = ["react", "expo-router", "expo-status-bar", "expo-system
 const VIEWMODEL_PACKAGES = ["react", "react-native", "expo-router"];
 const SQLITE_EXECUTOR = "src/infra/database/expoSqlExecutor.ts";
 const NOTIFICATION_SERVICE = "src/infra/services/expoNotificationService.ts";
+const SOUND_SERVICE = "src/infra/services/expoAudioSoundService.ts";
 const PLANET_THREE_FILES = [
   "src/view/planets/mountPlanetCanvas.ts",
   "src/view/planets/planetBuilder.ts",
@@ -171,6 +172,9 @@ function checkPackage(layer, file, pkg, node) {
   if (pkg === "expo-notifications" && file !== NOTIFICATION_SERVICE) {
     return "Restrição do ADR-0002. Só o serviço de notificações da infraestrutura importa expo-notifications.";
   }
+  if (pkg === "expo-audio" && file !== SOUND_SERVICE) {
+    return "Restrição do ADR-0006. Só o serviço de som da infraestrutura importa expo-audio.";
+  }
   const allowed = {
     app: LAYOUT_PACKAGES,
     view: PRESENTATION_PACKAGES,
@@ -223,6 +227,8 @@ function checkDependency({ node, specifier, target, layer, file, support, checke
     return;
   }
   if (layer === "view" && /^assets\/.+\.(?:avif|gif|jpe?g|png|svg|webp|otf|ttf|woff2?)$/i.test(target.file)) return;
+  // ADR-0006: os sons do app ficam em assets/sounds e só o serviço de som os carrega.
+  if (file === SOUND_SERVICE && /^assets\/sounds\/.+\.wav$/i.test(target.file)) return;
 
   const [, targetLayer] = target.file.split("/");
   const targetPath = withoutExtension(target.file);

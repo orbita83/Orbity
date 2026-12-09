@@ -5,16 +5,29 @@ import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import type { Task, TaskCategoryId } from "@/model/entities/task";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
+import { parseDisplayDate, parseMinutes } from "@/model/entities/displayDate";
+import { weekdayOf } from "@/model/entities/routine";
 
-/** Tarefa como o detalhe a apresenta (protótipo 2.4), com datas e horários já em texto. */
+/** Uma ponta do "Quando" (ODS 1.4): o dia já separado e, se houver, a hora `hh:mm`. */
+export type TaskMoment = {
+  /** 0 = domingo. */
+  weekday: number;
+  day: number;
+  /** 1 a 12. */
+  month: number;
+  year: number;
+  time?: string;
+};
+
+/** Tarefa como o detalhe a apresenta (protótipo 0.4). */
 export type TaskDetails = {
   id: string;
   title: string;
   description?: string;
-  /** Início, como "19/10/2026 · 08:00". */
-  startLabel?: string;
-  /** Término, como "19/10/2026 · 09:00". */
-  endLabel?: string;
+  start?: TaskMoment;
+  end?: TaskMoment;
+  /** Minutos entre início e término, quando os dois têm hora e o término vem depois. */
+  durationMinutes?: number;
   category?: TaskCategoryId;
   completed: boolean;
 };
@@ -38,22 +51,47 @@ export type TaskDetailsActions = {
   handleEdit: () => void;
 };
 
-const joinLabel = (date?: string, time?: string) => [date, time].filter(Boolean).join(" · ") || undefined;
+const toMoment = (date?: string, time?: string): TaskMoment | undefined => {
+  const parsed = date ? parseDisplayDate(date) : null;
+  if (!parsed) return undefined;
+  const weekday = weekdayOf(parsed);
+  const minutes = time ? parseMinutes(time) : null;
+  return { weekday, day: parsed.day, month: parsed.month, year: parsed.year, time: minutes === null ? undefined : time };
+};
 
-const toDetails = (task: Task): TaskDetails => ({
-  id: task.id,
-  title: task.title,
-  description: task.description,
-  startLabel: joinLabel(task.startDate, task.startTime),
-  endLabel: joinLabel(task.endDate, task.endTime),
-  category: task.category,
-  completed: task.completed,
-});
+const toEpochMinutes = (moment: TaskMoment): number | null => {
+  const minutes = moment.time ? parseMinutes(moment.time) : null;
+  if (minutes === null) return null;
+  return Date.UTC(moment.year, moment.month - 1, moment.day) / 60_000 + minutes;
+};
+
+/** Minutos entre as duas pontas; só quando ambas têm hora e o término vem depois do início. */
+export const durationBetween = (start?: TaskMoment, end?: TaskMoment): number | undefined => {
+  if (!start || !end) return undefined;
+  const from = toEpochMinutes(start);
+  const to = toEpochMinutes(end);
+  return from !== null && to !== null && to > from ? to - from : undefined;
+};
+
+const toDetails = (task: Task): TaskDetails => {
+  const start = toMoment(task.startDate, task.startTime);
+  const end = toMoment(task.endDate, task.endTime);
+  return {
+    id: task.id,
+    title: task.title,
+    description: task.description,
+    start,
+    end,
+    durationMinutes: durationBetween(start, end),
+    category: task.category,
+    completed: task.completed,
+  };
+};
 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
 /**
- * Estado do Detalhe da tarefa (protótipo 2.4, ODS 1.3). Carrega a tarefa pelo `id` da rota,
+ * Estado do Detalhe da tarefa (protótipo 0.4, ODS 1.4). Carrega a tarefa pelo `id` da rota,
  * conclui ou reabre pelo botão do rodapé e leva à edição. A exclusão fica na lista ("•••" ou
  * toque longo), como no protótipo.
  * - `source` texto: id da tarefa; `source` objeto: tarefa de protótipo, só em memória (Storybook).

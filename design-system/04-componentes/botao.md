@@ -15,7 +15,7 @@ Aplicação no Orbity: o componente corresponde à ação “+ Nova tarefa” do
 - Não use para os filtros “Todos”, “Pendentes” e “Concluídas”: eles representam seleção.
 - Não use para marcar uma tarefa como concluída, abrir o menu de opções ou compor a navegação inferior.
 - Não use a mesma ênfase para várias ações concorrentes na mesma tela.
-- Não use nos controles de tela que apenas abrem uma confirmação de exclusão; dentro do diálogo de confirmação ([modal.md](modal.md)), o estilo primário existente é aplicado à ação explícita de confirmação, sem criar variante destrutiva vermelha.
+- Não use nos controles de tela que apenas abrem uma confirmação de exclusão. Dentro da folha de confirmação ([modal.md](modal.md)), a ação de excluir usa a variante [Destrutivo](#destrutivo-14), desde a 1.4.
 
 ## Anatomia
 
@@ -35,6 +35,9 @@ No React Native, os números de dimensão representam unidades lógicas independ
 | --- | --- | --- |
 | Primário com texto | Ação principal cujo rótulo é suficiente | `button.bg`, `button.label`, `button.radius`, `button.min-height`, `button.min-width`, `font.label`, `space.sm`, `space.md` |
 | Primário com ícone e texto | “Nova tarefa”; o ícone reforça a ação | Os mesmos tokens, com `space.sm` entre ícone e texto; token de tamanho do ícone pendente |
+| Secundário tonal (1.4) | A ação do rodapé que desfaz a principal (ex.: "Desmarcar conclusão" no detalhe da tarefa) | Fundo `color.action-subtle`, contorno `color.border-control` de 1 dp, rótulo `color.on-surface` em `font.label`, ícone de 24 dp, `button.radius`, `button.min-height`; sem reflexo; ver [Secundário tonal](#secundário-tonal-14) |
+| Texto (1.4) | Ações leves nos formulários e cabeçalhos ("Editar", "+ Adicionar descrição", "Sem horário", "Definir data") | Sem fundo, rótulo e ícone de 20 dp em `color.focus`, `font.label`, 48 dp de altura, `radius.md`; ver [Texto](#texto-14) |
+| Destrutivo (1.4) | Só o "Excluir" da folha de confirmação | `button.bg-destructive`, `button.label-destructive`, `button.radius`, `button.min-height`, `font.label` em peso 700, ícone `delete_outline` de 20 dp; ver [Destrutivo](#destrutivo-14) |
 
 ### Tema cósmico global
 
@@ -81,6 +84,30 @@ Os cálculos e as regras completas estão em [06-acessibilidade.md](../06-acessi
 - **Evite:** fixar a altura do botão ou truncar seu rótulo.
 - **Evite:** reutilizar este botão como filtro selecionável ou checkbox.
 - **Evite:** inferir cores, bordas ou medidas a partir de referências visuais; siga os tokens documentados.
+
+## Destrutivo (1.4)
+
+- Fundo `button.bg-destructive` (`color.error`) e rótulo e ícone em `button.label-destructive` (cósmico `color.surface`, `#030417`): **5,40:1**. O limite do botão fica em 4,77:1 sobre `#141332` e 5,04:1 sobre `#0D0E26`, acima dos 3:1 de controle (WCAG 1.4.11).
+- Só na ação de confirmar a exclusão, dentro da folha de confirmação ([modal.md](modal.md)), sempre ao lado de "Cancelar". Nunca como botão principal da tela, nos controles que só abrem a confirmação (o "Excluir" da barra de seleção e do menu continua com ícone em `color.error` e rótulo em `color.on-surface`) nem com o reflexo laminado.
+- O vermelho não é o único sinal: o rótulo diz "Excluir" e o ícone de lixeira acompanha.
+- Pressionado e foco iguais aos do primário. Nos temas legados, a combinação fica pendente (lacuna, como o desabilitado).
+- Desfaz a decisão da 1.3 (issue #151), que mantinha a confirmação no `PrimaryButton` sem variante destrutiva.
+
+## Secundário tonal (1.4)
+
+- Para a ação que desfaz a principal no mesmo lugar dela, sem competir com o botão primário de outras telas. `#FAF9FF` sobre `#232052` = 15,18:1; o contorno `color.border-control` passa de 3:1 contra o rodapé.
+- Componente `SecondaryButton.tsx`.
+
+## Texto (1.4)
+
+- Rótulo em `color.focus` (`#D4A3FF` sobre o fundo e os cards cósmicos fica acima de 4,5:1), ícone opcional de 20 dp antes do rótulo e área de 48 dp.
+- Componente `TextButton.tsx`.
+
+## Reflexo laminado (1.4)
+
+- Prop `shine` do `PrimaryButton`: uma faixa clara inclinada (`effect.shine.*`: `color.on-surface` a 12% no pico, 45% da largura, 20°) atravessa o botão a cada 3,6 s, atrás do rótulo. `shineDelay` desencontra botões vizinhos. Nos botões de criar e salvar dos formulários (Nova tarefa, Nova rotina), a passagem é mais espaçada: a cada 6 s (`effect.shine.period-form`), começando 0,4 s depois de abrir.
+- Só no botão principal da tela (Iniciar foco na Tela Inicial e na configuração do Modo Foco, Criar tarefa, Criar rotina, Salvar e Marcar como concluída nos detalhes da tarefa e da rotina, estes no ritmo de formulário) e nos botões de coletar estrelas ([moeda.md](moeda.md)). Não use em botões secundários nem em vários botões da mesma tela.
+- No pior instante, o rótulo `#FAF9FF` sobre `color.action` fica em 4,61:1 (AA). Desabilitado ou com movimento reduzido, o reflexo não aparece.
 
 ## Código
 

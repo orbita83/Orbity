@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
@@ -6,7 +6,7 @@ import { LocalDate } from "@/model/entities/localDate";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINE_DETAILS, PROTOTYPE_ROUTINES } from "@/view/__fixtures__/routines.fixture";
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "@/view/new-routine-content";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
-import { ROUTINES_COPY, formatRoutineReturn } from "@/view/routinesCopy";
+import { ROUTINES_COPY, formatRoutineReturn, formatRoutinesCopy } from "@/view/routinesCopy";
 import { RoutinesScreenContent, type RoutinesScreenContentProps } from "@/view/routines-content";
 import { themes } from "@/view/theme/tokens";
 
@@ -33,7 +33,8 @@ const listProps = (overrides: Partial<RoutinesScreenContentProps> = {}): Routine
   startSelection: jest.fn(),
   toggleSelected: jest.fn(),
   cancelSelection: jest.fn(),
-  selectAll: jest.fn(),
+  allSelected: false,
+  toggleSelectAll: jest.fn(),
   requestDelete: jest.fn(),
   cancelDelete: jest.fn(),
   confirmDelete: jest.fn(),
@@ -163,31 +164,43 @@ describe("RoutinesScreenContent", () => {
     expect(props.startSelection).toHaveBeenCalledWith("ing");
   });
 
-  it("3.5: na seleção, mostra o contador, Marcar todas e Excluir (n)", async () => {
+  it("3.5: na seleção, mostra o número, Selecionar todas e o Excluir com selo", async () => {
     const props = listProps({ selectionMode: true, selectedIds: ["mat", "ing"] });
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
-    expect(screen.getByText("2 selecionadas")).toBeTruthy();
+    expect(screen.getByLabelText("2 selecionadas")).toBeTruthy();
     expect(screen.queryByRole("button", { name: ROUTINES_COPY.new })).toBeNull();
     expect(screen.getByRole("checkbox", { name: "Selecionar rotina Matemática" }).props.accessibilityState.checked).toBe(true);
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["selection.selectAll"] }));
-    expect(props.selectAll).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole("button", { name: "Excluir (2)" }));
+    expect(props.toggleSelectAll).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Excluir 2 rotinas" }));
     expect(props.requestDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("3.5: a confirmação de várias rotinas soma as tarefas que saem junto", async () => {
+  it("ODS 1.4: a folha de exclusão lista as rotinas e soma as tarefas que saem junto", async () => {
     const props = listProps({
       selectionMode: true,
       selectedIds: ["mat", "ing"],
-      pendingDelete: { ids: ["mat", "ing"], title: "", taskCount: 5 },
+      pendingDelete: {
+        ids: ["mat", "ing"],
+        title: "",
+        taskCount: 5,
+        items: [
+          { id: "mat", title: "Matemática", icon: "mathematics", taskCount: 3 },
+          { id: "ing", title: "Inglês", icon: "languages", taskCount: 2 },
+        ],
+      },
     });
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
-    expect(screen.getByText("Excluir 2 rotinas?")).toBeTruthy();
-    expect(screen.getByText(/As 5 tarefas delas também serão excluídas/)).toBeTruthy();
-    expect(screen.getByText(ROUTINES_COPY["delete.note"])).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Excluir 2 rotinas?" })).toBeTruthy();
+    expect(screen.getByText(formatRoutinesCopy("sheet.message.other", { n: 5 }))).toBeTruthy();
+    expect(screen.getByText("3 tarefas")).toBeTruthy();
+    expect(screen.queryByText(ROUTINES_COPY["delete.note"])).toBeNull();
+    expect(screen.getByRole("button", { name: ROUTINES_COPY["sheet.cancel"] })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["sheet.confirm"] }));
+    expect(props.confirmDelete).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -206,43 +219,83 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   editing: false,
   loading: false,
   discardVisible: false,
+  descriptionOpen: false,
   setName: jest.fn(),
   setIcon: jest.fn(),
   setDescription: jest.fn(),
   toggleDay: jest.fn(),
+  setDays: jest.fn(),
   setDraft: jest.fn(),
   addTask: jest.fn(),
+  addSuggestedTask: jest.fn(),
   removeTask: jest.fn(),
   moveTaskUp: jest.fn(),
   submit: jest.fn(),
   reset: jest.fn(),
   requestLeave: jest.fn(() => true),
   cancelLeave: jest.fn(),
+  openDescription: jest.fn(),
   onBack: jest.fn(),
   onFinish: jest.fn(),
   ...overrides,
 });
 
 describe("NewRoutineScreenContent", () => {
-  it("3.1: ícone em grupo de rádio, dias como caixas de seleção e tarefas reordenáveis", async () => {
+  it("ODS 1.4: nome em destaque, ícone em círculos, dias de segunda a domingo, atalhos e passos", async () => {
     const props = formProps();
     await inSafeArea(<NewRoutineScreenContent {...props} />);
+
+    expect(screen.getByText(ROUTINES_COPY["form.name.label"])).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(ROUTINES_COPY["form.name"]), "Matemática");
+    expect(props.setName).toHaveBeenCalledWith("Matemática");
 
     expect(screen.getAllByRole("radio")).toHaveLength(7);
     await fireEvent.press(screen.getByRole("radio", { name: "Ciências" }));
     expect(props.setIcon).toHaveBeenCalledWith("science");
 
-    expect(screen.getAllByRole("checkbox")).toHaveLength(7);
+    const week = screen.getAllByRole("checkbox");
+    expect(week.map((day) => day.props.accessibilityLabel)).toEqual([
+      "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo",
+    ]);
     await fireEvent.press(screen.getByRole("checkbox", { name: "segunda-feira" }));
     expect(props.toggleDay).toHaveBeenCalledWith(1);
+    expect(screen.getByText(ROUTINES_COPY["form.days.none"])).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.days.weekend"] }));
+    expect(props.setDays).toHaveBeenCalledWith([0, 6]);
 
-    await fireEvent.press(screen.getByRole("button", { name: "Mover Finalizar anotações da aula para cima" }));
-    expect(props.moveTaskUp).toHaveBeenCalledWith(1);
+    expect(screen.getByRole("header", { name: ROUTINES_COPY["form.steps"] })).toBeTruthy();
+    expect(screen.getByText("2 passos")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mover Finalizar anotações da aula para cima" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Remover Revisar conteúdo de cálculo" }));
     expect(props.removeTask).toHaveBeenCalledWith(0);
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.steps.add"] }));
+    expect(props.addTask).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Adicionar o passo Fazer exercícios" }));
+    expect(props.addSuggestedTask).toHaveBeenCalledWith("Fazer exercícios");
+
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.description.add"] }));
+    expect(props.openDescription).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.submit"] }));
     expect(props.submit).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.back"] }));
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("resumo e atalho marcado acompanham os dias; sugestões já adicionadas somem", async () => {
+    await inSafeArea(
+      <NewRoutineScreenContent
+        {...formProps({ days: [1, 2, 3, 4, 5], icon: "mathematics", tasks: ["Resolver exercícios"], descriptionOpen: true, description: "Cap. 2" })}
+      />,
+    );
+
+    expect(screen.getAllByText("Seg a Sex")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: ROUTINES_COPY["form.days.weekdays"] }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole("checkbox", { name: "sábado" }).props.accessibilityState.checked).toBe(false);
+    expect(screen.getByText("1 passo")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Adicionar o passo Resolver exercícios" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Adicionar o passo Revisar fórmulas" })).toBeTruthy();
+    expect(screen.getByLabelText(ROUTINES_COPY["form.description"]).props.value).toBe("Cap. 2");
   });
 
   it("falha ao salvar: mostra o aviso e bloqueia o envio enquanto salva", async () => {
@@ -255,16 +308,17 @@ describe("NewRoutineScreenContent", () => {
     });
   });
 
-  it("F7, passo 4: depois de criar, mostra Rotina criada! e volta para a lista", async () => {
-    const props = formProps({ created: true });
+  it("F7, passo 4: depois de criar, mostra Rotina criada! com o nome e volta para a lista", async () => {
+    const props = formProps({ created: true, name: "Matemática" });
     await inSafeArea(<NewRoutineScreenContent {...props} />);
 
     expect(screen.getByRole("header", { name: ROUTINES_COPY["created.title"] })).toBeTruthy();
+    expect(screen.getByText("Matemática já está na sua lista.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["created.action"] }));
     expect(props.onFinish).toHaveBeenCalledTimes(1);
   });
 
-  it("#137: na edição, mostra Editar rotina e Salvar alterações, e confirma antes de descartar", async () => {
+  it("#137: na edição, mostra Editar rotina e Salvar, e confirma antes de descartar", async () => {
     const props = formProps({ editing: true, requestLeave: jest.fn(() => false) });
     const view = await inSafeArea(<NewRoutineScreenContent {...props} />);
 
@@ -280,6 +334,7 @@ describe("NewRoutineScreenContent", () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByRole("header", { name: ROUTINES_COPY["discard.title"] })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Fechar" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["discard.confirm"] }));
     expect(props.cancelLeave).toHaveBeenCalled();
     expect(props.onBack).toHaveBeenCalledTimes(1);
@@ -350,23 +405,29 @@ const detailsProps = (overrides: Partial<RoutineDetailsScreenContentProps> = {})
 
 describe("RoutineDetailsScreenContent", () => {
   it("#220: a largura do preenchimento da barra acompanha as tarefas concluídas, de 0% a 100%", async () => {
+    // A largura anda em motion.progress.fill (600 ms): o relógio falso leva a barra até o valor final.
+    jest.useFakeTimers();
+    const settle = () => act(() => jest.advanceTimersByTime(themes.cosmic.motion.progressFill + 100));
     const total = PROTOTYPE_ROUTINE_DETAILS.tasks.length;
     await inSafeArea(<RoutineDetailsScreenContent {...detailsProps({ completedCount: 0 })} />);
-    expect(screen.queryByTestId("routine-progress-fill")).toBeNull();
+    expect(screen.queryByTestId("progress-bar-fill")).toBeNull();
 
     await screen.rerender(
       <SafeAreaProvider initialMetrics={metrics}>
         <RoutineDetailsScreenContent {...detailsProps({ completedCount: 1 })} />
       </SafeAreaProvider>,
     );
-    expect(screen.getByTestId("routine-progress-fill")).toHaveStyle({ width: `${(1 / total) * 100}%` });
+    await settle();
+    expect(screen.getByTestId("progress-bar-fill")).toHaveStyle({ width: `${(1 / total) * 100}%` });
 
     await screen.rerender(
       <SafeAreaProvider initialMetrics={metrics}>
         <RoutineDetailsScreenContent {...detailsProps({ completedCount: total })} />
       </SafeAreaProvider>,
     );
-    expect(screen.getByTestId("routine-progress-fill")).toHaveStyle({ width: "100%" });
+    await settle();
+    expect(screen.getByTestId("progress-bar-fill")).toHaveStyle({ width: "100%" });
+    jest.useRealTimers();
   });
 
   it("3.2: resumo, progresso, tarefas e Marcar como concluída", async () => {

@@ -7,6 +7,8 @@ import {
   type CosmosActions,
   type CosmosState,
 } from "../viewmodel/useCosmosViewModel";
+import { CoinBalance } from "./components/CoinBalance";
+import { CoinIcon } from "./components/CoinIcon";
 import { ConstellationMap } from "./components/ConstellationMap";
 import { FocusWorldPlanet } from "./components/FocusWorldPlanet";
 import { MaterialSymbol } from "./components/MaterialSymbol";
@@ -21,9 +23,6 @@ import { useReduceMotion } from "./theme/useReduceMotion";
 const theme = themes.cosmic;
 const IGNITION_TIMEOUT_MS = 800;
 const PREVIEW_MAX_SIZE = theme.size.dialogIcon * 4;
-
-export const formatStarBalanceLabel = (balance: number): string =>
-  balance === 1 ? "1 estrela disponível" : `${balance} estrelas disponíveis`;
 
 export const CosmosContent = ({
   constellations,
@@ -104,21 +103,7 @@ export const CosmosContent = ({
         </Text>
         <View style={styles.headerActions}>
           {snapshot ? (
-            <View
-              accessible
-              accessibilityLabel={formatStarBalanceLabel(snapshot.balance)}
-              style={styles.balancePill}
-            >
-              <MaterialSymbol
-                name="star"
-                filled
-                color={colors.streakFlame}
-                size={theme.space.md}
-              />
-              <Text allowFontScaling style={styles.balanceValue}>
-                {snapshot.balance}
-              </Text>
-            </View>
+            <CoinBalance balance={snapshot.balance} />
           ) : (
             <Text allowFontScaling style={styles.caption}>
               Carregando saldo…
@@ -228,12 +213,12 @@ export const CosmosContent = ({
                   ]}
                   onPress={() => selectStar(star.id)}
                 >
-                  <MaterialSymbol
-                    name="star"
-                    filled={isLit}
-                    color={isLit ? colors.streakFlame : colors.muted}
-                    size={theme.space.md}
-                  />
+                  {/* Acesa, a estrela é da constelação; apagada, o chip mostra o preço na moeda (ODS 1.4). */}
+                  {isLit ? (
+                    <MaterialSymbol name="star" filled color={colors.streakFlame} size={theme.space.md} />
+                  ) : (
+                    <CoinIcon size="badge" />
+                  )}
                   <Text
                     allowFontScaling
                     style={[styles.body, selectedId === star.id && styles.selectedLabel]}
@@ -255,7 +240,7 @@ export const CosmosContent = ({
                 <PrimaryButton
                   theme={theme}
                   disabled={!canBuy || busy}
-                  icon={<MaterialSymbol name="star" filled color={theme.color["on-action"]} size={theme.space.md} />}
+                  icon={<CoinIcon size="button" />}
                   label={
                     snapshot && snapshot.balance < selected.cost
                       ? `${COSMOS_COPY.missing} ${selected.cost - snapshot.balance}`
@@ -307,7 +292,7 @@ export const CosmosContent = ({
             {!complete && (
               <View accessible accessibilityLabel={cosmosA11y.bonus(group.bonus)} style={styles.bonus}>
                 <Text allowFontScaling style={styles.cardTitle}>+{group.bonus}</Text>
-                <MaterialSymbol name="star" filled color={colors.streakFlame} size={theme.space.md} />
+                <CoinIcon size="badge" />
               </View>
             )}
           </View>
@@ -385,17 +370,6 @@ const styles = StyleSheet.create({
     borderBottomColor: theme.color["border-subtle"],
     boxShadow: theme.shadow.barTop,
   },
-  balancePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.primitive["space-4"],
-    paddingHorizontal: theme.space.md,
-    paddingVertical: theme.space.sm,
-    borderRadius: theme.radius.lg,
-    backgroundColor: colors.card,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.card,
-  },
   headerActions: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   skyButton: {
     width: theme.target.minSize,
@@ -408,7 +382,6 @@ const styles = StyleSheet.create({
     borderColor: cosmicBorders.card,
   },
   disabled: { opacity: theme.button.opacityDisabled },
-  balanceValue: { ...theme.font["card-title"], color: colors.text },
   content: { padding: theme.space.lg, gap: theme.space.md },
   card: {
     padding: theme.space.md,

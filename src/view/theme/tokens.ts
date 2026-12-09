@@ -78,11 +78,75 @@ export const cosmicGradients = {
   sheet: ["#0D0D29", "#08091D"],
   card: [cosmicColors.card, "#0D0E26"],
   progress: [cosmicColors.progress, cosmicColors.progressEnd],
+  // 1.4: card selecionado (de cima para baixo) e preenchimento do toque longo (da esquerda para a direita).
+  cardSelected: [cosmicColors.track, cosmicColors.card],
+  // 1.4: card do Modo Foco na Tela Inicial (135°, o card começa aos 60%).
+  focusCard: [cosmicColors.track, cosmicColors.card],
+  // 1.4: trecho preenchido do anel de progresso (diagonal; a cor do meio fica aos 55%).
+  progressRing: [cosmicColors.action, cosmicColors.progress, cosmicColors.focus],
+  hold: ["rgba(113, 55, 245, 0.35)", "rgba(138, 66, 250, 0.55)"],
+} as const;
+
+// Onde cada gradiente da 1.4 troca de cor (de 0 a 1), quando não é só começo e fim.
+export const cosmicGradientStops = {
+  focusCardEnd: 0.6,
+  progressRingMiddle: 0.55,
 } as const;
 
 export const cosmicBorders = {
   sheet: "#373064",
   card: "#232044",
+} as const;
+
+// Moeda (02-tokens.md, "Moeda (1.4)"): a estrela que se ganha e se gasta. Decorativa: o valor fica em texto.
+export const coinTokens = {
+  light: cosmicColors.streakFlameCore,
+  base: cosmicColors.streakFlame,
+  dark: "#C98A12",
+  glyph: "#3A2600",
+  size: { badge: 16, text: 20, button: 20, balance: 28 },
+  // A estrela gravada ocupa 60% do lado da moeda.
+  glyphRatio: 0.6,
+  collectedOpacity: 0.5,
+  balanceHeight: 40,
+} as const;
+
+// Cores de categoria (02-tokens.md, "Cores de categoria (1.4)"): só no ícone e no fundo dele a 12%.
+export const categoryColors = {
+  sky: "#7DD3FC",
+  orange: "#FDBA74",
+  pink: "#F9A8D4",
+  lime: "#BEF264",
+  emerald: "#6EE7B7",
+  violet: "#C4B5FD",
+} as const;
+export type CategoryHue = keyof typeof categoryColors;
+export const CATEGORY_TINT_OPACITY = 0.12;
+
+// Efeitos de luz (02-tokens.md, "Efeitos de luz (1.4)"), cada um só no lugar documentado.
+export const effectTokens = {
+  // `periodForm`/`delayForm`: reflexo mais calmo nos botões de criar e salvar dos formulários (1.4).
+  shine: { peakOpacity: 0.12, widthRatio: 0.45, skewDeg: 20, period: 3600, sweep: 1260, periodForm: 6000, delayForm: 400 },
+  charge: {
+    stripeOpacity: 0.12,
+    stripeWidth: 4,
+    stripeGap: 12,
+    speedSlow: 2400,
+    speedMid: 1900,
+    speedFast: 1400,
+    auraMinOpacity: 0.15,
+    auraMaxOpacity: 0.45,
+    auraMinRadius: 4,
+    auraMaxRadius: 14,
+    coreMin: 8,
+    coreMax: 12,
+    corePulse: 2400,
+  },
+  liquid: { light: "#F1DBFF", lightOpacity: 0.55, softOpacity: 0.35, blur: 3, periodA: 3400, periodB: 4600 },
+  // 1.4: brilhos da barra do Detalhe da rotina (effect.liquid.bar); o segundo começa `barLeadB` adiantado.
+  liquidBar: { lightOpacity: 0.45, softOpacity: 0.3, spotA: 28, spotB: 20, blur: 4, bleed: 6, leadB: 1200 },
+  // 1.4: sombra escura sob a porcentagem no meio da barra (effect.progress-label.halo).
+  progressLabel: { halo: cosmicColors.background, haloRadius: 4 },
 } as const;
 
 export const accessibilityTokens = {
@@ -98,6 +162,8 @@ export const shadowTokens = {
   button: "0 4px 12px rgba(3, 4, 23, 0.5)",
   modal: "0 24px 64px rgba(3, 4, 23, 0.8)",
   glowPlanet: "0 0 72px rgba(130, 54, 217, 0.55)",
+  // 1.4: dock flutuante da seleção.
+  dock: "0 16px 40px rgba(3, 4, 23, 0.8)",
 } as const;
 
 export const motionTokens = {
@@ -121,6 +187,52 @@ export const motionTokens = {
   planetRingOrbit: 9000,
   // Toast de conquista (#216, motion.toast.*): tempo visível de cada aviso na fila.
   toastVisible: 4000,
+  // 1.4: moedas que voam até o saldo, pulo do saldo, onda da semana e cascata da Tela Inicial.
+  coinFlight: 760,
+  coinFlightStagger: 70,
+  coinBump: 480,
+  coinBumpScale: 1.2,
+  weekFloat: 3200,
+  weekFloatDistance: 4,
+  weekFloatStagger: 180,
+  stagger: 60,
+  staggerRise: 12,
+  // 1.4: folha de confirmação de exclusão (modal.md). A folha sobe do rodapé; os itens entram em cascata
+  // com um leve passo além do ponto final (motion.sheet.*).
+  sheetEnter: 320,
+  sheetItemEnter: 360,
+  sheetItemEasing: [0.34, 1.3, 0.64, 1] as const,
+  sheetItemScale: 0.96,
+  // 1.4: modo de seleção (motion.selection.*).
+  selectionHeader: 280,
+  selectionHeaderDrop: 16,
+  selectionDock: 320,
+  selectionDockRise: 32,
+  selectionPop: 280,
+  selectionPopEasing: [0.34, 1.56, 0.64, 1] as const,
+  selectionPopFrom: 0.4,
+  selectionCard: 200,
+  // 1.4: Tela Inicial (motion.pop, motion.flame.flicker, motion.ring.fill, motion.bar.fill, motion.coin.flip).
+  pop: 360,
+  popEasing: [0.34, 1.56, 0.64, 1] as const,
+  popFrom: 0.4,
+  popDelay: 200,
+  popStep: 50,
+  flameFlicker: 1800,
+  ringFill: 800,
+  barFill: 500,
+  // 1.4: barra de progresso do Detalhe da rotina (motion.progress.fill).
+  progressFill: 600,
+  coinFlip: 700,
+  // 1.4: formulários de tarefa e rotina (motion.form.*).
+  formPop: 320,
+  formPopFrom: 0.6,
+  formTick: 240,
+  formTickRise: 6,
+  formRise: 240,
+  formRiseDistance: 8,
+  formBlock: 400,
+  coinFlipScale: 1.25,
 } as const;
 
 export const sizeTokens = {
@@ -135,6 +247,21 @@ export const sizeTokens = {
   iconLg: 32,
   // Ícone central dos diálogos de confirmação e de sucesso (protótipo do Claude Design).
   dialogIcon: 96,
+  // 1.4: anel de progresso do dia na Tela Inicial (diâmetro e traço).
+  // 1.4: formulários (quadro do topo, chips de dia e faixa do dia).
+  formTile: 88,
+  formTileIcon: 44,
+  dayChipWidth: 56,
+  dayChipHeight: 72,
+  timeBar: 24,
+  timeBarInset: 3,
+  progressRing: 80,
+  progressRingStroke: 10,
+  // 1.4: seleção (marca de 28 dp com ✓ de 18 dp, botões do dock e espaço no fim da lista).
+  selectionMark: 28,
+  selectionCheck: 18,
+  dockAction: 56,
+  dockClearance: 112,
 } as const;
 
 export const borderTokens = {
@@ -244,6 +371,14 @@ function createTheme(mode: ThemeMode, cosmic = false) {
         fontWeight: "400",
         lineHeight: 20,
       } satisfies TextStyle,
+      // 1.4: número de selecionadas no cabeçalho da seleção.
+      count: {
+        fontFamily: "Roboto",
+        fontSize: 32,
+        fontWeight: "700",
+        lineHeight: 40,
+        fontVariant: ["tabular-nums"],
+      } satisfies TextStyle,
     },
     button: {
       bg: color.action,
@@ -253,6 +388,9 @@ function createTheme(mode: ThemeMode, cosmic = false) {
       // Opacidade de controles desabilitados sem cor própria (barra contextual).
       opacityDisabled: 0.6,
       labelDisabled: cosmic ? color["on-surface-variant"] : color["on-action"],
+      // 1.4: variante destrutiva, só no Excluir da folha de confirmação (botao.md). Nos legados, lacuna.
+      bgDestructive: color.error,
+      labelDestructive: cosmic ? color.surface : color["on-action"],
       radius: sharedTokens.radius.md,
       minHeight: sharedTokens.target.minSize,
       minWidth: sharedTokens.target.minSize,

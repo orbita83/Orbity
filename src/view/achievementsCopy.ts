@@ -4,7 +4,8 @@ import type { MaterialSymbolName } from "./components/MaterialSymbol";
 /** Textos da tela Conquistas, do detalhe (#333) e do toast (#216). Tom encorajador (01-principios.md). */
 export const ACHIEVEMENTS_COPY = {
   title: "Conquistas",
-  backLabel: "Voltar ao perfil",
+  backLabel: "Voltar às configurações",
+  backLabelHome: "Voltar ao início",
   subtitle: "Seu progresso fica guardado, mesmo depois de uma pausa.",
   search: "Buscar conquistas",
   loading: "Carregando suas conquistas…",
@@ -23,16 +24,40 @@ export const ACHIEVEMENTS_COPY = {
   "badge.locked": "{title}, {progress}. {criterion}",
   "toast.title": "Conquista alcançada!",
   "toast.secretTitle": "Conquista secreta descoberta!",
-  "toast.reward": "+1 estrela",
+  "toast.reward": "{stars} para coletar",
   "toast.queue": "+{count} na fila",
   "toast.label": "{heading} {title}. {reward}. Toque para ver suas conquistas.",
   "item.hint": "Abre os detalhes da conquista",
   "detail.close": "Fechar",
   "detail.unlocked": "Conquista concluída",
-  "detail.reward": "+1 estrela na sua constelação",
   "detail.remaining": "Faltam {count} {unit} para esta conquista.",
   "detail.progressLabel": "Progresso: {progress}",
+  // Coleta de estrelas (ODS 1.4).
+  collect: "Coletar {stars}",
+  "collect.a11y": "Coletar {stars} de {title}",
+  "collect.all": "Coletar tudo",
+  "collect.allA11y": "Coletar tudo: {stars} de {count}",
+  worth: "Vale {stars} ao concluir.",
+  "reward.a11y": "Vale {stars}",
 } as const;
+
+/** "1 estrela" ou "N estrelas". */
+export const formatStars = (count: number): string => (count === 1 ? "1 estrela" : `${count} estrelas`);
+
+/** "1 estrela coletada" ou "N estrelas coletadas". */
+export const formatCollected = (count: number): string =>
+  count === 1 ? "1 estrela coletada" : `${count} estrelas coletadas`;
+
+/** "1 conquista" ou "N conquistas". */
+export const formatConquests = (count: number): string => (count === 1 ? "1 conquista" : `${count} conquistas`);
+
+/** Aviso do topo quando há o que coletar: "2 conquistas com 3 estrelas para coletar". */
+export const formatPendingBanner = (conquests: number, stars: number): string =>
+  `${formatConquests(conquests)} com ${formatStars(stars)} para coletar`;
+
+/** Anúncio ao leitor de tela depois de coletar. */
+export const formatCollectAnnouncement = (amount: number, balance: number | null): string =>
+  balance === null ? `+${formatCollected(amount)}.` : `+${formatCollected(amount)}. Saldo: ${formatStars(balance)}.`;
 
 export type AchievementsCopyKey = keyof typeof ACHIEVEMENTS_COPY;
 

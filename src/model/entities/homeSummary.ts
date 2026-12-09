@@ -1,7 +1,7 @@
 import type { FocusDuration } from "@/model/entities/focusDuration";
 import type { FocusPhase, FocusSessionStatus } from "@/model/entities/focusSession";
 import type { Progress } from "@/model/entities/progress";
-import type { StreakSnapshot } from "@/model/entities/streak";
+import type { StreakSnapshot, StreakWeekDay } from "@/model/entities/streak";
 
 export type ActiveFocusSummary = {
   readonly id: string;
@@ -38,4 +38,8 @@ export type HomeSummary = {
   progress: Progress;
   focus: FocusAvailability;
   stars?: HomeStarsSummary;
+  /** Semana atual (segunda a domingo) com os dias de estudo, para a sequência da Tela Inicial (ODS 1.4). */
+  week?: readonly StreakWeekDay[];
+  /** Instante local ISO-8601 da leitura: a Tela Inicial tira dele a data e a saudação. */
+  localNow?: string;
 };
