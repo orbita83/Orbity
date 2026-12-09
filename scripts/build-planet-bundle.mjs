@@ -40,7 +40,7 @@ async function buildBundle() {
     `export const PLANET_SCENE_HTML = ${JSON.stringify(html)};\n`;
 
   if (process.argv.includes("--check")) {
-    const current = existsSync(outputFile) ? readFileSync(outputFile, "utf8") : "";
+    const current = existsSync(outputFile) ? readFileSync(outputFile, "utf8").replace(/\r\n/g, "\n") : "";
     if (current !== contents) {
       console.error(
         "src/view/planets/planetSceneHtml.ts está desatualizado. Rode `npm run build:planet-scene`.",
