@@ -5,12 +5,12 @@ import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSo
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError } from "@/model/errors";
+import { DataSourceError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINES } from "@/view/__fixtures__/routines.fixture";
-import { UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
+import { INACTIVE_NOTICE_MS, UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -318,5 +318,211 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES]));
     result.current[1].handleEditRoutine("mat");
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/new-routine", params: { id: "mat" } });
+  });
+
+  it("issue #344: tocar numa rotina fora do dia exibe aviso temporário sem concluir", async () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = await renderHook(() => useRoutinesViewModel([PROTOTYPE_INACTIVE_ROUTINE]));
+
+      await act(async () => result.current[1].toggleDoneToday(PROTOTYPE_INACTIVE_ROUTINE.id));
+      expect(result.current[0].visibleRoutines[0].doneToday).toBe(false);
+      expect(result.current[0].inactiveNotice).toMatchObject({
+        days: PROTOTYPE_INACTIVE_ROUTINE.days,
+        nonce: 1,
+      });
+
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS);
+      });
+      expect(result.current[0].inactiveNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("issue #344: ValidationError na virada do dia recarrega e mostra aviso com o próximo retorno atualizado", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: [] }); // seg e qua
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    // O dia vira para quinta (2026-11-19) antes de o app recarregar: o próximo dia agora é segunda (weekday 1), não quarta.
+    setDay("2026-11-19");
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("issue #344: ValidationError sem dia inativo (rotina não encontrada) mantém error.save sem aviso falso", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new ValidationError("Rotina não encontrada."));
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
+
+  it("issue #344: só conta os 5 s do aviso de rotina inativa depois que o Desfazer sai da tela", async () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE]));
+
+      await act(async () => result.current[1].deleteRoutine("mat"));
+      expect(result.current[0].lastDeleted?.id).toBe("mat");
+
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await act(async () => result.current[1].toggleDoneToday(PROTOTYPE_INACTIVE_ROUTINE.id));
+      expect(result.current[0].inactiveNotice).not.toBeNull();
+
+      // Passam mais 5 s enquanto "Desfazer" ainda ocupa o Snackbar: o aviso não pode expirar escondido.
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS);
+      });
+      expect(result.current[0].lastDeleted?.id).toBe("mat");
+      expect(result.current[0].inactiveNotice).not.toBeNull();
+
+      // Quando "Desfazer" termina (mais 2 s), o aviso de inativa passa a aparecer e conta 5 s inteiros.
+      await act(async () => {
+        jest.advanceTimersByTime(UNDO_WINDOW_MS - 1000 - INACTIVE_NOTICE_MS);
+      });
+      expect(result.current[0].lastDeleted).toBeNull();
+      expect(result.current[0].inactiveNotice).not.toBeNull();
+
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS - 1);
+      });
+      expect(result.current[0].inactiveNotice).not.toBeNull();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(result.current[0].inactiveNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("issue #344: preserva o aviso quando outra recarga concorrente substitui a recuperação de ValidationError", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    setDay("2026-11-19"); // quinta: rotina fica fora do dia
+    const thursdayList = await useCases.listRoutines();
+    let resolveFirstReload: ((value: typeof thursdayList) => void) | undefined;
+    jest.spyOn(useCases, "listRoutines").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirstReload = resolve;
+        }),
+    );
+
+    // Dispara toggle na rotina agora inativa -> ValidationError -> inicia 1ª recarga (pendente).
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(resolveFirstReload).toBeDefined());
+
+    // Uma 2ª recarga concorrente conclui antes, tornando a 1ª obsoleta.
+    await act(async () => {
+      await result.current[1].reload();
+    });
+
+    // Quando a 1ª recarga enfim resolve, ela aproveita a recarga vigente e mantém o aviso.
+    await act(async () => {
+      resolveFirstReload?.(thursdayList);
+    });
+
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("issue #344: excluir uma rotina invalida recuperação pendente e não enfileira aviso dela", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    setDay("2026-11-19");
+    const thursdayList = await useCases.listRoutines();
+    let resolveStaleReload: ((value: typeof thursdayList) => void) | undefined;
+    jest.spyOn(useCases, "listRoutines").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStaleReload = resolve;
+        }),
+    );
+
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(resolveStaleReload).toBeDefined());
+
+    await act(async () => result.current[1].deleteRoutine("id-1"));
+    await act(async () => {
+      resolveStaleReload?.(thursdayList);
+    });
+
+    expect(result.current[0].lastDeleted?.id).toBe("id-1");
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
+
+  it("issue #344: se a recarga de recuperação após ValidationError falhar, mantém error.save visível", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    setDay("2026-11-19");
+    jest.spyOn(useCases, "listRoutines").mockRejectedValueOnce(new DataSourceError());
+
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
+
+  it("issue #344: falha ao concluir uma rotina não é suprimida por ação simultânea em outra rotina", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    let rejectFirst: ((error: Error) => void) | undefined;
+    const originalComplete = useCases.completeOccurrence.bind(useCases);
+    jest.spyOn(useCases, "completeOccurrence").mockImplementation((id) => {
+      if (id === "id-1" && !rejectFirst) {
+        return new Promise((_resolve, reject) => {
+          rejectFirst = reject;
+        });
+      }
+      return originalComplete(id);
+    });
+
+    // 1. Concluir rotina 1 fica pendente; rotina 2 é concluída em paralelo.
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(rejectFirst).toBeDefined());
+    await act(async () => result.current[1].toggleDoneToday("id-2"));
+
+    // 2. Rotina 1 falha: deve mostrar error.save e reverter a conclusão otimista de id-1.
+    await act(async () => {
+      rejectFirst?.(new DataSourceError());
+    });
+
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() =>
+      expect(result.current[0].visibleRoutines.find((r) => r.id === "id-1")?.doneToday).toBe(false),
+    );
   });
 });

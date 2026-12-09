@@ -5,11 +5,12 @@ import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSo
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError } from "@/model/errors";
+import { DataSourceError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_ROUTINE_DETAILS } from "@/view/__fixtures__/routines.fixture";
 import { useRoutineDetailsViewModel } from "@/viewmodel/useRoutineDetailsViewModel";
+import { INACTIVE_NOTICE_MS } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -220,5 +221,170 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
       focusScreen();
     });
     await waitFor(() => expect(result.current[0].routine?.doneToday).toBe(true));
+  });
+
+  it("issue #344: toggleTask, completeAll e undoAll fora do dia exibem aviso temporário sem alterar a rotina", async () => {
+    jest.useFakeTimers();
+    try {
+      const inactiveRoutine = {
+        ...PROTOTYPE_ROUTINE_DETAILS,
+        activeToday: false,
+        days: [5],
+        nextActiveDay: { date: LocalDate.parse("2026-11-20"), weekday: 5 as const, daysAhead: 4 as const },
+      };
+      const { result } = await renderHook(() => useRoutineDetailsViewModel(inactiveRoutine));
+
+      await act(async () => result.current[1].toggleTask("b"));
+      expect(result.current[0].completedCount).toBe(1);
+      expect(result.current[0].inactiveNotice).toMatchObject({ days: [5], nonce: 1 });
+
+      await act(async () => result.current[1].completeAll());
+      expect(result.current[0].doneToday).toBe(false);
+      expect(result.current[0].inactiveNotice?.nonce).toBe(2);
+
+      await act(async () => result.current[1].undoAll());
+      expect(result.current[0].inactiveNotice?.nonce).toBe(3);
+
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS);
+      });
+      expect(result.current[0].inactiveNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("issue #344: ValidationError na virada do dia recarrega e mostra aviso com o próximo retorno atualizado", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: ["Revisar"] });
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    // O dia vira para quinta (2026-11-19): o caso de uso lança ValidationError e o detalhe recarrega como inativo.
+    setDay("2026-11-19");
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("issue #344: ValidationError com rotina ainda ativa (tarefa não encontrada) mantém error.save sem aviso de dia inativo", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    jest.spyOn(useCases, "toggleRoutineTask").mockRejectedValue(new ValidationError("Tarefa não encontrada nesta rotina."));
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    await act(async () => result.current[1].toggleTask("id-2"));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
+
+  it("issue #344: recuperação antiga de ValidationError não sobrescreve sucesso mais recente", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    const initialDetails = await useCases.getRoutine("id-1");
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    let resolveStaleGet: ((value: typeof initialDetails) => void) | undefined;
+    jest.spyOn(useCases, "toggleRoutineTask").mockRejectedValueOnce(new ValidationError("Tarefa não encontrada nesta rotina."));
+    jest.spyOn(useCases, "getRoutine").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStaleGet = resolve;
+        }),
+    );
+
+    // 1. Primeira ação falha e deixa a recuperação `getRoutine` pendente.
+    await act(async () => result.current[1].toggleTask("id-2"));
+    await waitFor(() => expect(resolveStaleGet).toBeDefined());
+
+    // 2. Uma ação mais nova (`completeAll`) conclui com sucesso antes de a recuperação antiga voltar.
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    expect(result.current[0].errorKey).toBeNull();
+
+    // 3. A recuperação antiga termina, mas não pode restabelecer `error.save` nem sobrescrever `doneToday`.
+    await act(async () => {
+      resolveStaleGet?.(initialDetails);
+    });
+    expect(result.current[0].doneToday).toBe(true);
+    expect(result.current[0].errorKey).toBeNull();
+    expect(result.current[0].inactiveNotice).toBeNull();
+  });
+
+  it("issue #344: preserva o aviso quando uma recarga por foco substitui a recuperação de ValidationError", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: ["Revisar"] });
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    setDay("2026-11-19"); // quinta: rotina fica fora do dia
+    const thursdayDetails = await useCases.getRoutine("id-1");
+    let resolveFirstGet: ((value: typeof thursdayDetails) => void) | undefined;
+    jest.spyOn(useCases, "getRoutine").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirstGet = resolve;
+        }),
+    );
+
+    // 1. completeAll recebe ValidationError e inicia a recuperação (pendente).
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(resolveFirstGet).toBeDefined());
+
+    // 2. Uma recarga concorrente (ex.: foco ou virada do dia) conclui antes.
+    await act(async () => {
+      await result.current[1].reload();
+    });
+
+    // 3. A recuperação antiga resolve e usa o resultado vigente para exibir `inactiveNotice`.
+    await act(async () => {
+      resolveFirstGet?.(thursdayDetails);
+    });
+
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("issue #344: preserva a classificação de ValidationError mesmo se reload() iniciar antes da rejeição", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: ["Revisar"] });
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    setDay("2026-11-19"); // quinta: rotina fica fora do dia
+    let rejectComplete: ((error: Error) => void) | undefined;
+    jest.spyOn(useCases, "completeOccurrence").mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectComplete = reject;
+        }),
+    );
+
+    // 1. completeAll fica pendente.
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(rejectComplete).toBeDefined());
+
+    // 2. reload() inicia e incrementa latestRequest antes de completeAll rejeitar.
+    await act(async () => {
+      await result.current[1].reload();
+    });
+
+    // 3. completeAll rejeita com ValidationError: deve mostrar inactiveNotice, não error.save.
+    await act(async () => {
+      rejectComplete?.(new ValidationError("Esta rotina não é de hoje."));
+    });
+
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
   });
 });

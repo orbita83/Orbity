@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import type { NextActiveDay, RoutineIcon, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
+import { ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
+import { INACTIVE_NOTICE_MS, type InactiveRoutineNotice } from "./useRoutinesViewModel";
 
 export type RoutineTaskItem = { id: string; title: string; done: boolean };
 
@@ -33,6 +35,8 @@ export type RoutineDetailsState = {
   completedCount: number;
   doneToday: boolean;
   confirmDeleteVisible: boolean;
+  /** Aviso exibido quando o estudante toca num controle da rotina fora do dia dela (issue #344). */
+  inactiveNotice: InactiveRoutineNotice | null;
   /** Categorias salvas no DataSource para resolver o ícone da rotina (issue #213). */
   categories?: readonly Category[];
   loading: boolean;
@@ -44,6 +48,7 @@ export type RoutineDetailsActions = {
   moveTaskUp: (index: number) => void;
   completeAll: () => void;
   undoAll: () => void;
+  dismissInactiveNotice: () => void;
   requestDelete: () => void;
   cancelDelete: () => void;
   reload: () => Promise<void>;
@@ -96,10 +101,13 @@ export const useRoutineDetailsViewModel = (
   const [routine, setRoutine] = useState<RoutineDetails | null>(isPrototypeMode ? resolvedSource : null);
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [confirmDeleteVisible, setConfirmDeleteVisible] = useState(false);
+  const [inactiveNotice, setInactiveNotice] = useState<InactiveRoutineNotice | null>(null);
   const [loading, setLoading] = useState(routineId !== null);
   const [errorKey, setErrorKey] = useState<RoutineDetailsErrorKey | null>(null);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
+  const latestAction = useRef(0);
+  const latestLoad = useRef<Promise<RoutineDetails | null>>(Promise.resolve(null));
 
   useEffect(() => {
     mounted.current = true;
@@ -108,28 +116,85 @@ export const useRoutineDetailsViewModel = (
     };
   }, []);
 
-  /** Aplica a resposta mais nova do caso de uso; uma falha vira aviso sem apagar a tela. Diz se deu certo. */
-  const track = useCallback((promise: Promise<RoutineDetailsEntity | null>, failure: RoutineDetailsErrorKey): Promise<boolean> => {
-    const request = ++latestRequest.current;
-    const isCurrent = () => mounted.current && request === latestRequest.current;
-    return promise.then(
-      (loaded) => {
-        if (isCurrent()) {
-          setRoutine(loaded ? toDetails(loaded) : null);
+  const showInactiveNotice = useCallback((target: Pick<RoutineDetails, "days" | "nextActiveDay">) => {
+    setInactiveNotice((current) => ({
+      days: target.days,
+      ...(target.nextActiveDay ? { nextActiveDay: target.nextActiveDay } : {}),
+      nonce: (current?.nonce ?? 0) + 1,
+    }));
+  }, []);
+
+  const dismissInactiveNotice = useCallback(() => setInactiveNotice(null), []);
+
+  useEffect(() => {
+    if (!inactiveNotice) return;
+    const timer = setTimeout(() => setInactiveNotice(null), INACTIVE_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [inactiveNotice]);
+
+  /** Aplica a resposta mais nova do caso de uso; uma falha vira aviso sem apagar a tela. */
+  const track = useCallback(
+    (
+      promise: Promise<RoutineDetailsEntity | null>,
+      failure: RoutineDetailsErrorKey,
+      deferValidationError = false,
+    ): Promise<{ outcome: "ok" | "validation" | "error"; request: number }> => {
+      const request = ++latestRequest.current;
+      const isCurrent = () => mounted.current && request === latestRequest.current;
+      return promise.then(
+        (loaded) => {
+          if (isCurrent()) {
+            setRoutine(loaded ? toDetails(loaded) : null);
+            setErrorKey(null);
+            setLoading(false);
+          }
+          return { outcome: "ok" as const, request };
+        },
+        (error: unknown) => {
+          const isValidation = error instanceof ValidationError && deferValidationError;
+          if (isCurrent()) {
+            if (!isValidation) {
+              setErrorKey(failure);
+            }
+            setLoading(false);
+          }
+          return { outcome: isValidation ? ("validation" as const) : ("error" as const), request };
+        },
+      );
+    },
+    [],
+  );
+
+  const loadRoutineDetails = useCallback(
+    (id: string): Promise<RoutineDetails | null> => {
+      const request = ++latestRequest.current;
+      const promise: Promise<RoutineDetails | null> = useCases.getRoutine(id).then(
+        (loaded): RoutineDetails | null | Promise<RoutineDetails | null> => {
+          const details = loaded ? toDetails(loaded) : null;
+          if (!mounted.current) return null;
+          if (request !== latestRequest.current) {
+            return latestLoad.current === promise ? null : latestLoad.current;
+          }
+          setRoutine(details);
           setErrorKey(null);
           setLoading(false);
-        }
-        return true;
-      },
-      () => {
-        if (isCurrent()) {
-          setErrorKey(failure);
+          return details;
+        },
+        (): null | Promise<RoutineDetails | null> => {
+          if (!mounted.current) return null;
+          if (request !== latestRequest.current) {
+            return latestLoad.current === promise ? null : latestLoad.current;
+          }
+          setErrorKey("error.load");
           setLoading(false);
-        }
-        return false;
-      },
-    );
-  }, []);
+          return null;
+        },
+      );
+      latestLoad.current = promise;
+      return promise;
+    },
+    [useCases],
+  );
 
   const reload = useCallback(async (): Promise<void> => {
     if (routineId === null) return;
@@ -145,8 +210,8 @@ export const useRoutineDetailsViewModel = (
         }
       },
     );
-    await track(useCases.getRoutine(routineId), "error.load");
-  }, [routineId, track, useCases]);
+    await loadRoutineDetails(routineId);
+  }, [loadRoutineDetails, routineId, useCases]);
 
   useEffect(() => {
     void reload();
@@ -161,34 +226,53 @@ export const useRoutineDetailsViewModel = (
 
   /** Mostra o resultado na hora e confirma pelo caso de uso; em falha, recarrega o estado verdadeiro. */
   const act = useCallback(
-    (update: (current: RoutineDetails) => RoutineDetails, call: (id: string) => Promise<RoutineDetailsEntity>) => {
+    (
+      update: (current: RoutineDetails) => RoutineDetails,
+      call: (id: string) => Promise<RoutineDetailsEntity>,
+      checkInactiveOnValidationError = false,
+    ) => {
       if (!routine) return;
       setRoutine(update(routine));
       if (isPrototypeMode) return;
       const id = routine.id;
-      void track(call(id), "error.save").then((ok) => {
-        if (ok || !mounted.current) return;
-        // Depois de uma falha, mostra o que ficou salvo e mantém o aviso.
-        useCases.getRoutine(id).then(
-          (loaded) => {
-            if (mounted.current && loaded) setRoutine(toDetails(loaded));
-          },
-          () => undefined,
-        );
+      const actionId = ++latestAction.current;
+      void track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome }) => {
+        const isCurrentAction = () => mounted.current && actionId === latestAction.current;
+        if (outcome === "ok" || !isCurrentAction()) return;
+        // Depois de uma falha, recarrega o estado salvo; recargas por foco/dia aproveitam `latestLoad`,
+        // mas qualquer nova ação invalida esta recuperação.
+        void loadRoutineDetails(id).then((details) => {
+          if (!isCurrentAction()) return;
+          if (outcome === "validation") {
+            if (details && !details.activeToday) {
+              setErrorKey(null);
+              showInactiveNotice(details);
+            } else {
+              setErrorKey("error.save");
+            }
+          } else {
+            setErrorKey("error.save");
+          }
+        });
       });
     },
-    [isPrototypeMode, routine, track, useCases],
+    [isPrototypeMode, loadRoutineDetails, routine, showInactiveNotice, track],
   );
 
   const toggleTask = useCallback(
     (id: string) => {
-      if (!routine?.activeToday) return;
+      if (!routine) return;
+      if (!routine.activeToday) {
+        showInactiveNotice(routine);
+        return;
+      }
       act(
         (current) => ({ ...current, tasks: current.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)) }),
         (routineKey) => useCases.toggleRoutineTask(routineKey, id),
+        true,
       );
     },
-    [act, routine?.activeToday, useCases],
+    [act, routine, showInactiveNotice, useCases],
   );
 
   const moveTaskUp = useCallback(
@@ -201,20 +285,30 @@ export const useRoutineDetailsViewModel = (
   );
 
   const completeAll = useCallback(() => {
-    if (!routine?.activeToday) return;
+    if (!routine) return;
+    if (!routine.activeToday) {
+      showInactiveNotice(routine);
+      return;
+    }
     act(
       (current) => ({ ...current, doneToday: true, tasks: current.tasks.map((task) => ({ ...task, done: true })) }),
       (routineKey) => useCases.completeOccurrence(routineKey),
+      true,
     );
-  }, [act, routine?.activeToday, useCases]);
+  }, [act, routine, showInactiveNotice, useCases]);
 
   const undoAll = useCallback(() => {
-    if (!routine?.activeToday) return;
+    if (!routine) return;
+    if (!routine.activeToday) {
+      showInactiveNotice(routine);
+      return;
+    }
     act(
       (current) => ({ ...current, doneToday: false, tasks: current.tasks.map((task) => ({ ...task, done: false })) }),
       (routineKey) => useCases.reopenOccurrence(routineKey),
+      true,
     );
-  }, [act, routine?.activeToday, useCases]);
+  }, [act, routine, showInactiveNotice, useCases]);
 
   // Recarrega ao ganhar foco: a ocorrência de hoje pode ter mudado pela lista, e a rotina pela edição.
   useFocusEffect(
@@ -241,6 +335,7 @@ export const useRoutineDetailsViewModel = (
       completedCount: routine?.tasks.filter((task) => task.done).length ?? 0,
       doneToday: routine?.doneToday ?? false,
       confirmDeleteVisible,
+      inactiveNotice,
       categories,
       loading,
       errorKey,
@@ -250,6 +345,7 @@ export const useRoutineDetailsViewModel = (
       moveTaskUp,
       completeAll,
       undoAll,
+      dismissInactiveNotice,
       requestDelete: useCallback(() => setConfirmDeleteVisible(true), []),
       cancelDelete: useCallback(() => setConfirmDeleteVisible(false), []),
       reload,

@@ -12,13 +12,25 @@ export type CheckCircleProps = {
   onToggle: () => void;
   /** Nome lido pelo leitor de tela, com a ação e o item (ex.: "Concluir tarefa Revisar SOLID"). */
   accessibilityLabel: string;
+  /** Dica opcional lida pelo leitor de tela (ex.: rotina fora do dia). */
+  accessibilityHint?: string;
   disabled?: boolean;
+  /** Aparência suavizada sem bloquear o toque, para a ViewModel explicar por que a ação está indisponível. */
+  inactive?: boolean;
   /** O ✓ pula ao marcar (`motion.pop`), como em "Para hoje" na Tela Inicial. */
   pop?: boolean;
 };
 
 /** Círculo de concluir das listas de Tarefas e Rotinas: 24 dp visíveis dentro de um alvo de 48 dp. */
-export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = false, pop = false }: CheckCircleProps) => {
+export const CheckCircle = ({
+  checked,
+  onToggle,
+  accessibilityLabel,
+  accessibilityHint,
+  disabled = false,
+  inactive = false,
+  pop = false,
+}: CheckCircleProps) => {
   const reduceMotion = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(1));
   const wasChecked = useRef(checked);
@@ -41,6 +53,7 @@ export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = 
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ checked, disabled }}
       aria-checked={checked}
       disabled={disabled}
@@ -52,7 +65,7 @@ export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = 
         pressed && !reduceMotion && styles.pressedScale,
       ]}
     >
-      <Animated.View style={[styles.circle, checked && styles.checked, popStyle]}>
+      <Animated.View style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked, popStyle]}>
         {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
       </Animated.View>
     </Pressable>
@@ -78,6 +91,12 @@ const styles = StyleSheet.create({
     borderColor: theme.color.action,
     alignItems: "center",
     justifyContent: "center",
+  },
+  // Contorno de controle (#7A70B8, contraste 4,14:1 sobre o card, 06-acessibilidade.md) + traço tracejado:
+  // distingue visualmente a rotina fora do dia sem perder o contraste mínimo de 3:1 (ACE-1 / WCAG 1.4.11).
+  circleInactive: {
+    borderColor: theme.color["border-control"],
+    borderStyle: "dashed",
   },
   checked: { backgroundColor: theme.color.action },
 });

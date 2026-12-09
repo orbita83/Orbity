@@ -42,7 +42,7 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
   - O resumo "X de Y concluídas" conta só as rotinas de hoje.
   - A função pura `nextActiveDay(routine, from)` calcula no domínio (`src/model/entities/routine.ts`) a próxima data local em que a rotina volta (`date`, `weekday`, `daysAhead` de 1 a 7).
   - Em dia inativo ou quando a ocorrência de hoje já foi concluída, o card e o detalhe exibem quando a rotina volta (`"Volta amanhã"`, `"Volta na quarta-feira"`, `"Volta no sábado"`, `"Volta na próxima segunda-feira"` quando `daysAhead === 7`), substituindo o antigo texto estático `"Esta rotina não é de hoje."`.
-  - Em dia inativo, o círculo da lista, os círculos das tarefas e o "Marcar como concluída" ficam desabilitados.
+  - Em dia inativo, o círculo da lista, os círculos das tarefas, "Marcar como concluída" e "Desmarcar todos" mantêm a aparência suavizada, mas continuam acionáveis para que a ViewModel exiba um aviso (`Snackbar`) explicando os dias da rotina e quando ela volta (issue #344).
   - O domínio também recusa a conclusão nesses dias (`ValidationError`).
   - A reordenação continua liberada.
 - **R7 — Excluir com "Desfazer":**
@@ -72,7 +72,7 @@ Numa segunda-feira, o estudante abre "Matemática" (Seg a Sex) e marca uma taref
 Depois de concluir, o estudante desmarca uma tarefa: a rotina continua concluída. "Desmarcar todos" reabre a rotina, e a sequência continua igual.
 
 ### CUJ 4: Rotina fora do dia
-Num sábado, "Matemática" aparece na lista com o círculo desabilitado e o texto "Esta rotina não é de hoje.". O resumo "Hoje" não conta essa rotina.
+Num sábado, "Matemática" aparece na lista indicando quando volta (ex.: "Volta na segunda-feira"), com o círculo em aparência inativa e acionável. Ao tocar no círculo da lista ou nos controles do detalhe, o app exibe um aviso informativo (`Snackbar`) explicando os dias da rotina e quando ela volta, sem concluí-la. O resumo "Hoje" não conta essa rotina.
 
 ### CUJ 5: Excluir e desfazer
 No detalhe, o estudante toca em "Excluir rotina" e confirma. A lista mostra "Rotina Matemática excluída." com "Desfazer". Desfazer devolve a rotina com as tarefas e o estado do dia.

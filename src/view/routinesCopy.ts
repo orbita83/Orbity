@@ -53,6 +53,11 @@ export const ROUTINES_COPY = {
   "sheet.confirm": "Excluir",
   "delete.message.many": "Elas saem da sua lista e não aparecem mais nos próximos dias. As {n} tarefas delas também serão excluídas.",
   "inactive.today": "Esta rotina não é de hoje.",
+  "inactive.hint": "Fora do dia da rotina. Toque para ver quando ela volta.",
+  "inactive.notice.singleDay": "Esta rotina é de {day}. Volte nesse dia para concluí-la.",
+  "inactive.notice.singleDayTomorrow": "Esta rotina é de {day}. Volta amanhã para você concluí-la.",
+  "inactive.notice.multiDay": "Esta rotina é de {days}. {returnText} para você concluí-la.",
+  "inactive.notice.fallback": "Esta rotina não é de hoje. Volte em um dos dias dela para concluí-la.",
   "return.tomorrow": "Volta amanhã",
   "return.weekday.feminine": "Volta na {day}",
   "return.weekday.masculine": "Volta no {day}",
@@ -215,6 +220,28 @@ export function formatRoutineReturn(nextActiveDay?: NextActiveDay): string {
     return formatRoutinesCopy(isMasculine ? "return.nextWeek.masculine" : "return.nextWeek.feminine", { day });
   }
   return formatRoutinesCopy(isMasculine ? "return.weekday.masculine" : "return.weekday.feminine", { day });
+}
+
+/**
+ * Aviso acolhedor exibido em toast quando o estudante toca num controle de uma rotina fora do dia (issue #344).
+ * Diz de quais dias a rotina é e quando volta, sem tom punitivo (design-system/01-principios.md).
+ */
+export function formatInactiveRoutineNotice(days: readonly number[], nextActiveDay?: NextActiveDay): string {
+  const uniqueDays = [...new Set(days)].filter((day) => day >= 0 && day <= 6).sort((a, b) => a - b);
+  if (uniqueDays.length === 1) {
+    const day = DAY_LONG[uniqueDays[0]];
+    if (nextActiveDay?.daysAhead === 1) {
+      return formatRoutinesCopy("inactive.notice.singleDayTomorrow", { day });
+    }
+    return formatRoutinesCopy("inactive.notice.singleDay", { day });
+  }
+  if (uniqueDays.length > 1 && nextActiveDay) {
+    return formatRoutinesCopy("inactive.notice.multiDay", {
+      days: formatDays(uniqueDays),
+      returnText: formatRoutineReturn(nextActiveDay),
+    });
+  }
+  return ROUTINES_COPY["inactive.notice.fallback"];
 }
 
 /** Nomes dos ícones que o estudante pode escolher para uma rotina (rotinas.md, R8). */
