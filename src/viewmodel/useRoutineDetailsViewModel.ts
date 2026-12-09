@@ -151,15 +151,14 @@ export const useRoutineDetailsViewModel = (
           return { outcome: "ok" as const, request };
         },
         (error: unknown) => {
+          const isValidation = error instanceof ValidationError && deferValidationError;
           if (isCurrent()) {
-            if (error instanceof ValidationError && deferValidationError) {
-              setLoading(false);
-              return { outcome: "validation" as const, request };
+            if (!isValidation) {
+              setErrorKey(failure);
             }
-            setErrorKey(failure);
             setLoading(false);
           }
-          return { outcome: "error" as const, request };
+          return { outcome: isValidation ? ("validation" as const) : ("error" as const), request };
         },
       );
     },

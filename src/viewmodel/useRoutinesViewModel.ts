@@ -132,8 +132,20 @@ export const useRoutinesViewModel = (
   const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
-  const latestAction = useRef(0);
+  const latestActionByRoutine = useRef<Map<string, number>>(new Map());
   const latestLoad = useRef<Promise<RoutineListItem[] | null>>(Promise.resolve(null));
+
+  const bumpRoutineAction = useCallback((id: string): number => {
+    const next = (latestActionByRoutine.current.get(id) ?? 0) + 1;
+    latestActionByRoutine.current.set(id, next);
+    return next;
+  }, []);
+
+  const isCurrentRoutineAction = useCallback(
+    (id: string | undefined, actionId: number | undefined): boolean =>
+      id === undefined || actionId === undefined || latestActionByRoutine.current.get(id) === actionId,
+    [],
+  );
 
   useEffect(() => {
     mounted.current = true;
@@ -198,16 +210,16 @@ export const useRoutinesViewModel = (
 
   /** Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. */
   const runAction = useCallback(
-    (action: () => Promise<unknown>, inactiveCheckId?: string) => {
-      const actionId = ++latestAction.current;
+    (action: () => Promise<unknown>, targetRoutineId?: string, checkInactiveOnValidationError = false) => {
+      const actionId = targetRoutineId ? bumpRoutineAction(targetRoutineId) : undefined;
       void action().then(
         () => reload(),
         (error: unknown) => {
-          if (!mounted.current || actionId !== latestAction.current) return;
-          if (error instanceof ValidationError && inactiveCheckId) {
+          if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
+          if (error instanceof ValidationError && targetRoutineId && checkInactiveOnValidationError) {
             return loadRoutines().then((reloaded) => {
-              if (!mounted.current || actionId !== latestAction.current) return;
-              const updated = reloaded?.find((routine) => routine.id === inactiveCheckId);
+              if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
+              const updated = reloaded?.find((routine) => routine.id === targetRoutineId);
               if (updated && !updated.activeToday) {
                 showInactiveNotice(updated);
                 return;
@@ -217,12 +229,12 @@ export const useRoutinesViewModel = (
           }
           setErrorKey("error.save");
           return reload().then(() => {
-            if (mounted.current && actionId === latestAction.current) setErrorKey("error.save");
+            if (mounted.current && isCurrentRoutineAction(targetRoutineId, actionId)) setErrorKey("error.save");
           });
         },
       );
     },
-    [loadRoutines, reload, showInactiveNotice],
+    [bumpRoutineAction, isCurrentRoutineAction, loadRoutines, reload, showInactiveNotice],
   );
 
   const visibleRoutines = useMemo(() => {
@@ -241,7 +253,7 @@ export const useRoutinesViewModel = (
       // Resposta imediata na tela; o caso de uso confirma em seguida.
       setRoutines((current) => current.map((routine) => (routine.id === id ? { ...routine, doneToday: !routine.doneToday } : routine)));
       if (isPrototypeMode) return;
-      runAction(() => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)), id);
+      runAction(() => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)), id, true);
     },
     [isPrototypeMode, routines, runAction, showInactiveNotice, useCases],
   );
@@ -250,14 +262,14 @@ export const useRoutinesViewModel = (
     (id: string) => {
       const index = routines.findIndex((routine) => routine.id === id);
       if (index < 0) return;
-      latestAction.current += 1;
+      bumpRoutineAction(id);
       setInactiveNotice(null);
       setLastDeleted({ item: routines[index], index });
       setRoutines(routines.filter((routine) => routine.id !== id));
       if (isPrototypeMode) return;
-      runAction(() => useCases.deleteRoutine(id));
+      runAction(() => useCases.deleteRoutine(id), id);
     },
-    [isPrototypeMode, routines, runAction, useCases],
+    [bumpRoutineAction, isPrototypeMode, routines, runAction, useCases],
   );
 
   const undoDelete = useCallback(() => {
@@ -269,7 +281,7 @@ export const useRoutinesViewModel = (
     });
     setLastDeleted(null);
     if (isPrototypeMode) return;
-    runAction(() => useCases.restoreRoutine(lastDeleted.item.id));
+    runAction(() => useCases.restoreRoutine(lastDeleted.item.id), lastDeleted.item.id);
   }, [isPrototypeMode, lastDeleted, runAction, useCases]);
 
   const dismissDeleted = useCallback(() => setLastDeleted(null), []);
@@ -351,10 +363,11 @@ export const useRoutinesViewModel = (
       return;
     }
     setLastDeleted(null);
+    for (const id of ids) bumpRoutineAction(id);
     setRoutines((current) => current.filter((routine) => !ids.includes(routine.id)));
     if (isPrototypeMode) return;
     runAction(() => Promise.all(ids.map((id) => useCases.deleteRoutine(id))));
-  }, [deleteIds, deleteRoutine, isPrototypeMode, runAction, useCases]);
+  }, [bumpRoutineAction, deleteIds, deleteRoutine, isPrototypeMode, runAction, useCases]);
 
   const pendingDelete = useMemo(() => {
     if (!deleteIds) return null;

@@ -352,4 +352,39 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
     expect(result.current[0].errorKey).toBeNull();
   });
+
+  it("issue #344: preserva a classificação de ValidationError mesmo se reload() iniciar antes da rejeição", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [1, 3], tasks: ["Revisar"] });
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+
+    setDay("2026-11-19"); // quinta: rotina fica fora do dia
+    let rejectComplete: ((error: Error) => void) | undefined;
+    jest.spyOn(useCases, "completeOccurrence").mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectComplete = reject;
+        }),
+    );
+
+    // 1. completeAll fica pendente.
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(rejectComplete).toBeDefined());
+
+    // 2. reload() inicia e incrementa latestRequest antes de completeAll rejeitar.
+    await act(async () => {
+      await result.current[1].reload();
+    });
+
+    // 3. completeAll rejeita com ValidationError: deve mostrar inactiveNotice, não error.save.
+    await act(async () => {
+      rejectComplete?.(new ValidationError("Esta rotina não é de hoje."));
+    });
+
+    await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
+    expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
+    expect(result.current[0].errorKey).toBeNull();
+  });
 });

@@ -490,4 +490,39 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     expect(result.current[0].inactiveNotice).toBeNull();
   });
+
+  it("issue #344: falha ao concluir uma rotina não é suprimida por ação simultânea em outra rotina", async () => {
+    const { useCases } = createUseCases("2026-11-16");
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    let rejectFirst: ((error: Error) => void) | undefined;
+    const originalComplete = useCases.completeOccurrence.bind(useCases);
+    jest.spyOn(useCases, "completeOccurrence").mockImplementation((id) => {
+      if (id === "id-1" && !rejectFirst) {
+        return new Promise((_resolve, reject) => {
+          rejectFirst = reject;
+        });
+      }
+      return originalComplete(id);
+    });
+
+    // 1. Concluir rotina 1 fica pendente; rotina 2 é concluída em paralelo.
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(rejectFirst).toBeDefined());
+    await act(async () => result.current[1].toggleDoneToday("id-2"));
+
+    // 2. Rotina 1 falha: deve mostrar error.save e reverter a conclusão otimista de id-1.
+    await act(async () => {
+      rejectFirst?.(new DataSourceError());
+    });
+
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() =>
+      expect(result.current[0].visibleRoutines.find((r) => r.id === "id-1")?.doneToday).toBe(false),
+    );
+  });
 });
