@@ -111,10 +111,10 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 | **Linguagem** | TypeScript (`"strict": true`) | `~6.0.3` |
 | **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.5.1` · `~2.32.0` · `15.15.4` |
 | **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `57.0.7` · Node.js 24 |
-| **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.4` |
+| **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.6` |
 | **Testes** | Jest · `jest-expo` · Testing Library | `~29.7.0` · `~57.0.6` · `^14.1.0` |
 | **Qualidade** | ESLint · Husky · lint-staged · Commitlint | `^9` · `^9.1.7` · `^16.4.0` · `^21.2.3` |
-| **Build e distribuição** | EAS CLI (fixado em `devDependencies`) | `27.5.0` |
+| **Build e distribuição** | EAS CLI (fixado em `devDependencies`) | `27.11.0` |
 
 ---
 
