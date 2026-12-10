@@ -66,6 +66,10 @@ export class ExpoKeepAwakeService implements IKeepAwakeService {
     if (this.acquired.has(tag)) {
       return;
     }
+    // A limpeza pode ter esperado o sistema: só ativa se a intenção ainda for manter a tela acesa.
+    if (!this.wanted.has(ownerId)) {
+      return;
+    }
     try {
       await this.native().activateKeepAwakeAsync(tag);
     } catch {

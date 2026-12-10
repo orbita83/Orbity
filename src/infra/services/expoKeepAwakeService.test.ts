@@ -230,4 +230,26 @@ describe("ExpoKeepAwakeService (ADR-0005)", () => {
       `deactivate:${tagOf("a")}`,
     ]);
   });
+
+  it("não inicia a ativação quando a intenção muda enquanto espera a limpeza de outra tag", async () => {
+    const { keepAwake, load } = createModule();
+    const service = new ExpoKeepAwakeService(load);
+    await service.setActive("old", true);
+    keepAwake.deactivateKeepAwake.mockRejectedValueOnce(new Error("falha"));
+    await expect(service.setActive("old", false)).rejects.toBeInstanceOf(KeepAwakeServiceError);
+
+    const cleanup = deferred();
+    const cleanupStarted = deferred();
+    keepAwake.deactivateKeepAwake.mockImplementationOnce(() => {
+      cleanupStarted.resolve();
+      return cleanup.promise;
+    });
+    const activating = service.setActive("new", true);
+    await cleanupStarted.promise;
+    const releasing = service.setActive("new", false);
+    cleanup.resolve();
+    await Promise.all([activating, releasing]);
+
+    expect(keepAwake.activateKeepAwakeAsync).not.toHaveBeenCalledWith(tagOf("new"));
+  });
 });
