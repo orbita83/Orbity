@@ -4,6 +4,20 @@
 
 ## 1. Escopo, referência e conclusão
 
+**Complemento de 10/12/2026 — #79:** a [evidência E13](#configuração-gerada-pelo-prebuild-em-10122026) registra os valores extraídos de um Prebuild local da `development` em `0093638418bcad29e030593a968d17b499eff195` (Expo SDK 58.1.2, React Native 0.88.2), com o manifesto release mesclado pelo Gradle (`:app:processReleaseMainManifest`). Não foram gerados AAB, APK ou assinatura, e não houve acesso a credenciais, keystore ou Console. Os valores de GP05, GP06, GP07, GP12 e GP13 valem para a configuração atual, não para o AAB já enviado (`versionCode 2`); a confirmação no artefato depende de um novo AAB. Fatos posteriores ao recorte original:
+- o projeto passou ao Expo SDK 58 ([PR #384](https://github.com/orbita83/Orbity/pull/384));
+- R8 e a redução de recursos estão habilitados no release ([PR #368](https://github.com/orbita83/Orbity/pull/368), [#356](https://github.com/orbita83/Orbity/issues/356)), mas a ofuscação só se confirma no Console com um novo AAB;
+- a política foi publicada e tem acesso no app ([#176](https://github.com/orbita83/Orbity/issues/176), [PR #292](https://github.com/orbita83/Orbity/pull/292), [PR #361](https://github.com/orbita83/Orbity/pull/361));
+- o app está em rascunho no Console, com exigência de teste fechado de 12 pessoas por 14 dias ([#177](https://github.com/orbita83/Orbity/issues/177));
+- o público foi definido a partir de 13 anos ([PR #361](https://github.com/orbita83/Orbity/pull/361)).
+
+Continuam pendentes:
+- de um novo AAB de produção: GP04, GP08–GP11, GP15 e a ofuscação;
+- do Console: GP19, GP22–GP24 e GP26–GP31;
+- da revisão da equipe: GP32.
+
+Os resultados e as contagens históricos da seção 5 não foram reclassificados.
+
 **Complemento de 03/12/2026 — #356:** o operador relatou ofuscação DEX de 1% no pacote `2.aab` (`versionCode 2`, `versionName 0.1.0`), abaixo do limite de 25% exibido no Console. Os logs do Actions confirmam o incremento para 2 no build EAS `b5e1f31c-57e4-44b0-91fb-c0b8d0b1ab00`, perfil production, checkout `353ddff3ef8cead35e038e8e22ba50c2c951d69a`, resultado FINISHED. O [diagnóstico e roteiro R8](./otimizacao-dex-android.md) distinguem a configuração reproduzida no Prebuild, a rastreabilidade documental e as verificações ainda necessárias no AAB/Android/Console. O alerta requer correção, mas não demonstra bloqueio atual da faixa fechada. Nenhum resultado de conformidade histórico é reclassificado e a resolução do aviso permanece pendente de novo artefato validado.
 
 **Complemento de 01/12/2026 — #177:** o [registro de preparação do Console](./preparacao-google-play-console.md#5-evidências-e-retorno-à-auditoria) inclui P177-05/P177-06: inspeção autenticada do cadastro com nome e pacote aprovados, estado Rascunho e painel exigindo teste fechado com 12 participantes por 14 dias; zero participantes e solicitação de produção desabilitada. Não há captura sanitizada anexada; os revisores autorizados podem reconferir na conta, em Página inicial → Orbity → Painel. A evidência reduz a pendência de cadastro de GP22 e identifica a exigência exibida em GP24; não comprova identidade/dispositivo, declarações finais, cumprimento do teste ou elegibilidade de produção. Os resultados e contagens históricos permanecem no recorte original. Por decisão do operador, os testes distribuídos aguardam a conclusão da versão; nenhum build foi enviado nesta preparação.
@@ -38,6 +52,7 @@ Não foram alterados código, dependências, configurações, credenciais ou dec
 | E10 | [PR #178](https://github.com/orbita83/Orbity/pull/178), [registro proposto no commit 5f878137](https://github.com/orbita83/Orbity/blob/5f878137e44548e89a23b5ffeedb1d4086b2ae82/docs/08-distribution/assinatura-e-builds-android.md) | Confirmação de @MailsonSousa88 em 20/11/2026 por consulta EAS: build `1a321ab4-c93e-4bd2-8cbb-f89c5a66fee8`, status FINISHED, perfil production, artefato .aab, versão 0.1.0 e versionCode 1. PR aberto, não integrado à development no recorte consultado. O SHA citado é do registro documental, não o commit de origem do build. |
 | E11 | Confirmações do titular @Cassiosampaio2016 ao operador desta auditoria em 20/11/2026; contexto registrado na [#177](https://github.com/orbita83/Orbity/issues/177) | Conta pessoal adquirida e utilizada pelo titular; identidade verificada conforme notificação relatada no Play Console; app ainda não cadastrado. Não houve consulta direta do Console pelo auditor nem cópia sanitizada da notificação nesta sessão. Dispositivo, data de criação e acesso à produção seguem sem comprovação. |
 | E12 | [#176](https://github.com/orbita83/Orbity/issues/176) e [#177](https://github.com/orbita83/Orbity/issues/177) | Encaminhamentos de política pública/no app e preparação administrativa. A criação das issues comprova rastreabilidade, não resolução. |
+| E13 | Prebuild local de 10/12/2026 da `development` em `0093638418bcad29e030593a968d17b499eff195` (Expo SDK 58), manifesto release mesclado e relatório do manifest merger; [seção 4](#configuração-gerada-pelo-prebuild-em-10122026) | Valores da configuração atual, gerados sem AAB, APK, assinatura ou credenciais. A pasta `android/` gerada foi apagada e não foi versionada. Não comprova o conteúdo do AAB enviado (`versionCode 2`). |
 
 **Proveniência das novas evidências:** E10 é uma confirmação documental verificável do proprietário, suficiente para registrar geração/perfil/formato do AAB; não é inspeção independente do arquivo. Sua incorporação ao registro oficial de builds depende da integração do PR #178 à development. O arquivo daquele PR não foi alterado nesta branch. E11 é informação confirmada pelo titular, com limite de comprovação indicado; não é certificado de elegibilidade da conta. A divergência histórica de titularidade em E01 será formalizada pela #177. A aprovação de releases/submissões não é transferida automaticamente ao titular atual.
 
@@ -89,6 +104,51 @@ Configuração atual: Expo `~57.0.30`, React Native `0.86.3`, SQLite `57.0.7` (a
 Inspeção de dependências locais, com versões instaladas correspondentes ao lockfile: o catálogo `node_modules/react-native/gradle/libs.versions.toml` de React Native 0.86.3 declara minSdk 24, targetSdk/compileSdk 36, NDK 27.1.12297006 e AGP 8.12.0. O manifesto `node_modules/expo-image/android/src/main/AndroidManifest.xml` de expo-image 57.0.5 declara INTERNET, ACCESS_NETWORK_STATE e READ_EXTERNAL_STORAGE limitada a maxSdkVersion 32. Isso identifica valores e origens potenciais no ambiente local, sem demonstrar o SDK do aplicativo, o merge final de permissões ou o conteúdo do AAB histórico. Nenhum arquivo de dependência foi alterado.
 
 O AAB histórico foi solicitado em 10/11/2026 e sua geração foi confirmada documentalmente em 20/11/2026; a base atual contém persistência e funcionalidades posteriores. Mesmo se recuperado, ele não poderá representar automaticamente o comportamento do código atual: primeiro comparar o commit e o lockfile usados no build.
+
+### Configuração gerada pelo Prebuild em 10/12/2026
+
+Evidência E13. A origem é `npx expo prebuild --platform android --no-install --clean` sobre a `development` em `0093638418bcad29e030593a968d17b499eff195`, seguido de `gradlew :app:processReleaseMainManifest` com o download automático de componentes do SDK desativado. O ambiente local tinha JDK 17.0.21 e Android SDK com platforms 36 e 37.0, build-tools 35.0.0 e 36.0.0 e NDK 27.1.12297006. Os valores descrevem a configuração atual, não o AAB enviado.
+
+| Campo | Valor extraído | Origem e limite |
+| --- | --- | --- |
+| Pacote (`applicationId`) | `io.github.orbita83.orbity` | `app.json` → `app/build.gradle` e manifesto mesclado |
+| versionName / versionCode | `0.2.0` / `1` | O `versionCode` gerado é provisório: `eas.json` usa `appVersionSource: remote` com `autoIncrement` no perfil production, e o último AAB enviado é o `versionCode 2` |
+| minSdk / targetSdk / compileSdk | 24 / 36 / 37 | Catálogo do React Native 0.88.2 lido pelo `expo-root-project`; `uses-sdk` do manifesto mesclado confirma 24 e 36 |
+| Build tools | 37.0.0 configurado | Não instalado localmente; a mesclagem do manifesto não precisou dele |
+| AGP / Gradle / Kotlin | 9.2.1 / 9.4.1 / 2.2.10 | `gradlew buildEnvironment`, wrapper gerado e log do `expo-root-project` |
+| NDK | 27.1.12297006 | `ndkVersion` do catálogo do React Native |
+| ABIs (`reactNativeArchitectures`) | `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` | `gradle.properties` gerado; inclui ABIs de 64 bits, mas as `.so` e o alinhamento de 16 KB só se confirmam no AAB |
+| R8 e redução de recursos | `minifyEnabled` e `shrinkResources` ativos no release, com `proguard-android-optimize.txt` | `android.enableMinifyInReleaseBuilds=true` e `android.enableShrinkResourcesInReleaseBuilds=true` via `expo-build-properties`; arquivo otimizado garantido por `scripts/with-android-r8.cjs` |
+| uses-feature | Nenhum | Manifesto mesclado e relatório do merger sem `uses-feature` |
+
+Permissões do manifesto release mesclado, com a origem pelo `manifest-merger-release-report.txt`:
+
+| Permissão | Origem | Justificativa aparente |
+| --- | --- | --- |
+| `INTERNET` | Template do Prebuild; também `expo-file-system` 58.0.17 | Necessária ao runtime do Expo/React Native |
+| `ACCESS_NETWORK_STATE` | `expo-image` 58.0.19; também `androidx.media3:media3-exoplayer` 1.9.1 | Dependências de imagem e áudio |
+| `MODIFY_AUDIO_SETTINGS` | Template do Prebuild (plugin `expo-audio`); também `expo-audio` 58.0.12 | Reprodução de áudio pelo `expo-audio` |
+| `VIBRATE` | Template do Prebuild | Plausível para lembretes; sem uso direto identificado no código |
+| `READ_EXTERNAL_STORAGE` (`maxSdkVersion` 32) | Template do Prebuild; também `expo-file-system` 58.0.17 | Sem uso identificado (ver achados) |
+| `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion` 32) | Template do Prebuild; também `expo-file-system` 58.0.17 | Sem uso identificado (ver achados) |
+| `SYSTEM_ALERT_WINDOW` | Template do Prebuild | Sem uso identificado (ver achados) |
+| `SCHEDULE_EXACT_ALARM` | Módulo local `modules/exact-alarm` | Lembretes no horário exato (RN-0011, ADR-0004), concedida pelo estudante |
+| `RECEIVE_BOOT_COMPLETED` | `expo-notifications` 58.1.11 | Reagendar lembretes após reiniciar |
+| `POST_NOTIFICATIONS` | `expo-notifications` 58.1.11; também `firebase-messaging` 25.0.1 | Lembretes locais |
+| `WAKE_LOCK` | `androidx.media3:media3-exoplayer` 1.9.1; também `firebase-messaging` 25.0.1 | Dependências de áudio e de mensagens |
+| `com.google.android.c2dm.permission.RECEIVE` | `firebase-messaging` 25.0.1 (via `expo-notifications`); também `play-services-cloud-messaging` 17.2.0 | Push remoto, que o app não usa (ver achados) |
+| `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | `com.android.installreferrer:installreferrer` 2.2 (via `expo-application` 58.1.2, dependência do `expo-notifications`) | Sem uso identificado (ver achados) |
+| `io.github.orbita83.orbity.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core:core` 1.18.0 | Permissão interna de assinatura do AndroidX |
+| 16 permissões de contador de ícone de launchers (Samsung, HTC, Sony, Apex, Solid, Huawei, OPPO, EvMe e `READ_APP_BADGE`) | `me.leolin:ShortcutBadger` 1.1.22 (via `expo-notifications`) | Contador de notificações no ícone; sem acesso a dados pessoais |
+
+Achados, sem correção de código nesta entrega (responsável sugerido: @MailsonSousa88, com decisão da equipe):
+
+- **targetSdk 36** atende F01 na configuração atual. O AAB enviado não foi inspecionado.
+- **`SYSTEM_ALERT_WINDOW`** é uma permissão especial, vem só do template e não tem uso identificado. Avaliar a remoção por `android.blockedPermissions` no `app.json`.
+- **`READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE`** (até a API 32) não têm uso identificado, porque o app guarda dados no SQLite interno. Avaliar a remoção.
+- **`c2dm.permission.RECEIVE` e o Firebase Messaging** chegam pelo `expo-notifications`, embora o app só use lembretes locais. Avaliar a remoção e conferir o reflexo no formulário de Segurança dos dados (GP19).
+- **`BIND_GET_INSTALL_REFERRER_SERVICE`** chega pelo `expo-application`, dependência transitiva do `expo-notifications`, sem uso identificado. Conferir se pode ser removida e como aparece no inventário de SDKs (GP16).
+- **Ausência de `uses-feature`** é coerente com um app sem câmera, localização ou outro hardware obrigatório. A filtragem de dispositivos no Console continua pendente (GP13).
 
 ## 5. Checklist de conformidade
 
