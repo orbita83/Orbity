@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { cosmicBorders, themes } from "../theme/tokens";
+import { themes } from "../theme/tokens";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
 
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space.sm,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },
   pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },

@@ -3,7 +3,7 @@ import { MaterialSymbol } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
 import { SafeInputArea } from "./SafeInputArea";
 import { TextField } from "./TextField";
-import { cosmicBorders, themes, type OrbityTheme } from "../theme/tokens";
+import { themes, type OrbityTheme } from "../theme/tokens";
 
 /** Limite do nome do estudante, o mesmo validado pelo caso de uso. */
 const MAX_NAME_LENGTH = 60;
@@ -162,7 +162,7 @@ const createStyles = (theme: OrbityTheme) =>
       paddingHorizontal: theme.space.md,
       borderRadius: theme.radius.md,
       borderWidth: theme.border.widthThin,
-      borderColor: cosmicBorders.sheet,
+      borderColor: theme.color["border-control"],
     },
     secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"] },
     pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
