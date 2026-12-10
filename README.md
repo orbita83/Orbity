@@ -10,7 +10,7 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 <br>
 
 [![React Native](https://img.shields.io/badge/React_Native-0.88-7C3AED?style=for-the-badge&logo=react&logoColor=white)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo_SDK-57-4F46E5?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
+[![Expo](https://img.shields.io/badge/Expo_SDK-58-4F46E5?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-2563EB?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Android](https://img.shields.io/badge/Android-alvo_principal-9333EA?style=for-the-badge&logo=android&logoColor=white)](#-build-e-distribuição-android)
 

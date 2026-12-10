@@ -2,6 +2,17 @@
 
 > Origem: T0013 — [#79](https://github.com/orbita83/Orbity/issues/79). Inspeção estática em 25/11/2026 para revisão da equipe.
 
+## Atualização de 10/12/2026 — Expo SDK 58 ([#386](https://github.com/orbita83/Orbity/issues/386))
+
+O app passou do Expo SDK 57 para o SDK 58 no [PR #384](https://github.com/orbita83/Orbity/pull/384) (React Native 0.88, `expo-notifications` 58, `expo-sqlite` 58, `react-native-webview` 14). As tabelas de versões das Seções "Dependências e renderização" e 4 foram atualizadas para o lockfile atual, e as verificações V05 e V07 foram refeitas nos pacotes do SDK 58. Resultado da revisão estática:
+
+- **Novas dependências diretas:** `expo-asset` (peer obrigatório do `expo-audio`, sem permissões no manifesto) e `expo-audio`, já usado para efeitos curtos. Com o plugin configurado no `app.json`, o `expo-audio` não pede microfone; declara apenas `MODIFY_AUDIO_SETTINGS`, que não dá acesso a dados do estudante.
+- **Notificações (V07):** o manifesto do `expo-notifications` 58 declara as mesmas permissões (`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`) e o mesmo serviço de mensagens Firebase do SDK 57.
+- **Backup (V05):** o `@expo/config-plugins` 58 mantém `allowBackup` padrão `true` quando o `app.json` não define o campo.
+- **SQLite:** o `expo-sqlite` 58 continua escolhendo SQLCipher só com `expo.sqlite.useSQLCipher=true`, e o banco segue sem criptografia própria.
+
+Nenhuma dessas mudanças altera os dados tratados pelo app, o texto da [política de privacidade](./politica-de-privacidade.md) ou as respostas de Segurança dos dados. Os limites das seções abaixo continuam valendo: é uma revisão do código e das bibliotecas instaladas, não do AAB.
+
 ## Complemento de 04/12/2026 — preparação da conclusão da #176
 
 Inspeção estática da `development` em `4f98355a890d826297c3bb044f6614e513f403db`. Este complemento descreve código e lockfile desse commit; preserva o inventário histórico abaixo e não identifica o AAB instalado ou distribuído. As alterações locais de outra atividade Android não fazem parte deste recorte.
@@ -20,37 +31,41 @@ A persistência de produção é composta em `src/di/persistence.ts`. A alternat
 
 ### Dependências e renderização a incorporar à revisão
 
+Versões atualizadas em 10/12/2026 para o `package-lock.json` da `development` após a migração para o Expo SDK 58 ([PR #384](https://github.com/orbita83/Orbity/pull/384)). `expo-build-properties` só configura o build e não entra nesta tabela.
+
 | Dependência direta de execução | Versão resolvida no lockfile |
 | --- | --- |
-| `@expo/dom-webview` | `57.0.1` |
-| `@expo/ui` | `57.0.25` |
-| `@shopify/react-native-skia` | `2.6.2` |
-| `expo` | `57.0.30` |
-| `expo-constants` | `57.0.24` |
-| `expo-dev-client` | `57.0.21` |
-| `expo-device` | `57.0.2` |
-| `expo-font` | `57.0.4` |
-| `expo-glass-effect` | `57.0.4` |
-| `expo-image` | `57.0.5` |
-| `expo-linking` | `57.0.13` |
-| `expo-notifications` | `57.0.25` |
-| `expo-router` | `57.0.28` |
-| `expo-splash-screen` | `57.0.10` |
-| `expo-sqlite` | `57.0.7` |
-| `expo-status-bar` | `57.0.1` |
-| `expo-symbols` | `57.0.3` |
-| `expo-system-ui` | `57.0.4` |
-| `react` | `19.2.3` |
-| `react-dom` | `19.2.3` |
-| `react-native` | `0.86.3` |
-| `react-native-gesture-handler` | `2.32.0` |
-| `react-native-reanimated` | `4.5.1` |
-| `react-native-safe-area-context` | `5.7.0` |
-| `react-native-screens` | `4.26.2` |
-| `react-native-svg` | `15.15.4` |
+| `@expo/dom-webview` | `58.0.2` |
+| `@expo/ui` | `58.1.1` |
+| `@shopify/react-native-skia` | `2.14.0` |
+| `expo` | `58.1.2` |
+| `expo-asset` | `58.0.21` |
+| `expo-audio` | `58.0.12` |
+| `expo-constants` | `58.0.16` |
+| `expo-dev-client` | `58.0.22` |
+| `expo-device` | `58.0.5` |
+| `expo-font` | `58.0.12` |
+| `expo-glass-effect` | `58.0.6` |
+| `expo-image` | `58.0.19` |
+| `expo-linking` | `58.0.17` |
+| `expo-notifications` | `58.1.11` |
+| `expo-router` | `58.0.35` |
+| `expo-splash-screen` | `58.0.15` |
+| `expo-sqlite` | `58.0.18` |
+| `expo-status-bar` | `58.0.6` |
+| `expo-symbols` | `58.0.5` |
+| `expo-system-ui` | `58.0.7` |
+| `react` | `19.3.0` |
+| `react-dom` | `19.3.0` |
+| `react-native` | `0.88.2` |
+| `react-native-gesture-handler` | `3.3.0` |
+| `react-native-reanimated` | `4.7.1` |
+| `react-native-safe-area-context` | `5.11.1` |
+| `react-native-screens` | `4.31.0` |
+| `react-native-svg` | `15.16.0` |
 | `react-native-web` | `0.21.4` |
-| `react-native-webview` | `13.16.1` |
-| `react-native-worklets` | `0.10.1` |
+| `react-native-webview` | `14.0.1` |
+| `react-native-worklets` | `0.13.0` |
 | `three` | `0.187.0` |
 
 Skia é usado na renderização gráfica (`src/view/components/CosmicSkyCanvas.tsx`, `ProceduralPlanetCanvas.tsx`). Three.js e React Native WebView participam da cena de planetas (`src/view/planets/planet-scene.tsx`, `planetWebEntry.ts`). A WebView recebe HTML embutido e uma URL-base `https://orbity.local/`; a presença dessa URL-base não comprova uma requisição remota. A ponte recebe/envia mensagens da cena; o comportamento nativo e o tráfego efetivo continuam sujeitos à verificação do artefato.
@@ -99,42 +114,44 @@ No código de produto consultado, não foram encontradas chamadas explícitas a 
 
 O adapter de notificações chama APIs de permissão, canal, agendamento local, cancelamento, listagem e resposta. O payload do lembrete inclui o título da tarefa, portanto o sistema pode exibi-lo conforme as configurações do aparelho. Nenhum backend push foi identificado no código consultado. A capacidade do pacote de obter tokens remotos não significa que o aplicativo a utiliza.
 
-O manifesto local de `expo-image` declara `INTERNET`, `ACCESS_NETWORK_STATE` e `READ_EXTERNAL_STORAGE` até API 32. Essas são declarações da biblioteca consultada, não a lista final de permissões do aplicativo. `app.json` contém plugins de Router, Splash Screen, SQLite e Notifications. Permissão de notificação e demais permissões finais devem ser conferidas no manifesto mesclado do artefato de referência.
+O manifesto local de `expo-image` declara `INTERNET`, `ACCESS_NETWORK_STATE` e `READ_EXTERNAL_STORAGE` até API 32. Essas são declarações da biblioteca consultada, não a lista final de permissões do aplicativo. `app.json` contém plugins de Router, Splash Screen, SQLite e Notifications (desde 10/12/2026 também Audio, Asset, Build Properties e o plugin local de R8). Permissão de notificação e demais permissões finais devem ser conferidas no manifesto mesclado do artefato de referência.
 
 O lockfile contém `@sentry/node` como dependência de desenvolvimento de `eas-cli`; sua presença no lockfile não comprova telemetria Sentry no aplicativo instalado. `expo-updates-interface` também aparece transitivamente; não comprova uma configuração ativa de atualizações remotas. Serviços de build e o aplicativo distribuído são escopos distintos.
 
 ## 4. Bibliotecas diretas
 
-Todas as dependências diretas de execução de `package.json` estão na tabela abaixo, com resolução de `package-lock.json`. O agrupamento indica a área a verificar, não certifica ausência de coleta. Dependências transitivas Java/Gradle, código nativo e versões efetivamente incluídas exigem o artefato e seus logs.
+A tabela abaixo lista as dependências diretas de execução de `package.json`, com resolução de `package-lock.json`, exceto `@expo/dom-webview`, `@shopify/react-native-skia`, `react-native-webview` e `three`, que ainda não estão nela (aparecem só na tabela do complemento de 04/12); a inclusão é tratada na [#387](https://github.com/orbita83/Orbity/issues/387). O agrupamento indica a área a verificar, não certifica ausência de coleta. Dependências transitivas Java/Gradle, código nativo e versões efetivamente incluídas exigem o artefato e seus logs.
 
 | Biblioteca | Versão resolvida | Área de verificação |
 | --- | --- | --- |
-| `@expo/ui` | `57.0.25` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `expo` | `57.0.30` | Runtime e módulos nativos; avaliar composição e serviços efetivos do build. |
-| `expo-constants` | `57.0.24` | Metadados/configuração; também dependência de notifications; conferir uso transitivo. |
-| `expo-dev-client` | `57.0.21` | Ferramentas de desenvolvimento; perfil development habilita developmentClient. Conferir conteúdo do production. |
-| `expo-device` | `57.0.2` | Declarada, sem importação identificada em src; conferir inclusão e uso transitivo no binário. |
-| `expo-font` | `57.0.4` | Fontes; verificar se os recursos efetivos são locais ou remotos no artefato. |
-| `expo-glass-effect` | `57.0.4` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `expo-image` | `57.0.5` | Manifesto local declara rede e leitura legada de armazenamento; não prova solicitação no app. |
-| `expo-linking` | `57.0.13` | Integração de links/rotas; sem URL HTTP de produto encontrada na busca. |
-| `expo-notifications` | `57.0.25` | Adapter local ativo; conferir manifesto, módulos e comportamento nativo. |
-| `expo-router` | `57.0.28` | Entrada e navegação ativas; conferir integrações transitivas. |
-| `expo-splash-screen` | `57.0.10` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `expo-sqlite` | `57.0.7` | Persistência local utilizada pelo executor; conferir backup e proteção do banco. Atualização integrada pelo [PR #246](https://github.com/orbita83/Orbity/pull/246), que registra a correção dos binários para as quatro ABIs; não comprova a versão incluída no AAB histórico. |
-| `expo-status-bar` | `57.0.1` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `expo-symbols` | `57.0.3` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `expo-system-ui` | `57.0.4` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react` | `19.2.3` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react-dom` | `19.2.3` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react-native` | `0.86.3` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react-native-gesture-handler` | `2.32.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react-native-reanimated` | `4.5.1` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react-native-safe-area-context` | `5.7.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react-native-screens` | `4.26.2` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react-native-svg` | `15.15.4` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `@expo/ui` | `58.1.1` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `expo` | `58.1.2` | Runtime e módulos nativos; avaliar composição e serviços efetivos do build. |
+| `expo-asset` | `58.0.21` | Peer obrigatório do `expo-audio` desde o SDK 58; resolve arquivos de mídia empacotados. O manifesto Android da biblioteca não declara permissões. |
+| `expo-audio` | `58.0.12` | Efeitos sonoros curtos (ADR-0006). O plugin, com `microphonePermission: false` e `recordAudioAndroid: false` no `app.json`, não pede `RECORD_AUDIO`; o manifesto da biblioteca e o plugin declaram `MODIFY_AUDIO_SETTINGS`. Sem gravação nem envio de dados identificados. |
+| `expo-constants` | `58.0.16` | Metadados/configuração; também dependência de notifications; conferir uso transitivo. |
+| `expo-dev-client` | `58.0.22` | Ferramentas de desenvolvimento; perfil development habilita developmentClient. Conferir conteúdo do production. |
+| `expo-device` | `58.0.5` | Declarada, sem importação identificada em src; conferir inclusão e uso transitivo no binário. |
+| `expo-font` | `58.0.12` | Fontes; verificar se os recursos efetivos são locais ou remotos no artefato. |
+| `expo-glass-effect` | `58.0.6` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `expo-image` | `58.0.19` | Manifesto local declara rede e leitura legada de armazenamento; não prova solicitação no app. |
+| `expo-linking` | `58.0.17` | Integração de links/rotas; sem URL HTTP de produto encontrada na busca. |
+| `expo-notifications` | `58.1.11` | Adapter local ativo; conferir manifesto, módulos e comportamento nativo. |
+| `expo-router` | `58.0.35` | Entrada e navegação ativas; conferir integrações transitivas. |
+| `expo-splash-screen` | `58.0.15` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `expo-sqlite` | `58.0.18` | Persistência local utilizada pelo executor; conferir backup e proteção do banco. Atualização integrada pelo [PR #246](https://github.com/orbita83/Orbity/pull/246), que registra a correção dos binários para as quatro ABIs; não comprova a versão incluída no AAB histórico. |
+| `expo-status-bar` | `58.0.6` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `expo-symbols` | `58.0.5` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `expo-system-ui` | `58.0.7` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react` | `19.3.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-dom` | `19.3.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-native` | `0.88.2` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-native-gesture-handler` | `3.3.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-native-reanimated` | `4.7.1` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-native-safe-area-context` | `5.11.1` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-native-screens` | `4.31.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-native-svg` | `15.16.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
 | `react-native-web` | `0.21.4` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
-| `react-native-worklets` | `0.10.1` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-native-worklets` | `0.13.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
 
 ## 5. Proteção, backup e exclusão
 
@@ -159,11 +176,15 @@ Para Segurança dos dados, a fonte oficial distingue processamento somente no ap
 
 ## 7. Fontes e verificação documental
 
-Fontes oficiais consultadas em 25/11/2026. Foram usadas páginas da Expo SDK 57; a referência `latest` já apontava para SDK 58 e não foi utilizada para atribuir comportamento específico à versão instalada.
+Fontes oficiais consultadas em 25/11/2026 nas páginas da Expo SDK 57, mantidas abaixo como registro dessa data. Na revisão de 10/12/2026 (#386), as páginas equivalentes da Expo SDK 58, versão instalada após o PR #384, foram consultadas e acrescentadas.
 
 - [Google Play — Segurança dos dados](https://support.google.com/googleplay/android-developer/answer/10787469).
-- [Expo SDK 57 — Notifications](https://docs.expo.dev/versions/v57.0.0/sdk/notifications/).
-- [Expo SDK 57 — SQLite](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/).
+- 25/11/2026: [Expo SDK 57 — Notifications](https://docs.expo.dev/versions/v57.0.0/sdk/notifications/).
+- 25/11/2026: [Expo SDK 57 — SQLite](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/).
+- 10/12/2026: [Expo SDK 58 — Notifications](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/).
+- 10/12/2026: [Expo SDK 58 — SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/).
+- 10/12/2026: [Expo SDK 58 — Audio](https://docs.expo.dev/versions/v58.0.0/sdk/audio/).
+- 10/12/2026: [Expo SDK 58 — Asset](https://docs.expo.dev/versions/v58.0.0/sdk/asset/).
 - [Android — Auto Backup](https://developer.android.com/identity/data/autobackup).
 
 Evidências locais adicionais: [composição](../../src/di/container.ts), [persistência](../../src/di/persistence.ts), [executor](../../src/infra/database/expoSqlExecutor.ts), [configuração](../../app.json), [perfis EAS](../../eas.json), [dependências declaradas](../../package.json) e [resoluções](../../package-lock.json).
@@ -180,11 +201,11 @@ Verificação de 25/11/2026, sem executar build, instalação ou geração nativ
 | V02 | Consulta do build histórico no EAS | A página do build de produção registrada na documentação não foi acessível pela ferramenta web. O CLI local, em consulta `whoami --non-interactive`, retornou `Not logged in`. Não foi realizado login nem solicitado token; commit de origem, hash e dependências do AAB permanecem desconhecidos. |
 | V03 | Evidência de execução GitHub Actions | Consulta à coleção de runs com evento `workflow_dispatch` retornou zero execuções. Isso não nega builds solicitados diretamente no EAS e não fornece o commit de origem do AAB histórico. |
 | V04 | Backup no projeto nativo local preexistente | `android/app/src/main/AndroidManifest.xml` contém `android:allowBackup="true"`; manifesto mesclado `debug/processDebugManifest` também. Datas locais de modificação: 16/11 e 18/11/2026 respectivamente. Nenhum é versionado; não há proveniência suficiente para atribuí-los ao AAB ou ao código atual. Nenhuma regra `dataExtractionRules` ou `fullBackupContent` foi encontrada nos XML de fonte e manifestos mesclados consultados. |
-| V05 | Origem potencial de backup | O plugin instalado `@expo/config-plugins` 57.0.10, arquivo `build/android/AllowBackup.js`, usa `config.android?.allowBackup ?? true`. A ausência do campo no app.json não significa backup desabilitado. O resultado do plugin não substitui a inspeção do manifesto final de produção. |
+| V05 | Origem potencial de backup | O plugin instalado `@expo/config-plugins` 58.0.14 (usado pelo `@expo/cli` do SDK 58; em 25/11 era o 57.0.10), arquivo `build/android/AllowBackup.js`, usa `config.android?.allowBackup ?? true`. A ausência do campo no app.json não significa backup desabilitado. O resultado do plugin não substitui a inspeção do manifesto final de produção. |
 | V06 | Criptografia SQLite no ambiente local | `expo-sqlite/android/build.gradle` seleciona SQLCipher somente quando `expo.sqlite.useSQLCipher` é `true`; a propriedade não foi encontrada em `android/gradle.properties`, e não há chave/pragma no executor da aplicação. Não foi comprovada criptografia SQLCipher no AAB. |
-| V07 | Componentes remotos de Notifications | O manifesto oficial da branch SDK 57 declara `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` e serviço de mensagens Firebase. É uma fonte de biblioteca, não o pacote exato resolvido nem manifesto do build. A busca no código do app não identificou obtenção de tokens push; não se conclui ausência de componentes ou comunicação nativa só por isso. |
+| V07 | Componentes remotos de Notifications | O manifesto oficial da branch SDK 58, igual ao instalado em `node_modules/expo-notifications` 58.1.11 e ao da SDK 57 consultado em 25/11, declara `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` e serviço de mensagens Firebase. É uma fonte de biblioteca, não o pacote exato resolvido nem manifesto do build. A busca no código do app não identificou obtenção de tokens push; não se conclui ausência de componentes ou comunicação nativa só por isso. |
 | V08 | Debug e produção | O manifesto mesclado local inclui Dev Launcher e componentes ML Kit/Firebase e marca Expo Updates como desabilitado. Esses componentes de debug não foram atribuídos ao AAB production nem classificados automaticamente como coleta do produto. |
 
-Fontes adicionais consultadas nesta data: [manifesto oficial de Notifications na SDK 57](https://github.com/expo/expo/blob/sdk-57/packages/expo-notifications/android/src/main/AndroidManifest.xml) e [coleção de execuções manuais do repositório](https://api.github.com/repos/orbita83/Orbity/actions/runs?per_page=10&event=workflow_dispatch). As constatações dos arquivos instalados e do projeto Android local são evidências específicas deste ambiente; reproduzir na referência de build antes de usá-las para declarações de produção.
+Fontes adicionais consultadas nesta data: [manifesto oficial de Notifications na SDK 58](https://github.com/expo/expo/blob/sdk-58/packages/expo-notifications/android/src/main/AndroidManifest.xml) (reconsultado em 10/12/2026; em 25/11 foi usada a [branch SDK 57](https://github.com/expo/expo/blob/sdk-57/packages/expo-notifications/android/src/main/AndroidManifest.xml)) e [coleção de execuções manuais do repositório](https://api.github.com/repos/orbita83/Orbity/actions/runs?per_page=10&event=workflow_dispatch). As constatações dos arquivos instalados e do projeto Android local são evidências específicas deste ambiente; reproduzir na referência de build antes de usá-las para declarações de produção.
 
 **Próxima entrada necessária:** o proprietário Expo/EAS deve disponibilizar, por canal privado autorizado, o AAB existente e seus metadados sanitizados (commit de origem, perfil e identificação do build), sem tokens ou credenciais. Com o arquivo será possível calcular hash, listar manifesto/permissões e módulos e comparar o código de origem. A análise de tráfego e restauração continua dependente de um ambiente de execução representativo e não foi realizada. O inventário está concluído quanto aos campos do código consultado, mas a verificação do artefato permanece pendente; nenhuma resposta de Segurança dos dados foi aprovada.
