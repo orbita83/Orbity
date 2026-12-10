@@ -245,6 +245,7 @@ export const useFocusSessionViewModel = (
   const announcedCompletedCycleRef = useRef<string | null>(null);
   const visibilityEpochRef = useRef<number>(0);
   const appActiveRef = useRef<boolean>(appActive);
+  const screenFocusedRef = useRef<boolean>(false);
   const keepAwakeSyncRef = useRef<number>(0);
 
   const emitAnnouncement = useCallback(
@@ -275,7 +276,7 @@ export const useFocusSessionViewModel = (
     router.navigate("/");
   }, []);
 
-  const reload = useCallback(async (): Promise<void> => {
+  const loadSnapshot = useCallback(async (options: { readonly afterCommand?: boolean } = {}): Promise<void> => {
     if (prototypeMode) {
       return;
     }
@@ -304,10 +305,25 @@ export const useFocusSessionViewModel = (
       setLoading(false);
     } catch {
       if (!isCurrent()) return;
+      // Depois de um comando, a sessão já gravada continua na tela; só fica sem nova confirmação.
+      if (options.afterCommand) return;
       setErrorKey("error.load");
       setLoading(false);
     }
   }, [prototypeMode, useCases]);
+
+  const reload = useCallback((): Promise<void> => loadSnapshot(), [loadSnapshot]);
+
+  /**
+   * Recarga depois de um comando que mudou a sessão. Só acontece com o app ativo e a tela em foco:
+   * fora disso, quem reconcilia e confirma a sessão é a recarga de retorno (foco da rota ou `AppState`),
+   * para a tela acesa não ativar antes dela (ADR-0005).
+   */
+  const reloadAfterCommand = useCallback((): void => {
+    if (appActiveRef.current && screenFocusedRef.current) {
+      void loadSnapshot({ afterCommand: true });
+    }
+  }, [loadSnapshot]);
 
   // Recarrega ao ganhar foco e intercepta o botão voltar do Android.
   useFocusEffect(
@@ -334,8 +350,10 @@ export const useFocusSessionViewModel = (
   // Foco da rota para a tela acesa (ADR-0005). Callback estável: recriar listeners não troca o consumidor.
   useFocusEffect(
     useCallback(() => {
+      screenFocusedRef.current = true;
       setScreenFocused(true);
       return () => {
+        screenFocusedRef.current = false;
         loseVisibility();
         setScreenFocused(false);
       };
@@ -493,8 +511,7 @@ export const useFocusSessionViewModel = (
       const permission = await useCases.ensureNotificationPermission();
       if (!mountedRef.current) return;
       invalidatePendingLoads();
-      // Nova leitura depois da mudança: confirma a sessão na época de visibilidade atual (ADR-0005).
-      void reload();
+      reloadAfterCommand();
       setNowIso(useCases.now());
       setActiveSession(created);
       setPermissionNoticeKey(permission === "granted" ? null : "notice.permission");
@@ -514,7 +531,7 @@ export const useFocusSessionViewModel = (
         setErrorKey("error.action");
       }
     }
-  }, [emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reload, selectedDuration, selectedTarget, submitting, useCases]);
+  }, [emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, selectedDuration, selectedTarget, submitting, useCases]);
 
   const pause = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -533,8 +550,7 @@ export const useFocusSessionViewModel = (
       const paused = await useCases.pauseSession();
       if (!mountedRef.current) return;
       invalidatePendingLoads();
-      // Nova leitura depois da mudança: confirma a sessão na época de visibilidade atual (ADR-0005).
-      void reload();
+      reloadAfterCommand();
       const currentNow = useCases.now();
       setNowIso(currentNow);
       setActiveSession(paused);
@@ -548,7 +564,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reload, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
   const resume = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -568,8 +584,7 @@ export const useFocusSessionViewModel = (
       const resumed = await useCases.resumeSession();
       if (!mountedRef.current) return;
       invalidatePendingLoads();
-      // Nova leitura depois da mudança: confirma a sessão na época de visibilidade atual (ADR-0005).
-      void reload();
+      reloadAfterCommand();
       const currentNow = useCases.now();
       setNowIso(currentNow);
       setActiveSession(resumed);
@@ -584,7 +599,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reload, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
   const advanceCycle = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -605,8 +620,7 @@ export const useFocusSessionViewModel = (
       const advanced = await useCases.advanceCycle();
       if (!mountedRef.current) return;
       invalidatePendingLoads();
-      // Nova leitura depois da mudança: confirma a sessão na época de visibilidade atual (ADR-0005).
-      void reload();
+      reloadAfterCommand();
       setNowIso(useCases.now());
       setActiveSession(advanced);
       setSubmitting(false);
@@ -621,7 +635,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reload, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
   const requestEnd = useCallback(() => {
     if (submitting) return;

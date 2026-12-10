@@ -575,6 +575,121 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       await waitFor(() => expect(active.size).toBe(1));
     });
 
+    const gateNextLoad = (useCases: FocusUseCases) => {
+      const realLoad = useCases.loadSnapshot.bind(useCases);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      jest.spyOn(useCases, "loadSnapshot").mockImplementationOnce(async () => {
+        await gate;
+        return realLoad();
+      });
+      return () => release();
+    };
+
+    it("retomar com o app em segundo plano não confirma a sessão antes da recarga de retorno", async () => {
+      const { result, useCases, active, calls, emitAppState } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      const realResume = useCases.resumeSession.bind(useCases);
+      let releaseResume!: () => void;
+      const resumeGate = new Promise<void>((resolve) => {
+        releaseResume = resolve;
+      });
+      jest.spyOn(useCases, "resumeSession").mockImplementationOnce(async () => {
+        await resumeGate;
+        return realResume();
+      });
+
+      let resuming!: Promise<void>;
+      await act(async () => {
+        resuming = result.current[1].resume();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        releaseResume();
+        await resuming;
+      });
+      expect(result.current[0].activeSession?.status).toBe("running");
+
+      const releaseReturnLoad = gateNextLoad(useCases);
+      const callsBeforeReturn = calls.length;
+      await act(async () => {
+        emitAppState("active");
+      });
+      expect(calls.slice(callsBeforeReturn).some(([, on]) => on)).toBe(false);
+      expect(active.size).toBe(0);
+
+      await act(async () => {
+        releaseReturnLoad();
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+    });
+
+    it("iniciar com o app em segundo plano não confirma a sessão antes da recarga de retorno", async () => {
+      const { result, useCases, active, calls, emitAppState } = await setup({ start: false });
+
+      const realStart = useCases.startSession.bind(useCases);
+      let releaseStart!: () => void;
+      const startGate = new Promise<void>((resolve) => {
+        releaseStart = resolve;
+      });
+      jest.spyOn(useCases, "startSession").mockImplementationOnce(async (input) => {
+        await startGate;
+        return realStart(input);
+      });
+
+      let starting!: Promise<void>;
+      await act(async () => {
+        starting = result.current[1].start();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        releaseStart();
+        await starting;
+      });
+      expect(result.current[0].activeSession?.status).toBe("running");
+
+      const releaseReturnLoad = gateNextLoad(useCases);
+      const callsBeforeReturn = calls.length;
+      await act(async () => {
+        emitAppState("active");
+      });
+      expect(calls.slice(callsBeforeReturn).some(([, on]) => on)).toBe(false);
+      expect(active.size).toBe(0);
+
+      await act(async () => {
+        releaseReturnLoad();
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+    });
+
+    it("falha na recarga depois de um comando mantém a sessão e não mostra erro de carregamento", async () => {
+      const { result, useCases, active } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      jest.spyOn(useCases, "loadSnapshot").mockRejectedValueOnce(new DataSourceError());
+
+      await act(async () => {
+        await result.current[1].resume();
+      });
+
+      await waitFor(() => expect(useCases.loadSnapshot).toHaveBeenCalled());
+      expect(result.current[0].activeSession?.status).toBe("running");
+      expect(result.current[0].errorKey).toBeNull();
+    });
+
     it("não reativa ao voltar com o ciclo de estudo já expirado", async () => {
       const { active, setNow, emitAppState } = await setup();
       await waitFor(() => expect(active.size).toBe(1));
