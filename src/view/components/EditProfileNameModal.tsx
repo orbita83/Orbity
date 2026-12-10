@@ -4,6 +4,7 @@ import { PrimaryButton } from "./PrimaryButton";
 import { SafeInputArea } from "./SafeInputArea";
 import { TextField } from "./TextField";
 import { themes, type OrbityTheme } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 
 /** Limite do nome do estudante, o mesmo validado pelo caso de uso. */
 const MAX_NAME_LENGTH = 60;
@@ -33,6 +34,7 @@ export const EditProfileNameModal = ({
   onClose,
   theme = themes.cosmic,
 }: EditProfileNameModalProps) => {
+  const reduceMotion = useReduceMotion();
   const styles = createStyles(theme);
   const close = saving ? () => undefined : onClose;
 
@@ -40,7 +42,7 @@ export const EditProfileNameModal = ({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType={reduceMotion ? "none" : "fade"}
       supportedOrientations={["portrait", "landscape"]}
       onRequestClose={close}
       statusBarTranslucent
@@ -64,7 +66,11 @@ export const EditProfileNameModal = ({
               accessibilityHint="Fecha sem salvar"
               disabled={saving}
               onPress={onClose}
-              style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.close,
+                pressed && styles.pressedOpacity,
+                pressed && !reduceMotion && styles.pressedScale,
+              ]}
             >
               <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
             </Pressable>
@@ -100,7 +106,7 @@ export const EditProfileNameModal = ({
               accessibilityLabel="Cancelar edição do nome"
               disabled={saving}
               onPress={onClose}
-              style={({ pressed }) => [styles.secondary, pressed && styles.pressedScale]}
+              style={({ pressed }) => [styles.secondary, pressed && !reduceMotion && styles.pressedScale]}
             >
               {({ pressed }) => (
                 <Text allowFontScaling style={[styles.secondaryLabel, pressed && styles.pressedOpacity]}>
@@ -167,7 +173,6 @@ const createStyles = (theme: OrbityTheme) =>
       borderColor: theme.color["border-control"],
     },
     secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"] },
-    pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
     // Mantém a opacidade da borda em 1 ao pressionar o botão secundário, preservando contraste >= 3:1.
     pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
     pressedOpacity: { opacity: theme.motion.opacityPressed },
