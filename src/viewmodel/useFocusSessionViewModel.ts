@@ -262,6 +262,14 @@ export const useFocusSessionViewModel = (
     };
   }, []);
 
+  /**
+   * Descarta as recargas ainda em andamento depois de uma ação que muda a sessão: o snapshot delas
+   * foi lido antes da mudança e não pode substituir a sessão nem confirmá-la para a tela acesa.
+   */
+  const invalidatePendingLoads = useCallback((): void => {
+    latestRequestRef.current += 1;
+  }, []);
+
   const handleBack = useCallback(() => {
     router.navigate("/");
   }, []);
@@ -483,6 +491,7 @@ export const useFocusSessionViewModel = (
       });
       const permission = await useCases.ensureNotificationPermission();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
       setNowIso(useCases.now());
       setActiveSession(created);
       setPermissionNoticeKey(permission === "granted" ? null : "notice.permission");
@@ -502,7 +511,7 @@ export const useFocusSessionViewModel = (
         setErrorKey("error.action");
       }
     }
-  }, [emitAnnouncement, nowIso, prototypeMode, selectedDuration, selectedTarget, submitting, useCases]);
+  }, [emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, selectedDuration, selectedTarget, submitting, useCases]);
 
   const pause = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -520,6 +529,7 @@ export const useFocusSessionViewModel = (
     try {
       const paused = await useCases.pauseSession();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
       const currentNow = useCases.now();
       setNowIso(currentNow);
       setActiveSession(paused);
@@ -533,7 +543,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, submitting, useCases]);
 
   const resume = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -552,6 +562,7 @@ export const useFocusSessionViewModel = (
     try {
       const resumed = await useCases.resumeSession();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
       const currentNow = useCases.now();
       setNowIso(currentNow);
       setActiveSession(resumed);
@@ -566,7 +577,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, submitting, useCases]);
 
   const advanceCycle = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -586,6 +597,7 @@ export const useFocusSessionViewModel = (
     try {
       const advanced = await useCases.advanceCycle();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
       setNowIso(useCases.now());
       setActiveSession(advanced);
       setSubmitting(false);
@@ -600,7 +612,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, submitting, useCases]);
 
   const requestEnd = useCallback(() => {
     if (submitting) return;
@@ -632,6 +644,7 @@ export const useFocusSessionViewModel = (
     try {
       const ended = await useCases.endSession();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
       const currentNow = useCases.now();
       setNowIso(currentNow);
       setActiveSession(null);
@@ -648,7 +661,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, submitting, useCases]);
 
   const phaseProgress = activeSession ? computePhaseProgress(activeSession, nowIso) : 0;
   const planetFocusStage = computePlanetFocusStage(activeSession, nowIso);

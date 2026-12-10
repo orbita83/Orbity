@@ -490,6 +490,39 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       await waitFor(() => expect(active.size).toBe(1));
     });
 
+    it("uma recarga iniciada antes de pausar não volta a sessão para em execução nem reativa a tela", async () => {
+      const { result, useCases, active, emitAppState } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+
+      const realLoad = useCases.loadSnapshot.bind(useCases);
+      let staleSnapshot!: Awaited<ReturnType<typeof realLoad>>;
+      let releaseLoad!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        releaseLoad = resolve;
+      });
+      jest.spyOn(useCases, "loadSnapshot").mockImplementationOnce(async () => {
+        staleSnapshot = await realLoad(); // lido com a sessão ainda em execução
+        await gate;
+        return staleSnapshot;
+      });
+
+      await act(async () => {
+        emitAppState("active");
+      });
+      await waitFor(() => expect(staleSnapshot?.activeSession?.status).toBe("running"));
+
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      await act(async () => {
+        releaseLoad();
+      });
+      expect(result.current[0].activeSession?.status).toBe("paused");
+      expect(active.size).toBe(0);
+    });
+
     it("não reativa ao voltar com o ciclo de estudo já expirado", async () => {
       const { active, setNow, emitAppState } = await setup();
       await waitFor(() => expect(active.size).toBe(1));
