@@ -56,14 +56,18 @@ export type FocusSessionStageProps = {
 };
 
 type StageNoticeProps = {
+  readonly testID: string;
   readonly message: string;
   readonly reduceMotion: boolean;
   readonly onDismiss: () => void;
 };
 
-/** Aviso discreto do palco: informa sem bloquear os controles da sessão. */
-const StageNotice = ({ message, reduceMotion, onDismiss }: StageNoticeProps) => (
-  <View style={styles.noticeCard}>
+/**
+ * Aviso discreto do palco: informa sem bloquear os controles da sessão. Aparece depois de uma
+ * resposta do sistema, então é anunciado sem mover o foco (ACE-15).
+ */
+const StageNotice = ({ testID, message, reduceMotion, onDismiss }: StageNoticeProps) => (
+  <View testID={testID} style={styles.noticeCard} accessibilityLiveRegion="polite">
     <View style={styles.inlineRowTop}>
       <MaterialSymbol
         name="info"
@@ -160,6 +164,7 @@ export const FocusSessionStage = ({
 
         {permissionNoticeKey === "notice.permission" ? (
           <StageNotice
+            testID="focus-permission-notice"
             message={FOCUS_COPY["notice.permission"]}
             reduceMotion={reduceMotion}
             onDismiss={onDismissPermissionNotice}
@@ -168,6 +173,7 @@ export const FocusSessionStage = ({
 
         {keepAwakeNoticeVisible ? (
           <StageNotice
+            testID="focus-keep-awake-notice"
             message={FOCUS_COPY["notice.keepAwake"]}
             reduceMotion={reduceMotion}
             onDismiss={onDismissKeepAwakeNotice}

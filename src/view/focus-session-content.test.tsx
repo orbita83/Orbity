@@ -329,6 +329,7 @@ describe("FocusSessionScreenContent (issue #217)", () => {
 
     const message = FOCUS_COPY["notice.keepAwake"];
     expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByTestId("focus-keep-awake-notice").props.accessibilityLiveRegion).toBe("polite");
     PUNITIVE_TERMS.forEach((term) => expect(message.toLowerCase()).not.toContain(term));
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.pause"] }));
     expect(pause).toHaveBeenCalledTimes(1);
