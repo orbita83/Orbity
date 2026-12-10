@@ -47,6 +47,7 @@ Versões atualizadas em 10/12/2026 para o `package-lock.json` da `development` a
 | `expo-font` | `58.0.12` |
 | `expo-glass-effect` | `58.0.6` |
 | `expo-image` | `58.0.19` |
+| `expo-keep-awake` | `58.0.4` |
 | `expo-linking` | `58.0.17` |
 | `expo-notifications` | `58.1.11` |
 | `expo-router` | `58.0.35` |
@@ -136,6 +137,7 @@ A tabela abaixo lista as dependências diretas de execução de `package.json`, 
 | `expo-font` | `58.0.12` | Fontes; verificar se os recursos efetivos são locais ou remotos no artefato. |
 | `expo-glass-effect` | `58.0.6` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
 | `expo-image` | `58.0.19` | Manifesto local declara rede e leitura legada de armazenamento; não prova solicitação no app. |
+| `expo-keep-awake` | `58.0.4` | Mantém a tela acesa durante o foco em execução no Modo Foco, pelo serviço `src/infra/services/expoKeepAwakeService.ts` (ADR-0005). Não lê nem grava dados do estudante. O manifesto Android da biblioteca não declara permissões, e no relatório do manifest merger do Prebuild de 10/12/2026 (E13 da [auditoria](./auditoria-google-play.md)) nenhuma permissão tem origem nele. Inclusão no AAB não certificada. |
 | `expo-linking` | `58.0.17` | Integração de links/rotas; sem URL HTTP de produto encontrada na busca. |
 | `expo-notifications` | `58.1.11` | Adapter local ativo; conferir manifesto, módulos e comportamento nativo. |
 | `expo-router` | `58.0.35` | Entrada e navegação ativas; conferir integrações transitivas. |

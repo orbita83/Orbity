@@ -148,4 +148,11 @@ Testar adapter com SDK controlado por dublê, Use Case com relógio falso e View
 
 A verificação manual ocorre em Android com versão/commit e configuração de suspensão identificados. Usar caso de controle sem foco e distinguir keep-awake do cliente de desenvolvimento antes de atribuir resultado ao recurso. Não enviar builds à Play, iniciar testes distribuídos ou publicar para validar esta tarefa.
 
-**Validação manual de 10/12/2026:** o operador @Cassiosampaio2016 confirmou no Android as jornadas desta seção: inatividade com foco em execução, pausas, segundo plano e retorno, bloqueio manual, caso de controle sem foco e leitura com TalkBack. Com essa confirmação, a [#335](https://github.com/orbita83/Orbity/issues/335) foi encerrada. O registro não detalha aparelho, versão do Android nem resultados por caso além da confirmação do operador.
+**Validação manual de 10/12/2026:** o operador @Cassiosampaio2016 confirmou no Android as jornadas desta seção: inatividade com foco em execução, pausas, segundo plano e retorno, bloqueio manual, caso de controle sem foco e leitura com TalkBack. Com essa confirmação, a [#335](https://github.com/orbita83/Orbity/issues/335) foi encerrada. Condições informadas pelo operador:
+
+- **Build:** versões mais recentes da `development` na data do teste, sem commit ou `versionCode` específico informado.
+- **Aparelho:** Samsung Galaxy S20 FE, Android 13.
+- **Suspensão da tela:** o tempo de tela configurado no aparelho, sem valor exato informado.
+- **Cliente de desenvolvimento ou build de release:** não informado.
+
+Sem o tipo de build, este registro não permite confirmar a distinção entre o keep-awake do recurso e o do cliente de desenvolvimento, exigida acima e na [ADR-0005](../05-architecture/decisions/ADR-0005.md). O registro também não traz resultados por caso além da confirmação do operador.
