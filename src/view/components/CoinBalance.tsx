@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { type ComponentRef, forwardRef, useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { coinTokens, cosmicBorders, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
@@ -19,7 +19,7 @@ export const formatCoinBalanceLabel = (balance: number): string =>
  * saldo muda (`motion.coin.bump`), sem pular com movimento reduzido. O `ref` aponta para a pílula,
  * para quem anima moedas até ela saber onde ela está.
  */
-export const CoinBalance = forwardRef<View, CoinBalanceProps>(function CoinBalance({ balance }, ref) {
+export const CoinBalance = forwardRef<ComponentRef<typeof View>, CoinBalanceProps>(function CoinBalance({ balance }, ref) {
   const reduceMotion = useReduceMotion();
   const [scale] = useState(() => new Animated.Value(1));
   const previous = useRef(balance);

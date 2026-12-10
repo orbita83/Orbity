@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   PanResponder,
@@ -62,7 +62,7 @@ export const OnboardingScreenContent = ({
   const [shownStep, setShownStep] = useState(step);
   const [direction, setDirection] = useState(1);
   const animatedStep = useRef(step);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   if (shownStep !== step) {
     setDirection(step > shownStep ? 1 : -1);
     setShownStep(step);
