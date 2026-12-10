@@ -39,6 +39,7 @@ export type FocusSessionStageProps = {
   readonly totalFocusedMinutes: number;
   readonly sessionStateSummary: string;
   readonly permissionNoticeKey: FocusNoticeKey | null;
+  readonly keepAwakeNoticeVisible: boolean;
   readonly errorKey: FocusErrorKey | null;
   readonly submitting: boolean;
   readonly world?: FocusWorld;
@@ -51,7 +52,44 @@ export type FocusSessionStageProps = {
   readonly onAdvanceCycle: () => Promise<void>;
   readonly onRequestEnd: () => void;
   readonly onDismissPermissionNotice: () => void;
+  readonly onDismissKeepAwakeNotice: () => void;
 };
+
+type StageNoticeProps = {
+  readonly message: string;
+  readonly reduceMotion: boolean;
+  readonly onDismiss: () => void;
+};
+
+/** Aviso discreto do palco: informa sem bloquear os controles da sessão. */
+const StageNotice = ({ message, reduceMotion, onDismiss }: StageNoticeProps) => (
+  <View style={styles.noticeCard}>
+    <View style={styles.inlineRowTop}>
+      <MaterialSymbol
+        name="info"
+        color={cosmicColors.focus}
+        size={theme.navbar.iconSize}
+      />
+      <Text allowFontScaling style={styles.noticeText}>
+        {message}
+      </Text>
+    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={FOCUS_COPY["notice.dismiss"]}
+      onPress={onDismiss}
+      style={({ pressed }) => [
+        styles.noticeDismissButton,
+        pressed && styles.pressedOpacity,
+        pressed && !reduceMotion && styles.pressedScale,
+      ]}
+    >
+      <Text allowFontScaling style={styles.noticeDismissLabel}>
+        {FOCUS_COPY["notice.dismiss"]}
+      </Text>
+    </Pressable>
+  </View>
+);
 
 /**
  * Palco imersivo da sessão ativa do Modo Foco (RF-0019, RN-0001, RN-0006, EC-0007).
@@ -69,6 +107,7 @@ export const FocusSessionStage = ({
   totalFocusedMinutes,
   sessionStateSummary,
   permissionNoticeKey,
+  keepAwakeNoticeVisible,
   errorKey,
   submitting,
   reduceMotion,
@@ -80,6 +119,7 @@ export const FocusSessionStage = ({
   onAdvanceCycle,
   onRequestEnd,
   onDismissPermissionNotice,
+  onDismissKeepAwakeNotice,
 }: FocusSessionStageProps) => {
   const [toggleButtonFocused, setToggleButtonFocused] = useState(false);
   const [endButtonFocused, setEndButtonFocused] = useState(false);
@@ -119,32 +159,19 @@ export const FocusSessionStage = ({
         />
 
         {permissionNoticeKey === "notice.permission" ? (
-          <View style={styles.noticeCard}>
-            <View style={styles.inlineRowTop}>
-              <MaterialSymbol
-                name="info"
-                color={cosmicColors.focus}
-                size={theme.navbar.iconSize}
-              />
-              <Text allowFontScaling style={styles.noticeText}>
-                {FOCUS_COPY["notice.permission"]}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={FOCUS_COPY["notice.dismiss"]}
-              onPress={onDismissPermissionNotice}
-              style={({ pressed }) => [
-                styles.noticeDismissButton,
-                pressed && styles.pressedOpacity,
-                pressed && !reduceMotion && styles.pressedScale,
-              ]}
-            >
-              <Text allowFontScaling style={styles.noticeDismissLabel}>
-                {FOCUS_COPY["notice.dismiss"]}
-              </Text>
-            </Pressable>
-          </View>
+          <StageNotice
+            message={FOCUS_COPY["notice.permission"]}
+            reduceMotion={reduceMotion}
+            onDismiss={onDismissPermissionNotice}
+          />
+        ) : null}
+
+        {keepAwakeNoticeVisible ? (
+          <StageNotice
+            message={FOCUS_COPY["notice.keepAwake"]}
+            reduceMotion={reduceMotion}
+            onDismiss={onDismissKeepAwakeNotice}
+          />
         ) : null}
 
         <View

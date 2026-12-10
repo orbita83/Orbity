@@ -8,8 +8,10 @@ import { TaskActivityDataSource } from "@/infra/datasources/taskActivityDataSour
 import { createRoutineFixture } from "@/model/__fixtures__/routine.fixture";
 import { createTaskFixture } from "@/model/__fixtures__/task.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError } from "@/model/errors";
+import { DataSourceError, KeepAwakeServiceError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
+import type { IKeepAwakeService } from "@/model/services/iKeepAwakeService";
+import { FocusScreenUseCases } from "@/usecase/focusScreenUseCases";
 import { FocusUseCases } from "@/usecase/focusUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import {
@@ -20,6 +22,7 @@ import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationSe
 
 const mockNavigate = jest.fn();
 const mockFocusCallbacks = new Set<() => void>();
+const mockBlurCallbacks = new Set<() => void>();
 
 jest.mock("expo-router", () => ({
   router: {
@@ -30,14 +33,22 @@ jest.mock("expo-router", () => ({
     const latest = React.useRef(callback);
     latest.current = callback;
     React.useEffect(() => {
-      const cleanup = latest.current();
+      let cleanup = latest.current();
+      // Simula a perda de foco da rota: roda a limpeza do efeito, como o expo-router.
+      const blur = () => {
+        if (typeof cleanup === "function") cleanup();
+        cleanup = undefined;
+      };
       const run = () => {
-        latest.current();
+        blur();
+        cleanup = latest.current();
       };
       mockFocusCallbacks.add(run);
+      mockBlurCallbacks.add(blur);
       return () => {
         mockFocusCallbacks.delete(run);
-        if (typeof cleanup === "function") cleanup();
+        mockBlurCallbacks.delete(blur);
+        blur();
       };
     }, []);
   },
@@ -49,6 +60,7 @@ describe("useFocusSessionViewModel (issue #217)", () => {
   beforeEach(() => {
     mockNavigate.mockReset();
     mockFocusCallbacks.clear();
+    mockBlurCallbacks.clear();
     appStateListeners = new Set();
     jest.spyOn(AppState, "addEventListener").mockImplementation((_, handler) => {
       appStateListeners.add(handler);
@@ -88,6 +100,7 @@ describe("useFocusSessionViewModel (issue #217)", () => {
 
     return {
       useCases,
+      clock,
       tasks,
       routines,
       dailyActivity,
@@ -302,5 +315,337 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     const { result } = await renderHook(() => useFocusSessionViewModel(failingUseCases));
     await waitFor(() => expect(result.current[0].loading).toBe(false));
     expect(result.current[0].errorKey).toBe("error.load");
+  });
+  describe("tela acesa no estudo ativo (#335, ADR-0005)", () => {
+    const createKeepAwake = () => {
+      const calls: [string, boolean][] = [];
+      const active = new Set<string>();
+      const setActive = jest.fn(async (ownerId: string, on: boolean) => {
+        calls.push([ownerId, on]);
+        if (on) active.add(ownerId);
+        else active.delete(ownerId);
+      });
+      const service: IKeepAwakeService = { setActive };
+      return { service, setActive, calls, active };
+    };
+
+    const blurRoute = () => mockBlurCallbacks.forEach((blur) => blur());
+    const focusRoute = () => mockFocusCallbacks.forEach((run) => run());
+
+    // No Jest, `AppState.currentState` é um mock de função; o app real começa em primeiro plano.
+    let originalCurrentState: PropertyDescriptor | undefined;
+    beforeEach(() => {
+      originalCurrentState = Object.getOwnPropertyDescriptor(AppState, "currentState");
+      Object.defineProperty(AppState, "currentState", { value: "active", configurable: true });
+    });
+    afterEach(() => {
+      if (originalCurrentState) Object.defineProperty(AppState, "currentState", originalCurrentState);
+    });
+
+    const setup = async (options: { start?: boolean } = {}) => {
+      const harness = createHarness();
+      const keepAwake = createKeepAwake();
+      const screen = new FocusScreenUseCases(keepAwake.service, harness.clock);
+      await harness.tasks.create(createTaskFixture({ id: "t-1", title: "Álgebra Linear" }));
+      const rendered = await renderHook(() => useFocusSessionViewModel(harness.useCases, screen));
+      await waitFor(() => expect(rendered.result.current[0].loading).toBe(false));
+      if (options.start !== false) {
+        await act(async () => {
+          await rendered.result.current[1].start();
+        });
+      }
+      return { ...harness, ...keepAwake, screen, ...rendered };
+    };
+
+    it("mantém a tela acesa no estudo em execução e visível, e libera na pausa", async () => {
+      const { result, active } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      expect(result.current[0].keepAwakeNoticeVisible).toBe(false);
+
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      await act(async () => {
+        await result.current[1].resume();
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+    });
+
+    it("libera ao iniciar a pausa curta do pomodoro e ao encerrar a sessão", async () => {
+      const { result, active, setNow } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+
+      setNow("2026-11-25T14:15:00-03:00");
+      await act(async () => {
+        await result.current[1].advanceCycle();
+      });
+      expect(result.current[0].activeSession?.phase).toBe("short-break");
+      await waitFor(() => expect(active.size).toBe(0));
+
+      setNow("2026-11-25T14:20:00-03:00");
+      await act(async () => {
+        await result.current[1].advanceCycle();
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+
+      await act(async () => {
+        result.current[1].requestEnd();
+      });
+      await act(async () => {
+        await result.current[1].confirmEnd();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+    });
+
+    it("não pede a tela acesa antes de confirmar a sessão carregada", async () => {
+      const harness = createHarness();
+      const keepAwake = createKeepAwake();
+      await harness.tasks.create(createTaskFixture({ id: "t-1" }));
+      await harness.useCases.startSession({ targetKind: "standalone-task", targetId: "t-1", durationMinutes: 15 });
+      const realLoad = harness.useCases.loadSnapshot.bind(harness.useCases);
+      let releaseLoad!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        releaseLoad = resolve;
+      });
+      jest.spyOn(harness.useCases, "loadSnapshot").mockImplementationOnce(async () => {
+        await gate;
+        return realLoad();
+      });
+
+      await renderHook(() =>
+        useFocusSessionViewModel(harness.useCases, new FocusScreenUseCases(keepAwake.service, harness.clock)),
+      );
+      expect(keepAwake.calls.some(([, on]) => on)).toBe(false);
+
+      await act(async () => {
+        releaseLoad();
+      });
+      await waitFor(() => expect(keepAwake.active.size).toBe(1));
+    });
+
+    it("libera ao ir para o segundo plano e só reativa depois de recarregar a sessão no retorno", async () => {
+      const { useCases, active, calls, emitAppState } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+
+      await act(async () => {
+        emitAppState("background");
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      const realLoad = useCases.loadSnapshot.bind(useCases);
+      let releaseLoad!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        releaseLoad = resolve;
+      });
+      jest.spyOn(useCases, "loadSnapshot").mockImplementationOnce(async () => {
+        await gate;
+        return realLoad();
+      });
+      const callsBeforeReturn = calls.length;
+
+      await act(async () => {
+        emitAppState("active");
+      });
+      expect(calls.slice(callsBeforeReturn).some(([, on]) => on)).toBe(false);
+
+      await act(async () => {
+        releaseLoad();
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+    });
+
+    it("um carregamento iniciado antes da saída não confirma a sessão depois do retorno", async () => {
+      const { useCases, active, calls, emitAppState } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+
+      const realLoad = useCases.loadSnapshot.bind(useCases);
+      const gates: (() => void)[] = [];
+      jest.spyOn(useCases, "loadSnapshot").mockImplementation(async () => {
+        await new Promise<void>((resolve) => gates.push(resolve));
+        return realLoad();
+      });
+
+      await act(async () => {
+        emitAppState("active"); // recarga A, ainda visível
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+      await act(async () => {
+        gates[0](); // A termina com o app em segundo plano: não confirma a sessão
+      });
+      await act(async () => {
+        emitAppState("active"); // recarga B, depois do retorno
+      });
+      const callsAfterReturn = calls.length;
+      expect(calls.slice(callsAfterReturn - 1).some(([, on]) => on)).toBe(false);
+      expect(active.size).toBe(0);
+
+      await act(async () => {
+        gates[1]();
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+    });
+
+    it("não reativa ao voltar com o ciclo de estudo já expirado", async () => {
+      const { active, setNow, emitAppState } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+
+      await act(async () => {
+        emitAppState("background");
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      setNow("2026-11-25T14:20:00-03:00");
+      await act(async () => {
+        emitAppState("active");
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+    });
+
+    it("libera quando o ciclo chega ao fim com a tela aberta", async () => {
+      const { result, active, setNow, emitAppState } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+
+      setNow("2026-11-25T14:15:00-03:00");
+      await act(async () => {
+        emitAppState("active");
+      });
+      await waitFor(() => expect(result.current[0].cycleCompleted).toBe(true));
+      await waitFor(() => expect(active.size).toBe(0));
+    });
+
+    it("libera ao perder o foco da rota e reavalia ao voltar para a tela", async () => {
+      const { active } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+
+      await act(async () => {
+        blurRoute();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      await act(async () => {
+        focusRoute();
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+    });
+
+    it("libera ao desmontar e cada montagem usa um consumidor próprio", async () => {
+      const first = await setup();
+      await waitFor(() => expect(first.active.size).toBe(1));
+      const [firstOwner] = [...first.active];
+
+      const second = await renderHook(() => useFocusSessionViewModel(first.useCases, first.screen));
+      await waitFor(() => expect(first.active.size).toBe(2));
+      const secondOwner = [...first.active].find((owner) => owner !== firstOwner);
+      expect(secondOwner).toBeDefined();
+
+      await act(async () => {
+        first.unmount();
+      });
+      await waitFor(() => expect(first.active.has(firstOwner)).toBe(false));
+      expect(first.active.has(secondOwner!)).toBe(true);
+
+      await act(async () => {
+        second.unmount();
+      });
+      await waitFor(() => expect(first.active.size).toBe(0));
+    });
+
+    it("recriar listeners e callbacks não cria consumidores nem ativações extras", async () => {
+      const { result, calls, active } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      const activationsBefore = calls.filter(([, on]) => on).length;
+
+      await act(async () => {
+        result.current[1].requestEnd();
+      });
+      await act(async () => {
+        result.current[1].cancelEnd();
+      });
+
+      const owners = new Set(calls.map(([owner]) => owner));
+      expect(owners.size).toBe(1);
+      expect(calls.filter(([, on]) => on).length).toBe(activationsBefore);
+    });
+
+    it("falha do recurso mostra aviso discreto e não altera a sessão nem bloqueia os controles", async () => {
+      const { result, setActive, active } = await setup({ start: false });
+      setActive.mockRejectedValueOnce(new KeepAwakeServiceError());
+
+      await act(async () => {
+        await result.current[1].start();
+      });
+      await waitFor(() => expect(result.current[0].keepAwakeNoticeVisible).toBe(true));
+      expect(active.size).toBe(0);
+      expect(result.current[0].activeSession?.status).toBe("running");
+      expect(result.current[0].errorKey).toBeNull();
+
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      expect(result.current[0].activeSession?.status).toBe("paused");
+      await waitFor(() => expect(result.current[0].keepAwakeNoticeVisible).toBe(false));
+
+      setActive.mockRejectedValueOnce(new KeepAwakeServiceError());
+      await act(async () => {
+        await result.current[1].resume();
+      });
+      await waitFor(() => expect(result.current[0].keepAwakeNoticeVisible).toBe(true));
+      await act(async () => {
+        result.current[1].dismissKeepAwakeNotice();
+      });
+      expect(result.current[0].keepAwakeNoticeVisible).toBe(false);
+    });
+
+    it("falha na liberação ao desmontar não gera rejeição não tratada", async () => {
+      const { setActive, active, unmount } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      setActive.mockRejectedValue(new KeepAwakeServiceError());
+
+      await act(async () => {
+        unmount();
+      });
+      await waitFor(() => expect(setActive).toHaveBeenLastCalledWith(expect.any(String), false));
+    });
+
+    it("libera quando o carregamento da sessão falha", async () => {
+      const failingUseCases: IFocusUseCases = {
+        now: () => "2026-11-25T14:00:00-03:00",
+        loadSnapshot: jest.fn().mockRejectedValue(new DataSourceError()),
+        startSession: jest.fn(),
+        pauseSession: jest.fn(),
+        resumeSession: jest.fn(),
+        advanceCycle: jest.fn(),
+        endSession: jest.fn(),
+        ensureNotificationPermission: jest.fn(),
+        onCycleNotificationPress: () => () => undefined,
+      };
+      const harness = createHarness();
+      const keepAwake = createKeepAwake();
+
+      const { result } = await renderHook(() =>
+        useFocusSessionViewModel(failingUseCases, new FocusScreenUseCases(keepAwake.service, harness.clock)),
+      );
+      await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+      expect(keepAwake.calls.some(([, on]) => on)).toBe(false);
+    });
+
+    it("modo protótipo não aciona o serviço", async () => {
+      const keepAwake = createKeepAwake();
+      const harness = createHarness();
+      const { result } = await renderHook(() =>
+        useFocusSessionViewModel(
+          { prototype: true, keepAwakeNotice: true },
+          new FocusScreenUseCases(keepAwake.service, harness.clock),
+        ),
+      );
+
+      expect(result.current[0].keepAwakeNoticeVisible).toBe(true);
+      expect(keepAwake.setActive).not.toHaveBeenCalled();
+    });
   });
 });
