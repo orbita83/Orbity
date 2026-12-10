@@ -1,8 +1,14 @@
 import React from "react";
-import { StyleSheet } from "react-native";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { themes } from "../theme/tokens";
 import { EditProfileNameModal } from "./EditProfileNameModal";
+
+const createTouchEvent = () => ({
+  persist: jest.fn(),
+  currentTarget: 1,
+  nativeEvent: { pageX: 0, pageY: 0, locationX: 0, locationY: 0, timestamp: 0, touches: [] },
+});
 
 describe("EditProfileNameModal", () => {
   const defaultProps = {
@@ -127,5 +133,33 @@ describe("EditProfileNameModal", () => {
     expect(cancelStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(cancelStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
     expect(cancelStyle.opacity).toBeUndefined();
+  });
+
+  it("deve respeitar reduceMotion no animationType e na escala ao pressionar (issue #327)", async () => {
+    const spy = jest
+      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+      .mockImplementation(() => Promise.resolve(true));
+    try {
+      await render(<EditProfileNameModal {...defaultProps} />);
+
+      await waitFor(() => {
+        const tree = screen.toJSON() as { props?: { animationType?: string } };
+        expect(tree.props?.animationType).toBe("none");
+      });
+
+      const closeButton = screen.getByLabelText("Fechar modal de edição");
+      await fireEvent(closeButton, "responderGrant", createTouchEvent());
+      const closeStyle = StyleSheet.flatten(closeButton.props.style);
+      expect(closeStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+      expect(closeStyle.transform).toBeUndefined();
+
+      const cancelButton = screen.getByRole("button", { name: "Cancelar edição do nome" });
+      await fireEvent(cancelButton, "responderGrant", createTouchEvent());
+      const cancelStyle = StyleSheet.flatten(cancelButton.props.style);
+      expect(cancelStyle.opacity).toBeUndefined();
+      expect(cancelStyle.transform).toBeUndefined();
+    } finally {
+      spy.mockImplementation(() => Promise.resolve(false));
+    }
   });
 });

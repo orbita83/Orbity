@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { TaskPickerModal } from "./TaskPickerModal";
 import { TextField } from "./TextField";
 
@@ -71,5 +72,31 @@ describe("TaskPickerModal e TextField com seletor", () => {
 
     const tree = screen.toJSON() as { props?: { supportedOrientations?: string[] } };
     expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
+  });
+
+  it("respeita reduceMotion no animationType do Modal (issue #327)", async () => {
+    const spy = jest
+      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+      .mockImplementation(() => Promise.resolve(true));
+    try {
+      await render(
+        <TaskPickerModal
+          visible
+          title="Escolher categoria"
+          closeLabel="Fechar seletor"
+          selectedValue=""
+          options={[{ id: "none", label: "Sem categoria", value: "" }]}
+          onSelect={jest.fn()}
+          onClose={jest.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        const tree = screen.toJSON() as { props?: { animationType?: string } };
+        expect(tree.props?.animationType).toBe("none");
+      });
+    } finally {
+      spy.mockImplementation(() => Promise.resolve(false));
+    }
   });
 });

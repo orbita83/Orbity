@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { ConfirmDialog } from "@/view/components/ConfirmDialog";
 import { ContextualActionBar, ContextualHeader } from "@/view/components/ContextualActionBar";
 import { Snackbar } from "@/view/components/Snackbar";
@@ -15,6 +15,12 @@ const hasNodeType = (node: JsonNode | null | undefined, types: readonly string[]
   if (node.type && types.includes(node.type)) return true;
   return Array.isArray(node.children) && node.children.some((child) => hasNodeType(child, types));
 };
+
+const createTouchEvent = () => ({
+  persist: jest.fn(),
+  currentTarget: 1,
+  nativeEvent: { pageX: 0, pageY: 0, locationX: 0, locationY: 0, timestamp: 0, touches: [] },
+});
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -173,6 +179,44 @@ describe("SuccessDialog", () => {
 
     await fireEvent.press(secondaryButton);
     expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("respeita reduceMotion no animationType e na escala ao pressionar (issue #327)", async () => {
+    const spy = jest
+      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+      .mockImplementation(() => Promise.resolve(true));
+    try {
+      await render(
+        <SuccessDialog
+          visible
+          title="Tarefa criada!"
+          message="Ela já está na sua lista."
+          actionLabel="Ver minhas tarefas"
+          onClose={jest.fn()}
+          secondaryActionLabel="Agora não"
+          onSecondaryAction={jest.fn()}
+        />,
+      );
+
+      await waitFor(() => {
+        const tree = screen.toJSON() as JsonNode;
+        expect(tree.props?.animationType).toBe("none");
+      });
+
+      const closeButton = screen.getByRole("button", { name: "Fechar" });
+      await fireEvent(closeButton, "responderGrant", createTouchEvent());
+      const closeStyle = StyleSheet.flatten(closeButton.props.style);
+      expect(closeStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+      expect(closeStyle.transform).toBeUndefined();
+
+      const secondaryButton = screen.getByRole("button", { name: "Agora não" });
+      await fireEvent(secondaryButton, "responderGrant", createTouchEvent());
+      const secondaryStyle = StyleSheet.flatten(secondaryButton.props.style);
+      expect(secondaryStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+      expect(secondaryStyle.transform).toBeUndefined();
+    } finally {
+      spy.mockImplementation(() => Promise.resolve(false));
+    }
   });
 });
 
