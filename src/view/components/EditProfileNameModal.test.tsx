@@ -126,5 +126,6 @@ describe("EditProfileNameModal", () => {
     const cancelStyle = StyleSheet.flatten(cancelButton.props.style);
     expect(cancelStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(cancelStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
+    expect(cancelStyle.opacity).toBeUndefined();
   });
 });
