@@ -111,6 +111,10 @@ export class AchievementUseCases implements IAchievementUseCases {
       return [];
     }
     this.events.publish(unlocked);
+    if (unlocked.length > 0) {
+      // Um som por lote. Sem esperar: o áudio não atrasa a ação do estudante, e `play` nunca lança.
+      void this.sound?.play("achievement");
+    }
     return unlocked;
   }
 

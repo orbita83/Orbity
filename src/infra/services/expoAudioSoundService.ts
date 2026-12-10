@@ -15,6 +15,9 @@ const loadEffectSource = (effect: SoundEffect): number => {
     case "coin":
       // Gerado por scripts/generate-coin-sound.mjs.
       return require("@/assets/sounds/coin.wav") as number;
+    case "achievement":
+      // Gerado por scripts/generate-achievement-sound.mjs.
+      return require("@/assets/sounds/achievement.wav") as number;
   }
 };
 
@@ -32,7 +35,7 @@ export class ExpoAudioSoundService implements ISoundService {
   async play(effect: SoundEffect): Promise<void> {
     try {
       const audio = this.loadModule();
-      // Sem o modo configurado (silencioso e mistura, ADR-0006), não toca; a próxima coleta tenta de novo.
+      // Sem o modo configurado (silencioso e mistura, ADR-0006), não toca; o próximo som tenta de novo.
       this.configuring ??= audio
         .setAudioModeAsync({ playsInSilentMode: false, interruptionMode: "mixWithOthers" })
         .catch((error: unknown) => {
@@ -48,7 +51,7 @@ export class ExpoAudioSoundService implements ISoundService {
       await player.seekTo(0);
       player.play();
     } catch {
-      // Sem som não há erro para o estudante: a coleta já aconteceu e está na tela.
+      // Sem som não há erro para o estudante: o que aconteceu já está na tela.
     }
   }
 }
