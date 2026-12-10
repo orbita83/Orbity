@@ -61,8 +61,7 @@ export class ExpoKeepAwakeService implements IKeepAwakeService {
   }
 
   private async acquire(ownerId: string, tag: string): Promise<void> {
-    // A tag do próprio consumidor volta a ser desejada: a nova ativação resolve a pendência dela.
-    this.pendingRelease.delete(tag);
+    // A limpeza ignora a tag do próprio consumidor, que continua pendente até a reativação dar certo.
     await this.flushPendingReleases();
     if (this.acquired.has(tag)) {
       return;
@@ -72,6 +71,7 @@ export class ExpoKeepAwakeService implements IKeepAwakeService {
     } catch {
       throw new KeepAwakeServiceError();
     }
+    this.pendingRelease.delete(tag);
     this.acquired.add(tag);
   }
 

@@ -62,14 +62,16 @@ describe("ExpoKeepAwakeService (ADR-0005)", () => {
   it("libera a tag quando a ativação termina depois de um pedido de liberação", async () => {
     const { keepAwake, calls, load } = createModule();
     const activation = deferred();
+    const started = deferred();
     keepAwake.activateKeepAwakeAsync.mockImplementationOnce(async (tag?: string) => {
+      started.resolve();
       await activation.promise;
       calls.push(`activate:${tag}`);
     });
     const service = new ExpoKeepAwakeService(load);
 
     const activating = service.setActive("a", true);
-    await Promise.resolve();
+    await started.promise;
     const releasing = service.setActive("a", false);
     expect(keepAwake.deactivateKeepAwake).not.toHaveBeenCalled();
 
@@ -210,6 +212,22 @@ describe("ExpoKeepAwakeService (ADR-0005)", () => {
       `activate:${tagOf("a")}`,
       `deactivate:${tagOf("a")}`,
       `activate:${tagOf("b")}`,
+    ]);
+  });
+  it("mantém a pendência da própria tag quando a reativação falha, e a próxima liberação tenta de novo", async () => {
+    const { keepAwake, calls, load } = createModule();
+    const service = new ExpoKeepAwakeService(load);
+    await service.setActive("a", true);
+    keepAwake.deactivateKeepAwake.mockRejectedValueOnce(new Error("falha na liberação"));
+    await expect(service.setActive("a", false)).rejects.toBeInstanceOf(KeepAwakeServiceError);
+
+    keepAwake.activateKeepAwakeAsync.mockRejectedValueOnce(new Error("falha na reativação"));
+    await expect(service.setActive("a", true)).rejects.toBeInstanceOf(KeepAwakeServiceError);
+
+    await service.setActive("a", false);
+    expect(calls).toEqual([
+      `activate:${tagOf("a")}`,
+      `deactivate:${tagOf("a")}`,
     ]);
   });
 });
