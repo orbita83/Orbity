@@ -56,3 +56,11 @@ export class NotificationServiceError extends DomainError {
     this.name = "NotificationServiceError";
   }
 }
+
+/** Falha técnica ao manter a tela acesa ou ao liberá-la (ADR-0005). Não afeta a sessão de foco. */
+export class KeepAwakeServiceError extends DomainError {
+  constructor(message: string = "Falha ao controlar a tela acesa do aparelho.") {
+    super(message);
+    this.name = "KeepAwakeServiceError";
+  }
+}
