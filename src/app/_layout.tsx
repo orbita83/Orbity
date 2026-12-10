@@ -14,8 +14,8 @@ void SystemUI.setBackgroundColorAsync(themes.cosmic.navbar.bg);
 const RootLayout = () => (
   <>
     <StatusBar style="light" />
+    {/* O Expo Router 58 não aceita mais initialRouteName aqui: sem anchor, a aba inicial é a primeira tela (index). */}
     <Tabs
-      initialRouteName="index"
       backBehavior="firstRoute"
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <MainTabBar {...props} />}
@@ -24,16 +24,19 @@ const RootLayout = () => (
       <Tabs.Screen name="tasks" options={{ title: "Tarefas" }} />
       <Tabs.Screen name="routines" options={{ title: "Rotinas" }} />
       <Tabs.Screen name="cosmos" options={{ title: "Cosmos" }} />
-      <Tabs.Screen name="achievements" options={{ href: null }} />
-      <Tabs.Screen name="categories" options={{ href: null }} />
-      <Tabs.Screen name="settings" options={{ title: "Configurações", href: null }} />
-      {/* Telas empilhadas sobre as abas: sem item na barra, que fica escondida nelas. */}
-      <Tabs.Screen name="new-task" options={{ title: "Nova tarefa", href: null }} />
-      <Tabs.Screen name="new-routine" options={{ title: "Nova rotina", href: null }} />
-      <Tabs.Screen name="routine-details" options={{ title: "Rotina", href: null }} />
-      <Tabs.Screen name="task-details" options={{ title: "Tarefa", href: null }} />
-      <Tabs.Screen name="focus-session" options={{ title: "Modo Foco", href: null }} />
-      <Tabs.Screen name="onboarding" options={{ title: "Apresentação", href: null }} />
+      <Tabs.Screen name="achievements" />
+      <Tabs.Screen name="categories" />
+      <Tabs.Screen name="settings" options={{ title: "Configurações" }} />
+      {/*
+        Telas empilhadas sobre as abas: sem item na barra, que a MainTabBar esconde nelas. Elas não usam
+        href: null, porque no Expo Router 58 uma aba oculta não pode ficar em foco e volta para a inicial.
+      */}
+      <Tabs.Screen name="new-task" options={{ title: "Nova tarefa" }} />
+      <Tabs.Screen name="new-routine" options={{ title: "Nova rotina" }} />
+      <Tabs.Screen name="routine-details" options={{ title: "Rotina" }} />
+      <Tabs.Screen name="task-details" options={{ title: "Tarefa" }} />
+      <Tabs.Screen name="focus-session" options={{ title: "Modo Foco" }} />
+      <Tabs.Screen name="onboarding" options={{ title: "Apresentação" }} />
     </Tabs>
     {/*
       Efeitos globais da sessão (ADR-0003): lembretes com o app aberto e toque no lembrete.

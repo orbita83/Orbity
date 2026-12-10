@@ -1,5 +1,7 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { themes } from "../theme/tokens";
 import { EditProfileNameModal } from "./EditProfileNameModal";
 
 describe("EditProfileNameModal", () => {
@@ -116,5 +118,14 @@ describe("EditProfileNameModal", () => {
     await render(<EditProfileNameModal {...defaultProps} />);
     const tree = screen.toJSON() as { props?: { supportedOrientations?: string[] } };
     expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
+  });
+
+  it("deve aplicar border-control na borda do botão secundário Cancelar (issue #326)", async () => {
+    await render(<EditProfileNameModal {...defaultProps} />);
+    const cancelButton = screen.getByRole("button", { name: "Cancelar edição do nome" });
+    const cancelStyle = StyleSheet.flatten(cancelButton.props.style);
+    expect(cancelStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
+    expect(cancelStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
+    expect(cancelStyle.opacity).toBeUndefined();
   });
 });

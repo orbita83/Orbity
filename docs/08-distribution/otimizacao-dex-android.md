@@ -22,7 +22,7 @@ Isso comprova que a configuração atual gera release sem R8 habilitado. Comprov
 
 A fonte de verdade da correção é `app.json`: `expo-build-properties` habilita `enableMinifyInReleaseBuilds` e `enableShrinkResourcesInReleaseBuilds`. R8 trata Java/Kotlin e dependências DEX; redução de recursos é complementar e Metro/Hermes não substituem R8.
 
-O plugin local `scripts/with-android-r8.cjs` seleciona `proguard-android-optimize.txt`, pois o arquivo padrão antigo desativa otimizações. É idempotente e interrompe o Prebuild se o template não contiver exatamente uma chamada reconhecida ou deixar de usar Groovy. As regras específicas do template/bibliotecas são preservadas, sem novas regras amplas de retenção ou supressão.
+O plugin local `scripts/with-android-r8.cjs` seleciona `proguard-android-optimize.txt`, pois o arquivo padrão antigo desativa otimizações. A partir do Expo SDK 58, o template Android já usa `proguard-android-optimize.txt` e `android.enableMinifyInReleaseBuilds=true`; o plugin passa a não alterar o arquivo e continua como verificação do template. É idempotente e interrompe o Prebuild se o template não contiver exatamente uma chamada reconhecida ou deixar de usar Groovy. As regras específicas do template/bibliotecas são preservadas, sem novas regras amplas de retenção ou supressão.
 
 `preview` e `production` usam release e recebem a configuração; `development` continua com development client/debug. Identidade, assinatura e versões seguem seus documentos de origem.
 

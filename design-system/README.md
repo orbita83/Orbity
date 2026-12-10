@@ -12,7 +12,7 @@ O **Orbity Design System (ODS)** estabelece princípios, fundamentos, tokens e c
 
 - **Público-alvo:** estudantes que desejam organizar atividades e desenvolver hábitos de estudo sem perder o controle sobre a própria rotina.
 - **Plataforma principal:** Android, com distribuição prevista pela Google Play Store. Uma versão para iOS ainda não foi decidida e não faz parte do foco atual; não há versão Web prevista.
-- **Stack:** React Native 0.86, Expo 57, Expo Router e TypeScript.
+- **Stack:** React Native 0.88, Expo 58, Expo Router e TypeScript.
 - **Sistema base:** Material Design 3, adaptado à identidade, aos fluxos e às necessidades de acessibilidade do Orbity.
 
 ## 2. As 5 forças que definem o sistema base (MD3)
