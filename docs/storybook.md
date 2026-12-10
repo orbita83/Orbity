@@ -50,6 +50,11 @@ renderizam as telas sem um navegador montado. Por isso, o `.storybook/main.ts` s
 da tela roda uma vez ao montar e a rota não tem parâmetros. Para testar os destinos de verdade, use o
 aplicativo ou um teste com `renderRouter` (ex.: `src/view/settings-navigation.test.tsx`).
 
+O Skia web e o `react-native-svg` web (15.16+) pedem o registro de assets do React Native
+(`react-native/Libraries/Image/AssetRegistry` e `@react-native/assets-registry/registry`), que o
+`react-native-web` não tem e o React Native 0.87+ não instala mais. O `.storybook/main.ts` desvia os
+dois para `.storybook/mocks/asset-registry.ts`, tanto no Vite (build) quanto no esbuild (pré-empacotamento).
+
 ## Catálogo atual
 
 O catálogo possui histórias para `PrimaryButton`, `TaskCard`, `FilterChips`,
