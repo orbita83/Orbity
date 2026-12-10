@@ -1,7 +1,7 @@
 # Modo Foco: cronômetro pomodoro, persistência e evolução visual
 
 > **Status:** Implemented (PR #257; sem `/egm:egm-review`) · **Autor:** AlissonSena7 · **Data:** 2026-11-25 · **Issue:** #217
-> **Complemento #335:** Implemented (branch `feat/tela-acesa-modo-foco`; validação manual no Android pendente) · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01 (implementação em 2026-12-10). A revisão `/egm:egm-review` do complemento #335 foi dispensada pelo operador em 10/12/2026.
+> **Complemento #335:** Implemented ([PR #382](https://github.com/orbita83/Orbity/pull/382); validação manual no Android confirmada pelo operador em 10/12/2026) · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01 (implementação em 2026-12-10). A revisão `/egm:egm-review` do complemento #335 foi dispensada pelo operador em 10/12/2026.
 >
 > Continua `tela-inicial-base.md` (D2, D5, D10, D11, D19 e D23) e reutiliza o serviço de notificações locais do [ADR-0002](../05-architecture/decisions/ADR-0002.md) (#209). A revisão `/egm:egm-review` é opcional (`AGENTS.md`, Seção 4).
 
@@ -147,3 +147,5 @@ Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsA
 Testar adapter com SDK controlado por dublê, Use Case com relógio falso e ViewModel com foco/AppState simulados. Cobrir todas as linhas da tabela, limpeza/desmontagem, rejeições, nova montagem e retorno com sessão expirada. A sequência mínima de validação segue AGENTS.md: lint, typecheck, Jest e arquitetura; Storybook e skills ODS se houver alteração de tela/componente, além dos demais checks condicionais.
 
 A verificação manual ocorre em Android com versão/commit e configuração de suspensão identificados. Usar caso de controle sem foco e distinguir keep-awake do cliente de desenvolvimento antes de atribuir resultado ao recurso. Não enviar builds à Play, iniciar testes distribuídos ou publicar para validar esta tarefa.
+
+**Validação manual de 10/12/2026:** o operador @Cassiosampaio2016 confirmou no Android as jornadas desta seção: inatividade com foco em execução, pausas, segundo plano e retorno, bloqueio manual, caso de controle sem foco e leitura com TalkBack. Com essa confirmação, a [#335](https://github.com/orbita83/Orbity/issues/335) foi encerrada. O registro não detalha aparelho, versão do Android nem resultados por caso além da confirmação do operador.
