@@ -29,7 +29,7 @@ O projeto fixa o EAS CLI como dependência de desenvolvimento. Use a versão loc
 npx eas-cli --version
 ```
 
-`package.json` fixa a versão local em `27.5.0`. Já `cli.version` em `eas.json` é uma faixa semântica de compatibilidade mínima, não um segundo pin: `>= 27.5.0` aceita essa versão e versões futuras. A faixa não atualiza o CLI instalado pelo projeto; para usar outra versão local, atualize a dependência e o lockfile deliberadamente.
+`package.json` fixa a versão local em `27.11.0`. Já `cli.version` em `eas.json` é uma faixa semântica de compatibilidade mínima, não um segundo pin: `>= 27.5.0` aceita essa versão e versões futuras. A faixa não atualiza o CLI instalado pelo projeto; para usar outra versão local, atualize a dependência e o lockfile deliberadamente.
 
 Autentique-se somente com a conta Expo autorizada:
 
