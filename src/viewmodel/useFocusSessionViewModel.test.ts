@@ -320,13 +320,16 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     const createKeepAwake = () => {
       const calls: [string, boolean][] = [];
       const active = new Set<string>();
+      /** Com `failing.activation`, o sistema recusa toda ativação até o teste desligar a falha. */
+      const failing = { activation: false };
       const setActive = jest.fn(async (ownerId: string, on: boolean) => {
+        if (on && failing.activation) throw new KeepAwakeServiceError();
         calls.push([ownerId, on]);
         if (on) active.add(ownerId);
         else active.delete(ownerId);
       });
       const service: IKeepAwakeService = { setActive };
-      return { service, setActive, calls, active };
+      return { service, setActive, calls, active, failing };
     };
 
     const blurRoute = () => mockBlurCallbacks.forEach((blur) => blur());
@@ -523,6 +526,55 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       expect(active.size).toBe(0);
     });
 
+    it("um comando que termina depois do retorno ao app não deixa a sessão sem confirmação", async () => {
+      const { result, useCases, active, emitAppState } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      const realResume = useCases.resumeSession.bind(useCases);
+      let releaseResume!: () => void;
+      const resumeGate = new Promise<void>((resolve) => {
+        releaseResume = resolve;
+      });
+      jest.spyOn(useCases, "resumeSession").mockImplementationOnce(async () => {
+        await resumeGate;
+        return realResume();
+      });
+      const realLoad = useCases.loadSnapshot.bind(useCases);
+      let releaseLoad!: () => void;
+      const loadGate = new Promise<void>((resolve) => {
+        releaseLoad = resolve;
+      });
+      jest.spyOn(useCases, "loadSnapshot").mockImplementationOnce(async () => {
+        await loadGate;
+        return realLoad();
+      });
+
+      let resuming!: Promise<void>;
+      await act(async () => {
+        resuming = result.current[1].resume();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active"); // recarga do retorno, ainda pendente
+      });
+      await act(async () => {
+        releaseResume();
+        await resuming;
+      });
+      await act(async () => {
+        releaseLoad();
+      });
+
+      expect(result.current[0].activeSession?.status).toBe("running");
+      await waitFor(() => expect(active.size).toBe(1));
+    });
+
     it("não reativa ao voltar com o ciclo de estudo já expirado", async () => {
       const { active, setNow, emitAppState } = await setup();
       await waitFor(() => expect(active.size).toBe(1));
@@ -606,8 +658,8 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     });
 
     it("falha do recurso mostra aviso discreto e não altera a sessão nem bloqueia os controles", async () => {
-      const { result, setActive, active } = await setup({ start: false });
-      setActive.mockRejectedValueOnce(new KeepAwakeServiceError());
+      const { result, failing, active } = await setup({ start: false });
+      failing.activation = true;
 
       await act(async () => {
         await result.current[1].start();
@@ -623,7 +675,6 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       expect(result.current[0].activeSession?.status).toBe("paused");
       await waitFor(() => expect(result.current[0].keepAwakeNoticeVisible).toBe(false));
 
-      setActive.mockRejectedValueOnce(new KeepAwakeServiceError());
       await act(async () => {
         await result.current[1].resume();
       });
