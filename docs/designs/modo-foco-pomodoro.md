@@ -1,7 +1,7 @@
 # Modo Foco: cronômetro pomodoro, persistência e evolução visual
 
 > **Status:** Implemented (PR #257; sem `/egm:egm-review`) · **Autor:** AlissonSena7 · **Data:** 2026-11-25 · **Issue:** #217
-> **Complemento #335:** Proposed · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01. Tela acesa ainda não implementada; revisão `/egm:egm-review` pendente, sem dispensa do operador. A condição histórica da #217 não dispensa a revisão deste complemento.
+> **Complemento #335:** Proposed · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01. Tela acesa ainda não implementada. A revisão `/egm:egm-review` do complemento #335 foi dispensada pelo operador em 10/12/2026.
 >
 > Continua `tela-inicial-base.md` (D2, D5, D10, D11, D19 e D23) e reutiliza o serviço de notificações locais do [ADR-0002](../05-architecture/decisions/ADR-0002.md) (#209). A revisão `/egm:egm-review` é opcional (`AGENTS.md`, Seção 4).
 
@@ -104,7 +104,7 @@ Testes unitários de domínio (`focusSession.test.ts`), contrato SQLite/memória
 
 ## Complemento proposto — tela acesa no estudo ativo (#335)
 
-Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005](../05-architecture/decisions/ADR-0005.md), em estado `Proposed`. Não altera o status histórico do pomodoro entregue. Antes de implementar o complemento, concluir a revisão EGM e a revisão humana aplicáveis, ou registrar dispensa explícita do operador para a revisão EGM conforme AGENTS.md, Seção 4.
+Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005](../05-architecture/decisions/ADR-0005.md), em estado `Proposed`. Não altera o status histórico do pomodoro entregue. A revisão EGM deste complemento foi dispensada pelo operador em 10/12/2026, conforme AGENTS.md, Seção 4; a revisão humana acontece no PR da implementação.
 
 ### Comportamento e limites
 
