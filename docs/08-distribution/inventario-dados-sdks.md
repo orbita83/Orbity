@@ -120,7 +120,7 @@ O lockfile contém `@sentry/node` como dependência de desenvolvimento de `eas-c
 
 ## 4. Bibliotecas diretas
 
-Todas as dependências diretas de execução de `package.json` estão na tabela abaixo, com resolução de `package-lock.json`. O agrupamento indica a área a verificar, não certifica ausência de coleta. Dependências transitivas Java/Gradle, código nativo e versões efetivamente incluídas exigem o artefato e seus logs.
+A tabela abaixo lista as dependências diretas de execução de `package.json`, com resolução de `package-lock.json`, exceto `@expo/dom-webview`, `@shopify/react-native-skia`, `react-native-webview` e `three`, que ainda não estão nela (aparecem só na tabela do complemento de 04/12); a inclusão é tratada na [#387](https://github.com/orbita83/Orbity/issues/387). O agrupamento indica a área a verificar, não certifica ausência de coleta. Dependências transitivas Java/Gradle, código nativo e versões efetivamente incluídas exigem o artefato e seus logs.
 
 | Biblioteca | Versão resolvida | Área de verificação |
 | --- | --- | --- |
@@ -176,13 +176,15 @@ Para Segurança dos dados, a fonte oficial distingue processamento somente no ap
 
 ## 7. Fontes e verificação documental
 
-Fontes oficiais consultadas em 25/11/2026 nas páginas da Expo SDK 57 e reconsultadas em 10/12/2026 nas páginas da Expo SDK 58, a versão instalada após o PR #384.
+Fontes oficiais consultadas em 25/11/2026 nas páginas da Expo SDK 57, mantidas abaixo como registro dessa data. Na revisão de 10/12/2026 (#386), as páginas equivalentes da Expo SDK 58, versão instalada após o PR #384, foram consultadas e acrescentadas.
 
 - [Google Play — Segurança dos dados](https://support.google.com/googleplay/android-developer/answer/10787469).
-- [Expo SDK 58 — Notifications](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/).
-- [Expo SDK 58 — SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/).
-- [Expo SDK 58 — Audio](https://docs.expo.dev/versions/v58.0.0/sdk/audio/).
-- [Expo SDK 58 — Asset](https://docs.expo.dev/versions/v58.0.0/sdk/asset/).
+- 25/11/2026: [Expo SDK 57 — Notifications](https://docs.expo.dev/versions/v57.0.0/sdk/notifications/).
+- 25/11/2026: [Expo SDK 57 — SQLite](https://docs.expo.dev/versions/v57.0.0/sdk/sqlite/).
+- 10/12/2026: [Expo SDK 58 — Notifications](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/).
+- 10/12/2026: [Expo SDK 58 — SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/).
+- 10/12/2026: [Expo SDK 58 — Audio](https://docs.expo.dev/versions/v58.0.0/sdk/audio/).
+- 10/12/2026: [Expo SDK 58 — Asset](https://docs.expo.dev/versions/v58.0.0/sdk/asset/).
 - [Android — Auto Backup](https://developer.android.com/identity/data/autobackup).
 
 Evidências locais adicionais: [composição](../../src/di/container.ts), [persistência](../../src/di/persistence.ts), [executor](../../src/infra/database/expoSqlExecutor.ts), [configuração](../../app.json), [perfis EAS](../../eas.json), [dependências declaradas](../../package.json) e [resoluções](../../package-lock.json).
