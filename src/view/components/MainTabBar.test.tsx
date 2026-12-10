@@ -13,15 +13,16 @@ const routes = ["index", "tasks", "routines", "cosmos", "new-routine"].map(
 );
 
 const createProps = (index: number) => {
-  const navigate = jest.fn();
+  const navigateToTab = jest.fn();
   const emit = jest.fn(() => ({ defaultPrevented: false }));
 
   const props = {
     state: { index, routes },
-    navigation: { navigate, emit },
+    emitter: { emit },
+    navigateToTab,
   } as unknown as MainTabBarProps;
 
-  return { props, navigate, emit };
+  return { props, navigateToTab, emit };
 };
 
 describe("MainTabBar", () => {
@@ -37,15 +38,15 @@ describe("MainTabBar", () => {
   });
 
   it("navega ao tocar outra aba e não empilha a aba atual", async () => {
-    const { props, navigate, emit } = createProps(0);
+    const { props, navigateToTab, emit } = createProps(0);
     await render(<MainTabBar {...props} />);
 
     await fireEvent.press(screen.getByRole("tab", { name: /Aba Tarefas/ }));
     expect(emit).toHaveBeenCalledWith({ type: "tabPress", target: "tasks-key", canPreventDefault: true });
-    expect(navigate).toHaveBeenCalledWith("tasks");
+    expect(navigateToTab).toHaveBeenCalledWith("tasks-key");
 
     await fireEvent.press(screen.getByRole("tab", { name: /Aba Início/ }));
-    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigateToTab).toHaveBeenCalledTimes(1);
   });
 
   it("some nas telas empilhadas, como Nova rotina e Modo Foco", async () => {
@@ -66,12 +67,12 @@ describe("MainTabBar", () => {
   });
 
   it("respeita um evento de navegação cancelado", async () => {
-    const { props, navigate, emit } = createProps(0);
+    const { props, navigateToTab, emit } = createProps(0);
     emit.mockReturnValue({ defaultPrevented: true });
     await render(<MainTabBar {...props} />);
 
     await fireEvent.press(screen.getByRole("tab", { name: /Aba Cosmos/ }));
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigateToTab).not.toHaveBeenCalled();
   });
   it("mostra quatro abas, sem Perfil", async () => {
     await render(<MainTabBar {...createProps(0).props} />);

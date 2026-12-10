@@ -22,7 +22,7 @@ const tabByRoute: Record<string, NavTabId> = {
 
 export type MainTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
-export const MainTabBar = ({ state, navigation, descriptors }: MainTabBarProps) => {
+export const MainTabBar = ({ state, emitter, navigateToTab, descriptors }: MainTabBarProps) => {
   const insets = useSafeAreaInsets();
   const activeRoute = state.routes[state.index];
   const activeTab = tabByRoute[activeRoute.name];
@@ -36,14 +36,14 @@ export const MainTabBar = ({ state, navigation, descriptors }: MainTabBarProps) 
     const route = state.routes.find((item) => item.name === routeByTab[tabId]);
     if (!route) return;
 
-    const event = navigation.emit({
+    const event = emitter.emit({
       type: "tabPress",
       target: route.key,
       canPreventDefault: true,
     });
 
     if (route.key !== activeRoute.key && !event.defaultPrevented) {
-      navigation.navigate(route.name);
+      navigateToTab(route.key);
     }
   };
 
