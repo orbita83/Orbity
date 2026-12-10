@@ -11,8 +11,11 @@
 - o app está em rascunho no Console, com exigência de teste fechado de 12 pessoas por 14 dias ([#177](https://github.com/orbita83/Orbity/issues/177));
 - o público foi definido a partir de 13 anos ([PR #361](https://github.com/orbita83/Orbity/pull/361)).
 
-Continuam pendentes:
-- de um novo AAB de produção: GP04, GP08–GP11, GP15 e a ofuscação;
+Continuam pendentes (resumo que pode não ser exaustivo; o checklist completo e a situação de cada requisito estão na [seção 5](#5-checklist-de-conformidade)):
+- da confirmação no artefato, com um novo AAB de produção: GP04–GP13, GP15 e a ofuscação (GP05–GP07, GP12 e GP13 já têm os valores da configuração atual em E13);
+- da [#78](https://github.com/orbita83/Orbity/issues/78): GP14;
+- da análise de dados e SDKs: GP16 e GP20;
+- da avaliação da equipe e do vínculo no Console: GP17 e GP18;
 - do Console: GP19, GP22–GP24 e GP26–GP31;
 - da revisão da equipe: GP32.
 
@@ -111,7 +114,7 @@ Evidência E13. A origem é `npx expo prebuild --platform android --no-install -
 
 | Campo | Valor extraído | Origem e limite |
 | --- | --- | --- |
-| Pacote (`applicationId`) | `io.github.orbita83.orbity` | `app.json` → `app/build.gradle` e manifesto mesclado |
+| Pacote (`applicationId`) | Igual à [decisão aprovada](./identidade-e-propriedade.md) | `app.json` → `app/build.gradle` e manifesto mesclado |
 | versionName / versionCode | `0.2.0` / `1` | O `versionCode` gerado é provisório: `eas.json` usa `appVersionSource: remote` com `autoIncrement` no perfil production, e o último AAB enviado é o `versionCode 2` |
 | minSdk / targetSdk / compileSdk | 24 / 36 / 37 | Catálogo do React Native 0.88.2 lido pelo `expo-root-project`; `uses-sdk` do manifesto mesclado confirma 24 e 36 |
 | Build tools | 37.0.0 configurado | Não instalado localmente; a mesclagem do manifesto não precisou dele |
@@ -138,7 +141,7 @@ Permissões do manifesto release mesclado, com a origem pelo `manifest-merger-re
 | `WAKE_LOCK` | `androidx.media3:media3-exoplayer` 1.9.1; também `firebase-messaging` 25.0.1 | Dependências de áudio e de mensagens |
 | `com.google.android.c2dm.permission.RECEIVE` | `firebase-messaging` 25.0.1 (via `expo-notifications`); também `play-services-cloud-messaging` 17.2.0 | Push remoto, que o app não usa (ver achados) |
 | `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | `com.android.installreferrer:installreferrer` 2.2 (via `expo-application` 58.1.2, dependência do `expo-notifications`) | Sem uso identificado (ver achados) |
-| `io.github.orbita83.orbity.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core:core` 1.18.0 | Permissão interna de assinatura do AndroidX |
+| `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core:core` 1.18.0 | Permissão interna de assinatura do AndroidX |
 | 16 permissões de contador de ícone de launchers (Samsung, HTC, Sony, Apex, Solid, Huawei, OPPO, EvMe e `READ_APP_BADGE`) | `me.leolin:ShortcutBadger` 1.1.22 (via `expo-notifications`) | Contador de notificações no ícone; sem acesso a dados pessoais |
 
 Achados, sem correção de código nesta entrega (responsável sugerido: @MailsonSousa88, com decisão da equipe):
