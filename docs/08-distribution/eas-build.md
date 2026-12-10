@@ -15,7 +15,7 @@ O EAS CLI, os perfis Android e o vínculo com o projeto EAS autorizado estão co
 | Proprietário | Conta individual Expo de @MailsonSousa88 ([T0009 — Seção 4](./identidade-e-propriedade.md#4-propriedade-do-projeto-expoeas)) | `app.json` → `expo.owner` (`mailsons`) |
 | Projeto | `@mailsons/orbity` | `expo.owner` + `expo.slug` |
 | ID do projeto | `df3e816f-9b5e-402f-ac46-f7c254a5132b` | `app.json` → `expo.extra.eas.projectId` |
-| Pacote Android | `io.github.orbita83.orbity` | `app.json` → `expo.android.package` |
+| Pacote Android | Igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado) | `app.json` → `expo.android.package` |
 
 Em 09/11/2026, o proprietário confirmou que o projeto ainda não existia na conta autorizada e o criou com `eas init`. O `projectId` identifica o projeto, mas não é uma credencial e não concede acesso a ele.
 
@@ -91,7 +91,7 @@ Veja os detalhes em [`versionamento-do-app.md`](./versionamento-do-app.md).
 Validação realizada em 09/11/2026 com a conta autorizada autenticada:
 
 - `npx eas-cli project:info` retornou `@mailsons/orbity` com o ID registrado no `app.json`.
-- `npx eas-cli config` resolveu os três perfis para Android com o pacote `io.github.orbita83.orbity`, `version` `0.1.0`, `versionCode` `1` e credenciais gerenciadas pelo EAS (`credentialsSource: remote`).
+- `npx eas-cli config` resolveu os três perfis para Android com o pacote aprovado ([decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado)), `version` `0.1.0`, `versionCode` `1` e credenciais gerenciadas pelo EAS (`credentialsSource: remote`).
 - Nenhum build foi iniciado e nenhuma credencial de assinatura foi criada nessa validação. Esses passos foram executados na T0012 — [#78](https://github.com/orbita83/Orbity/issues/78) e estão registrados em [`assinatura-e-builds-android.md`](./assinatura-e-builds-android.md).
 
 ## Referências

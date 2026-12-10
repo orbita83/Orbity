@@ -28,7 +28,7 @@ O aviso `eas-cli@X is now available` pode ser ignorado: o projeto usa a versão 
 
 ### 3.1. O que é o keystore e por que ele é único
 
-O Android só instala aplicativos assinados, e **toda atualização precisa ser assinada pela mesma chave** do aplicativo já instalado ou publicado. Por isso o Orbity usa **um único keystore para o aplicativo**, associado ao pacote `io.github.orbita83.orbity`, e não um keystore por integrante.
+O Android só instala aplicativos assinados, e **toda atualização precisa ser assinada pela mesma chave** do aplicativo já instalado ou publicado. Por isso o Orbity usa **um único keystore para o aplicativo**, associado ao pacote da [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado), e não um keystore por integrante.
 
 | Chave | Quantas | Onde fica | Uso |
 | ----- | ------- | --------- | --- |
@@ -48,7 +48,7 @@ Um aplicativo assinado por uma chave não pode ser atualizado por um APK assinad
 | ---- | ----- |
 | Configuração | `Build Credentials 2XZlO4RCyx` (padrão) |
 | Tipo | JKS |
-| Pacote | `io.github.orbita83.orbity` |
+| Pacote | Igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado) |
 | SHA-1 (chave de upload) | `BC:0A:89:F9:17:6B:FD:09:A7:B2:39:08:7B:81:0A:C6:08:FF:A9:99` |
 | SHA-256 (chave de upload) | `73:BC:94:7B:10:93:81:42:87:8D:9A:D2:AE:5B:91:60:DC:D9:74:FD:51:40:E6:D6:0B:07:07:9D:51:73:EB:E9` |
 
@@ -180,7 +180,7 @@ Os builds usam os valores descritos em [`versionamento-do-app.md`](./versionamen
 
 | Campo | Valor / Origem |
 | ----- | -------------- |
-| Pacote | `io.github.orbita83.orbity` (`app.json`) |
+| Pacote | Igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado) (`app.json`) |
 | `version` (`versionName`) | `0.1.0` (`app.json`, manual por release) |
 | `versionCode` | Gerenciado remotamente pelo EAS (inicializado em `1`; `+1` automático em `production`) |
 
