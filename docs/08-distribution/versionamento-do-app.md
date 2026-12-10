@@ -19,7 +19,7 @@ Valores configurados pela T0010 em 07/11/2026 e atualizados pela [#247](https://
 | `expo.name` | `app.json` | `Orbity` | [T0009 — Seção 10](./identidade-e-propriedade.md#10-registro-de-decisões) |
 | `expo.slug` | `app.json` | `orbity` | [T0009 — Seção 10](./identidade-e-propriedade.md#10-registro-de-decisões) |
 | `expo.scheme` | `app.json` | `orbity` | Configuração existente, consistente com o slug |
-| `expo.android.package` | `app.json` | `io.github.orbita83.orbity` | [T0009 — Seção 10](./identidade-e-propriedade.md#10-registro-de-decisões) |
+| `expo.android.package` | `app.json` | Igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado) | [T0009 — Seção 10](./identidade-e-propriedade.md#10-registro-de-decisões) |
 | `expo.version` | `app.json` | `0.1.0` | Equipe, 07/11/2026 (manual) |
 | `version` | `package.json` e `package-lock.json` | `0.1.0` | Equipe, 07/11/2026 (manual) |
 | `versionCode` (Android) | EAS remoto (`eas.json` → `cli.appVersionSource: "remote"`) | Inicializado em `1` (`autoIncrement: true` em `production`) | Equipe, 07/11/2026 (T0010) e 25/11/2026 ([#247](https://github.com/orbita83/Orbity/issues/247)) |
