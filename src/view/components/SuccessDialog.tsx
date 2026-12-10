@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { PrimaryButton } from "./PrimaryButton";
 
@@ -37,11 +38,14 @@ export const SuccessDialog = ({
   secondaryActionLabel,
   onSecondaryAction,
   illustration,
-}: SuccessDialogProps) => (
+}: SuccessDialogProps) => {
+  const reduceMotion = useReduceMotion();
+
+  return (
   <Modal
     visible={visible}
     transparent
-    animationType="fade"
+    animationType={reduceMotion ? "none" : "fade"}
     supportedOrientations={["portrait", "landscape"]}
     onRequestClose={onClose}
     statusBarTranslucent
@@ -59,7 +63,7 @@ export const SuccessDialog = ({
           accessibilityRole="button"
           accessibilityLabel="Fechar"
           onPress={onClose}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.close, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
         >
           <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
         </Pressable>
@@ -87,7 +91,7 @@ export const SuccessDialog = ({
               accessibilityRole="button"
               accessibilityLabel={secondaryActionLabel}
               onPress={onSecondaryAction}
-              style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.secondary, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
             >
               <Text allowFontScaling style={styles.secondaryLabel}>
                 {secondaryActionLabel}
@@ -99,7 +103,8 @@ export const SuccessDialog = ({
       </ScrollView>
     </View>
   </Modal>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: theme.color.scrim },
@@ -153,5 +158,6 @@ const styles = StyleSheet.create({
     borderColor: theme.color["border-control"],
   },
   secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },
-  pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+  pressed: { opacity: theme.motion.opacityPressed },
+  pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
 });
