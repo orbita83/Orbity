@@ -150,7 +150,7 @@ Downloads interrompidos e bloqueios do Play Protect ou de camadas do fabricante 
 
 Se o app abre, mas a tela inicial mostra "Não conseguimos carregar seus dados agora." e o `adb logcat` registra `dlopen failed: library "libexpo-sqlite.so" not found`, o APK foi gerado sem a biblioteca nativa do `expo-sqlite` para a arquitetura do aparelho.
 
-O `expo-sqlite` entra no build como uma biblioteca nativa pré-compilada (`node_modules/expo-sqlite/local-maven-repo/`). A versão 57.0.5 publicou essa biblioteca só para `arm64-v8a`, o que deixava sem banco os emuladores x86_64 e os aparelhos 32 bits (`armeabi-v7a`) ([#231](https://github.com/orbita83/Orbity/issues/231)). A partir da 57.0.7, ela traz as quatro arquiteturas. Para conferir:
+O `expo-sqlite` entra no build como uma biblioteca nativa pré-compilada (`node_modules/expo-sqlite/local-maven-repo/`). A versão 57.0.5 publicou essa biblioteca só para `arm64-v8a`, o que deixava sem banco os emuladores x86_64 e os aparelhos 32 bits (`armeabi-v7a`) ([#231](https://github.com/orbita83/Orbity/issues/231)). A partir da 57.0.7, ela traz as quatro arquiteturas, e a 58.0.18, instalada com o Expo SDK 58, continua com as quatro. Para conferir:
 
 - a biblioteca instalada: `unzip -l node_modules/expo-sqlite/local-maven-repo/host/exp/exponent/expo.modules.sqlite/<versão>/*.aar | grep libexpo-sqlite` deve listar `arm64-v8a`, `armeabi-v7a`, `x86` e `x86_64`;
 - o APK gerado: `unzip -l caminho/do/arquivo.apk | grep libexpo-sqlite` deve listar `lib/<arquitetura>/libexpo-sqlite.so` para cada arquitetura do build.

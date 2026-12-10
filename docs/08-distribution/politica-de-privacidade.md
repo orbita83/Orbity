@@ -142,4 +142,4 @@ A tentativa de Jest na raiz detectou colisão com o worktree preexistente `.dev/
 - [GitHub Pages — workflows, permissões e ambiente](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 - [GitHub Actions — execução manual e exigência da branch padrão](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
 - [GitHub — privacidade](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) e [Google — privacidade](https://policies.google.com/privacy).
-- [React Native — abertura de links](https://reactnative.dev/docs/0.86/linking).
+- [React Native — abertura de links](https://reactnative.dev/docs/0.88/linking).

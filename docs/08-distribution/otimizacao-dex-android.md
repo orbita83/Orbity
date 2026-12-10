@@ -43,7 +43,7 @@ O plugin local `scripts/with-android-r8.cjs` seleciona `proguard-android-optimiz
 
 ## Referências
 
-- [Expo SDK 57 — BuildProperties](https://docs.expo.dev/versions/v57.0.0/sdk/build-properties/).
+- [Expo SDK 58 — BuildProperties](https://docs.expo.dev/versions/v58.0.0/sdk/build-properties/).
 - [Android — Ativar R8](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization).
 - [Android vitals — Otimização DEX](https://developer.android.com/google/play/vitals/code-optimization).
 - [Identidade](./identidade-e-propriedade.md), [versionamento](./versionamento-do-app.md) e [submissão](./submissao-google-play.md).
