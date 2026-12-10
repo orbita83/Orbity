@@ -50,7 +50,8 @@ export const DayTimeBar = ({ start, end, accessibilityLabel }: DayTimeBarProps) 
     return () => animation.stop();
   }, [end, left, reduceMotion, right, start]);
 
-  const toPercent = (value: Animated.AnimatedInterpolation<number> | Animated.Value) =>
+  // Value e Subtraction têm assinaturas genéricas diferentes de interpolate no RN 0.88: basta o método.
+  const toPercent = (value: Pick<Animated.AnimatedInterpolation<number>, "interpolate">) =>
     value.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
 
   return (

@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { type ComponentRef, forwardRef } from "react";
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import type { AchievementProgress } from "@/model/entities/achievement";
 import {
@@ -44,7 +44,7 @@ export type AchievementListItemProps = {
  * quanto a conquista vale. Com estrelas a coletar, o card ganha contorno âmbar e o botão Coletar
  * embaixo (ODS 1.4). O estado tem sempre mais de um sinal além da cor (06-acessibilidade.md).
  */
-export const AchievementListItem = forwardRef<View, AchievementListItemProps>(function AchievementListItem(
+export const AchievementListItem = forwardRef<ComponentRef<typeof View>, AchievementListItemProps>(function AchievementListItem(
   { item, unlockedOn, highlighted = false, pending = 0, collecting = false, collectDisabled = false, shineDelay = 0, onPress, onCollect },
   ref,
 ) {

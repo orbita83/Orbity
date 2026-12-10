@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ScrollView,
@@ -78,12 +78,12 @@ export const AchievementsScreenContent = ({
   const insets = useSafeAreaInsets();
   const [searchFocused, setSearchFocused] = useState(false);
   const [flight, setFlight] = useState<CoinFlightRequest | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
-  const rootRef = useRef<View>(null);
-  const balanceRef = useRef<View>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const balanceRef = useRef<ComponentRef<typeof View>>(null);
   const flightStart = useRef<{ from: Point; to: Point } | null>(null);
   const positions = useRef(new Map<string, number>());
-  const itemRefs = useRef(new Map<string, View>());
+  const itemRefs = useRef(new Map<string, ComponentRef<typeof View>>());
   const lastOpened = useRef<string | null>(null);
   const searching = query.trim() !== "";
   const firstLoad = loading && items.length === 0;

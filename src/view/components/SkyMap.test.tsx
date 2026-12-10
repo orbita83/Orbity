@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { constellations, worlds } from "@/model/entities/cosmos";
 import { SkyMap } from "@/view/components/SkyMap";
 
@@ -7,8 +8,11 @@ const lyra = constellations[0].stars.map((star) => star.id);
 const renderSky = async (lit: string[], props: { onSelect?: jest.Mock; onClose?: jest.Mock } = {}) => {
   const onSelect = props.onSelect ?? jest.fn();
   const onClose = props.onClose ?? jest.fn();
+  // No gesture-handler 3, o GestureDetector exige o GestureHandlerRootView, que a tela Cosmos fornece.
   await render(
-    <SkyMap constellations={constellations} worlds={worlds} lit={lit} reduceMotion onSelect={onSelect} onClose={onClose} />,
+    <GestureHandlerRootView>
+      <SkyMap constellations={constellations} worlds={worlds} lit={lit} reduceMotion onSelect={onSelect} onClose={onClose} />
+    </GestureHandlerRootView>,
   );
   await fireEvent(screen.getByTestId("sky-map-viewport"), "layout", {
     nativeEvent: { layout: { width: 360, height: 600 } },

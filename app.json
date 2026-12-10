@@ -45,7 +45,8 @@
           }
         }
       ],
-      "./scripts/with-android-r8.cjs"
+      "./scripts/with-android-r8.cjs",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -50,7 +50,7 @@ Os perfis estão definidos na raiz do repositório em [`eas.json`](../../eas.jso
 | `preview` | Validação interna sem ferramentas de desenvolvimento | APK para distribuição interna |
 | `production` | Preparação para distribuição pela Google Play | Android App Bundle (`.aab`) |
 
-O perfil `development` requer `expo-dev-client` (`~57.0.20`, versão compatível indicada pelo Expo SDK 57 instalado). A primeira configuração dos perfis não gera builds. Builds reais e a configuração de assinatura são descritos em [`assinatura-e-builds-android.md`](./assinatura-e-builds-android.md) (T0012 — [#78](https://github.com/orbita83/Orbity/issues/78)).
+O perfil `development` requer `expo-dev-client` (`~58.0.22`, versão compatível indicada pelo Expo SDK 58 instalado). A primeira configuração dos perfis não gera builds. Builds reais e a configuração de assinatura são descritos em [`assinatura-e-builds-android.md`](./assinatura-e-builds-android.md) (T0012 — [#78](https://github.com/orbita83/Orbity/issues/78)).
 
 Com a conta Expo autorizada autenticada, estes comandos validam a configuração resolvida sem iniciar builds:
 

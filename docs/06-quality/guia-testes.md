@@ -8,8 +8,8 @@ Este documento consolida as convenções, diretrizes técnicas e padrões de qua
 
 O ambiente técnico do Orbity foi estabelecido na tarefa **T0004** e integrado ao CI na **T0005**, operando com as seguintes tecnologias:
 
-- **Jest (~29.7.0):** Test runner, executor de asserções e orquestrador de mocks (`jest.fn()`, `jest.spyOn()`).
-- **`jest-expo` (~57.0.6):** Preset oficial de configuração para React Native 0.86, Expo 57 e resolução de módulos de plataforma.
+- **Jest (~30.5.2):** Test runner, executor de asserções e orquestrador de mocks (`jest.fn()`, `jest.spyOn()`).
+- **`jest-expo` (~58.0.16):** Preset oficial de configuração para React Native 0.88, Expo 58 e resolução de módulos de plataforma.
 - **`@testing-library/react-native` (^14.1.0):** Utilitários de renderização assíncrona (`render`) e consulta semântica (`screen`) focados em comportamento observável e acessibilidade.
 - **TypeScript (~6.0.3):** Tipagem estrita em todas as suítes, fixtures e test doubles.
 

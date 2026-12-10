@@ -141,7 +141,7 @@ O Android exibe essa mensagem genérica por vários motivos. Para obter o códig
 | ------ | ----- | ---- |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Já existe um Orbity assinado por outra chave (ex.: build local de debug) | Desinstalar a versão existente |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Espaço insuficiente (o APK de desenvolvimento tem ~270 MB) | Liberar espaço e baixar novamente |
-| `INSTALL_FAILED_OLDER_SDK` | Android abaixo da versão mínima do Expo SDK 57 | Usar outro aparelho ou emulador recente |
+| `INSTALL_FAILED_OLDER_SDK` | Android abaixo da versão mínima do Expo SDK 58 | Usar outro aparelho ou emulador recente |
 | `INSTALL_FAILED_NO_MATCHING_ABIS` | Arquitetura de processador não incluída | Usar emulador x86_64 ou aparelho ARM64 |
 
 Downloads interrompidos e bloqueios do Play Protect ou de camadas do fabricante (ex.: MIUI/HyperOS) também geram a mensagem.
