@@ -111,6 +111,29 @@ describe("ConfirmDialog", () => {
     expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
     expect(hasNodeType(tree, ["RCTScrollView", "ScrollView"])).toBe(true);
   });
+
+  it("aplica border-control no botão secundário opcional e aciona onSecondaryAction (issue #326)", async () => {
+    const onSecondaryAction = jest.fn();
+    await render(
+      <SuccessDialog
+        visible
+        title="Tarefa criada!"
+        message="Ela já está na sua lista."
+        actionLabel="Ver minhas tarefas"
+        onClose={jest.fn()}
+        secondaryActionLabel="Agora não"
+        onSecondaryAction={onSecondaryAction}
+      />,
+    );
+
+    const secondaryButton = screen.getByRole("button", { name: "Agora não" });
+    const secondaryStyle = StyleSheet.flatten(secondaryButton.props.style);
+    expect(secondaryStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
+    expect(secondaryStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
+
+    await fireEvent.press(secondaryButton);
+    expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("SuccessDialog", () => {
@@ -127,6 +150,29 @@ describe("SuccessDialog", () => {
     const tree = screen.toJSON() as JsonNode;
     expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
     expect(hasNodeType(tree, ["RCTScrollView", "ScrollView"])).toBe(true);
+  });
+
+  it("aplica border-control no botão secundário opcional e aciona onSecondaryAction (issue #326)", async () => {
+    const onSecondaryAction = jest.fn();
+    await render(
+      <SuccessDialog
+        visible
+        title="Tarefa criada!"
+        message="Ela já está na sua lista."
+        actionLabel="Ver minhas tarefas"
+        onClose={jest.fn()}
+        secondaryActionLabel="Agora não"
+        onSecondaryAction={onSecondaryAction}
+      />,
+    );
+
+    const secondaryButton = screen.getByRole("button", { name: "Agora não" });
+    const secondaryStyle = StyleSheet.flatten(secondaryButton.props.style);
+    expect(secondaryStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
+    expect(secondaryStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
+
+    await fireEvent.press(secondaryButton);
+    expect(onSecondaryAction).toHaveBeenCalledTimes(1);
   });
 });
 
