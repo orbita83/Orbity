@@ -673,8 +673,8 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       await waitFor(() => expect(active.size).toBe(1));
     });
 
-    it("falha na recarga depois de um comando mantém a sessão e não mostra erro de carregamento", async () => {
-      const { result, useCases, active } = await setup();
+    it("falha na recarga depois de um comando mantém a sessão, mostra o aviso da tela acesa e uma recarga posterior o remove", async () => {
+      const { result, useCases, active, emitAppState } = await setup();
       await waitFor(() => expect(active.size).toBe(1));
       await act(async () => {
         await result.current[1].pause();
@@ -685,9 +685,62 @@ describe("useFocusSessionViewModel (issue #217)", () => {
         await result.current[1].resume();
       });
 
-      await waitFor(() => expect(useCases.loadSnapshot).toHaveBeenCalled());
+      await waitFor(() => expect(result.current[0].keepAwakeNoticeVisible).toBe(true));
       expect(result.current[0].activeSession?.status).toBe("running");
       expect(result.current[0].errorKey).toBeNull();
+      expect(active.size).toBe(0);
+
+      await act(async () => {
+        emitAppState("active"); // nova recarga, agora bem-sucedida
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+      expect(result.current[0].keepAwakeNoticeVisible).toBe(false);
+    });
+
+    it("a confirmação de uma sessão pausada não autoriza a tela acesa depois que o retomar muda a sessão", async () => {
+      const { result, useCases, active, calls, emitAppState } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      const realResume = useCases.resumeSession.bind(useCases);
+      let releaseResume!: () => void;
+      const resumeGate = new Promise<void>((resolve) => {
+        releaseResume = resolve;
+      });
+      jest.spyOn(useCases, "resumeSession").mockImplementationOnce(async () => {
+        await resumeGate;
+        return realResume();
+      });
+
+      let resuming!: Promise<void>;
+      await act(async () => {
+        resuming = result.current[1].resume();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active"); // recarga de retorno confirma a sessão ainda pausada
+      });
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      const releaseAfterCommandLoad = gateNextLoad(useCases);
+      const callsBeforeResume = calls.length;
+      await act(async () => {
+        releaseResume();
+        await resuming;
+      });
+      expect(result.current[0].activeSession?.status).toBe("running");
+      expect(calls.slice(callsBeforeResume).some(([, on]) => on)).toBe(false);
+      expect(active.size).toBe(0);
+
+      await act(async () => {
+        releaseAfterCommandLoad();
+      });
+      await waitFor(() => expect(active.size).toBe(1));
     });
 
     it("não reativa ao voltar com o ciclo de estudo já expirado", async () => {

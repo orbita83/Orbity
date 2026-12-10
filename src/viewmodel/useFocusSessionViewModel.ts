@@ -232,6 +232,8 @@ export const useFocusSessionViewModel = (
     prototypeMode ? Boolean(source.keepAwakeNotice) : false,
   );
   const [keepAwakeNoticeDismissed, setKeepAwakeNoticeDismissed] = useState<boolean>(false);
+  /** A recarga depois de um comando falhou: a sessão segue na tela, mas a tela acesa ficou sem confirmação. */
+  const [reconfirmFailed, setReconfirmFailed] = useState<boolean>(false);
   const [screenFocused, setScreenFocused] = useState<boolean>(false);
   const [appActive, setAppActive] = useState<boolean>(() => AppState.currentState === "active");
   /** Muda a cada perda de visibilidade; só um carregamento iniciado depois dela confirma a sessão. */
@@ -266,10 +268,12 @@ export const useFocusSessionViewModel = (
   /**
    * Descarta as recargas ainda em andamento depois de uma ação que muda a sessão: o snapshot delas
    * foi lido antes da mudança e não pode substituir a sessão nem confirmá-la para a tela acesa.
-   * Quem muda a sessão pede em seguida uma nova recarga, que confirma a sessão na época atual.
+   * Também revoga a confirmação anterior, que valia para a sessão de antes do comando: só a recarga
+   * pós-comando ou a recarga de retorno confirmam de novo.
    */
   const invalidatePendingLoads = useCallback((): void => {
     latestRequestRef.current += 1;
+    setConfirmedEpoch(-1);
   }, []);
 
   const handleBack = useCallback(() => {
@@ -303,10 +307,17 @@ export const useFocusSessionViewModel = (
       });
       setErrorKey(null);
       setLoading(false);
+      // Só apaga o aviso que veio da recarga; o que veio do serviço de tela acesa segue o serviço.
+      setReconfirmFailed(false);
     } catch {
       if (!isCurrent()) return;
-      // Depois de um comando, a sessão já gravada continua na tela; só fica sem nova confirmação.
-      if (options.afterCommand) return;
+      if (options.afterCommand) {
+        // A sessão já gravada continua na tela, sem erro de carregamento. A tela acesa fica sem nova
+        // confirmação: o aviso explica, e a recarga de retorno (foco ou primeiro plano) recupera.
+        setReconfirmFailed(true);
+        setKeepAwakeNoticeDismissed(false);
+        return;
+      }
       setErrorKey("error.load");
       setLoading(false);
     }
@@ -701,7 +712,10 @@ export const useFocusSessionViewModel = (
       errorKey,
       validationError,
       permissionNoticeKey,
-      keepAwakeNoticeVisible: keepAwakeIssue && !keepAwakeNoticeDismissed,
+      keepAwakeNoticeVisible:
+        (keepAwakeIssue ||
+          (reconfirmFailed && activeSession?.status === "running" && activeSession.phase === "focus")) &&
+        !keepAwakeNoticeDismissed,
       targets,
       selectedTarget,
       selectedDuration,
