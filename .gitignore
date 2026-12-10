@@ -53,6 +53,10 @@ example
 /ios
 /android
 
+# Saída de build dos módulos nativos locais (o código-fonte em modules/ continua versionado)
+/modules/*/android/build/
+/modules/*/android/.cxx/
+
 # Agents (as skills do repositório em .agents/skills/ são versionadas; ver AGENTS.md, Seção 6)
 .agents/*
 !.agents/skills/
