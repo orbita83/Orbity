@@ -120,11 +120,13 @@ O lockfile contém `@sentry/node` como dependência de desenvolvimento de `eas-c
 
 ## 4. Bibliotecas diretas
 
-A tabela abaixo lista as dependências diretas de execução de `package.json`, com resolução de `package-lock.json`, exceto `@expo/dom-webview`, `@shopify/react-native-skia`, `react-native-webview` e `three`, que ainda não estão nela (aparecem só na tabela do complemento de 04/12); a inclusão é tratada na [#387](https://github.com/orbita83/Orbity/issues/387). O agrupamento indica a área a verificar, não certifica ausência de coleta. Dependências transitivas Java/Gradle, código nativo e versões efetivamente incluídas exigem o artefato e seus logs.
+A tabela abaixo lista as dependências diretas de execução de `package.json`, com resolução de `package-lock.json`. `@expo/dom-webview`, `@shopify/react-native-skia`, `react-native-webview` e `three` foram incluídas em 10/12/2026 pela [#387](https://github.com/orbita83/Orbity/issues/387), com o uso conferido em `src/`. O agrupamento indica a área a verificar, não certifica ausência de coleta. Dependências transitivas Java/Gradle, código nativo e versões efetivamente incluídas exigem o artefato e seus logs.
 
 | Biblioteca | Versão resolvida | Área de verificação |
 | --- | --- | --- |
+| `@expo/dom-webview` | `58.0.2` | Módulo nativo dos componentes DOM do Expo, também dependência do próprio `expo` e do `@expo/log-box` (sobreposição de erros de desenvolvimento). Sem importação nem componente `"use dom"` identificados em `src/`; o manifesto Android da biblioteca não declara permissões. Sem integração de envio de dados de produto identificada; inclusão no AAB não certificada. |
 | `@expo/ui` | `58.1.1` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `@shopify/react-native-skia` | `2.14.0` | Renderização gráfica do céu e dos planetas (`src/view/components/CosmicSkyCanvas.tsx`, `ProceduralPlanetCanvas.tsx` e as variantes `.web.tsx`), desenhada no aparelho. O manifesto Android da biblioteca não declara permissões. Sem integração de envio de dados de produto identificada; comportamento nativo não certificado. |
 | `expo` | `58.1.2` | Runtime e módulos nativos; avaliar composição e serviços efetivos do build. |
 | `expo-asset` | `58.0.21` | Peer obrigatório do `expo-audio` desde o SDK 58; resolve arquivos de mídia empacotados. O manifesto Android da biblioteca não declara permissões. |
 | `expo-audio` | `58.0.12` | Efeitos sonoros curtos (ADR-0006). O plugin, com `microphonePermission: false` e `recordAudioAndroid: false` no `app.json`, não pede `RECORD_AUDIO`; o manifesto da biblioteca e o plugin declaram `MODIFY_AUDIO_SETTINGS`. Sem gravação nem envio de dados identificados. |
@@ -151,7 +153,9 @@ A tabela abaixo lista as dependências diretas de execução de `package.json`, 
 | `react-native-screens` | `4.31.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
 | `react-native-svg` | `15.16.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
 | `react-native-web` | `0.21.4` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `react-native-webview` | `14.0.1` | Exibe a cena 3D dos planetas (`src/view/planets/planet-scene.tsx`) a partir de HTML embutido no app (`planetSceneHtml.ts`, gerado por `scripts/build-planet-bundle.mjs`), com a URL-base `https://orbity.local/`, JavaScript ativo e troca de mensagens pela ponte `onMessage`/`postMessage`. A URL-base não comprova requisição remota, e a busca no HTML gerado não encontrou `fetch`, `XMLHttpRequest` nem `WebSocket`. O manifesto da biblioteca declara um `FileProvider` interno e consultas de intents de pagamento do Chromium, sem permissões. A WebView do sistema e o tráfego efetivo continuam sujeitos à verificação do artefato. |
 | `react-native-worklets` | `0.13.0` | Interface, renderização, gestos ou suporte de plataforma; sem integração de envio de dados de produto identificada na busca. Inclusão e comportamento nativo não certificados. |
+| `three` | `0.187.0` | Constrói a cena 3D dos planetas (`src/view/planets/mountPlanetCanvas.ts`, `planetBuilder.ts` e `planetTextures.ts`, com texturas procedurais) e entra no HTML embutido da WebView. Sem carregamento de recursos remotos identificado no código nem chamadas de rede no HTML gerado. Sem coleta de dados identificada; não certifica o comportamento no artefato. |
 
 ## 5. Proteção, backup e exclusão
 
