@@ -22,6 +22,7 @@ import { ProfileUseCases } from "@/usecase/profileUseCases";
 import { MemoryAchievementEvents } from "@/infra/services/memoryAchievementEvents";
 import { MemoryCosmosEvents } from "@/infra/services/memoryCosmosEvents";
 import { ExpoAudioSoundService } from "@/infra/services/expoAudioSoundService";
+import { ExpoKeepAwakeService } from "@/infra/services/expoKeepAwakeService";
 import { ExpoNotificationService } from "@/infra/services/expoNotificationService";
 import { NativeExternalLinkService } from "@/infra/services/nativeExternalLinkService";
 import type { IExternalLinkService } from "@/model/services/iExternalLinkService";
@@ -41,14 +42,17 @@ import type { IAchievementEvents } from "@/model/services/iAchievementEvents";
 import type { ICosmosEvents } from "@/model/services/iCosmosEvents";
 import type { IClockService } from "@/model/services/iClockService";
 import type { IDayChangeService } from "@/model/services/iDayChangeService";
+import type { IKeepAwakeService } from "@/model/services/iKeepAwakeService";
 import type { INotificationService } from "@/model/services/iNotificationService";
 import type { ISoundService } from "@/model/services/iSoundService";
 import { AchievementUseCases } from "@/usecase/achievementUseCases";
 import { CategoryUseCases } from "@/usecase/categoryUseCases";
+import { FocusScreenUseCases } from "@/usecase/focusScreenUseCases";
 import { FocusUseCases } from "@/usecase/focusUseCases";
 import { HomeUseCases } from "@/usecase/homeUseCases";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { ICategoryUseCases } from "@/usecase/iCategoryUseCases";
+import type { IFocusScreenUseCases } from "@/usecase/iFocusScreenUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import type { IHomeUseCases } from "@/usecase/iHomeUseCases";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
@@ -223,6 +227,8 @@ export type AppServices = {
   clock: IClockService;
   dayChange: IDayChangeService;
   notifications: INotificationService;
+  /** Tela acesa no estudo ativo do Modo Foco (ADR-0005). */
+  keepAwake: IKeepAwakeService;
   achievementEvents: IAchievementEvents;
   cosmosEvents: ICosmosEvents;
   /** Opcional: sem ele (testes e composições parciais), a coleta de estrelas fica em silêncio. */
@@ -236,6 +242,7 @@ export type AppUseCases = {
   streak: IStreakUseCases;
   home: IHomeUseCases;
   focus: IFocusUseCases;
+  focusScreen: IFocusScreenUseCases;
   tasks: ITaskUseCases;
   profile: IProfileUseCases;
   onboarding: IOnboardingUseCases;
@@ -302,6 +309,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
         clock,
         dayChange: new SystemDayChangeService(clock),
         notifications: new ExpoNotificationService(),
+        keepAwake: new ExpoKeepAwakeService(),
         achievementEvents: new MemoryAchievementEvents(),
         cosmosEvents: new MemoryCosmosEvents(),
         sound: new ExpoAudioSoundService(),
@@ -383,6 +391,11 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           notifications: services.notifications,
           dailyActivity: dataSources.dailyActivity,
         },
+      ),
+      focusScreen: composeUseCase(
+        (deps: { keepAwake: IKeepAwakeService; clock: IClockService }) =>
+          new FocusScreenUseCases(deps.keepAwake, deps.clock),
+        { keepAwake: services.keepAwake, clock: services.clock },
       ),
       tasks: composeUseCase(
         (deps: {

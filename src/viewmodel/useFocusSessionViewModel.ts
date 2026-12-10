@@ -30,6 +30,7 @@ import {
   type PlanetFocusStage,
 } from "@/model/entities/focusSession";
 import { ValidationError } from "@/model/errors";
+import type { IFocusScreenUseCases } from "@/usecase/iFocusScreenUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 
 export {
@@ -92,6 +93,8 @@ export type FocusPrototypeSeed = {
   readonly nowIso?: string;
   readonly selectedDuration?: FocusDuration;
   readonly permissionNotice?: boolean;
+  /** Mostra o aviso de tela acesa indisponível (histórias). */
+  readonly keepAwakeNotice?: boolean;
 };
 
 export type FocusSessionState = {
@@ -100,6 +103,8 @@ export type FocusSessionState = {
   readonly errorKey: FocusErrorKey | null;
   readonly validationError: string | null;
   readonly permissionNoticeKey: FocusNoticeKey | null;
+  /** O sistema não confirmou a tela acesa durante o estudo: o cronômetro segue normalmente (#335). */
+  readonly keepAwakeNoticeVisible: boolean;
   readonly targets: readonly FocusTarget[];
   readonly selectedTarget: FocusTarget | null;
   readonly selectedDuration: FocusDuration;
@@ -132,12 +137,17 @@ export type FocusSessionActions = {
   readonly cancelEnd: () => void;
   readonly confirmEnd: () => Promise<void>;
   readonly dismissPermissionNotice: () => void;
+  readonly dismissKeepAwakeNotice: () => void;
   readonly handleBack: () => void;
 };
 
 const ONE_MINUTE_MS = 60_000;
 const TICK_INTERVAL_MS = 1_000;
 const PROTOTYPE_DEFAULT_NOW = "2026-11-25T14:00:00-03:00";
+
+/** Gera um consumidor de tela acesa por montagem da tela (ADR-0005). */
+let keepAwakeOwnerSeq = 0;
+const nextKeepAwakeOwnerId = (): string => `focus-screen-${++keepAwakeOwnerSeq}`;
 
 function isPrototypeSeed(
   source: IFocusUseCases | FocusPrototypeSeed | undefined,
@@ -173,13 +183,19 @@ function computeCycleInSet(session: FocusSession | null): number {
  * Estado e ações do cronômetro pomodoro do Modo Foco (RF-0019, RN-0001, RN-0006, EC-0007, issue #217).
  * O tick de 1 segundo apenas relê `useCases.now()` para recalcular o tempo restante por `cycleEndsAt`,
  * garantindo precisão mesmo após segundo plano, bloqueio de tela ou reabertura do app.
+ *
+ * Também mantém a tela acesa durante o estudo ativo e visível (ADR-0005, #335): acompanha o foco da
+ * rota e o `AppState`, só pede a tela acesa depois de confirmar a sessão atual e libera ao perder a
+ * visibilidade ou ao desmontar. `screenSource` substitui o caso de uso em testes.
  */
 export const useFocusSessionViewModel = (
   source?: IFocusUseCases | FocusPrototypeSeed,
+  screenSource?: IFocusScreenUseCases,
 ): [FocusSessionState, FocusSessionActions] => {
   const prototypeMode = isPrototypeSeed(source);
   const injectedUseCases = prototypeMode ? undefined : source;
   const useCases = resolveUseCase(injectedUseCases, container.useCases.focus);
+  const screenUseCases = resolveUseCase(screenSource, container.useCases.focusScreen);
 
   const [loading, setLoading] = useState<boolean>(() => !prototypeMode);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -211,12 +227,28 @@ export const useFocusSessionViewModel = (
   );
   const [confirmEndVisible, setConfirmEndVisible] = useState<boolean>(false);
   const [announcement, setAnnouncement] = useState<FocusAnnouncement | null>(null);
+  const [keepAwakeOwnerId] = useState<string>(nextKeepAwakeOwnerId);
+  const [keepAwakeIssue, setKeepAwakeIssue] = useState<boolean>(() =>
+    prototypeMode ? Boolean(source.keepAwakeNotice) : false,
+  );
+  const [keepAwakeNoticeDismissed, setKeepAwakeNoticeDismissed] = useState<boolean>(false);
+  /** A recarga depois de um comando falhou: a sessão segue na tela, mas a tela acesa ficou sem confirmação. */
+  const [reconfirmFailed, setReconfirmFailed] = useState<boolean>(false);
+  const [screenFocused, setScreenFocused] = useState<boolean>(false);
+  const [appActive, setAppActive] = useState<boolean>(() => AppState.currentState === "active");
+  /** Muda a cada perda de visibilidade; só um carregamento iniciado depois dela confirma a sessão. */
+  const [visibilityEpoch, setVisibilityEpoch] = useState<number>(0);
+  const [confirmedEpoch, setConfirmedEpoch] = useState<number>(-1);
 
   const mountedRef = useRef<boolean>(true);
   const latestRequestRef = useRef<number>(0);
   const announcementSeqRef = useRef<number>(0);
   const announcedOneMinuteCycleRef = useRef<string | null>(null);
   const announcedCompletedCycleRef = useRef<string | null>(null);
+  const visibilityEpochRef = useRef<number>(0);
+  const appActiveRef = useRef<boolean>(appActive);
+  const screenFocusedRef = useRef<boolean>(false);
+  const keepAwakeSyncRef = useRef<number>(0);
 
   const emitAnnouncement = useCallback(
     (payload: FocusAnnouncementPayload): void => {
@@ -233,19 +265,35 @@ export const useFocusSessionViewModel = (
     };
   }, []);
 
+  /**
+   * Descarta as recargas ainda em andamento depois de uma ação que muda a sessão: o snapshot delas
+   * foi lido antes da mudança e não pode substituir a sessão nem confirmá-la para a tela acesa.
+   * Também revoga a confirmação anterior, que valia para a sessão de antes do comando: só a recarga
+   * pós-comando ou a recarga de retorno confirmam de novo.
+   */
+  const invalidatePendingLoads = useCallback((): void => {
+    latestRequestRef.current += 1;
+    setConfirmedEpoch(-1);
+  }, []);
+
   const handleBack = useCallback(() => {
     router.navigate("/");
   }, []);
 
-  const reload = useCallback(async (): Promise<void> => {
+  const loadSnapshot = useCallback(async (options: { readonly afterCommand?: boolean } = {}): Promise<void> => {
     if (prototypeMode) {
       return;
     }
     const request = ++latestRequestRef.current;
+    const epoch = visibilityEpochRef.current;
     const isCurrent = () => mountedRef.current && request === latestRequestRef.current;
     try {
       const snapshot = await useCases.loadSnapshot();
       if (!isCurrent()) return;
+      // Um carregamento iniciado antes da última saída da tela não confirma a sessão para a tela acesa.
+      if (epoch === visibilityEpochRef.current) {
+        setConfirmedEpoch(epoch);
+      }
       setTargets(snapshot.targets);
       setActiveSession(snapshot.activeSession);
       setLastEndedSession(snapshot.lastEndedSession);
@@ -259,12 +307,34 @@ export const useFocusSessionViewModel = (
       });
       setErrorKey(null);
       setLoading(false);
+      // Só apaga o aviso que veio da recarga; o que veio do serviço de tela acesa segue o serviço.
+      setReconfirmFailed(false);
     } catch {
       if (!isCurrent()) return;
+      if (options.afterCommand) {
+        // A sessão já gravada continua na tela, sem erro de carregamento. A tela acesa fica sem nova
+        // confirmação: o aviso explica, e a recarga de retorno (foco ou primeiro plano) recupera.
+        setReconfirmFailed(true);
+        setKeepAwakeNoticeDismissed(false);
+        return;
+      }
       setErrorKey("error.load");
       setLoading(false);
     }
   }, [prototypeMode, useCases]);
+
+  const reload = useCallback((): Promise<void> => loadSnapshot(), [loadSnapshot]);
+
+  /**
+   * Recarga depois de um comando que mudou a sessão. Só acontece com o app ativo e a tela em foco:
+   * fora disso, quem reconcilia e confirma a sessão é a recarga de retorno (foco da rota ou `AppState`),
+   * para a tela acesa não ativar antes dela (ADR-0005).
+   */
+  const reloadAfterCommand = useCallback((): void => {
+    if (appActiveRef.current && screenFocusedRef.current) {
+      void loadSnapshot({ afterCommand: true });
+    }
+  }, [loadSnapshot]);
 
   // Recarrega ao ganhar foco e intercepta o botão voltar do Android.
   useFocusEffect(
@@ -283,6 +353,38 @@ export const useFocusSessionViewModel = (
     }, [confirmEndVisible, handleBack, reload]),
   );
 
+  const loseVisibility = useCallback((): void => {
+    visibilityEpochRef.current += 1;
+    setVisibilityEpoch(visibilityEpochRef.current);
+  }, []);
+
+  // Foco da rota para a tela acesa (ADR-0005). Callback estável: recriar listeners não troca o consumidor.
+  useFocusEffect(
+    useCallback(() => {
+      screenFocusedRef.current = true;
+      setScreenFocused(true);
+      return () => {
+        screenFocusedRef.current = false;
+        loseVisibility();
+        setScreenFocused(false);
+      };
+    }, [loseVisibility]),
+  );
+
+  // Primeiro plano do app para a tela acesa (ADR-0005).
+  useEffect(() => {
+    if (prototypeMode) return;
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      const active = nextState === "active";
+      if (appActiveRef.current && !active) {
+        loseVisibility();
+      }
+      appActiveRef.current = active;
+      setAppActive(active);
+    });
+    return () => subscription.remove();
+  }, [loseVisibility, prototypeMode]);
+
   // Recalcula imediatamente ao retornar do segundo plano ou desbloqueio de tela (RF-0019 CA-05).
   useEffect(() => {
     if (prototypeMode) return;
@@ -296,6 +398,43 @@ export const useFocusSessionViewModel = (
 
   const remainingMs = activeSession ? computeRemainingMs(activeSession, nowIso) : selectedDuration * ONE_MINUTE_MS;
   const cycleCompleted = activeSession ? isCycleCompleted(activeSession, nowIso) : false;
+
+  const sessionConfirmed = confirmedEpoch === visibilityEpoch && errorKey !== "error.load";
+
+  // Tela acesa (ADR-0005): reavalia nas transições de visibilidade, de sessão e no fim do ciclo,
+  // nunca a cada tick. Só o resultado do pedido mais recente atualiza o aviso.
+  useEffect(() => {
+    if (prototypeMode) return;
+    const request = ++keepAwakeSyncRef.current;
+    void screenUseCases
+      .syncKeepAwake({
+        ownerId: keepAwakeOwnerId,
+        session: activeSession,
+        visibility: { appActive, screenFocused, sessionConfirmed },
+      })
+      .then((result) => {
+        if (!mountedRef.current || request !== keepAwakeSyncRef.current) return;
+        setKeepAwakeIssue(result.keepAwake && !result.available);
+      });
+  }, [
+    activeSession,
+    appActive,
+    cycleCompleted,
+    keepAwakeOwnerId,
+    prototypeMode,
+    screenFocused,
+    screenUseCases,
+    sessionConfirmed,
+  ]);
+
+  // Liberação incondicional do consumidor ao desmontar (ADR-0005).
+  useEffect(() => {
+    if (prototypeMode) return;
+    return () => {
+      keepAwakeSyncRef.current += 1;
+      void screenUseCases.releaseKeepAwake(keepAwakeOwnerId);
+    };
+  }, [keepAwakeOwnerId, prototypeMode, screenUseCases]);
 
   // Tick visual de 1s apenas relendo o relógio injetado; para assim que o ciclo chega a 00:00.
   useEffect(() => {
@@ -346,6 +485,10 @@ export const useFocusSessionViewModel = (
     setPermissionNoticeKey(null);
   }, []);
 
+  const dismissKeepAwakeNotice = useCallback(() => {
+    setKeepAwakeNoticeDismissed(true);
+  }, []);
+
   const start = useCallback(async (): Promise<void> => {
     if (submitting) return;
     setValidationError(null);
@@ -378,6 +521,8 @@ export const useFocusSessionViewModel = (
       });
       const permission = await useCases.ensureNotificationPermission();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
+      reloadAfterCommand();
       setNowIso(useCases.now());
       setActiveSession(created);
       setPermissionNoticeKey(permission === "granted" ? null : "notice.permission");
@@ -397,7 +542,7 @@ export const useFocusSessionViewModel = (
         setErrorKey("error.action");
       }
     }
-  }, [emitAnnouncement, nowIso, prototypeMode, selectedDuration, selectedTarget, submitting, useCases]);
+  }, [emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, selectedDuration, selectedTarget, submitting, useCases]);
 
   const pause = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -415,6 +560,8 @@ export const useFocusSessionViewModel = (
     try {
       const paused = await useCases.pauseSession();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
+      reloadAfterCommand();
       const currentNow = useCases.now();
       setNowIso(currentNow);
       setActiveSession(paused);
@@ -428,7 +575,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
   const resume = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -447,6 +594,8 @@ export const useFocusSessionViewModel = (
     try {
       const resumed = await useCases.resumeSession();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
+      reloadAfterCommand();
       const currentNow = useCases.now();
       setNowIso(currentNow);
       setActiveSession(resumed);
@@ -461,7 +610,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
   const advanceCycle = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -481,6 +630,8 @@ export const useFocusSessionViewModel = (
     try {
       const advanced = await useCases.advanceCycle();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
+      reloadAfterCommand();
       setNowIso(useCases.now());
       setActiveSession(advanced);
       setSubmitting(false);
@@ -495,7 +646,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
   const requestEnd = useCallback(() => {
     if (submitting) return;
@@ -527,6 +678,7 @@ export const useFocusSessionViewModel = (
     try {
       const ended = await useCases.endSession();
       if (!mountedRef.current) return;
+      invalidatePendingLoads();
       const currentNow = useCases.now();
       setNowIso(currentNow);
       setActiveSession(null);
@@ -543,7 +695,7 @@ export const useFocusSessionViewModel = (
       setSubmitting(false);
       setErrorKey("error.action");
     }
-  }, [activeSession, emitAnnouncement, nowIso, prototypeMode, submitting, useCases]);
+  }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, submitting, useCases]);
 
   const phaseProgress = activeSession ? computePhaseProgress(activeSession, nowIso) : 0;
   const planetFocusStage = computePlanetFocusStage(activeSession, nowIso);
@@ -560,6 +712,10 @@ export const useFocusSessionViewModel = (
       errorKey,
       validationError,
       permissionNoticeKey,
+      keepAwakeNoticeVisible:
+        (keepAwakeIssue ||
+          (reconfirmFailed && activeSession?.status === "running" && activeSession.phase === "focus")) &&
+        !keepAwakeNoticeDismissed,
       targets,
       selectedTarget,
       selectedDuration,
@@ -590,6 +746,7 @@ export const useFocusSessionViewModel = (
       cancelEnd,
       confirmEnd,
       dismissPermissionNotice,
+      dismissKeepAwakeNotice,
       handleBack,
     },
   ];
