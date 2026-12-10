@@ -23,7 +23,10 @@ describe("EditProfileNameModal", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   it("deve renderizar o título, o campo de texto e os botões quando visible for true", async () => {
     // Act
@@ -136,30 +139,25 @@ describe("EditProfileNameModal", () => {
   });
 
   it("deve respeitar reduceMotion no animationType e na escala ao pressionar (issue #327)", async () => {
-    const spy = jest
-      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
-      .mockImplementation(() => Promise.resolve(true));
-    try {
-      await render(<EditProfileNameModal {...defaultProps} />);
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 
-      await waitFor(() => {
-        const tree = screen.toJSON() as { props?: { animationType?: string } };
-        expect(tree.props?.animationType).toBe("none");
-      });
+    await render(<EditProfileNameModal {...defaultProps} />);
 
-      const closeButton = screen.getByLabelText("Fechar modal de edição");
-      await fireEvent(closeButton, "responderGrant", createTouchEvent());
-      const closeStyle = StyleSheet.flatten(closeButton.props.style);
-      expect(closeStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
-      expect(closeStyle.transform).toBeUndefined();
+    await waitFor(() => {
+      const tree = screen.toJSON() as { props?: { animationType?: string } };
+      expect(tree.props?.animationType).toBe("none");
+    });
 
-      const cancelButton = screen.getByRole("button", { name: "Cancelar edição do nome" });
-      await fireEvent(cancelButton, "responderGrant", createTouchEvent());
-      const cancelStyle = StyleSheet.flatten(cancelButton.props.style);
-      expect(cancelStyle.opacity).toBeUndefined();
-      expect(cancelStyle.transform).toBeUndefined();
-    } finally {
-      spy.mockImplementation(() => Promise.resolve(false));
-    }
+    const closeButton = screen.getByLabelText("Fechar modal de edição");
+    await fireEvent(closeButton, "responderGrant", createTouchEvent());
+    const closeStyle = StyleSheet.flatten(closeButton.props.style);
+    expect(closeStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+    expect(closeStyle.transform).toBeUndefined();
+
+    const cancelButton = screen.getByRole("button", { name: "Cancelar edição do nome" });
+    await fireEvent(cancelButton, "responderGrant", createTouchEvent());
+    const cancelStyle = StyleSheet.flatten(cancelButton.props.style);
+    expect(cancelStyle.opacity).toBeUndefined();
+    expect(cancelStyle.transform).toBeUndefined();
   });
 });

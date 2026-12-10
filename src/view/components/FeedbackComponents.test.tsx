@@ -26,6 +26,12 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
+beforeEach(() => {
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+});
+
+afterEach(() => jest.restoreAllMocks());
+
 const dialogProps = {
   visible: true,
   title: "Excluir a rotina Matemática?",
@@ -182,41 +188,36 @@ describe("SuccessDialog", () => {
   });
 
   it("respeita reduceMotion no animationType e na escala ao pressionar (issue #327)", async () => {
-    const spy = jest
-      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
-      .mockImplementation(() => Promise.resolve(true));
-    try {
-      await render(
-        <SuccessDialog
-          visible
-          title="Tarefa criada!"
-          message="Ela já está na sua lista."
-          actionLabel="Ver minhas tarefas"
-          onClose={jest.fn()}
-          secondaryActionLabel="Agora não"
-          onSecondaryAction={jest.fn()}
-        />,
-      );
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 
-      await waitFor(() => {
-        const tree = screen.toJSON() as JsonNode;
-        expect(tree.props?.animationType).toBe("none");
-      });
+    await render(
+      <SuccessDialog
+        visible
+        title="Tarefa criada!"
+        message="Ela já está na sua lista."
+        actionLabel="Ver minhas tarefas"
+        onClose={jest.fn()}
+        secondaryActionLabel="Agora não"
+        onSecondaryAction={jest.fn()}
+      />,
+    );
 
-      const closeButton = screen.getByRole("button", { name: "Fechar" });
-      await fireEvent(closeButton, "responderGrant", createTouchEvent());
-      const closeStyle = StyleSheet.flatten(closeButton.props.style);
-      expect(closeStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
-      expect(closeStyle.transform).toBeUndefined();
+    await waitFor(() => {
+      const tree = screen.toJSON() as JsonNode;
+      expect(tree.props?.animationType).toBe("none");
+    });
 
-      const secondaryButton = screen.getByRole("button", { name: "Agora não" });
-      await fireEvent(secondaryButton, "responderGrant", createTouchEvent());
-      const secondaryStyle = StyleSheet.flatten(secondaryButton.props.style);
-      expect(secondaryStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
-      expect(secondaryStyle.transform).toBeUndefined();
-    } finally {
-      spy.mockImplementation(() => Promise.resolve(false));
-    }
+    const closeButton = screen.getByRole("button", { name: "Fechar" });
+    await fireEvent(closeButton, "responderGrant", createTouchEvent());
+    const closeStyle = StyleSheet.flatten(closeButton.props.style);
+    expect(closeStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+    expect(closeStyle.transform).toBeUndefined();
+
+    const secondaryButton = screen.getByRole("button", { name: "Agora não" });
+    await fireEvent(secondaryButton, "responderGrant", createTouchEvent());
+    const secondaryStyle = StyleSheet.flatten(secondaryButton.props.style);
+    expect(secondaryStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+    expect(secondaryStyle.transform).toBeUndefined();
   });
 });
 

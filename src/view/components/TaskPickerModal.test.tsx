@@ -4,6 +4,11 @@ import { TaskPickerModal } from "./TaskPickerModal";
 import { TextField } from "./TextField";
 
 describe("TaskPickerModal e TextField com seletor", () => {
+  beforeEach(() => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
   it("renderiza opções em radiogroup acessível, marca a opção atual e seleciona pelo toque", async () => {
     const onSelect = jest.fn();
     const onClose = jest.fn();
@@ -75,28 +80,23 @@ describe("TaskPickerModal e TextField com seletor", () => {
   });
 
   it("respeita reduceMotion no animationType do Modal (issue #327)", async () => {
-    const spy = jest
-      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
-      .mockImplementation(() => Promise.resolve(true));
-    try {
-      await render(
-        <TaskPickerModal
-          visible
-          title="Escolher categoria"
-          closeLabel="Fechar seletor"
-          selectedValue=""
-          options={[{ id: "none", label: "Sem categoria", value: "" }]}
-          onSelect={jest.fn()}
-          onClose={jest.fn()}
-        />,
-      );
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 
-      await waitFor(() => {
-        const tree = screen.toJSON() as { props?: { animationType?: string } };
-        expect(tree.props?.animationType).toBe("none");
-      });
-    } finally {
-      spy.mockImplementation(() => Promise.resolve(false));
-    }
+    await render(
+      <TaskPickerModal
+        visible
+        title="Escolher categoria"
+        closeLabel="Fechar seletor"
+        selectedValue=""
+        options={[{ id: "none", label: "Sem categoria", value: "" }]}
+        onSelect={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      const tree = screen.toJSON() as { props?: { animationType?: string } };
+      expect(tree.props?.animationType).toBe("none");
+    });
   });
 });
