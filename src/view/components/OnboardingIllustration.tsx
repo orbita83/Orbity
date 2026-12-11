@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { ONBOARDING_COPY } from "../onboardingCopy";
+import { formatStreakSummary, ONBOARDING_COPY } from "../onboardingCopy";
 import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
 import { CosmicIcon } from "./CosmicIcon";
 import { MaterialSymbol } from "./MaterialSymbol";
@@ -9,6 +9,9 @@ import { PlanetStreakView } from "./PlanetStreakView";
 
 const theme = themes.cosmic;
 const ARTBOARD = 280;
+// Campo de estrelas do passo 4: deixa embaixo a altura de um alvo de toque para o selo de foco, que fica no
+// fluxo do layout (sem coordenadas fixas) e cresce com a fonte sem cobrir as estrelas (#400).
+const STAR_FIELD_HEIGHT = ARTBOARD - theme.target.minSize;
 
 export type OnboardingIllustrationProps = {
   /** Passo do onboarding (1 a 4); cada um tem a sua ilustração. */
@@ -81,8 +84,8 @@ const STARS = [
 ] as const;
 
 const CosmosIllustration = () => (
-  <View style={styles.artboard}>
-    <Svg width={ARTBOARD} height={ARTBOARD} viewBox={`0 0 ${ARTBOARD} ${ARTBOARD}`} style={StyleSheet.absoluteFill}>
+  <View style={styles.cosmosBoard}>
+    <Svg width={ARTBOARD} height={STAR_FIELD_HEIGHT} viewBox={`0 0 ${ARTBOARD} ${STAR_FIELD_HEIGHT}`}>
       <Path d="M48 196 L104 120 L170 150 L222 72 M170 150 L210 214" stroke={cosmicBorders.sheet} strokeWidth={2} fill="none" />
       <Path d="M48 196 L104 120 L170 150" stroke={cosmicColors.focus} strokeWidth={2} fill="none" />
       {STARS.map((star) => (
@@ -106,7 +109,7 @@ const CosmosIllustration = () => (
 
 /**
  * Ilustração de cada passo do onboarding (telas 0.1 a 0.4 do protótipo). Decorativa: o significado vai no
- * título e no texto do passo; o resumo do exemplo é lido pelo leitor de tela.
+ * título e no texto do passo; cada ilustração é uma imagem só, com o resumo do exemplo lido pelo leitor de tela.
  */
 export const OnboardingIllustration = ({ step }: OnboardingIllustrationProps) => {
   if (step === 2) {
@@ -118,15 +121,16 @@ export const OnboardingIllustration = ({ step }: OnboardingIllustrationProps) =>
     );
   }
   if (step === 3) {
+    // Uma imagem só, com os dias marcados por extenso, em vez de sete letras soltas (#400).
     return (
-      <View style={styles.frame}>
+      <View accessible accessibilityRole="image" accessibilityLabel={formatStreakSummary()} style={styles.frame}>
         <StreakIllustration />
       </View>
     );
   }
   if (step === 4) {
     return (
-      <View accessible accessibilityRole="image" accessibilityLabel={ONBOARDING_COPY.focus.summary} style={styles.frame}>
+      <View accessible accessibilityRole="image" accessibilityLabel={ONBOARDING_COPY.focus.summary} style={styles.textFrame}>
         <CosmosIllustration />
       </View>
     );
@@ -183,10 +187,8 @@ const styles = StyleSheet.create({
   weekDotActive: { backgroundColor: theme.color.action, borderColor: theme.color.action },
   weekDotIdle: { backgroundColor: theme.color["surface-variant"], borderColor: cosmicBorders.sheet },
   weekLabel: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
+  cosmosBoard: { width: ARTBOARD, alignItems: "center" },
   focusChip: {
-    position: "absolute",
-    left: 70,
-    top: 228,
     flexDirection: "row",
     alignItems: "center",
     gap: theme.space.sm,

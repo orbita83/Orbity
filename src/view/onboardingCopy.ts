@@ -60,7 +60,17 @@ export const ONBOARDING_COPY = {
     summary: "Exemplo: uma constelação com três estrelas conquistadas e duas por conquistar.",
   },
   welcome: "Ilustração de um planeta com anel.",
+  // Texto visível do botão de pular; o nome falado continua sendo `skip` (começa pelo texto visível).
+  skipText: "Pular",
 } as const;
+
+/** Resumo falado da ilustração do passo 3, com os dias marcados por extenso (#400). */
+export function formatStreakSummary(): string {
+  const { weekdayNames, activeDays } = ONBOARDING_COPY.streak;
+  const days = weekdayNames.slice(0, activeDays);
+  const list = days.length > 1 ? `${days.slice(0, -1).join(", ")} e ${days[days.length - 1]}` : (days[0] ?? "");
+  return `Exemplo: sequência de ${activeDays} dias, com ${list} marcadas.`;
+}
 
 export function formatStepLabel(step: number, total: number): string {
   return ONBOARDING_COPY.stepLabel.replace("{step}", String(step)).replace("{total}", String(total));
