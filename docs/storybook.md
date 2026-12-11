@@ -7,8 +7,10 @@ O Storybook do Orbity renderiza os componentes React Native no navegador usando
 
 ```sh
 npm ci
-npm run storybook
+npm run storybook:dev
 ```
+
+O script se chama `storybook:dev`, e não `storybook`, porque o `expo-doctor` acusa conflito entre um script e um binário de mesmo nome em `node_modules/.bin` (#385).
 
 Abra `http://localhost:6006`. Selecione **Design System → Botão primário**.
 O comando abre o navegador automaticamente. Mantenha o terminal em execução

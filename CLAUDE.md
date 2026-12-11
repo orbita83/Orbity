@@ -19,7 +19,7 @@ O harness operacional do projeto (roteamento obrigatório de leitura por gatilho
 | Um arquivo de teste | `npx jest caminho/do/arquivo.test.tsx` |
 | Testes por caminho | `npx jest --testPathPattern=usecase` |
 | Contratos de tema e contraste | `node tests/ods-theme.test.cjs` |
-| Storybook | `npm run storybook` (porta 6006) / `npm run build-storybook` |
+| Storybook | `npm run storybook:dev` (porta 6006) / `npm run build-storybook` |
 | Hooks locais | `node scripts/verify-local-hooks.mjs` |
 | Linter de arquitetura | `npm run lint:architecture` |
 

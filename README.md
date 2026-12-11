@@ -155,7 +155,7 @@ npm ci
 ```bash
 npm start          # Servidor de desenvolvimento do Expo (Metro)
 npm run android    # Compila o app nativo e instala no emulador ou no aparelho via adb (exige o SDK Android)
-npm run storybook  # Catálogo de componentes em http://localhost:6006
+npm run storybook:dev  # Catálogo de componentes em http://localhost:6006
 ```
 
 <details>
@@ -173,7 +173,7 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | `npm run typecheck` | `expo customize tsconfig.json && tsc --noEmit` | Regenera rotas tipadas do Expo Router e verifica tipos TypeScript. |
 | `npm test` | `jest --watchAll=false` | Suíte completa, não interativa. |
 | `npm run test:watch` | `jest --watch` | Jest em modo interativo. |
-| `npm run storybook` | `storybook dev -p 6006` | Storybook na porta 6006. |
+| `npm run storybook:dev` | `storybook dev -p 6006` | Storybook na porta 6006. |
 | `npm run build-storybook` | `storybook build` | Build estático em `storybook-static/`. |
 | `npm run build:planet-scene` | `node scripts/build-planet-bundle.mjs` | Regenera `src/view/planets/planetSceneHtml.ts` (cena 3D dos planetas) depois de alterar `src/view/planets/`. |
 | `npm run build:planet-posters` | `node scripts/render-planet-posters.mjs` | Regenera os pôsteres PNG dos planetas em `assets/cosmos/` (precisa de Chrome; `CHROME_BIN` sobrepõe). |

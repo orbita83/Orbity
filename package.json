@@ -66,7 +66,7 @@
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "storybook": "storybook dev -p 6006",
+    "storybook:dev": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "build:planet-scene": "node scripts/build-planet-bundle.mjs",
     "build:planet-posters": "node scripts/render-planet-posters.mjs",
