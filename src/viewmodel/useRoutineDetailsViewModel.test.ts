@@ -206,6 +206,9 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
     result.current[1].handleBack();
     expect(mockNavigate).toHaveBeenLastCalledWith("/");
+    // A edição leva a origem junto, para o detalhe ainda voltar à Início depois.
+    result.current[1].handleEdit("r1");
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/new-routine", params: { id: "r1", from: "home" } });
   });
 
   it("volta para a lista, abre a edição e devolve a exclusão para a lista", async () => {

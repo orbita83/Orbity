@@ -324,8 +324,9 @@ export const useRoutineDetailsViewModel = (
   }, [returnTo]);
 
   const handleEdit = useCallback((id: string) => {
-    router.navigate({ pathname: "/new-routine", params: { id } });
-  }, []);
+    // Leva a origem junto: ao fechar a edição, o detalhe ainda volta para a Início quando veio de lá.
+    router.navigate({ pathname: "/new-routine", params: params.from === "home" ? { id, from: "home" } : { id } });
+  }, [params.from]);
 
   const handleDeleted = useCallback((id: string) => {
     router.navigate({ pathname: "/routines", params: { deleted: id } });

@@ -185,23 +185,26 @@ export const useHomeViewModel = (
   }, []);
 
   // Os setState ficam só nos callbacks da promessa, nunca de forma síncrona no efeito.
-  const fetchHome = useCallback((): Promise<void> => {
+  /** Lê o resumo; resolve `false` se a leitura falhou (a próxima volta à aba tenta de novo). */
+  const fetchHome = useCallback((): Promise<boolean> => {
     const request = ++latestRequest.current;
     const isCurrent = () => mounted.current && request === latestRequest.current;
     return useCases.loadHome().then(
       (next) => {
-        if (!isCurrent()) return;
+        if (!isCurrent()) return true;
         hasSummary.current = true;
         latestSummary.current = next;
         setSummary(next);
         setError(null);
         setStatus("ready");
+        return true;
       },
       (caught: unknown) => {
         // Depois de pronto, mantém o valor anterior na tela; a próxima volta ao app tenta de novo.
-        if (!isCurrent() || hasSummary.current) return;
+        if (!isCurrent() || hasSummary.current) return false;
         setError(toErrorState(caught));
         setStatus("error");
+        return false;
       },
     );
   }, [useCases]);
@@ -220,57 +223,74 @@ export const useHomeViewModel = (
     }));
   }, [resolvedRoutines, resolvedTasks]);
 
-  const fetchAgenda = useCallback((): Promise<void> => {
-    if (!resolvedTasks || !resolvedRoutines) return Promise.resolve();
+  /** Lê o "Para hoje"; resolve `false` se a leitura falhou. */
+  const fetchAgenda = useCallback((): Promise<boolean> => {
+    if (!resolvedTasks || !resolvedRoutines) return Promise.resolve(true);
     // Só a leitura mais recente vale: uma resposta antiga não desfaz a marcação de um toque novo.
     const request = ++latestAgenda.current;
     return readAgenda().then(
       (items) => {
-        if (!mounted.current || request !== latestAgenda.current) return;
+        if (!mounted.current || request !== latestAgenda.current) return true;
         setTodayItems(items);
+        return true;
       },
-      // "Para hoje" é complementar: uma falha mantém a lista anterior.
-      () => undefined,
+      // "Para hoje" é complementar: uma falha mantém a lista anterior (e a próxima volta à aba relê).
+      () => false,
     );
   }, [readAgenda, resolvedRoutines, resolvedTasks]);
 
-  const fetchExtras = useCallback((options: { profile: boolean } = { profile: true }): void => {
+  /** Lê nome, saldo e conquistas sem bloquear o resumo; resolve `false` se alguma leitura falhou. */
+  const fetchExtras = useCallback((options: { profile: boolean } = { profile: true }): Promise<boolean> => {
     const request = ++latestExtras.current;
     const isCurrent = () => mounted.current && request === latestExtras.current;
     // O nome não muda ao concluir um item: a releitura depois de um toque pula o perfil.
-    if (options.profile) {
-      resolvedProfile?.getProfile().then(
-        (profile) => isCurrent() && setName(profile.name),
-        () => undefined,
-      );
-    }
-    resolvedCosmos?.load().then(
+    const profile = options.profile
+      ? resolvedProfile?.getProfile().then(
+          (loaded) => {
+            if (isCurrent()) setName(loaded.name);
+            return true;
+          },
+          () => false,
+        )
+      : undefined;
+    const cosmos = resolvedCosmos?.load().then(
       (snapshot) => {
-        if (!isCurrent()) return;
+        if (!isCurrent()) return true;
         setBalance(snapshot.balance);
         setConstellation(selectCurrentConstellation(snapshot.lit));
+        return true;
       },
-      () => undefined,
+      () => false,
     );
-    resolvedAchievements?.listAchievements().then(
-      (all) => isCurrent() && setAchievements(summarizeAchievements(all)),
-      () => undefined,
+    const goals = resolvedAchievements?.listAchievements().then(
+      (all) => {
+        if (isCurrent()) setAchievements(summarizeAchievements(all));
+        return true;
+      },
+      () => false,
     );
+    return Promise.all([profile, cosmos, goals]).then((results) => results.every((ok) => ok !== false));
   }, [resolvedAchievements, resolvedCosmos, resolvedProfile]);
 
   const readVersion = useCallback(() => useCases.dataVersion?.(), [useCases]);
 
+  /** Depois de uma leitura com falha, a versão guardada deixa de valer: a próxima volta à aba relê. */
+  const settleRead = useCallback((version: number | undefined, results: readonly boolean[]): void => {
+    if (results.some((ok) => !ok) && lastReadVersion.current === version) lastReadVersion.current = null;
+  }, []);
+
   const refreshAll = useCallback((): Promise<void> => {
     // Guarda a versão antes de ler: uma gravação durante a leitura deixa a próxima volta à aba reler.
-    lastReadVersion.current = readVersion();
-    fetchExtras();
-    const reading = Promise.all([fetchHome(), fetchAgenda()]).then(() => undefined);
+    const version = readVersion();
+    lastReadVersion.current = version;
+    void fetchExtras().then((ok) => settleRead(version, [ok]));
+    const reading = Promise.all([fetchHome(), fetchAgenda()]).then((results) => settleRead(version, results));
     inFlight.current = reading;
     void reading.then(() => {
       if (inFlight.current === reading) inFlight.current = null;
     });
     return reading;
-  }, [fetchAgenda, fetchExtras, fetchHome, readVersion]);
+  }, [fetchAgenda, fetchExtras, fetchHome, readVersion, settleRead]);
 
   /** Sem versão conhecida, relê sempre; com ela, só se houve gravação desde a última leitura. */
   const isStale = useCallback((): boolean => {
@@ -281,12 +301,18 @@ export const useHomeViewModel = (
   /**
    * Depois de um toque em "Para hoje": relê o resumo, a lista (que confirma o estado salvo e leva o item
    * concluído para o fim), o saldo e as conquistas (o progresso da próxima meta muda); o nome não muda.
+   * Se o toque não gravou nada (falhou e a versão não mudou), saldo e conquistas não são relidos.
    */
-  const refreshAfterToggle = useCallback((): Promise<void> => {
-    lastReadVersion.current = readVersion();
-    fetchExtras({ profile: false });
-    return Promise.all([fetchHome(), fetchAgenda()]).then(() => undefined);
-  }, [fetchAgenda, fetchExtras, fetchHome, readVersion]);
+  const refreshAfterToggle = useCallback(
+    (saved: boolean): Promise<void> => {
+      const readExtras = saved || isStale();
+      const version = readVersion();
+      lastReadVersion.current = version;
+      if (readExtras) void fetchExtras({ profile: false }).then((ok) => settleRead(version, [ok]));
+      return Promise.all([fetchHome(), fetchAgenda()]).then((results) => settleRead(version, results));
+    },
+    [fetchAgenda, fetchExtras, fetchHome, isStale, readVersion, settleRead],
+  );
 
   useEffect(() => {
     mounted.current = true;
@@ -358,7 +384,7 @@ export const useHomeViewModel = (
           setFailedToggle(item);
         }
       }
-      await refreshAfterToggle();
+      await refreshAfterToggle(saved);
       // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
       if (saved && mounted.current && !item.done && !earnedBefore && latestSummary.current?.stars?.earnedToday) {
         setStarCelebration((current) => current + 1);
