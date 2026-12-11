@@ -302,8 +302,11 @@ export class TaskUseCases implements ITaskUseCases {
     }
   }
 
-  /** Última permissão de notificações vista ao reconciliar; `undefined` antes da primeira consulta. */
-  private lastPermissionStatus: NotificationPermissionStatus | undefined;
+  /**
+   * Os lembretes estão em dia com a permissão concedida: só vira `true` depois de uma reconciliação completa
+   * com a permissão concedida. Sem permissão, falha do serviço ou permissão ainda desconhecida, fica `false`.
+   */
+  private remindersReconciled = false;
 
   async reconcileRemindersIfPermissionGranted(): Promise<void> {
     if (!this.notificationService) {
@@ -315,9 +318,10 @@ export class TaskUseCases implements ITaskUseCases {
     } catch {
       return;
     }
-    const before = this.lastPermissionStatus;
-    this.lastPermissionStatus = status;
-    if (status === "granted" && before !== undefined && before !== "granted") {
+    // Sem permissão, não há o que agendar; quando ela voltar a valer, a próxima volta à aba reconcilia.
+    if (status !== "granted") {
+      this.remindersReconciled = false;
+    } else if (!this.remindersReconciled) {
       await this.reconcileScheduledReminders();
     }
   }
@@ -327,8 +331,8 @@ export class TaskUseCases implements ITaskUseCases {
       return;
     }
     try {
+      this.remindersReconciled = false;
       const status = await this.notificationService.getPermissionStatus();
-      this.lastPermissionStatus = status;
       if (status !== "granted") {
         return;
       }
@@ -362,6 +366,7 @@ export class TaskUseCases implements ITaskUseCases {
           await this.notificationService.schedule(desired);
         }
       }
+      this.remindersReconciled = true;
     } catch {
       // Falha no serviço nativo nunca impede listar ou manipular tarefas (RF-0021 CA-05).
     }
