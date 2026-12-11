@@ -5,10 +5,10 @@
 ## 1. Entrada e Onboarding (F0)
 
 - **Objetivo:** Apresentar o app e liberar acesso rápido à Tela Inicial.
-- **Componentes:** Splash interna no tema cósmico (`CosmicSky`, planeta estático `PlanetIllustration bare`, marca **Orbity** em `font.brand`, slogan *"Seu universo de estudos, no seu ritmo."* em `font.body` e três pontos pulsando em `color.focus` que ficam estáticos com movimento reduzido), Carrossel de 4 passos com indicadores de etapa (`space.sm`, `color.action`), Botão "Próximo" (`button.bg`, `button.label`, `button.radius`, `font.label`), Botão "✕" (Pular) (`color.on-surface`, `font.label`, `space.md`).
+- **Componentes:** Splash interna no tema cósmico (`CosmicSky`, planeta estático `PlanetIllustration bare`, marca **Orbity** em `font.brand`, slogan *"Seu universo de estudos, no seu ritmo."* em `font.body` e três pontos pulsando em `color.focus` que ficam estáticos com movimento reduzido), Carrossel de 4 passos com indicadores de etapa (`space.sm`, `color.action`), Botões "Voltar" (secundário) e "Próximo" (principal) lado a lado no rodapé, com "Próximo" na linha toda no passo 1 (`button.bg`, `button.label`, `button.radius`, `font.label`), Botão de texto "Pular" no topo (`color.focus`, `font.label`, `target.minSize`), com o nome falado "Pular apresentação".
 - **Passos:**
   1. Splash exibe o planeta, a marca **Orbity**, o slogan e três pontos pulsando; avança automaticamente para o passo 1 após breve intervalo ou imediatamente por toque.
-  2. Carrossel apresenta recursos; estudante avança com "Próximo" ou sai via "✕".
+  2. Carrossel apresenta recursos; estudante avança com "Próximo" ou sai via "Pular". Ao trocar de passo, o foco do leitor de tela vai para o título do passo novo, que anuncia a posição ("Passo 2 de 4: …").
   3. Fim do fluxo direciona para **1. Tela Inicial**.
 - **Estados:**
 
@@ -18,7 +18,7 @@
 | **Vazio** | Primeiro slide com ilustração de boas-vindas e introdução | `font.title`, `font.body`, `space.lg` |
 | **Sucesso** | Transição imediata e fluida para Tela Inicial | `motion.duration.medium`, `motion.easing.standard` |
 
-- **Ilustrações (1.4):** como no protótipo do Claude Design (página 0.4), o planeta das boas-vindas e o do passo da sequência são parados (`PlanetIllustration`, vetorial). O das boas-vindas só tem o planeta e o anel, sem lua nem asteroides; o da sequência mostra o contador e as bolinhas da semana. O planeta animado (`ProceduralPlanet`) não aparece no onboarding.
+- **Ilustrações (1.4):** como no protótipo do Claude Design (página 0.4), o planeta das boas-vindas e o do passo da sequência são parados (`PlanetIllustration`, vetorial). O das boas-vindas só tem o planeta e o anel, sem lua nem asteroides (a marca do app, mantida por decisão do operador); o da sequência mostra o contador e as bolinhas da semana; o selo de foco do passo 4 fica no fluxo do layout, abaixo das estrelas, e cresce com a fonte. Cada ilustração é lida como uma imagem só, com um resumo (no passo 3, os dias marcados por extenso). O planeta animado (`ProceduralPlanet`) não aparece no onboarding.
 - **Faça:** Permita pular o onboarding a qualquer momento.
 - **Evite:** Bloquear o estudante com cadastros obrigatórios antes da tela inicial.
 
