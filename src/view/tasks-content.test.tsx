@@ -96,6 +96,23 @@ describe("TasksScreenContent", () => {
     expect(screen.queryByText("Tarefa 39")).toBeNull();
   });
 
+  it("#408: Nova tarefa flutua fora da lista e some na seleção múltipla", async () => {
+    const props = listProps();
+    const view = await renderInSafeArea(<TasksScreenContent {...props} />);
+
+    expect(screen.getByTestId("tasks-new-fab")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY.new }));
+    expect(props.onCreateTask).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TasksScreenContent {...props} selectionMode selectedIds={["a"]} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByTestId("tasks-new-fab")).toBeNull();
+    expect(screen.queryByRole("button", { name: TASKS_COPY.new })).toBeNull();
+  });
+
   it("#406: em Todos, só com concluídas no grupo, mostra a mensagem de em dia", async () => {
     const done = PROTOTYPE_TASKS.filter((task) => task.completed);
     await renderInSafeArea(<TasksScreenContent {...listProps({ visibleTasks: [], completedTasks: done, pendingCount: 0 })} />);

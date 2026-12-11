@@ -6,6 +6,7 @@ import { TaskCard } from "./components/TaskCard";
 import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
+import { ExtendedFab } from "./components/ExtendedFab";
 import { FilterChips, type FilterChipOption } from "./components/FilterChips";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
@@ -167,6 +168,7 @@ export const TasksScreenContent = ({
   };
   const showListTop = errorKey !== null || (loading && visibleTasks.length === 0);
   const closeMenu = () => setMenu(null);
+  const [fabHeight, setFabHeight] = useState(0);
 
   return (
     <View style={styles.screen}>
@@ -200,7 +202,8 @@ export const TasksScreenContent = ({
           },
           selectionMode
             ? { paddingTop: theme.space.sm, paddingBottom: theme.size.dockClearance + insets.bottom }
-            : { paddingTop: insets.top + theme.primitive["space-32"] },
+            : // #408: espaço no fim para o último card não ficar atrás do botão flutuante.
+              { paddingTop: insets.top + theme.primitive["space-32"], paddingBottom: theme.size.dockClearance },
         ]}
         ListHeaderComponent={
           <View style={styles.header}>
@@ -224,12 +227,6 @@ export const TasksScreenContent = ({
                   onSelectFilter={selectFilter}
                   accessibilityLabel={TASKS_COPY.filters}
                 />
-                <PrimaryButton
-                  theme={theme}
-                  label={TASKS_COPY.new}
-                  icon={<MaterialSymbol name="add" color={theme.button.label} size={theme.navbar.iconSize} />}
-                  onPress={onCreateTask}
-                />
               </>
             )}
             {showListTop ? (
@@ -251,6 +248,17 @@ export const TasksScreenContent = ({
           </View>
         }
       />
+
+      {selectionMode ? null : (
+        <ExtendedFab
+          theme={theme}
+          testID="tasks-new-fab"
+          label={TASKS_COPY.new}
+          icon={<MaterialSymbol name="add" color={theme.button.label} size={theme.navbar.iconSize} />}
+          onPress={onCreateTask}
+          onLayout={(event) => setFabHeight(event.nativeEvent.layout.height)}
+        />
+      )}
 
       {selectionMode ? (
         <ContextualActionBar
@@ -331,7 +339,8 @@ export const TasksScreenContent = ({
           style={[
             styles.snackbar,
             {
-              bottom: insets.bottom + theme.space.md,
+              // Com o botão flutuante à vista, o aviso fica acima dele.
+              bottom: insets.bottom + theme.space.md + (selectionMode ? 0 : fabHeight + theme.space.sm),
               left: theme.space.md + insets.left,
               right: theme.space.md + insets.right,
             },

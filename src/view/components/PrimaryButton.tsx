@@ -29,6 +29,8 @@ export type PrimaryButtonProps = {
   shineDelay?: number;
   /** Reflexo no ritmo de formulário (6 s, 0,4 s depois de abrir), nos botões de criar e salvar. */
   shineCalm?: boolean;
+  /** Sombra flutuante (`shadow.dock`), para o botão que paira sobre a lista ([ExtendedFab]). */
+  elevated?: boolean;
 };
 
 export const PrimaryButton = ({
@@ -45,6 +47,7 @@ export const PrimaryButton = ({
   shine = false,
   shineDelay = 0,
   shineCalm = false,
+  elevated = false,
 }: PrimaryButtonProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const reduceMotion = useReduceMotion();
@@ -64,6 +67,7 @@ export const PrimaryButton = ({
         onBlur={() => setIsFocused(false)}
         style={({ pressed }) => [
           styles.button,
+          elevated && styles.buttonElevated,
           pressed && styles.buttonPressed,
           pressed && !reduceMotion && styles.buttonPressedScale,
         ]}
@@ -103,6 +107,9 @@ const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean)
       paddingHorizontal: theme.space.md,
       paddingVertical: theme.space.sm,
       boxShadow: theme.button.shadow,
+    },
+    buttonElevated: {
+      boxShadow: theme.shadow.dock,
     },
     // 1.2: o pressionado usa escala e opacidade, sem cor nova.
     buttonPressed: {
