@@ -22,6 +22,10 @@ export type TaskListItem = {
   category?: TaskCategoryId;
   completed: boolean;
   pinned: boolean;
+  /** Início (`dd/mm/aaaa` e `hh:mm`) e última mudança: ordenam a lista (#405). */
+  startDate?: string;
+  startTime?: string;
+  updatedAt?: string;
 };
 
 export type TaskFilter = DomainTaskFilter;
@@ -29,7 +33,7 @@ export type TaskFilter = DomainTaskFilter;
 export type DeletedTasksNotice = { count: number; title?: string };
 
 export type TasksState = {
-  /** Tarefas do filtro atual, com as fixadas primeiro. */
+  /** Tarefas do filtro atual: fixadas primeiro, pendentes por data e horário, concluídas no fim (#405). */
   visibleTasks: TaskListItem[];
   pendingCount: number;
   totalCount: number;
@@ -122,6 +126,9 @@ const toTaskListItem = (task: Task): TaskListItem => ({
   category: task.category,
   completed: task.completed,
   pinned: task.pinned,
+  startDate: task.startDate,
+  startTime: task.startTime,
+  updatedAt: task.updatedAt,
 });
 
 const resolveErrorKey = (caught: unknown, fallback: "error.load" | "error.save"): "error.load" | "error.save" => {
