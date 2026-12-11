@@ -1,6 +1,7 @@
 import { motionTokens } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { ProceduralPlanetCanvas } from "./ProceduralPlanetCanvas";
+import { useScreenFocused } from "./ScreenFocus";
 
 export type ProceduralPlanetProps = {
   size: number;
@@ -15,11 +16,13 @@ export type ProceduralPlanetProps = {
  */
 export const ProceduralPlanet = ({ size, showRing = true, still = false }: ProceduralPlanetProps) => {
   const reduceMotion = useReduceMotion();
+  // Fora de foco, o planeta para e não gera quadros novos (#397).
+  const focused = useScreenFocused();
   return (
     <ProceduralPlanetCanvas
       size={size}
       rotationSeconds={motionTokens.planetRotation / 1000}
-      animate={!still && !reduceMotion}
+      animate={!still && !reduceMotion && focused}
       showRing={showRing}
     />
   );

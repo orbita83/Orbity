@@ -1,4 +1,4 @@
-import { Canvas, Fill, Shader, Skia, useClock } from "@shopify/react-native-skia";
+import { Canvas, Fill, Shader, Skia, useClock, type SkRuntimeEffect } from "@shopify/react-native-skia";
 import { useMemo } from "react";
 import { useDerivedValue } from "react-native-reanimated";
 import { PROCEDURAL_PLANET_SKSL, proceduralPlanetPalette } from "../proceduralPlanetShader";
@@ -9,7 +9,10 @@ export type ProceduralPlanetCanvasProps = {
   size: number;
   /** Duração de uma volta completa, em segundos (`motion.planet.rotation`). */
   rotationSeconds: number;
-  /** Com movimento reduzido, o planeta fica parado num instante fixo. */
+  /**
+   * Com movimento reduzido ou fora de foco, o planeta fica parado num instante fixo e o canvas desenha um
+   * quadro só, sem relógio (#397).
+   */
   animate: boolean;
   showRing?: boolean;
 };
@@ -20,9 +23,17 @@ const effect = Skia.RuntimeEffect.Make(PROCEDURAL_PLANET_SKSL);
 /** Instante usado quando a animação está desligada (fase com boa leitura do contador). */
 const STILL_SECONDS = 6;
 
-export const ProceduralPlanetCanvas = ({ size, rotationSeconds, animate, showRing = true }: ProceduralPlanetCanvasProps) => {
+type PlanetUniforms = Record<string, number | number[]>;
+
+/** Só esta parte usa o relógio do Skia: parada, ela nem é montada. */
+const AnimatedPlanetShader = ({ source, base }: { source: SkRuntimeEffect; base: PlanetUniforms }) => {
   const clock = useClock();
-  const base = useMemo(
+  const uniforms = useDerivedValue(() => ({ ...base, t: clock.value / 1000 }), [base]);
+  return <Shader source={source} uniforms={uniforms} />;
+};
+
+export const ProceduralPlanetCanvas = ({ size, rotationSeconds, animate, showRing = true }: ProceduralPlanetCanvasProps) => {
+  const base = useMemo<PlanetUniforms>(
     () => ({
       size: [size, size],
       rotationSeconds,
@@ -32,17 +43,12 @@ export const ProceduralPlanetCanvas = ({ size, rotationSeconds, animate, showRin
     }),
     [size, rotationSeconds, showRing],
   );
-  const uniforms = useDerivedValue(
-    () => ({ ...base, t: animate ? clock.value / 1000 : STILL_SECONDS }),
-    [base, animate],
-  );
+  const still = useMemo(() => ({ ...base, t: STILL_SECONDS }), [base]);
 
   if (!effect) return null;
   return (
     <Canvas style={{ width: size, height: size }} accessible={false}>
-      <Fill>
-        <Shader source={effect} uniforms={uniforms} />
-      </Fill>
+      <Fill>{animate ? <AnimatedPlanetShader source={effect} base={base} /> : <Shader source={effect} uniforms={still} />}</Fill>
     </Canvas>
   );
 };
