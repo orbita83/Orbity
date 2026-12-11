@@ -161,12 +161,16 @@ export const useTaskDetailsViewModel = (
     }, [handleBack, reload]),
   );
 
+  const togglingRef = useRef(false);
   const toggleCompleted = useCallback(() => {
     if (!task) return;
     if (isPrototypeMode) {
       setTask({ ...task, completed: !task.completed });
       return;
     }
+    // Um toque por vez: com a gravação anterior pendente, a reversão poderia restaurar um estado não salvo.
+    if (togglingRef.current) return;
+    togglingRef.current = true;
     const previous = task;
     void (async () => {
       setErrorKey(null);
@@ -180,6 +184,8 @@ export const useTaskDetailsViewModel = (
           setTask(previous);
           setErrorKey("error.save");
         }
+      } finally {
+        togglingRef.current = false;
       }
     })();
   }, [isPrototypeMode, task, useCases]);

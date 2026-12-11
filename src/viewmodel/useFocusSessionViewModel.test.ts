@@ -731,6 +731,40 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       expect(result.current[0].keepAwakeNoticeVisible).toBe(false);
     });
 
+    it("a retomada otimista não liga a tela acesa antes de a gravação terminar (#398)", async () => {
+      const { result, useCases, active, calls } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      const realResume = useCases.resumeSession.bind(useCases);
+      let releaseResume!: () => void;
+      const resumeGate = new Promise<void>((resolve) => {
+        releaseResume = resolve;
+      });
+      jest.spyOn(useCases, "resumeSession").mockImplementationOnce(async () => {
+        await resumeGate;
+        return realResume();
+      });
+
+      const callsBeforeResume = calls.length;
+      let resuming!: Promise<void>;
+      await act(async () => {
+        resuming = result.current[1].resume();
+      });
+      // O cronômetro já roda na tela, mas a tela acesa espera a sessão salva.
+      expect(result.current[0].activeSession?.status).toBe("running");
+      expect(calls.slice(callsBeforeResume).some(([, on]) => on)).toBe(false);
+
+      await act(async () => {
+        releaseResume();
+        await resuming;
+      });
+      await waitFor(() => expect(active.size).toBe(1));
+    });
+
     it("a confirmação de uma sessão pausada não autoriza a tela acesa depois que o retomar muda a sessão", async () => {
       const { result, useCases, active, calls, emitAppState } = await setup();
       await waitFor(() => expect(active.size).toBe(1));

@@ -254,6 +254,29 @@ describe("useTasksViewModel", () => {
     expect(result.current[0].errorKey).toBe("error.save");
   });
 
+  it("ignora um segundo toque com a gravação pendente e, se reabrir falhar, a tarefa volta às concluídas (#398)", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar", completed: true })]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+    let rejectSave: (error: Error) => void = () => undefined;
+    const toggle = jest.fn(
+      () => new Promise<never>((_, reject) => (rejectSave = reject)),
+    );
+    useCases.toggleTaskCompletion = toggle;
+
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(ids(result.current[0].completedTasks)).toEqual(["t1"]);
+
+    await act(async () => result.current[1].toggleCompleted("t1"));
+    await act(async () => result.current[1].toggleCompleted("t1"));
+    expect(toggle).toHaveBeenCalledTimes(1);
+
+    await act(async () => rejectSave(new DataSourceError("falhou")));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(ids(result.current[0].completedTasks)).toEqual(["t1"]);
+    expect(ids(result.current[0].visibleTasks)).not.toContain("t1");
+  });
+
   it("permite desfazer a exclusão de tarefas dentro da janela antes de confirmar no repositório", async () => {
     jest.useFakeTimers();
     try {

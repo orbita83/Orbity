@@ -559,6 +559,9 @@ export const useFocusSessionViewModel = (
     setErrorKey(null);
     // O cronômetro muda na hora (#398); a gravação confirma a sessão e, se falhar, volta ao estado anterior.
     const previous = activeSession;
+    // Antes da marcação otimista: uma recarga já em andamento não a desfaz, e a confirmação da sessão de
+    // antes não vale para a tela acesa enquanto a gravação não termina (ADR-0005).
+    invalidatePendingLoads();
     const tappedAt = useCases.now();
     setNowIso(tappedAt);
     setActiveSession(pauseFocusSession(previous, tappedAt));
@@ -580,6 +583,8 @@ export const useFocusSessionViewModel = (
       setActiveSession(previous);
       setSubmitting(false);
       setErrorKey("error.action");
+      // A confirmação foi revogada no toque: a recarga reconcilia a sessão salva e confirma de novo.
+      reloadAfterCommand();
     }
   }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
@@ -599,6 +604,9 @@ export const useFocusSessionViewModel = (
     setErrorKey(null);
     // O cronômetro muda na hora (#398); a gravação confirma a sessão e, se falhar, volta ao estado anterior.
     const previous = activeSession;
+    // Antes da marcação otimista: uma recarga já em andamento não a desfaz, e a confirmação da sessão de
+    // antes não vale para a tela acesa enquanto a gravação não termina (ADR-0005).
+    invalidatePendingLoads();
     const tappedAt = useCases.now();
     setNowIso(tappedAt);
     setActiveSession(resumeFocusSession(previous, tappedAt));
@@ -621,6 +629,8 @@ export const useFocusSessionViewModel = (
       setActiveSession(previous);
       setSubmitting(false);
       setErrorKey("error.action");
+      // A confirmação foi revogada no toque: a recarga reconcilia a sessão salva e confirma de novo.
+      reloadAfterCommand();
     }
   }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 

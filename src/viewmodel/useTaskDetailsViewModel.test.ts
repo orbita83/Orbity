@@ -81,6 +81,9 @@ describe("useTaskDetailsViewModel (protótipo 2.4)", () => {
 
     await act(async () => result.current[1].toggleCompleted());
     expect(result.current[0].task?.completed).toBe(true);
+    // Um segundo toque com a gravação pendente é ignorado.
+    await act(async () => result.current[1].toggleCompleted());
+    expect(useCases.toggleTaskCompletion).toHaveBeenCalledTimes(1);
 
     await act(async () => reject?.(new Error("falhou")));
     await waitFor(() => expect(result.current[0].task?.completed).toBe(false));
