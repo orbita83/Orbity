@@ -17,12 +17,12 @@ Fora do escopo: builds pelo GitHub Actions ([`build-sob-demanda.md`](./build-sob
 | Requisito | Detalhe |
 | --------- | ------- |
 | Conta Expo autorizada | Somente o proprietário do projeto `@mailsons/orbity` executa builds na nuvem enquanto o projeto pertencer a uma conta individual ([T0009 — Seção 4.3](./identidade-e-propriedade.md#43-riscos-aceitos-e-regras)). |
-| Dependências sincronizadas | `npm ci` na raiz do repositório. Sem isso, `npx eas-cli` pode executar uma versão antiga instalada na máquina, recusada pela faixa `cli.version` (`>= 27.5.0`) do `eas.json`. |
-| Autenticação | `npx eas-cli login` e `npx eas-cli whoami` (deve retornar `mailsons`). |
+| Versão do EAS CLI | Os comandos usam `npx eas-cli@27.11.0`, a mesma versão do workflow de build. O EAS CLI não fica nas dependências do projeto (#385); a faixa `cli.version` (`>= 27.5.0`) do `eas.json` recusa versões antigas. |
+| Autenticação | `npx eas-cli@27.11.0 login` e `npx eas-cli@27.11.0 whoami` (deve retornar `mailsons`). |
 | Dispositivo Android | Aparelho físico ou emulador, para instalar o build de desenvolvimento. |
 | Cota do EAS | Builds consomem a cota mensal do plano. No plano gratuito, os builds entram em fila de baixa prioridade e podem demorar. |
 
-O aviso `eas-cli@X is now available` pode ser ignorado: o projeto usa a versão local fixada no `package.json`. O aviso `Found eas-cli in your project dependencies` também é esperado, pois o `eas.json` já define `cli.version`.
+O aviso `eas-cli@X is now available` pode ser ignorado: o projeto fixa a versão nos comandos e no workflow. Para trocar de versão, siga a linha "Atualizar o EAS CLI" do [guia de build sob demanda](./build-sob-demanda.md).
 
 ## 3. Assinatura Android
 
@@ -57,7 +57,7 @@ Impressões digitais (SHA-1, SHA-256) e o alias são dados públicos e podem ser
 Para consultar novamente:
 
 ```bash
-npx eas-cli credentials -p android
+npx eas-cli@27.11.0 credentials -p android
 ```
 
 ### 3.3. Dois SHA-1: chave de upload e chave da Google Play
@@ -66,7 +66,7 @@ Com o [Play App Signing](https://support.google.com/googleplay/android-developer
 
 | Chave | Quem guarda | Onde consultar o SHA-1 |
 | ----- | ----------- | ---------------------- |
-| Chave de upload (o keystore do EAS) | EAS e backup do responsável | `npx eas-cli credentials -p android` (Seção 3.2) |
+| Chave de upload (o keystore do EAS) | EAS e backup do responsável | `npx eas-cli@27.11.0 credentials -p android` (Seção 3.2) |
 | Chave de assinatura do app | Google | Play Console → *Integridade do app* → *Assinatura de apps*, disponível após o primeiro envio |
 
 O aplicativo instalado pela loja é assinado pela chave do Google, e não pela chave de upload. Se o Orbity vier a usar login com Google, Firebase ou chaves de API restritas por SHA-1, **os dois SHA-1 devem ser registrados** nesses serviços. Caso contrário, a integração funciona nos builds internos e falha na versão da loja.
@@ -105,7 +105,7 @@ Riscos aceitos: o keystore, o backup e a execução de builds dependem de um ún
 ### 6.1. Desenvolvimento (APK com development client)
 
 ```bash
-npx eas-cli build --platform android --profile development
+npx eas-cli@27.11.0 build --platform android --profile development
 ```
 
 O comando mostra o link do build e, ao final, um QR code para instalação. Para não aguardar a fila com o terminal aberto, use `--no-wait` e acompanhe pelo link.
@@ -113,7 +113,7 @@ O comando mostra o link do build e, ao final, um QR code para instalação. Para
 ### 6.2. Produção (AAB)
 
 ```bash
-npx eas-cli build --platform android --profile production
+npx eas-cli@27.11.0 build --platform android --profile production
 ```
 
 O artefato é um Android App Bundle (`.aab`) assinado com o keystore da Seção 3.2. **Não** responda afirmativamente a ofertas de envio à loja: a submissão é manual e segue [`submissao-google-play.md`](./submissao-google-play.md).
@@ -172,7 +172,7 @@ Gerar um AAB **não** equivale a aprová-lo ou publicá-lo na Google Play. Como 
 
 - Lista de builds: <https://expo.dev/accounts/mailsons/projects/orbity/builds> (acesso restrito ao proprietário da conta).
 - Cada build tem uma página com status, perfil, versão, `versionCode`, fingerprint, artefato para download e logs por etapa (ex.: *Install dependencies*, *Run gradlew*). Em caso de falha, a etapa com erro aparece destacada.
-- Pelo terminal: `npx eas-cli build:list --platform android` e `npx eas-cli build:view <id>`.
+- Pelo terminal: `npx eas-cli@27.11.0 build:list --platform android` e `npx eas-cli@27.11.0 build:view <id>`.
 
 ## 9. Identidade e versionamento
 

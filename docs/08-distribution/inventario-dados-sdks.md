@@ -117,7 +117,7 @@ O adapter de notificações chama APIs de permissão, canal, agendamento local, 
 
 O manifesto local de `expo-image` declara `INTERNET`, `ACCESS_NETWORK_STATE` e `READ_EXTERNAL_STORAGE` até API 32. Essas são declarações da biblioteca consultada, não a lista final de permissões do aplicativo. `app.json` contém plugins de Router, Splash Screen, SQLite e Notifications (desde 10/12/2026 também Audio, Asset, Build Properties e o plugin local de R8). Permissão de notificação e demais permissões finais devem ser conferidas no manifesto mesclado do artefato de referência.
 
-O lockfile contém `@sentry/node` como dependência de desenvolvimento de `eas-cli`; sua presença no lockfile não comprova telemetria Sentry no aplicativo instalado. `expo-updates-interface` também aparece transitivamente; não comprova uma configuração ativa de atualizações remotas. Serviços de build e o aplicativo distribuído são escopos distintos.
+O `eas-cli` saiu das dependências do projeto (#385); antes disso, o lockfile continha `@sentry/node` como dependência dele, o que não comprovava telemetria Sentry no aplicativo instalado. `expo-updates-interface` também aparece transitivamente; não comprova uma configuração ativa de atualizações remotas. Serviços de build e o aplicativo distribuído são escopos distintos.
 
 ## 4. Bibliotecas diretas
 
