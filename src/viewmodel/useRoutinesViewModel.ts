@@ -405,7 +405,7 @@ export const useRoutinesViewModel = (
   }, []);
 
   const handleOpenRoutine = useCallback((id: string) => {
-    router.navigate({ pathname: "/routine-details", params: { id } });
+    router.navigate({ pathname: "/routine-details", params: { id, from: "routines" } });
   }, []);
 
   const today = routines.filter((routine) => routine.activeToday);

@@ -201,6 +201,13 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].routine?.title).toBe("Matemática"));
   });
 
+  it("#402: aberta pela Início, o voltar leva de volta à Início", async () => {
+    mockParams = { from: "home" };
+    const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
+    result.current[1].handleBack();
+    expect(mockNavigate).toHaveBeenLastCalledWith("/");
+  });
+
   it("volta para a lista, abre a edição e devolve a exclusão para a lista", async () => {
     const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
     result.current[1].handleBack();

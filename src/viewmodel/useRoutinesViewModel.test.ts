@@ -244,7 +244,7 @@ describe("useRoutinesViewModel (navegação)", () => {
     result.current[1].handleCreateRoutine();
     expect(mockNavigate).toHaveBeenLastCalledWith("/new-routine");
     result.current[1].handleOpenRoutine(PROTOTYPE_ROUTINES[0].id);
-    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: PROTOTYPE_ROUTINES[0].id } });
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: PROTOTYPE_ROUTINES[0].id, from: "routines" } });
   });
 
   it("conclui a exclusão confirmada no detalhe (?deleted=) e limpa o parâmetro da rota", async () => {

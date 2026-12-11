@@ -91,7 +91,9 @@ export const useRoutineDetailsViewModel = (
   source?: string | RoutineDetails | null,
   routineUseCases?: IRoutineUseCases,
 ): [RoutineDetailsState, RoutineDetailsActions] => {
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; from?: string }>();
+  // Aberta pela Início (`from=home`), o voltar leva de volta a ela; senão, a Rotinas.
+  const returnTo = params.from === "home" ? "/" : "/routines";
   const routeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const resolvedSource = source ?? routeId;
   const isPrototypeMode = typeof resolvedSource === "object" && resolvedSource !== null;
@@ -318,8 +320,8 @@ export const useRoutineDetailsViewModel = (
   );
 
   const handleBack = useCallback(() => {
-    router.navigate("/routines");
-  }, []);
+    router.navigate(returnTo);
+  }, [returnTo]);
 
   const handleEdit = useCallback((id: string) => {
     router.navigate({ pathname: "/new-routine", params: { id } });

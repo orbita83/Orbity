@@ -51,8 +51,8 @@ export const HOME_COPY = {
   "lastSession.summary": "Última sessão: {minutes} min em \"{title}\"",
   "lastSession.underOneMinute": "Última sessão: menos de 1 min em \"{title}\"",
   "today.title": "Para hoje",
-  "today.seeAll": "Ver tudo",
-  "today.seeAllLabel": "Ver tudo: todas as tarefas",
+  "today.seeAll": "Ver tarefas",
+  "today.seeAllLabel": "Ver tarefas",
   "today.empty": "Nada marcado para hoje. Quando quiser, planeje uma tarefa.",
   "today.task": "Tarefa",
   "today.routine": "Rotina",
@@ -60,6 +60,8 @@ export const HOME_COPY = {
   "today.taskCount.other": "{count} tarefas",
   "today.complete": "Concluir {title}",
   "today.reopen": "Desmarcar {title}",
+  "today.openTaskHint": "Abre o detalhe da tarefa.",
+  "today.openRoutineHint": "Abre o detalhe da rotina.",
   loading: "Carregando seu progresso",
 } as const;
 

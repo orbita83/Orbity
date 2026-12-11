@@ -27,6 +27,7 @@ const HomeScreen = () => {
       onOpenCosmos={actions.handleOpenCosmos}
       onOpenTasks={actions.handleOpenTasks}
       onToggleTodayItem={(item) => void actions.toggleTodayItem(item)}
+      onOpenTodayItem={actions.handleOpenTodayItem}
       toggleFailed={state.toggleFailed}
       onRetryToggle={() => void actions.retryToggle()}
     />

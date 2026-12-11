@@ -99,6 +99,20 @@ describe("useTaskDetailsViewModel (protótipo 2.4)", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/tasks");
   });
 
+  it("#402: aberta pela Início, o voltar leva de volta à Início", async () => {
+    mockParams = { from: "home" };
+    try {
+      const useCases = createUseCases(baseTask);
+      const { result } = await renderHook(() => useTaskDetailsViewModel("t1", useCases));
+      await waitFor(() => expect(result.current[0].task).not.toBeNull());
+
+      result.current[1].handleBack();
+      expect(mockNavigate).toHaveBeenLastCalledWith("/");
+    } finally {
+      mockParams = {};
+    }
+  });
+
   it("no Android, o botão voltar do aparelho volta para Tarefas e remove o listener ao sair", async () => {
     const originalOs = Platform.OS;
     Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });

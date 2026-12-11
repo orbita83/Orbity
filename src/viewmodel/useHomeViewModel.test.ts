@@ -205,6 +205,10 @@ describe("useHomeViewModel", () => {
       await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
     });
     expect(extras.tasks.toggleTaskCompletion).toHaveBeenCalledWith("t1");
+    // #402: o toque relê o resumo, a lista, o saldo e as conquistas, mas não o perfil.
+    expect(extras.profile.getProfile).toHaveBeenCalledTimes(1);
+    expect(extras.cosmos.load).toHaveBeenCalledTimes(2);
+    expect(achievements.listAchievements).toHaveBeenCalledTimes(2);
   });
 
   it("rotina do \"Para hoje\" conclui e desfaz a ocorrência de hoje", async () => {
@@ -479,21 +483,83 @@ describe("useHomeViewModel (navegação)", () => {
     expect(notificationHandler).toBeUndefined();
   });
 
-  it("recalcula a Home ao retornar do segundo plano via AppState", async () => {
+  it("recalcula a Home ao retornar do segundo plano via AppState com a Início em foco", async () => {
     let appStateListener: ((state: AppStateStatus) => void) | undefined;
     jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
       appStateListener = listener;
       return { remove: () => undefined };
     });
 
-    const useCases = useCasesFrom(summaryWith(1), summaryWith(4));
+    const useCases = { ...useCasesFrom(summaryWith(1), summaryWith(4)), dataVersion: () => 0 };
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.loadHome).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      appStateListener?.("active");
+    });
+    await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(4));
+  });
+
+  it("#402: voltar do segundo plano com outra aba na frente não relê agora, só ao voltar para a Início", async () => {
+    let appStateListener: ((state: AppStateStatus) => void) | undefined;
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+      appStateListener = listener;
+      return { remove: () => undefined };
+    });
+
+    const useCases = { ...useCasesFrom(summaryWith(1), summaryWith(4)), dataVersion: () => 0 };
     const { result } = await renderHook(() => useHomeViewModel(useCases));
     await waitFor(() => expect(result.current[0].status).toBe("ready"));
 
     await act(async () => {
       appStateListener?.("active");
     });
+    expect(useCases.loadHome).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      focusScreen();
+    });
     await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(4));
+    expect(useCases.loadHome).toHaveBeenCalledTimes(2);
+  });
+
+  it("#402: ao ganhar foco, só relê se algo foi salvo desde a última leitura", async () => {
+    let version = 0;
+    const useCases = { ...useCasesFrom(summaryWith(1), summaryWith(2)), dataVersion: () => version };
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.loadHome).toHaveBeenCalledTimes(1);
+
+    version = 1;
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(2));
+    expect(useCases.loadHome).toHaveBeenCalledTimes(2);
+  });
+
+  it("#402: tocar numa linha de \"Para hoje\" abre o detalhe da tarefa ou da rotina, com volta para a Início", async () => {
+    const useCases = useCasesFrom(summaryWith(1));
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+
+    await act(async () => {
+      result.current[1].handleOpenTodayItem({ id: "t1", kind: "task", title: "SOLID", done: false });
+    });
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/task-details", params: { id: "t1", from: "home" } });
+
+    await act(async () => {
+      result.current[1].handleOpenTodayItem({ id: "r1", kind: "routine", title: "Leitura", done: false });
+    });
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: "r1", from: "home" } });
   });
 });
 

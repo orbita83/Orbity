@@ -75,6 +75,8 @@ export type HomeActions = {
   handleOpenAchievements: () => void;
   handleOpenCosmos: () => void;
   handleOpenTasks: () => void;
+  /** Abre o detalhe da tarefa ou da rotina de uma linha de "Para hoje"; o voltar leva de volta à Início. */
+  handleOpenTodayItem: (item: HomeTodayItem) => void;
 };
 
 const toErrorState = (error: unknown): NonNullable<HomeState["error"]> => {
@@ -115,7 +117,9 @@ const categoryIconOf = (categoryId: string | undefined, categories: readonly Cat
 
 /**
  * Estado da Tela Inicial (ODS 1.4). Recalcula ao montar, ao ganhar foco e quando o app volta do
- * segundo plano (D17, D21). Um recálculo em segundo plano não volta para "carregando", e uma falha
+ * segundo plano (D17, D21), mas só o que pode ter mudado (#402): ao ganhar foco, só se houve gravação
+ * desde a última leitura; ao voltar do segundo plano com outra aba na frente, só marca para reler no
+ * próximo foco; depois de um toque em "Para hoje", relê tudo menos o perfil. Um recálculo em segundo plano não volta para "carregando", e uma falha
  * depois de pronto não apaga o que já está na tela. Saldo, conquistas, nome e "Para hoje" são
  * complementares: uma falha deles mantém o resto da tela.
  */
@@ -162,6 +166,9 @@ export const useHomeViewModel = (
   // Itens de "Para hoje" com uma gravação em andamento: um toque novo no mesmo item espera a anterior.
   const pendingToggles = useRef(new Set<string>());
   const mounted = useRef(true);
+  const focusedRef = useRef(false);
+  // Versão dos dados na última leitura completa; `null` força a próxima releitura (ex.: voltou do segundo plano fora de foco).
+  const lastReadVersion = useRef<number | undefined | null>(null);
 
   const handleOpenFocus = useCallback(() => router.navigate("/focus-session"), []);
   // Configurações sempre volta ao Início; em Conquistas, `from` diz que o voltar leva ao Início.
@@ -172,6 +179,10 @@ export const useHomeViewModel = (
   );
   const handleOpenCosmos = useCallback(() => router.navigate("/cosmos"), []);
   const handleOpenTasks = useCallback(() => router.navigate("/tasks"), []);
+  const handleOpenTodayItem = useCallback((item: HomeTodayItem) => {
+    const pathname = item.kind === "task" ? "/task-details" : "/routine-details";
+    router.navigate({ pathname, params: { id: item.id, from: "home" } });
+  }, []);
 
   // Os setState ficam só nos callbacks da promessa, nunca de forma síncrona no efeito.
   const fetchHome = useCallback((): Promise<void> => {
@@ -223,13 +234,16 @@ export const useHomeViewModel = (
     );
   }, [readAgenda, resolvedRoutines, resolvedTasks]);
 
-  const fetchExtras = useCallback((): void => {
+  const fetchExtras = useCallback((options: { profile: boolean } = { profile: true }): void => {
     const request = ++latestExtras.current;
     const isCurrent = () => mounted.current && request === latestExtras.current;
-    resolvedProfile?.getProfile().then(
-      (profile) => isCurrent() && setName(profile.name),
-      () => undefined,
-    );
+    // O nome não muda ao concluir um item: a releitura depois de um toque pula o perfil.
+    if (options.profile) {
+      resolvedProfile?.getProfile().then(
+        (profile) => isCurrent() && setName(profile.name),
+        () => undefined,
+      );
+    }
     resolvedCosmos?.load().then(
       (snapshot) => {
         if (!isCurrent()) return;
@@ -244,7 +258,11 @@ export const useHomeViewModel = (
     );
   }, [resolvedAchievements, resolvedCosmos, resolvedProfile]);
 
+  const readVersion = useCallback(() => useCases.dataVersion?.(), [useCases]);
+
   const refreshAll = useCallback((): Promise<void> => {
+    // Guarda a versão antes de ler: uma gravação durante a leitura deixa a próxima volta à aba reler.
+    lastReadVersion.current = readVersion();
     fetchExtras();
     const reading = Promise.all([fetchHome(), fetchAgenda()]).then(() => undefined);
     inFlight.current = reading;
@@ -252,7 +270,23 @@ export const useHomeViewModel = (
       if (inFlight.current === reading) inFlight.current = null;
     });
     return reading;
-  }, [fetchAgenda, fetchExtras, fetchHome]);
+  }, [fetchAgenda, fetchExtras, fetchHome, readVersion]);
+
+  /** Sem versão conhecida, relê sempre; com ela, só se houve gravação desde a última leitura. */
+  const isStale = useCallback((): boolean => {
+    const version = readVersion();
+    return version === undefined || lastReadVersion.current === null || version !== lastReadVersion.current;
+  }, [readVersion]);
+
+  /**
+   * Depois de um toque em "Para hoje": relê o resumo, a lista (que confirma o estado salvo e leva o item
+   * concluído para o fim), o saldo e as conquistas (o progresso da próxima meta muda); o nome não muda.
+   */
+  const refreshAfterToggle = useCallback((): Promise<void> => {
+    lastReadVersion.current = readVersion();
+    fetchExtras({ profile: false });
+    return Promise.all([fetchHome(), fetchAgenda()]).then(() => undefined);
+  }, [fetchAgenda, fetchExtras, fetchHome, readVersion]);
 
   useEffect(() => {
     mounted.current = true;
@@ -262,9 +296,10 @@ export const useHomeViewModel = (
       void refreshAll();
     });
     const appStateSubscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        void refreshAll();
-      }
+      if (nextState !== "active") return;
+      // Com outra aba na frente, a Início não relê agora: fica marcada para reler quando ganhar foco.
+      if (focusedRef.current) void refreshAll();
+      else lastReadVersion.current = null;
     });
     const unsubscribeNotification = resolvedFocus?.onCycleNotificationPress(() => {
       handleOpenFocus();
@@ -277,15 +312,19 @@ export const useHomeViewModel = (
     };
   }, [handleOpenFocus, refreshAll, resolvedFocus, useCases]);
 
-  // Recalcula ao voltar para a aba, para refletir o que mudou em Tarefas, Rotinas, Cosmos e Conquistas.
+  // Recalcula ao voltar para a aba se algo foi gravado em Tarefas, Rotinas, Cosmos ou Conquistas.
   // O primeiro foco chega logo depois da montagem: com uma leitura em andamento, não lê tudo de novo.
   // Fora de foco, a View para as animações contínuas (as abas continuam montadas).
   useFocusEffect(
     useCallback(() => {
+      focusedRef.current = true;
       setFocused(true);
-      if (!inFlight.current) void refreshAll();
-      return () => setFocused(false);
-    }, [refreshAll]),
+      if (!inFlight.current && isStale()) void refreshAll();
+      return () => {
+        focusedRef.current = false;
+        setFocused(false);
+      };
+    }, [isStale, refreshAll]),
   );
 
   const retry = useCallback((): Promise<void> => {
@@ -319,13 +358,13 @@ export const useHomeViewModel = (
           setFailedToggle(item);
         }
       }
-      await refreshAll();
+      await refreshAfterToggle();
       // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
       if (saved && mounted.current && !item.done && !earnedBefore && latestSummary.current?.stars?.earnedToday) {
         setStarCelebration((current) => current + 1);
       }
     },
-    [refreshAll, resolvedRoutines, resolvedTasks],
+    [refreshAfterToggle, resolvedRoutines, resolvedTasks],
   );
 
   /**
@@ -417,6 +456,7 @@ export const useHomeViewModel = (
       handleOpenAchievements,
       handleOpenCosmos,
       handleOpenTasks,
+      handleOpenTodayItem,
     },
   ];
 };

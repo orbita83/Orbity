@@ -5,6 +5,7 @@ import { createProgress } from "@/model/entities/progress";
 import { buildStreakWeek, calculateStreak } from "@/model/entities/streak";
 import type { IActivityDataSource } from "@/model/datasources/iActivityDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
+import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { IClockService } from "@/model/services/iClockService";
@@ -20,7 +21,12 @@ export class HomeUseCases implements IHomeUseCases {
     private readonly dayChangeService?: IDayChangeService,
     private readonly stars?: IStarDataSource,
     private readonly focusSessions?: IFocusSessionDataSource,
+    private readonly versionSource?: IDataVersionDataSource,
   ) {}
+
+  dataVersion(): number | undefined {
+    return this.versionSource?.current();
+  }
 
   subscribeDayChange(listener: DayChangeListener): () => void {
     return this.dayChangeService ? this.dayChangeService.subscribe(listener) : () => undefined;
