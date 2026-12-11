@@ -12,7 +12,7 @@
 - o público foi definido a partir de 13 anos ([PR #361](https://github.com/orbita83/Orbity/pull/361)).
 
 Continuam pendentes (resumo que pode não ser exaustivo; o checklist completo e a situação de cada requisito estão na [seção 5](#5-checklist-de-conformidade)):
-- da confirmação no artefato, com um novo AAB de produção: GP04–GP13, GP15 e a ofuscação (GP05–GP07, GP12 e GP13 já têm os valores da configuração atual em E13);
+- da confirmação no artefato, com um novo AAB de produção: GP04–GP13, GP15 e a ofuscação (GP05–GP07, GP12 e GP13 já têm os valores da configuração atual em E13). **Em 11/12/2026**, a [evidência E14](#inspeção-do-aab-versioncode-3-em-11122026) leu esses valores no AAB `versionCode 3`; restam a execução em aparelhos, o certificado do Play e a ofuscação;
 - da [#78](https://github.com/orbita83/Orbity/issues/78): GP14;
 - da análise de dados e SDKs: GP16 e GP20;
 - da avaliação da equipe e do vínculo no Console: GP17 e GP18;
@@ -56,6 +56,7 @@ Não foram alterados código, dependências, configurações, credenciais ou dec
 | E11 | Confirmações do titular @Cassiosampaio2016 ao operador desta auditoria em 20/11/2026; contexto registrado na [#177](https://github.com/orbita83/Orbity/issues/177) | Conta pessoal adquirida e utilizada pelo titular; identidade verificada conforme notificação relatada no Play Console; app ainda não cadastrado. Não houve consulta direta do Console pelo auditor nem cópia sanitizada da notificação nesta sessão. Dispositivo, data de criação e acesso à produção seguem sem comprovação. |
 | E12 | [#176](https://github.com/orbita83/Orbity/issues/176) e [#177](https://github.com/orbita83/Orbity/issues/177) | Encaminhamentos de política pública/no app e preparação administrativa. A criação das issues comprova rastreabilidade, não resolução. |
 | E13 | Prebuild local de 10/12/2026 da `development` em `0093638418bcad29e030593a968d17b499eff195` (Expo SDK 58), manifesto release mesclado e relatório do manifest merger; [seção 4](#configuração-gerada-pelo-prebuild-em-10122026) | Valores da configuração atual, gerados sem AAB, APK, assinatura ou credenciais. A pasta `android/` gerada foi apagada e não foi versionada. Não comprova o conteúdo do AAB enviado (`versionCode 2`). |
+| E14 | AAB `versionCode 3` (`0.2.0`) fornecido pelo operador e inspecionado localmente em 11/12/2026 com bundletool 1.18.3, `jarsigner` e `keytool` (JDK 17.0.21) e leitura dos cabeçalhos ELF; [seção 4](#inspeção-do-aab-versioncode-3-em-11122026) | Valores extraídos do arquivo, sem instalar nem executar o app. Não comprova o que está no Play Console. |
 
 **Proveniência das novas evidências:** E10 é uma confirmação documental verificável do proprietário, suficiente para registrar geração/perfil/formato do AAB; não é inspeção independente do arquivo. Sua incorporação ao registro oficial de builds depende da integração do PR #178 à development. O arquivo daquele PR não foi alterado nesta branch. E11 é informação confirmada pelo titular, com limite de comprovação indicado; não é certificado de elegibilidade da conta. A divergência histórica de titularidade em E01 será formalizada pela #177. A aprovação de releases/submissões não é transferida automaticamente ao titular atual.
 
@@ -154,6 +155,29 @@ Achados, sem correção de código nesta entrega (responsável sugerido: @Mailso
 - **`c2dm.permission.RECEIVE` e o Firebase Messaging** chegam pelo `expo-notifications`, embora o app só use lembretes locais. Avaliar a remoção e conferir o reflexo no formulário de Segurança dos dados (GP19).
 - **`BIND_GET_INSTALL_REFERRER_SERVICE`** chega pelo `expo-application`, dependência transitiva do `expo-notifications`, sem uso identificado. Conferir se pode ser removida e como aparece no inventário de SDKs (GP16).
 - **Ausência de `uses-feature`** é coerente com um app sem câmera, localização ou outro hardware obrigatório. A filtragem de dispositivos no Console continua pendente (GP13).
+
+### Inspeção do AAB versionCode 3 em 11/12/2026
+
+Evidência E14. O arquivo tem 124.737.440 bytes e SHA-256 `18cf644ea777e2b6df090d608241ffc09b2d6fd816bb3a75c63a0eb1f574335f`. O `versionCode 3` corresponde à [execução 47503055937](https://github.com/orbita83/Orbity/actions/runs/47503055937) do Actions: perfil `production`, checkout `eab25914c5d504379620dc90627c93db3f4b5ce5`, build EAS `00a03048-605d-4b60-b275-f3713a4ffc7f`, que incrementou o código de 2 para 3 em 05/12/2026. A ligação é pelo número do build; o EAS não foi consultado.
+
+| Campo | Valor no AAB | Comparação |
+| --- | --- | --- |
+| Pacote | Igual à [decisão aprovada](./identidade-e-propriedade.md) | Confere (GP04) |
+| versionName / versionCode | `0.2.0` / `3` | Confere com o `app.json` do checkout e com o incremento remoto (GP04) |
+| targetSdk / minSdk / compileSdk | 36 / 24 / 36 | targetSdk atende F01 (GP05). O compileSdk atual é 37, por causa do Expo SDK 58 (E13) |
+| AGP / Expo SDK | 8.12.0 / 57 | O build é anterior à migração para o Expo SDK 58 |
+| ABIs | `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` | As mesmas 27 bibliotecas `.so` em cada ABI, com versões de 64 bits (GP08) |
+| Alinhamento de 16 KB | Segmentos `LOAD` das bibliotecas de 64 bits com 16.384 bytes ou mais; `PAGE_ALIGNMENT_16K` na configuração do bundle | Parte estática de F02 atendida. Falta executar num ambiente de 16 KB (GP09) |
+| Assinatura | `jarsigner -verify`: "jar verified" | O SHA-256 do certificado é igual ao da chave de upload [registrada na T0012](./assinatura-e-builds-android.md) (GP10) |
+| Estrutura | `bundletool validate` sem erros; só o módulo `base` | — |
+| `uses-feature` | Nenhum | O app não exige hardware específico (GP13). O catálogo de dispositivos do Console não foi consultado |
+| Backup | `allowBackup="true"` | Coerente com a política de privacidade |
+| Permissões | As mesmas da tabela de E13 | Os achados de E13 também valem para este AAB (GP12) |
+| Ofuscação | Sem `mapping` no bundle e sem sinais de ofuscação no DEX | O checkout é anterior à ativação do R8 ([PR #368](https://github.com/orbita83/Orbity/pull/368)) |
+
+O arquivo do `versionCode 2` (SHA-256 `6cbd104a86c39f363e6da3733a04cde1dffac0ed3b6567ab39ce88f742b7eeab`), que estava no mesmo computador, também foi lido. Pacote, níveis de API, assinatura, ABIs e alinhamento são iguais. A única diferença de permissões é `MODIFY_AUDIO_SETTINGS`, que só existe no `versionCode 3`.
+
+Continuam sem comprovação: instalação e abertura em aparelhos e versões do Android (GP06, GP15), execução com páginas de 16 KB (GP09), Play App Signing (GP11), comportamento de rede das bibliotecas (GP16) e tudo o que depende do Console. Um novo AAB com Expo SDK 58 e R8 precisa repetir esta inspeção. Os resultados da seção 5 não foram reclassificados.
 
 ## 5. Checklist de conformidade
 
