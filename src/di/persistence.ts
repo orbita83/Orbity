@@ -84,6 +84,7 @@ export function createPersistence(): Persistence {
     profile: new SqliteProfileDataSource(provider),
     achievements: new SqliteAchievementDataSource(provider),
     onboarding: new SqliteOnboardingDataSource(provider),
-    dataVersion,
+    // Com o Cosmos em memória (estrelas de teste), as compras não passam pelo SQLite: sem versão, a Início relê sempre.
+    dataVersion: devStars !== null ? undefined : dataVersion,
   };
 }

@@ -1,5 +1,5 @@
 import type { ISqlExecutor } from "@/infra/database/iSqlExecutor";
-import { SqlWriteCounter, VersionedSqlExecutor } from "@/infra/database/versionedSqlExecutor";
+import { SqlWriteCounter, VersionedSqlExecutor, isWriteStatement } from "@/infra/database/versionedSqlExecutor";
 
 const fakeExecutor = (fail = false): ISqlExecutor => ({
   all: jest.fn().mockResolvedValue([]),
@@ -25,5 +25,23 @@ describe("VersionedSqlExecutor (#402)", () => {
 
     await expect(executor.run("UPDATE t SET a = 1")).rejects.toThrow("falha");
     expect(counter.current()).toBe(1);
+  });
+
+  it("conta a gravação que retorna linhas por all, como a compra no Cosmos", async () => {
+    const counter = new SqlWriteCounter();
+    const executor = new VersionedSqlExecutor(fakeExecutor(), counter);
+
+    await executor.all("INSERT OR IGNORE INTO cosmos_purchases(star) SELECT ? RETURNING star", ["a"]);
+    expect(counter.current()).toBe(1);
+    await executor.all("SELECT star FROM cosmos_purchases");
+    expect(counter.current()).toBe(1);
+  });
+
+  it("reconhece gravações, inclusive com WITH, e deixa leituras de fora", () => {
+    expect(isWriteStatement("  insert into t values (1)")).toBe(true);
+    expect(isWriteStatement("WITH x AS (SELECT 1) UPDATE t SET a = 1")).toBe(true);
+    expect(isWriteStatement("DELETE FROM t")).toBe(true);
+    expect(isWriteStatement("SELECT * FROM t")).toBe(false);
+    expect(isWriteStatement("WITH x AS (SELECT 1) SELECT * FROM x")).toBe(false);
   });
 });

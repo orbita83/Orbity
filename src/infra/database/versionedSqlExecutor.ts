@@ -14,9 +14,17 @@ export class SqlWriteCounter implements IDataVersionDataSource {
   }
 }
 
+/** Comandos que gravam mesmo quando passam por `all` (ex.: `INSERT ... RETURNING` da compra no Cosmos). */
+const WRITE_STATEMENT = /^\s*(?:WITH\b[\s\S]*?\b)?(?:INSERT|UPDATE|DELETE|REPLACE|UPSERT)\b/i;
+
+/** Diz se o comando grava no banco; `SELECT` e `PRAGMA` de leitura não gravam. */
+export function isWriteStatement(sql: string): boolean {
+  return WRITE_STATEMENT.test(sql);
+}
+
 /**
- * Envolve o executor e conta cada gravação (`run` e `runInTransaction`). Conta também as que falham:
- * na dúvida, a tela relê. As leituras (`all`) passam direto.
+ * Envolve o executor e conta cada gravação (`run`, `runInTransaction` e as gravações que retornam linhas
+ * por `all`). Conta também as que falham: na dúvida, a tela relê. As leituras passam direto.
  */
 export class VersionedSqlExecutor implements ISqlExecutor {
   constructor(
@@ -24,8 +32,15 @@ export class VersionedSqlExecutor implements ISqlExecutor {
     private readonly counter: SqlWriteCounter,
   ) {}
 
-  all<T>(sql: string, params?: readonly unknown[]): Promise<T[]> {
-    return this.inner.all<T>(sql, params);
+  async all<T>(sql: string, params?: readonly unknown[]): Promise<T[]> {
+    if (!isWriteStatement(sql)) {
+      return this.inner.all<T>(sql, params);
+    }
+    try {
+      return await this.inner.all<T>(sql, params);
+    } finally {
+      this.counter.bump();
+    }
   }
 
   async run(sql: string, params?: readonly unknown[]): Promise<void> {
