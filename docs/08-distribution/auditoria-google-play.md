@@ -12,7 +12,7 @@
 - o público foi definido a partir de 13 anos ([PR #361](https://github.com/orbita83/Orbity/pull/361)).
 
 Continuam pendentes (resumo que pode não ser exaustivo; o checklist completo e a situação de cada requisito estão na [seção 5](#5-checklist-de-conformidade)):
-- da confirmação no artefato, com um novo AAB de produção: GP04–GP13, GP15 e a ofuscação (GP05–GP07, GP12 e GP13 já têm os valores da configuração atual em E13). **Em 11/12/2026**, a [evidência E14](#inspeção-do-aab-versioncode-3-em-11122026) leu esses valores no AAB `versionCode 3`; restam a execução em aparelhos, o certificado do Play e a ofuscação;
+- da confirmação no artefato, com um novo AAB de produção: GP04–GP13, GP15 e a ofuscação (GP05–GP07, GP12 e GP13 já têm os valores da configuração atual em E13). **Em 11/12/2026**, a [evidência E14](#inspeção-do-aab-versioncode-3-em-11122026) leu esses valores no AAB `versionCode 3`, gerado com Expo SDK 57 e compileSdk 36. Continuam pendentes a inspeção de um novo AAB com a configuração atual (Expo SDK 58, compileSdk 37 e R8), a execução em aparelhos, o certificado do Play e a ofuscação;
 - da [#78](https://github.com/orbita83/Orbity/issues/78): GP14;
 - da análise de dados e SDKs: GP16 e GP20;
 - da avaliação da equipe e do vínculo no Console: GP17 e GP18;
@@ -159,7 +159,7 @@ Achados, sem correção de código nesta entrega (responsável sugerido: @Mailso
 
 ### Inspeção do AAB versionCode 3 em 11/12/2026
 
-Evidência E14. O arquivo tem 124.737.440 bytes e SHA-256 `18cf644ea777e2b6df090d608241ffc09b2d6fd816bb3a75c63a0eb1f574335f`. O `versionCode 3` corresponde à [execução 47503055937](https://github.com/orbita83/Orbity/actions/runs/47503055937) do Actions: perfil `production`, checkout `eab25914c5d504379620dc90627c93db3f4b5ce5`, build EAS `00a03048-605d-4b60-b275-f3713a4ffc7f`, que incrementou o código de 2 para 3 em 05/12/2026. A ligação é pelo número do build; o EAS não foi consultado.
+Evidência E14. O arquivo tem 124.737.440 bytes e SHA-256 `18cf644ea777e2b6df090d608241ffc09b2d6fd816bb3a75c63a0eb1f574335f`. O `versionCode 3` corresponde à [execução 47503055937](https://github.com/orbita83/Orbity/actions/runs/47503055937) do Actions: perfil `production`, checkout `eab25914c5d504379620dc90627c93db3f4b5ce5`, build EAS `00a03048-605d-4b60-b275-f3713a4ffc7f`, que incrementou o código de 2 para 3 em 05/12/2026. **A origem é provisória:** a ligação é só pelo `versionCode`, que outros perfis podem reutilizar. O checkout e o perfil só ficam confirmados com a comparação do SHA-256 com o artefato do EAS, que não foi consultado.
 
 | Campo | Valor no AAB | Comparação |
 | --- | --- | --- |
@@ -174,7 +174,7 @@ Evidência E14. O arquivo tem 124.737.440 bytes e SHA-256 `18cf644ea777e2b6df090
 | `uses-feature` | Nenhum | O app não exige hardware específico (GP13). O catálogo de dispositivos do Console não foi consultado |
 | Backup | `allowBackup="true"` | Coerente com a política de privacidade |
 | Permissões | As mesmas da tabela de E13 | Os achados de E13 também valem para este AAB (GP12) |
-| Ofuscação | Sem `mapping` no bundle e sem sinais de ofuscação no DEX | O checkout é anterior à ativação do R8 ([PR #368](https://github.com/orbita83/Orbity/pull/368)) |
+| Ofuscação | Sem `mapping` no bundle e sem sinais de ofuscação no DEX | O checkout atribuído é anterior à ativação do R8 ([PR #368](https://github.com/orbita83/Orbity/pull/368)) |
 
 O arquivo do `versionCode 2` (SHA-256 `6cbd104a86c39f363e6da3733a04cde1dffac0ed3b6567ab39ce88f742b7eeab`), que estava no mesmo computador, também foi lido. Pacote, níveis de API, assinatura, ABIs e alinhamento são iguais. A única diferença de permissões é `MODIFY_AUDIO_SETTINGS`, que só existe no `versionCode 3`.
 
