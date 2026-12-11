@@ -278,7 +278,7 @@ describe("useNewRoutineViewModel (navegação)", () => {
     await act(async () => result.current[1].setName("Inglês"));
     await act(async () => result.current[1].handleLeave());
     expect(result.current[0].name).toBe("");
-    expect(mockSetParams).toHaveBeenCalledWith({ id: "" });
+    expect(mockSetParams).toHaveBeenCalledWith({ id: "", from: "" });
     expect(mockNavigate).toHaveBeenCalledWith("/routines");
   });
 
@@ -289,5 +289,15 @@ describe("useNewRoutineViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].loading).toBe(false));
     await act(async () => result.current[1].handleLeave());
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/routine-details", params: { id: routine.id } });
+  });
+
+  it("#402: com a edição aberta a partir da Início, volta para o detalhe com a mesma origem", async () => {
+    mockParams = { from: "home" };
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await act(async () => result.current[1].handleLeave());
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/routine-details", params: { id: routine.id, from: "home" } });
   });
 });

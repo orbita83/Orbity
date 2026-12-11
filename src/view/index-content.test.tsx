@@ -137,7 +137,7 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     expect(onStartFocus).toHaveBeenCalledTimes(1);
   });
 
-  it("Para hoje: concluir pelo círculo e Ver tudo abre Tarefas", async () => {
+  it("Para hoje: concluir pelo círculo e Ver tarefas abre Tarefas", async () => {
     const items: HomeTodayItem[] = [
       { id: "t1", kind: "task", title: "Lista de cálculo", done: false, categoryIcon: "mathematics", timeRange: "14:00" },
       { id: "r1", kind: "routine", title: "Manhã", done: true, taskCount: 1 },
@@ -154,6 +154,32 @@ describe("HomeScreenContent (ODS 1.4)", () => {
 
     await fireEvent.press(screen.getByRole("link", { name: HOME_COPY["today.seeAllLabel"] }));
     expect(onOpenTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it("#402: o resto da linha de Para hoje é um botão à parte que abre o detalhe", async () => {
+    const items: HomeTodayItem[] = [
+      { id: "t1", kind: "task", title: "Lista de cálculo", done: false, timeRange: "14:00" },
+      { id: "r1", kind: "routine", title: "Manhã", done: false, taskCount: 2 },
+    ];
+    const onToggleTodayItem = jest.fn();
+    const onOpenTodayItem = jest.fn();
+    await renderContent(propsWith({ summary: activeSummary, todayItems: items, onToggleTodayItem, onOpenTodayItem }));
+
+    const task = screen.getByRole("button", { name: "Lista de cálculo, Tarefa · 14:00" });
+    expect(task.props.accessibilityHint).toBe(HOME_COPY["today.openTaskHint"]);
+    await fireEvent.press(task);
+    expect(onOpenTodayItem).toHaveBeenCalledWith(items[0]);
+    expect(onToggleTodayItem).not.toHaveBeenCalled();
+
+    const routine = screen.getByRole("button", { name: "Manhã, Rotina · 2 tarefas" });
+    expect(routine.props.accessibilityHint).toBe(HOME_COPY["today.openRoutineHint"]);
+    await fireEvent.press(routine);
+    expect(onOpenTodayItem).toHaveBeenLastCalledWith(items[1]);
+  });
+
+  it("#402: o link de Para hoje diz para onde leva", () => {
+    expect(HOME_COPY["today.seeAll"]).toBe("Ver tarefas");
+    expect(HOME_COPY["today.seeAllLabel"].startsWith(HOME_COPY["today.seeAll"])).toBe(true);
   });
 
   it("ODS 1.4, passo 7: o aviso da estrela do dia aparece só depois do ganho", async () => {

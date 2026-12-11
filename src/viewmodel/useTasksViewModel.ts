@@ -556,7 +556,7 @@ export const useTasksViewModel = (
   }, []);
 
   const handleOpenTask = useCallback((id: string) => {
-    router.navigate({ pathname: "/task-details", params: { id } });
+    router.navigate({ pathname: "/task-details", params: { id, from: "tasks" } });
   }, []);
 
   return [

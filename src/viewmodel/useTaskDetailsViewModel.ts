@@ -100,7 +100,9 @@ export const useTaskDetailsViewModel = (
   source?: string | TaskDetails | null,
   taskUseCases?: ITaskUseCases,
 ): [TaskDetailsState, TaskDetailsActions] => {
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; from?: string }>();
+  // Aberta pela Início (`from=home`), o voltar leva de volta a ela; senão, a Tarefas.
+  const returnTo = params.from === "home" ? "/" : "/tasks";
   const routeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const resolvedSource = source ?? routeId;
   const isPrototypeMode = typeof resolvedSource === "object" && resolvedSource !== null;
@@ -143,8 +145,8 @@ export const useTaskDetailsViewModel = (
   }, [isPrototypeMode, taskId, useCases]);
 
   const handleBack = useCallback(() => {
-    router.navigate("/tasks");
-  }, []);
+    router.navigate(returnTo);
+  }, [returnTo]);
 
   // Recarrega ao ganhar foco (para refletir edições) e trata o voltar do Android enquanto a tela está em foco.
   useFocusEffect(

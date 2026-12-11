@@ -1,18 +1,19 @@
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   Animated,
   PanResponder,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CosmicIcon } from "./components/CosmicIcon";
 import { CosmicSky } from "./components/CosmicSky";
 import { OnboardingIllustration } from "./components/OnboardingIllustration";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { SecondaryButton } from "./components/SecondaryButton";
+import { TextButton } from "./components/TextButton";
 import {
   formatStepLabel,
   ONBOARDING_COPY,
@@ -40,7 +41,11 @@ export type OnboardingScreenContentProps = {
   onSkip: () => void;
 };
 
-/** Apresentação do onboarding (F0): um passo por vez, com ✕ para pular e indicador de posição. */
+/**
+ * Apresentação do onboarding (F0): um passo por vez, com "Pular" em texto, indicador de posição e o rodapé
+ * com "Voltar" e "Próximo" lado a lado (#401). Ao trocar de passo, o foco do leitor de tela vai para o título
+ * do passo novo, que anuncia a posição e o título (#400).
+ */
 export const OnboardingScreenContent = ({
   step,
   totalSteps,
@@ -63,6 +68,7 @@ export const OnboardingScreenContent = ({
   const [direction, setDirection] = useState(1);
   const animatedStep = useRef(step);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const titleRef = useRef<ComponentRef<typeof Text>>(null);
   if (shownStep !== step) {
     setDirection(step > shownStep ? 1 : -1);
     setShownStep(step);
@@ -71,7 +77,11 @@ export const OnboardingScreenContent = ({
     const stepChanged = animatedStep.current !== step;
     animatedStep.current = step;
     // Cada passo começa no topo, sem herdar a rolagem do anterior.
-    if (stepChanged) scrollRef.current?.scrollTo({ y: 0, animated: false });
+    if (stepChanged) {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+      // O leitor de tela sai do botão tocado e lê o passo novo (WCAG 2.4.3).
+      if (titleRef.current) AccessibilityInfo.sendAccessibilityEvent(titleRef.current, "focus");
+    }
     if (reduceMotion || !stepChanged) {
       enter.setValue(1);
       return;
@@ -126,26 +136,16 @@ export const OnboardingScreenContent = ({
       <CosmicSky />
 
       <View style={styles.header}>
-        <Text
-          allowFontScaling
-          accessibilityLiveRegion="polite"
-          style={styles.stepLabel}
-        >
+        {/* A posição é anunciada junto com o título do passo, que recebe o foco ao trocar de passo. */}
+        <Text allowFontScaling importantForAccessibility="no" accessibilityElementsHidden style={styles.stepLabel}>
           {stepLabel}
         </Text>
-        <Pressable
-          accessibilityRole="button"
+        <TextButton
+          label={ONBOARDING_COPY.skipText}
           accessibilityLabel={ONBOARDING_COPY.skip}
           accessibilityHint={ONBOARDING_COPY.skipHint}
           onPress={onSkip}
-          style={({ pressed }) => [styles.skip, pressed && styles.skipPressed]}
-        >
-          <CosmicIcon
-            name="close"
-            color={theme.color["on-surface"]}
-            size={theme.size.iconLg - theme.space.sm}
-          />
-        </Pressable>
+        />
       </View>
 
       <View style={styles.stage} {...swipe.panHandlers}>
@@ -160,7 +160,9 @@ export const OnboardingScreenContent = ({
             <OnboardingIllustration step={step} />
             <View style={styles.copy}>
               <Text
+                ref={titleRef}
                 accessibilityRole="header"
+                accessibilityLabel={`${stepLabel}: ${copy.title}`}
                 allowFontScaling
                 style={styles.title}
               >
@@ -192,30 +194,25 @@ export const OnboardingScreenContent = ({
             />
           ))}
         </View>
-        {step > 1 ? (
-          // Alternativa de toque simples ao deslize para a direita (WCAG 2.5.1).
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={ONBOARDING_COPY.back}
-            accessibilityHint={ONBOARDING_COPY.backHint}
-            onPress={onBack}
-            style={({ pressed }) => [
-              styles.back,
-              pressed && styles.skipPressed,
-            ]}
-          >
-            <Text allowFontScaling style={styles.backLabel}>
-              {ONBOARDING_COPY.back}
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={styles.back} />
-        )}
-        <PrimaryButton
-          label={isLastStep ? ONBOARDING_COPY.start : ONBOARDING_COPY.next}
-          onPress={onNext}
-          theme={theme}
-        />
+        <View style={styles.actions}>
+          {step > 1 ? (
+            // Alternativa de toque simples ao deslize para a direita (WCAG 2.5.1).
+            <View style={styles.action}>
+              <SecondaryButton
+                label={ONBOARDING_COPY.back}
+                accessibilityHint={ONBOARDING_COPY.backHint}
+                onPress={onBack}
+              />
+            </View>
+          ) : null}
+          <View style={styles.action}>
+            <PrimaryButton
+              label={isLastStep ? ONBOARDING_COPY.start : ONBOARDING_COPY.next}
+              onPress={onNext}
+              theme={theme}
+            />
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -229,17 +226,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: theme.space.lg,
     paddingLeft: theme.space.lg,
-    paddingRight: theme.space.md,
+    paddingRight: theme.space.sm,
   },
   stepLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
-  skip: {
-    width: theme.target.minSize,
-    height: theme.target.minSize,
-    borderRadius: theme.radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  skipPressed: { opacity: theme.feedback.pressedOpacity },
   stage: { flex: 1 },
   body: {
     flexGrow: 1,
@@ -260,17 +249,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   footer: {
-    gap: theme.space.lg,
+    gap: theme.space.md,
     paddingHorizontal: theme.space.md,
     paddingBottom: theme.space.lg + theme.space.sm,
   },
-  back: {
-    minHeight: theme.target.minSize,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: theme.radius.md,
-  },
-  backLabel: { ...theme.font.label, color: cosmicColors.focus },
+  // Voltar e Próximo dividem a linha; no passo 1, Próximo ocupa a linha toda.
+  actions: { flexDirection: "row", alignItems: "stretch" },
+  action: { flex: 1 },
   dots: {
     flexDirection: "row",
     justifyContent: "center",

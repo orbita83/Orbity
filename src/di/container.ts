@@ -220,7 +220,7 @@ export type AppDataSources = {
   profile: IProfileDataSource;
   achievements: IAchievementDataSource;
   onboarding: IOnboardingDataSource;
-  /** Opcional: sem ela (testes e composições parciais), as telas releem tudo ao ganhar foco. */
+  /** Opcional: sem ela (testes e composições parciais), a Início e Tarefas releem tudo ao ganhar foco. */
   dataVersion?: IDataVersionDataSource;
 };
 
@@ -352,6 +352,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           dayChange: IDayChangeService;
           stars: IStarDataSource;
           focusSessions: IFocusSessionDataSource;
+          dataVersion?: IDataVersionDataSource;
         }) =>
           new HomeUseCases(
             deps.dailyActivity,
@@ -360,6 +361,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
             deps.dayChange,
             deps.stars,
             deps.focusSessions,
+            deps.dataVersion,
           ),
         {
           dailyActivity: dataSources.dailyActivity,
@@ -368,6 +370,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           dayChange: services.dayChange,
           stars: dataSources.stars,
           focusSessions: dataSources.focusSessions,
+          dataVersion: dataSources.dataVersion,
         },
       ),
       focus: composeUseCase(

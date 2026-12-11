@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Animated } from "react-native";
+import { AccessibilityInfo, Animated } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { OnboardingScreenContent, type OnboardingScreenContentProps } from "@/view/onboarding-content";
-import { ONBOARDING_COPY, ONBOARDING_STEPS } from "@/view/onboardingCopy";
+import { formatStreakSummary, ONBOARDING_COPY, ONBOARDING_STEPS } from "@/view/onboardingCopy";
 import { PUNITIVE_TERMS } from "@/view/homeCopy";
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
@@ -31,10 +31,11 @@ describe("OnboardingScreenContent", () => {
     await renderContent({ step, isLastStep: step === 4 });
     const copy = ONBOARDING_STEPS[step - 1];
 
-    expect(screen.getByRole("header", { name: copy.title })).toBeTruthy();
+    // O título anuncia a posição junto, já que é ele que recebe o foco ao trocar de passo.
+    expect(screen.getByRole("header", { name: `Passo ${step} de 4: ${copy.title}` })).toBeTruthy();
     expect(screen.getByText(copy.body)).toBeTruthy();
-    expect(screen.getAllByText(`Passo ${step} de 4`).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText(`Passo ${step} de 4`, { exact: true })).toBeTruthy();
+    expect(screen.getByText(`Passo ${step} de 4`, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: `Passo ${step} de 4` })).toBeTruthy();
   });
 
   it("não anima a primeira entrada e só desliza quando o passo muda", async () => {
@@ -56,6 +57,42 @@ describe("OnboardingScreenContent", () => {
 
     expect(timing).toHaveBeenCalledTimes(1);
     timing.mockRestore();
+  });
+
+  it("leva o foco do leitor de tela ao título quando o passo muda", async () => {
+    const send = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => undefined);
+    const props = { step: 1, totalSteps: 4, isLastStep: false, reduceMotion: true, onNext: jest.fn(), onBack: jest.fn(), onSkip: jest.fn() };
+    const view = await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <OnboardingScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+    expect(send).not.toHaveBeenCalled();
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <OnboardingScreenContent {...props} step={2} />
+      </SafeAreaProvider>,
+    );
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][1]).toBe("focus");
+    send.mockRestore();
+  });
+
+  it.each([
+    [1, ONBOARDING_COPY.welcome],
+    [2, ONBOARDING_COPY.plan.summary],
+    [3, formatStreakSummary()],
+    [4, ONBOARDING_COPY.focus.summary],
+  ])("lê a ilustração do passo %i como uma imagem com resumo", async (step, summary) => {
+    await renderContent({ step, isLastStep: step === 4 });
+
+    expect(screen.getByRole("image", { name: summary })).toBeTruthy();
+  });
+
+  it("resume a semana do passo 3 com os dias marcados por extenso", () => {
+    expect(formatStreakSummary()).toBe("Exemplo: sequência de 3 dias, com segunda, terça e quarta marcadas.");
   });
 
   it("avança pelo botão Próximo", async () => {
@@ -86,16 +123,20 @@ describe("OnboardingScreenContent", () => {
     expect(screen.queryByRole("button", { name: ONBOARDING_COPY.next })).toBeNull();
   });
 
-  it("permite pular em qualquer passo pelo ✕, com nome acessível", async () => {
+  it("permite pular em qualquer passo pelo botão Pular, com nome acessível que começa pelo texto visível", async () => {
     const props = await renderContent({ step: 2 });
 
+    expect(screen.getByText(ONBOARDING_COPY.skipText)).toBeTruthy();
+    expect(ONBOARDING_COPY.skip.startsWith(ONBOARDING_COPY.skipText)).toBe(true);
     await fireEvent.press(screen.getByRole("button", { name: ONBOARDING_COPY.skip }));
 
     expect(props.onSkip).toHaveBeenCalledTimes(1);
   });
 
   it("não usa termos punitivos", () => {
-    const texts = [...ONBOARDING_STEPS.flatMap((step) => [step.title, step.body])].join(" ").toLowerCase();
+    const texts = [...ONBOARDING_STEPS.flatMap((step) => [step.title, step.body]), formatStreakSummary()]
+      .join(" ")
+      .toLowerCase();
 
     PUNITIVE_TERMS.forEach((term) => expect(texts).not.toContain(term.toLowerCase()));
   });

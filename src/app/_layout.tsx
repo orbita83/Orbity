@@ -1,4 +1,5 @@
 import { Tabs } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { themes } from "@/view/theme/tokens";
@@ -10,6 +11,13 @@ import { OnboardingGate } from "@/view/components/OnboardingGate";
 // Fundo da janela raiz na cor da barra de abas (navbar.bg): é o que o Android mostra atrás da
 // barra de navegação do sistema, que assim continua a MainTabBar em vez de ficar branca.
 void SystemUI.setBackgroundColorAsync(themes.cosmic.navbar.bg);
+
+// A splash nativa fica até o OnboardingGate saber se a apresentação deve aparecer (#396). O gate sempre
+// termina (sucesso, falha ou prazo), então a splash nunca fica presa; erros do módulo nativo são ignorados.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+const hideNativeSplash = () => {
+  SplashScreen.hideAsync().catch(() => undefined);
+};
 
 const RootLayout = () => (
   <>
@@ -46,7 +54,7 @@ const RootLayout = () => (
     {/* Toast global de conquista desbloqueada, sobre todas as telas (#216, conquistas.md D5). */}
     <AchievementToastHost />
     {/* Primeira abertura: leva à apresentação (F0) e cobre a tela até saber se ela deve aparecer. */}
-    <OnboardingGate />
+    <OnboardingGate onReady={hideNativeSplash} />
   </>
 );
 
