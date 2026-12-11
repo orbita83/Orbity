@@ -123,6 +123,7 @@ export class FocusUseCases implements IFocusUseCases {
     readonly targetId: string;
     readonly durationMinutes?: number;
   }): Promise<FocusSession> {
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const duration = input.durationMinutes ?? DEFAULT_FOCUS_DURATION;
     if (!isFocusDuration(duration)) {
       throw new ValidationError(INVALID_DURATION_ERROR, "duration");
@@ -172,6 +173,7 @@ export class FocusUseCases implements IFocusUseCases {
   }
 
   async pauseSession(): Promise<FocusSession> {
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     if (active.status === "paused") {
       return active;
@@ -183,6 +185,7 @@ export class FocusUseCases implements IFocusUseCases {
   }
 
   async resumeSession(): Promise<FocusSession> {
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     if (active.status === "running") {
       return active;
@@ -194,6 +197,7 @@ export class FocusUseCases implements IFocusUseCases {
   }
 
   async advanceCycle(): Promise<FocusSession> {
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     const advanced = advanceFocusSessionPhase(active, this.clock.now());
     await this.focusSessions.save(advanced);
@@ -202,6 +206,7 @@ export class FocusUseCases implements IFocusUseCases {
   }
 
   async endSession(): Promise<FocusSession | null> {
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.focusSessions.getActive();
     if (!active) {
       await this.cancelCycleNotification();

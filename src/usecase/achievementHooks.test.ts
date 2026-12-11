@@ -90,6 +90,39 @@ describe("verificação de conquistas depois das ações (conquistas.md D1 e D9)
     expect(checkAfterAction).toHaveBeenCalledTimes(1);
   });
 
+  it("reabrir logo depois de concluir espera a verificação das conquistas da conclusão (#398)", async () => {
+    const tasks = new MemoryTaskDataSource();
+    await tasks.create(createTaskFixture({ id: "t1", completed: false }));
+    const { achievements, checkAfterAction } = fakeAchievements();
+    let finishCheck: () => void = () => undefined;
+    let completedWhenChecked: boolean | undefined;
+    checkAfterAction.mockImplementationOnce(async () => {
+      completedWhenChecked = (await tasks.findById("t1"))?.completed;
+      await new Promise<void>((resolve) => (finishCheck = resolve));
+      return [];
+    });
+    const useCases = new TaskUseCases(
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      undefined,
+      new MemoryStarDataSource(),
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+
+    await useCases.toggleTaskCompletion("t1");
+    const reopening = useCases.toggleTaskCompletion("t1");
+    await Promise.resolve();
+    expect((await tasks.findById("t1"))?.completed).toBe(true);
+    finishCheck();
+    await reopening;
+    expect(completedWhenChecked).toBe(true);
+    expect((await tasks.findById("t1"))?.completed).toBe(false);
+  });
+
   it("concluir uma rotina verifica as conquistas uma vez por dia", async () => {
     const tasks = new MemoryTaskDataSource();
     const { achievements, checkAfterAction } = fakeAchievements();

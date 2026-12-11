@@ -143,6 +143,7 @@ export class TaskUseCases implements ITaskUseCases {
   }
 
   async createTask(input: CreateTaskInput): Promise<Task> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const normalized = validateCreateTaskInput(input);
     await this.assertCategoryExists(normalized.category);
     const now = this.clock.now();
@@ -167,6 +168,7 @@ export class TaskUseCases implements ITaskUseCases {
   }
 
   async updateTask(input: UpdateTaskInput): Promise<Task> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const existing = await this.taskDataSource.findById(input.id);
     if (!existing) {
       throw new ValidationError("Tarefa não encontrada.");
@@ -236,6 +238,7 @@ export class TaskUseCases implements ITaskUseCases {
   }
 
   async toggleTaskCompletion(id: string): Promise<Task> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const existing = await this.taskDataSource.findById(id);
     if (!existing) {
       throw new ValidationError("Tarefa não encontrada.");
@@ -297,6 +300,7 @@ export class TaskUseCases implements ITaskUseCases {
   }
 
   async deleteTasks(ids: readonly string[]): Promise<void> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const uniqueIds = [...new Set(ids)];
     if (uniqueIds.length === 0) {
       return;
@@ -329,6 +333,7 @@ export class TaskUseCases implements ITaskUseCases {
   private remindersReconciled = false;
 
   async reconcileRemindersIfPermissionGranted(): Promise<void> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     if (!this.notificationService) {
       return;
     }
@@ -347,6 +352,7 @@ export class TaskUseCases implements ITaskUseCases {
   }
 
   async reconcileScheduledReminders(): Promise<void> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     if (!this.notificationService) {
       return;
     }
