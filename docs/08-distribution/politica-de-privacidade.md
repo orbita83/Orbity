@@ -127,6 +127,10 @@ Ao mudar dados, permissões, SDKs ou serviços, revisar também a auditoria #79 
 
 ## Evidências e situação dos requisitos
 
+**Situação em 11/12/2026:** a página está publicada desde 30/11/2026 e o acesso pelo app foi testado no `0.1.0`, `versionCode 2`, por relato do operador. A revisão do texto para a versão 0.2.0 depende da aprovação e do merge do seu PR. O vínculo no Console continua na [#177](https://github.com/orbita83/Orbity/issues/177), e a avaliação de GP17 e GP18 segue na [#79](https://github.com/orbita83/Orbity/issues/79).
+
+**Registro histórico de 28/11/2026, anterior à publicação:**
+
 GP17 tem acesso implementado e testes com dublês; publicação e execução externa em Android ainda não comprovadas. GP18 tem HTML e URL definidos, mas publicação, adequação final e vínculo no Console ainda pendentes. Nenhum dos dois é marcado como atendido nesta entrega. A disponibilidade da URL não foi comprovada pela consulta web de 28/11/2026; isso não é diagnóstico de status HTTP específico.
 
 Resultados dos comandos locais e SHA da implementação são consolidados no PR e no comentário de entrega da #176. Aprovação humana, publicação manual e validação externa permanecem necessárias para o fechamento.
