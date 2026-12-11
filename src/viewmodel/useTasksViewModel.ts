@@ -180,6 +180,10 @@ export const useTasksViewModel = (
   const mountedRef = useRef(true);
   // Versão dos dados na última leitura: voltar à aba sem gravações no meio não relê o banco (#407).
   const lastReadVersionRef = useRef<number | undefined>(undefined);
+  // Só a leitura mais recente publica a lista: uma antiga não sobrescreve dados mais novos.
+  const latestReadRef = useRef(0);
+  // Muda ao sair da aba ou trocar de filtro: uma conclusão que responde depois não volta para a lista principal.
+  const visitRef = useRef(0);
   const pendingDeletionRef = useRef<{
     ids: string[];
     items: TaskListItem[];
@@ -206,6 +210,8 @@ export const useTasksViewModel = (
       return;
     }
     setErrorKey(null);
+    const request = ++latestReadRef.current;
+    const isLatest = () => request === latestReadRef.current;
     lastReadVersionRef.current = useCases.dataVersion?.();
     try {
       const [loaded, loadedCategories] = await Promise.all([
@@ -213,19 +219,20 @@ export const useTasksViewModel = (
         useCases.listCategories(),
       ]);
       await useCases.reconcileScheduledReminders?.();
-      if (mountedRef.current) {
+      if (mountedRef.current && isLatest()) {
         const pendingIds = pendingDeletionRef.current?.ids ?? [];
         const mapped = loaded.map(toTaskListItem);
         setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
         setCategories(loadedCategories);
       }
     } catch (caught) {
+      if (!isLatest()) return;
       lastReadVersionRef.current = undefined;
       if (mountedRef.current) {
         setErrorKey(resolveErrorKey(caught, "error.load"));
       }
     } finally {
-      if (mountedRef.current) {
+      if (mountedRef.current && isLatest()) {
         setLoading(false);
       }
     }
@@ -236,6 +243,8 @@ export const useTasksViewModel = (
       return;
     }
     let active = true;
+    const request = ++latestReadRef.current;
+    const isLatest = () => active && request === latestReadRef.current;
     lastReadVersionRef.current = useCases.dataVersion?.();
     Promise.all([
       useCases.listTasks(),
@@ -243,7 +252,7 @@ export const useTasksViewModel = (
     ]).then(
       ([loaded, loadedCategories]) => {
         void useCases.reconcileScheduledReminders?.();
-        if (active) {
+        if (isLatest()) {
           const pendingIds = pendingDeletionRef.current?.ids ?? [];
           const mapped = loaded.map(toTaskListItem);
           setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
@@ -253,11 +262,10 @@ export const useTasksViewModel = (
         }
       },
       (caught: unknown) => {
+        if (!isLatest()) return;
         lastReadVersionRef.current = undefined;
-        if (active) {
-          setErrorKey(resolveErrorKey(caught, "error.load"));
-          setLoading(false);
-        }
+        setErrorKey(resolveErrorKey(caught, "error.load"));
+        setLoading(false);
       },
     );
     return () => {
@@ -265,7 +273,13 @@ export const useTasksViewModel = (
     };
   }, [isPrototypeMode, useCases]);
 
-  const sortedTasks = useMemo(() => filterAndSortTasks(items, filter), [filter, items]);
+  // Em "Todos", a concluída nesta visita ordena como pendente: fica riscada no mesmo lugar (#406).
+  const sortedTasks = useMemo(() => {
+    if (filter !== "all" || justCompletedIds.length === 0) return filterAndSortTasks(items, filter);
+    const byId = new Map(items.map((task) => [task.id, task]));
+    const forSort = items.map((task) => (justCompletedIds.includes(task.id) ? { ...task, completed: false } : task));
+    return filterAndSortTasks(forSort, filter).map((task) => byId.get(task.id) ?? task);
+  }, [filter, items, justCompletedIds]);
   const visibleTasks = useMemo(
     () =>
       filter === "all"
@@ -283,6 +297,7 @@ export const useTasksViewModel = (
     [completedExpanded, completedTasks, visibleTasks],
   );
   const selectFilter = useCallback((next: TaskFilter) => {
+    visitRef.current += 1;
     setJustCompletedIds([]);
     setFilter(next);
   }, []);
@@ -318,11 +333,12 @@ export const useTasksViewModel = (
       }
       void (async () => {
         setErrorKey(null);
+        const visit = visitRef.current;
         try {
           const updated = await useCases.toggleTaskCompletion(id);
           if (mountedRef.current) {
             const mapped = toTaskListItem(updated);
-            rememberCompletion(id, mapped.completed);
+            if (visit === visitRef.current) rememberCompletion(id, mapped.completed);
             setItems((current) => current.map((task) => (task.id === id ? mapped : task)));
           }
         } catch (caught) {
@@ -504,9 +520,15 @@ export const useTasksViewModel = (
       // Sem gravações desde a última leitura, a lista já está em dia (#407).
       if (version === undefined || version !== lastReadVersionRef.current) {
         void reload();
+      } else {
+        // Sem gravação, a lista não é relida; só os lembretes, se a permissão foi ligada nas configurações.
+        void useCases.reconcileRemindersIfPermissionGranted?.();
       }
       // Ao sair da aba, as concluídas desta visita vão para o grupo "Concluídas".
-      return () => setJustCompletedIds([]);
+      return () => {
+        visitRef.current += 1;
+        setJustCompletedIds([]);
+      };
     }, [reload, useCases]),
   );
 

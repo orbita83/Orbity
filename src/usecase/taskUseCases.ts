@@ -302,12 +302,33 @@ export class TaskUseCases implements ITaskUseCases {
     }
   }
 
+  /** Última permissão de notificações vista ao reconciliar; `undefined` antes da primeira consulta. */
+  private lastPermissionStatus: NotificationPermissionStatus | undefined;
+
+  async reconcileRemindersIfPermissionGranted(): Promise<void> {
+    if (!this.notificationService) {
+      return;
+    }
+    let status: NotificationPermissionStatus;
+    try {
+      status = await this.notificationService.getPermissionStatus();
+    } catch {
+      return;
+    }
+    const before = this.lastPermissionStatus;
+    this.lastPermissionStatus = status;
+    if (status === "granted" && before !== undefined && before !== "granted") {
+      await this.reconcileScheduledReminders();
+    }
+  }
+
   async reconcileScheduledReminders(): Promise<void> {
     if (!this.notificationService) {
       return;
     }
     try {
       const status = await this.notificationService.getPermissionStatus();
+      this.lastPermissionStatus = status;
       if (status !== "granted") {
         return;
       }

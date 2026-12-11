@@ -26,6 +26,11 @@ export interface ITaskUseCases {
   /** Sincroniza os lembretes agendados no sistema com as tarefas avulsas abertas que possuem horário futuro (RF-0021, RN-0011). */
   reconcileScheduledReminders?(): Promise<void>;
   /**
+   * Reconcilia os lembretes só se a permissão de notificações passou a valer desde a última consulta
+   * (ex.: o estudante a ligou nas configurações). Barato quando nada mudou: só consulta a permissão.
+   */
+  reconcileRemindersIfPermissionGranted?(): Promise<void>;
+  /**
    * Versão dos dados salvos (muda a cada gravação), para a lista pular a releitura quando nada mudou (#407).
    * `undefined` quando a composição não tem a versão: aí a lista relê sempre.
    */

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { themes, type OrbityTheme } from "../theme/tokens";
 import { PrimaryButton } from "./PrimaryButton";
 
@@ -21,9 +22,11 @@ export type ExtendedFabProps = {
  */
 export const ExtendedFab = ({ label, onPress, icon, theme = themes.cosmic, onLayout, testID }: ExtendedFabProps) => {
   const styles = createStyles(theme);
+  // Em paisagem, a barra do sistema pode ficar à direita: o afastamento soma a área segura.
+  const insets = useSafeAreaInsets();
 
   return (
-    <View pointerEvents="box-none" style={styles.anchor} onLayout={onLayout} testID={testID}>
+    <View pointerEvents="box-none" style={[styles.anchor, { right: theme.space.md + insets.right }]} onLayout={onLayout} testID={testID}>
       <PrimaryButton theme={theme} label={label} icon={icon} onPress={onPress} elevated />
     </View>
   );
