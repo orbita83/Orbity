@@ -155,6 +155,61 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     expect(result.current[0].planetFocusStage).toBe(0);
   });
 
+  it("pausa e retoma na hora e volta ao estado anterior se a gravação falhar (#398)", async () => {
+    const { useCases, tasks, emitAppState } = createHarness();
+    await tasks.create(createTaskFixture({ id: "t-1", title: "Física Quântica" }));
+    const { result } = await renderHook(() => useFocusSessionViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    // No Jest o AppState não começa ativo; com o app em primeiro plano, a falha dispara a recarga de recuperação.
+    await act(async () => {
+      emitAppState("active");
+    });
+    await act(async () => {
+      await result.current[1].start();
+    });
+
+    let settle: (() => void) | null = null;
+    const realPause = useCases.pauseSession.bind(useCases);
+    jest.spyOn(useCases, "pauseSession").mockImplementationOnce(
+      () => new Promise((resolve) => (settle = () => resolve(realPause()))),
+    );
+    let pausing: Promise<void> = Promise.resolve();
+    await act(async () => {
+      pausing = result.current[1].pause();
+    });
+    // Ainda gravando: o cronômetro já está pausado.
+    expect(result.current[0].activeSession?.status).toBe("paused");
+    await act(async () => {
+      settle?.();
+      await pausing;
+    });
+    expect(result.current[0].activeSession?.status).toBe("paused");
+
+    jest.spyOn(useCases, "resumeSession").mockRejectedValueOnce(new DataSourceError("falhou"));
+    // A recarga de recuperação fica presa até o teste liberar, para conferir o estado depois dela.
+    const realLoad = useCases.loadSnapshot.bind(useCases);
+    let releaseLoad!: () => void;
+    let recovery: Promise<unknown> | null = null;
+    const loadSpy = jest.spyOn(useCases, "loadSnapshot").mockImplementationOnce(() => {
+      recovery = new Promise<void>((resolve) => (releaseLoad = resolve)).then(() => realLoad());
+      return recovery as ReturnType<typeof realLoad>;
+    });
+    await act(async () => {
+      await result.current[1].resume();
+    });
+    expect(result.current[0].activeSession?.status).toBe("paused");
+    expect(result.current[0].errorKey).toBe("error.action");
+
+    // A recarga reconcilia a sessão salva e não apaga o aviso da falha.
+    expect(loadSpy).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      releaseLoad();
+      await recovery;
+    });
+    expect(result.current[0].activeSession?.status).toBe("paused");
+    expect(result.current[0].errorKey).toBe("error.action");
+  });
+
   it("inicia, pausa, retoma, recalcula ao voltar do segundo plano e evolui o planeta conforme RN-0006", async () => {
     const { useCases, tasks, setNow, emitAppState } = createHarness();
     await tasks.create(createTaskFixture({ id: "t-1", title: "Física Quântica" }));
@@ -695,6 +750,40 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       });
       await waitFor(() => expect(active.size).toBe(1));
       expect(result.current[0].keepAwakeNoticeVisible).toBe(false);
+    });
+
+    it("a retomada otimista não liga a tela acesa antes de a gravação terminar (#398)", async () => {
+      const { result, useCases, active, calls } = await setup();
+      await waitFor(() => expect(active.size).toBe(1));
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      await waitFor(() => expect(active.size).toBe(0));
+
+      const realResume = useCases.resumeSession.bind(useCases);
+      let releaseResume!: () => void;
+      const resumeGate = new Promise<void>((resolve) => {
+        releaseResume = resolve;
+      });
+      jest.spyOn(useCases, "resumeSession").mockImplementationOnce(async () => {
+        await resumeGate;
+        return realResume();
+      });
+
+      const callsBeforeResume = calls.length;
+      let resuming!: Promise<void>;
+      await act(async () => {
+        resuming = result.current[1].resume();
+      });
+      // O cronômetro já roda na tela, mas a tela acesa espera a sessão salva.
+      expect(result.current[0].activeSession?.status).toBe("running");
+      expect(calls.slice(callsBeforeResume).some(([, on]) => on)).toBe(false);
+
+      await act(async () => {
+        releaseResume();
+        await resuming;
+      });
+      await waitFor(() => expect(active.size).toBe(1));
     });
 
     it("a confirmação de uma sessão pausada não autoriza a tela acesa depois que o retomar muda a sessão", async () => {

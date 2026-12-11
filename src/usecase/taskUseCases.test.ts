@@ -354,17 +354,21 @@ describe("TaskUseCases — lembretes de tarefas agendadas (RF-0021, RN-0011, iss
     expect(await notifications.listScheduled()).toHaveLength(1);
 
     await useCases.toggleTaskCompletion(created.id);
+    await useCases.whenSideEffectsSettled();
     expect(await notifications.listScheduled()).toEqual([]);
 
     // Reabre ainda antes das 14:00 -> reagenda
     await useCases.toggleTaskCompletion(created.id);
+    await useCases.whenSideEffectsSettled();
     expect(await notifications.listScheduled()).toHaveLength(1);
 
     // Conclui novamente e tenta reabrir depois das 14:00 -> não agenda
     await useCases.toggleTaskCompletion(created.id);
+    await useCases.whenSideEffectsSettled();
     expect(await notifications.listScheduled()).toEqual([]);
     setNow("2026-11-15T15:00:00-03:00");
     await useCases.toggleTaskCompletion(created.id);
+    await useCases.whenSideEffectsSettled();
     expect(await notifications.listScheduled()).toEqual([]);
   });
 

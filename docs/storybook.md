@@ -71,3 +71,13 @@ concluído.
 
 O catálogo web permite revisar a apresentação, mas a validação de comportamento
 e acessibilidade no Android/iOS deve ocorrer no aplicativo nativo.
+
+## Teste de fumaça
+
+`npm run test:storybook` abre cada história do build estático num Chromium e falha se alguma quebrar ao abrir (#403). O CI roda esse passo depois do `build-storybook`. Para rodar localmente:
+
+```sh
+npx playwright install chromium   # só na primeira vez; no Linux, use --with-deps
+npm run build-storybook
+npm run test:storybook
+```

@@ -184,6 +184,7 @@ export const useTasksViewModel = (
   const latestReadRef = useRef(0);
   // Muda ao sair da aba ou trocar de filtro: uma conclusão que responde depois não volta para a lista principal.
   const visitRef = useRef(0);
+  const pendingTogglesRef = useRef(new Set<string>());
   const pendingDeletionRef = useRef<{
     ids: string[];
     items: TaskListItem[];
@@ -331,9 +332,20 @@ export const useTasksViewModel = (
         setItems((current) => current.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task)));
         return;
       }
+      // Um toque por vez em cada tarefa: com a gravação anterior pendente, a tela mostraria um estado não salvo,
+      // e a reversão de uma falha poderia restaurar outra marcação otimista (#398).
+      if (pendingTogglesRef.current.has(id)) return;
+      const target = items.find((task) => task.id === id);
+      const wasJustCompleted = justCompletedIds.includes(id);
+      pendingTogglesRef.current.add(id);
       void (async () => {
         setErrorKey(null);
         const visit = visitRef.current;
+        // Marca na hora (#398): a gravação confirma o estado salvo e, se falhar, desfaz a marcação.
+        if (target) {
+          rememberCompletion(id, !target.completed);
+          setItems((current) => current.map((task) => (task.id === id ? { ...task, completed: !target.completed } : task)));
+        }
         try {
           const updated = await useCases.toggleTaskCompletion(id);
           if (mountedRef.current) {
@@ -343,12 +355,23 @@ export const useTasksViewModel = (
           }
         } catch (caught) {
           if (mountedRef.current) {
+            if (target) {
+              // Volta ao grupo de antes: reabrir uma concluída que falha não a leva para a lista principal.
+              if (visit === visitRef.current) rememberCompletion(id, wasJustCompleted);
+              const revert = (task: TaskListItem) => (task.id === id ? { ...task, completed: target.completed } : task);
+              setItems((current) => current.map(revert));
+              // Excluída enquanto gravava: o "Desfazer" devolve o valor salvo, não o otimista.
+              const pending = pendingDeletionRef.current;
+              if (pending) pending.items = pending.items.map(revert);
+            }
             setErrorKey(resolveErrorKey(caught, "error.save"));
           }
+        } finally {
+          pendingTogglesRef.current.delete(id);
         }
       })();
     },
-    [isPrototypeMode, items, rememberCompletion, useCases],
+    [isPrototypeMode, items, justCompletedIds, rememberCompletion, useCases],
   );
 
   const startSelection = useCallback((id: string) => setSelectedIds([id]), []);

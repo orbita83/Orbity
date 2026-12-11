@@ -162,6 +162,7 @@ describe("container da aplicação", () => {
 
     const task = await tasks.createTask({ title: "Revisar Geometria" });
     await tasks.toggleTaskCompletion(task.id);
+    await tasks.whenSideEffectsSettled?.();
 
     expect(listener).toHaveBeenCalledWith([expect.objectContaining({ id: "first-task" })]);
     expect(await streak.getStarCount()).toBe(1);
