@@ -75,6 +75,36 @@ describe("useTasksViewModel", () => {
     expect(ids(result.current[0].visibleTasks)).toEqual(["a", "b", "c"]);
   });
 
+  it("#406: em Todos, as concluídas ficam num grupo fechado no fim; o filtro Concluídas mostra todas", async () => {
+    const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["a", "b", "c"]);
+    expect(ids(result.current[0].completedTasks)).toEqual(["d"]);
+    expect(result.current[0].completedExpanded).toBe(false);
+
+    await act(async () => result.current[1].toggleCompletedGroup());
+    expect(result.current[0].completedExpanded).toBe(true);
+    await act(async () => result.current[1].toggleSelectAll());
+    expect(result.current[0].selectedIds).toEqual(["a", "b", "c", "d"]);
+    await act(async () => result.current[1].cancelSelection());
+
+    await act(async () => result.current[1].selectFilter("completed"));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["d"]);
+    expect(result.current[0].completedTasks).toEqual([]);
+  });
+
+  it("#406: a tarefa concluída nesta visita fica riscada na lista e vai para o grupo ao trocar de filtro ou sair da aba", async () => {
+    const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
+    await act(async () => result.current[1].toggleCompleted("a"));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["b", "c", "a"]);
+    expect(result.current[0].visibleTasks[2].completed).toBe(true);
+    expect(ids(result.current[0].completedTasks)).toEqual(["d"]);
+
+    // Trocar de filtro (ou sair da aba) leva as concluídas desta visita para o grupo.
+    await act(async () => result.current[1].selectFilter("all"));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["b", "c"]);
+    expect(ids(result.current[0].completedTasks).sort()).toEqual(["a", "d"]);
+  });
+
   it("concluir e desmarcar atualiza a contagem de pendentes", async () => {
     const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
     await act(async () => result.current[1].toggleCompleted("a"));
@@ -93,8 +123,9 @@ describe("useTasksViewModel", () => {
     await act(async () => result.current[1].toggleSelected("b"));
     expect(result.current[0].selectedIds).toEqual(["c"]);
 
+    // #406: "d" está concluída, no grupo fechado; marcar todas pega só o que está à vista.
     await act(async () => result.current[1].toggleSelectAll());
-    expect(result.current[0].selectedIds).toEqual(["a", "b", "c", "d"]);
+    expect(result.current[0].selectedIds).toEqual(["a", "b", "c"]);
     expect(result.current[0].allSelected).toBe(true);
 
     // ODS 1.4: com todas marcadas, "Limpar" desmarca todas e a seleção continua aberta.

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TaskFilter, TasksActions, TasksState } from "../viewmodel/useTasksViewModel";
 import { TaskCard } from "./components/TaskCard";
@@ -25,9 +25,13 @@ const FILTERS: readonly FilterChipOption<TaskFilter>[] = [
   { id: "completed", label: TASKS_COPY["filter.completed"] },
 ];
 
-export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice"> &
-  Omit<TasksActions, "handleCreateTask" | "handleEditTask" | "handleOpenTask" | "undoDelete"> & {
+export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice" | "completedTasks" | "completedExpanded"> &
+  Omit<TasksActions, "handleCreateTask" | "handleEditTask" | "handleOpenTask" | "undoDelete" | "toggleCompletedGroup"> & {
     deletedTasksNotice?: TasksState["deletedTasksNotice"];
+    /** Grupo "Concluídas (N)" no fim de "Todos" (#406). */
+    completedTasks?: TasksState["completedTasks"];
+    completedExpanded?: boolean;
+    toggleCompletedGroup?: TasksActions["toggleCompletedGroup"];
     undoDelete?: TasksActions["undoDelete"];
     onCreateTask: () => void;
     onEditTask?: (id: string) => void;
@@ -35,8 +39,12 @@ export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice"> &
     onOpenTask?: (id: string) => void;
   };
 
-// Estado vazio por filtro (ODS 1.3): sem registros, só pendentes ou só concluídas.
+// Estado vazio por filtro (ODS 1.3): sem registros, só pendentes ou só concluídas. Em "Todos" com só
+// concluídas (no grupo recolhido), vale a mensagem de "em dia" das pendentes (#406).
 const emptyCopyOf = (filter: TaskFilter, totalCount: number) => {
+  if (filter === "all" && totalCount > 0) {
+    return { title: TASKS_COPY["empty.pending.title"], message: TASKS_COPY["empty.pending.message"] };
+  }
   if (totalCount === 0 || filter === "all") return { title: TASKS_COPY["empty.title"], message: TASKS_COPY["empty.message"] };
   return filter === "pending"
     ? { title: TASKS_COPY["empty.pending.title"], message: TASKS_COPY["empty.pending.message"] }
@@ -49,9 +57,34 @@ const summaryOf = (pendingCount: number, totalCount: number) => {
   return pendingCount === 1 ? TASKS_COPY["summary.one"] : formatTasksCopy("summary.other", { n: pendingCount });
 };
 
+/**
+ * Cabeçalho do grupo "Concluídas (N)" no fim de "Todos" (#406): fechado por padrão, abre e fecha a lista das
+ * concluídas. Nada é apagado; o filtro "Concluídas" continua mostrando todas.
+ */
+const CompletedGroupHeader = ({ count, expanded, onToggle }: { count: number; expanded: boolean; onToggle?: () => void }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={formatTasksCopy("completedGroup.label", { n: count })}
+    accessibilityHint={TASKS_COPY["completedGroup.hint"]}
+    accessibilityState={{ expanded }}
+    onPress={onToggle}
+    style={({ pressed }) => [styles.groupHeader, pressed && styles.pressed]}
+  >
+    <Text allowFontScaling style={styles.groupTitle}>
+      {formatTasksCopy("completedGroup.title", { n: count })}
+    </Text>
+    <View style={expanded ? undefined : styles.chevronClosed}>
+      <MaterialSymbol name="expand_less" color={theme.color["on-surface-variant"]} size={theme.navbar.iconSize} />
+    </View>
+  </Pressable>
+);
+
 /** Lista de Tarefas (protótipo 2 e 2.3), só de apresentação: estado e ações chegam por props. */
 export const TasksScreenContent = ({
   visibleTasks,
+  completedTasks = [],
+  completedExpanded = false,
+  toggleCompletedGroup,
   pendingCount,
   totalCount,
   filter,
@@ -90,7 +123,27 @@ export const TasksScreenContent = ({
   const selectionKey = selectedIds.join(",");
   // Menu do "•••" (menu-opcoes.md): uma tarefa por vez; a âncora é só posição na tela.
   const [menu, setMenu] = useState<{ id: string; anchor: OptionsMenuAnchor | null } | null>(null);
-  const menuTask = menu ? visibleTasks.find((task) => task.id === menu.id) : undefined;
+  const menuTask = menu ? [...visibleTasks, ...completedTasks].find((task) => task.id === menu.id) : undefined;
+  const renderTask = (task: TasksScreenContentProps["visibleTasks"][number]) => (
+    <TaskCard
+      key={task.id}
+      theme={theme}
+      title={task.title}
+      dueDate={task.dueLabel}
+      category={task.category ? resolveCategoryDisplay(task.category, categories) : undefined}
+      completed={task.completed}
+      pinned={task.pinned}
+      onToggleCompleted={() => toggleCompleted(task.id)}
+      onPress={onOpenTask ? () => onOpenTask(task.id) : undefined}
+      onLongPress={() => startSelection(task.id)}
+      // ODS 1.3: uma tarefa, pelo "•••"; várias, pelo toque longo. O menu é também a alternativa acessível.
+      onOptionsPress={(anchor) => setMenu({ id: task.id, anchor })}
+      selectionMode={selectionMode}
+      selected={selectedIds.includes(task.id)}
+      selectionKey={selectionKey}
+      onToggleSelected={() => toggleSelected(task.id)}
+    />
+  );
   const closeMenu = () => setMenu(null);
 
   return (
@@ -162,33 +215,14 @@ export const TasksScreenContent = ({
             </View>
           ) : null}
           {loading && visibleTasks.length === 0 ? <SkeletonCards accessibilityLabel={TASKS_COPY.loading} /> : null}
-          {visibleTasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              theme={theme}
-              title={task.title}
-              dueDate={task.dueLabel}
-              category={
-                task.category
-                  ? resolveCategoryDisplay(task.category, categories)
-                  : undefined
-              }
-              completed={task.completed}
-              pinned={task.pinned}
-              onToggleCompleted={() => toggleCompleted(task.id)}
-              onPress={onOpenTask ? () => onOpenTask(task.id) : undefined}
-              onLongPress={() => startSelection(task.id)}
-              // ODS 1.3: uma tarefa, pelo "•••"; várias, pelo toque longo. O menu é também a alternativa acessível.
-              onOptionsPress={(anchor) => setMenu({ id: task.id, anchor })}
-              selectionMode={selectionMode}
-              selected={selectedIds.includes(task.id)}
-              selectionKey={selectionKey}
-              onToggleSelected={() => toggleSelected(task.id)}
-            />
-          ))}
+          {visibleTasks.map(renderTask)}
           {!loading && visibleTasks.length === 0 && !errorKey ? (
             <EmptyOrbitState {...emptyCopyOf(filter, totalCount)} />
           ) : null}
+          {completedTasks.length > 0 ? (
+            <CompletedGroupHeader count={completedTasks.length} expanded={completedExpanded} onToggle={toggleCompletedGroup} />
+          ) : null}
+          {completedExpanded ? completedTasks.map(renderTask) : null}
         </View>
       </ScrollView>
 
@@ -305,6 +339,18 @@ const styles = StyleSheet.create({
   title: { ...theme.font.title, color: theme.color["on-surface"] },
   summary: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
   list: { gap: theme.space.sm },
+  groupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: theme.target.minSize,
+    marginTop: theme.space.sm,
+    paddingHorizontal: theme.primitive["space-4"],
+    borderRadius: theme.radius.md,
+  },
+  groupTitle: { ...theme.font.label, color: theme.color["on-surface-variant"] },
+  chevronClosed: { transform: [{ rotate: "180deg" }] },
+  pressed: { opacity: theme.motion.opacityPressed },
   errorCard: {
     gap: theme.space.md,
     padding: theme.space.md,

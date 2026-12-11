@@ -40,7 +40,7 @@ Os temas claro e escuro preservam os mesmos papéis semânticos. A conclusão é
 | Estado | Aparência (tokens) | Comportamento | Acessibilidade |
 | --- | --- | --- | --- |
 | Pendente | Fundo interno `color.surface`, contorno `color.action`; indicador circular de 24 dp | Chama `onToggleCompleted` ao ativar | Papel checkbox e `checked: false` |
-| Concluído | Fundo `color.action`, marca em `color.surface`, título em `color.on-surface-variant` e risco de 2 dp em `color.action` | Chama `onToggleCompleted` ao ativar; o chamador atualiza `completed` | Papel checkbox e `checked: true` |
+| Concluído | Fundo `color.action`, marca em `color.surface`, título em `color.on-surface-variant` e risco de 2 dp em `color.action` | Chama `onToggleCompleted` ao ativar; o chamador atualiza `completed`. Na lista "Todos", o card fica no lugar até a próxima visita e depois vai para o grupo Concluídas (N) ([05-padroes.md](../05-padroes.md), F5, #406) | Papel checkbox e `checked: true` |
 | Opções disponíveis | Reticências do protótipo | Chama `onOptionsPress`; não abre menu internamente | Papel botão e rótulo contextual com o título |
 | Foco, hover e pressionado | Não especificados para o card | Sem comportamento adicional presumido | Foco nativo permanece disponível |
 

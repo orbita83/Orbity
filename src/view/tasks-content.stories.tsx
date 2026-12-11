@@ -124,6 +124,22 @@ export default meta;
 type Story = StoryObj<TasksScreenContentProps>;
 
 export const Lista: Story = { name: "2 · Lista de tarefas" };
+export const ConcluidasRecolhidas: Story = {
+  name: "2 · Concluídas no grupo recolhido (#406)",
+  args: {
+    visibleTasks: PROTOTYPE_TASKS.filter((task) => !task.completed),
+    completedTasks: PROTOTYPE_TASKS.filter((task) => task.completed),
+    completedExpanded: false,
+  },
+};
+export const ConcluidasAbertas: Story = {
+  name: "2 · Concluídas no grupo aberto (#406)",
+  args: {
+    visibleTasks: PROTOTYPE_TASKS.filter((task) => !task.completed),
+    completedTasks: PROTOTYPE_TASKS.filter((task) => task.completed),
+    completedExpanded: true,
+  },
+};
 export const Vazia: Story = {
   name: "2 · Sem tarefas",
   args: { visibleTasks: [], pendingCount: 0, totalCount: 0 },

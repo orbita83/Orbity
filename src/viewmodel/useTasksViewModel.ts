@@ -33,8 +33,15 @@ export type TaskFilter = DomainTaskFilter;
 export type DeletedTasksNotice = { count: number; title?: string };
 
 export type TasksState = {
-  /** Tarefas do filtro atual: fixadas primeiro, pendentes por data e horário, concluídas no fim (#405). */
+  /**
+   * Tarefas da lista principal do filtro atual: fixadas primeiro, pendentes por data e horário, concluídas no
+   * fim (#405). Em "Todos", só as pendentes e as concluídas nesta visita; as demais concluídas ficam no grupo.
+   */
   visibleTasks: TaskListItem[];
+  /** Grupo "Concluídas (N)" no fim de "Todos" (#406); vazio nos outros filtros. */
+  completedTasks: TaskListItem[];
+  /** O grupo de concluídas está aberto (começa fechado). */
+  completedExpanded: boolean;
   pendingCount: number;
   totalCount: number;
   filter: TaskFilter;
@@ -58,6 +65,8 @@ export type TasksState = {
 };
 
 export type TasksActions = {
+  /** Abre ou fecha o grupo "Concluídas (N)" de "Todos" (#406). */
+  toggleCompletedGroup: () => void;
   selectFilter: (filter: TaskFilter) => void;
   toggleCompleted: (id: string) => void;
   startSelection: (id: string) => void;
@@ -165,6 +174,9 @@ export const useTasksViewModel = (
   const [deletedTasksNotice, setDeletedTasksNotice] = useState<DeletedTasksNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<"error.load" | "error.save" | null>(null);
+  const [completedExpanded, setCompletedExpanded] = useState(false);
+  // Concluídas nesta visita: ficam na lista principal, riscadas, até sair da aba ou trocar de filtro (#406).
+  const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
   const mountedRef = useRef(true);
   const pendingDeletionRef = useRef<{
     ids: string[];
@@ -247,7 +259,34 @@ export const useTasksViewModel = (
     };
   }, [isPrototypeMode, useCases]);
 
-  const visibleTasks = useMemo(() => filterAndSortTasks(items, filter), [filter, items]);
+  const sortedTasks = useMemo(() => filterAndSortTasks(items, filter), [filter, items]);
+  const visibleTasks = useMemo(
+    () =>
+      filter === "all"
+        ? sortedTasks.filter((task) => !task.completed || justCompletedIds.includes(task.id))
+        : sortedTasks,
+    [filter, justCompletedIds, sortedTasks],
+  );
+  const completedTasks = useMemo(
+    () => (filter === "all" ? sortedTasks.filter((task) => task.completed && !justCompletedIds.includes(task.id)) : []),
+    [filter, justCompletedIds, sortedTasks],
+  );
+  // Selecionar todas vale para o que está à vista: com o grupo aberto, as concluídas entram.
+  const selectableTasks = useMemo(
+    () => (completedExpanded ? [...visibleTasks, ...completedTasks] : visibleTasks),
+    [completedExpanded, completedTasks, visibleTasks],
+  );
+  const selectFilter = useCallback((next: TaskFilter) => {
+    setJustCompletedIds([]);
+    setFilter(next);
+  }, []);
+  const toggleCompletedGroup = useCallback(() => setCompletedExpanded((current) => !current), []);
+  const rememberCompletion = useCallback((id: string, completed: boolean) => {
+    setJustCompletedIds((current) => {
+      const others = current.filter((item) => item !== id);
+      return completed ? [...others, id] : others;
+    });
+  }, []);
   const deleteItems = useMemo(() => {
     if (!confirmDeleteVisible) return [];
     const ids = new Set(deleteTargetId ? [deleteTargetId] : (selectedIds ?? []));
@@ -266,6 +305,8 @@ export const useTasksViewModel = (
   const toggleCompleted = useCallback(
     (id: string) => {
       if (isPrototypeMode) {
+        const target = items.find((task) => task.id === id);
+        if (target) rememberCompletion(id, !target.completed);
         setItems((current) => current.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task)));
         return;
       }
@@ -275,6 +316,7 @@ export const useTasksViewModel = (
           const updated = await useCases.toggleTaskCompletion(id);
           if (mountedRef.current) {
             const mapped = toTaskListItem(updated);
+            rememberCompletion(id, mapped.completed);
             setItems((current) => current.map((task) => (task.id === id ? mapped : task)));
           }
         } catch (caught) {
@@ -284,7 +326,7 @@ export const useTasksViewModel = (
         }
       })();
     },
-    [isPrototypeMode, useCases],
+    [isPrototypeMode, items, rememberCompletion, useCases],
   );
 
   const startSelection = useCallback((id: string) => setSelectedIds([id]), []);
@@ -299,12 +341,12 @@ export const useTasksViewModel = (
     setConfirmDeleteVisible(false);
   }, []);
   const allSelected = useMemo(
-    () => visibleTasks.length > 0 && visibleTasks.every((task) => (selectedIds ?? []).includes(task.id)),
-    [selectedIds, visibleTasks],
+    () => selectableTasks.length > 0 && selectableTasks.every((task) => (selectedIds ?? []).includes(task.id)),
+    [selectedIds, selectableTasks],
   );
   const toggleSelectAll = useCallback(
-    () => setSelectedIds(allSelected ? [] : visibleTasks.map((task) => task.id)),
-    [allSelected, visibleTasks],
+    () => setSelectedIds(allSelected ? [] : selectableTasks.map((task) => task.id)),
+    [allSelected, selectableTasks],
   );
 
   const pinSelected = useCallback(() => {
@@ -453,6 +495,8 @@ export const useTasksViewModel = (
   useFocusEffect(
     useCallback(() => {
       void reload();
+      // Ao sair da aba, as concluídas desta visita vão para o grupo "Concluídas".
+      return () => setJustCompletedIds([]);
     }, [reload]),
   );
 
@@ -486,6 +530,8 @@ export const useTasksViewModel = (
   return [
     {
       visibleTasks,
+      completedTasks,
+      completedExpanded,
       pendingCount: items.filter((task) => !task.completed).length,
       totalCount: items.length,
       filter,
@@ -502,7 +548,8 @@ export const useTasksViewModel = (
       errorKey,
     },
     {
-      selectFilter: setFilter,
+      selectFilter,
+      toggleCompletedGroup,
       toggleCompleted,
       startSelection,
       toggleSelected,

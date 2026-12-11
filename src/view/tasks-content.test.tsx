@@ -64,6 +64,36 @@ describe("TasksScreenContent", () => {
     expect(props.toggleCompleted).toHaveBeenCalledWith("b");
   });
 
+  it("#406: o grupo Concluídas fica fechado no fim, abre pelo cabeçalho e anuncia o estado", async () => {
+    const pending = PROTOTYPE_TASKS.filter((task) => !task.completed);
+    const done = PROTOTYPE_TASKS.filter((task) => task.completed);
+    const toggleCompletedGroup = jest.fn();
+    const props = listProps({ visibleTasks: pending, completedTasks: done, completedExpanded: false, toggleCompletedGroup });
+    const view = await renderInSafeArea(<TasksScreenContent {...props} />);
+
+    const header = screen.getByRole("button", { name: `Concluídas, ${done.length}` });
+    expect(header.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.getByText(`Concluídas (${done.length})`)).toBeTruthy();
+    expect(screen.queryByText(done[0].title)).toBeNull();
+    await fireEvent.press(header);
+    expect(toggleCompletedGroup).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TasksScreenContent {...props} completedExpanded />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole("button", { name: `Concluídas, ${done.length}` }).props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.getByText(done[0].title)).toBeTruthy();
+  });
+
+  it("#406: em Todos, só com concluídas no grupo, mostra a mensagem de em dia", async () => {
+    const done = PROTOTYPE_TASKS.filter((task) => task.completed);
+    await renderInSafeArea(<TasksScreenContent {...listProps({ visibleTasks: [], completedTasks: done, pendingCount: 0 })} />);
+
+    expect(screen.getByText(TASKS_COPY["empty.pending.title"])).toBeTruthy();
+  });
+
   it("#25: mostra a tag de categoria antes do prazo, separada dele, só nas tarefas com categoria", async () => {
     await renderInSafeArea(<TasksScreenContent {...listProps()} />);
 
