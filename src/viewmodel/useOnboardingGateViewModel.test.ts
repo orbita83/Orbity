@@ -1,5 +1,5 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
-import { useOnboardingGateViewModel } from "@/viewmodel/useOnboardingGateViewModel";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { ONBOARDING_GATE_TIMEOUT_MS, useOnboardingGateViewModel } from "@/viewmodel/useOnboardingGateViewModel";
 
 const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
@@ -41,5 +41,26 @@ describe("useOnboardingGateViewModel", () => {
 
     await waitFor(() => expect(result.current[0].checking).toBe(false));
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("segue para a Início se a consulta passar do prazo", async () => {
+    jest.useFakeTimers();
+    try {
+      const useCases = { shouldShow: jest.fn(() => new Promise<boolean>(() => undefined)), complete: jest.fn() };
+      const { result } = await renderHook(() => useOnboardingGateViewModel(useCases));
+
+      await act(async () => {
+        jest.advanceTimersByTime(ONBOARDING_GATE_TIMEOUT_MS - 1);
+      });
+      expect(result.current[0].checking).toBe(true);
+
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(result.current[0].checking).toBe(false);
+      expect(mockReplace).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
