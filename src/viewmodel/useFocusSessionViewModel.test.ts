@@ -155,6 +155,40 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     expect(result.current[0].planetFocusStage).toBe(0);
   });
 
+  it("pausa e retoma na hora e volta ao estado anterior se a gravação falhar (#398)", async () => {
+    const { useCases, tasks } = createHarness();
+    await tasks.create(createTaskFixture({ id: "t-1", title: "Física Quântica" }));
+    const { result } = await renderHook(() => useFocusSessionViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await act(async () => {
+      await result.current[1].start();
+    });
+
+    let settle: (() => void) | null = null;
+    const realPause = useCases.pauseSession.bind(useCases);
+    jest.spyOn(useCases, "pauseSession").mockImplementationOnce(
+      () => new Promise((resolve) => (settle = () => resolve(realPause()))),
+    );
+    let pausing: Promise<void> = Promise.resolve();
+    await act(async () => {
+      pausing = result.current[1].pause();
+    });
+    // Ainda gravando: o cronômetro já está pausado.
+    expect(result.current[0].activeSession?.status).toBe("paused");
+    await act(async () => {
+      settle?.();
+      await pausing;
+    });
+    expect(result.current[0].activeSession?.status).toBe("paused");
+
+    jest.spyOn(useCases, "resumeSession").mockRejectedValueOnce(new DataSourceError("falhou"));
+    await act(async () => {
+      await result.current[1].resume();
+    });
+    expect(result.current[0].activeSession?.status).toBe("paused");
+    expect(result.current[0].errorKey).toBe("error.action");
+  });
+
   it("inicia, pausa, retoma, recalcula ao voltar do segundo plano e evolui o planeta conforme RN-0006", async () => {
     const { useCases, tasks, setNow, emitAppState } = createHarness();
     await tasks.create(createTaskFixture({ id: "t-1", title: "Física Quântica" }));

@@ -557,6 +557,11 @@ export const useFocusSessionViewModel = (
     }
     setSubmitting(true);
     setErrorKey(null);
+    // O cronômetro muda na hora (#398); a gravação confirma a sessão e, se falhar, volta ao estado anterior.
+    const previous = activeSession;
+    const tappedAt = useCases.now();
+    setNowIso(tappedAt);
+    setActiveSession(pauseFocusSession(previous, tappedAt));
     try {
       const paused = await useCases.pauseSession();
       if (!mountedRef.current) return;
@@ -572,6 +577,7 @@ export const useFocusSessionViewModel = (
       });
     } catch {
       if (!mountedRef.current) return;
+      setActiveSession(previous);
       setSubmitting(false);
       setErrorKey("error.action");
     }
@@ -591,6 +597,11 @@ export const useFocusSessionViewModel = (
     }
     setSubmitting(true);
     setErrorKey(null);
+    // O cronômetro muda na hora (#398); a gravação confirma a sessão e, se falhar, volta ao estado anterior.
+    const previous = activeSession;
+    const tappedAt = useCases.now();
+    setNowIso(tappedAt);
+    setActiveSession(resumeFocusSession(previous, tappedAt));
     try {
       const resumed = await useCases.resumeSession();
       if (!mountedRef.current) return;
@@ -607,6 +618,7 @@ export const useFocusSessionViewModel = (
       });
     } catch {
       if (!mountedRef.current) return;
+      setActiveSession(previous);
       setSubmitting(false);
       setErrorKey("error.action");
     }

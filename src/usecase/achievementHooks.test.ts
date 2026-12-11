@@ -49,9 +49,44 @@ describe("verificação de conquistas depois das ações (conquistas.md D1 e D9)
     );
 
     await useCases.toggleTaskCompletion("t1");
+    await useCases.whenSideEffectsSettled();
     expect(checkAfterAction).toHaveBeenCalledWith({ kind: "task", at: NOW });
 
     await useCases.toggleTaskCompletion("t1");
+    await useCases.whenSideEffectsSettled();
+    expect(checkAfterAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("concluir a tarefa responde sem esperar a verificação das conquistas (#398)", async () => {
+    const tasks = new MemoryTaskDataSource();
+    await tasks.create(createTaskFixture({ id: "t1", completed: false }));
+    const { achievements, checkAfterAction } = fakeAchievements();
+    let finishCheck: () => void = () => undefined;
+    checkAfterAction.mockImplementationOnce(() => new Promise<never[]>((resolve) => (finishCheck = () => resolve([]))));
+    const useCases = new TaskUseCases(
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      undefined,
+      new MemoryStarDataSource(),
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+
+    const completed = await useCases.toggleTaskCompletion("t1");
+    expect(completed.completed).toBe(true);
+    expect((await tasks.findById("t1"))?.completed).toBe(true);
+
+    let settled = false;
+    const waiting = useCases.whenSideEffectsSettled().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    finishCheck();
+    await waiting;
     expect(checkAfterAction).toHaveBeenCalledTimes(1);
   });
 
@@ -100,6 +135,7 @@ describe("verificação de conquistas depois das ações (conquistas.md D1 e D9)
     );
 
     await useCases.endSession();
+    await useCases.whenSideEffectsSettled();
 
     expect(checkAfterAction).toHaveBeenCalledWith({ kind: "focus", at: NOW });
   });

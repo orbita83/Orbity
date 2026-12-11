@@ -226,6 +226,34 @@ describe("useTasksViewModel", () => {
     await waitFor(() => expect(result.current[0].totalCount).toBe(1));
   });
 
+  it("marca a tarefa na hora ao concluir e desfaz a marcação se a gravação falhar (#398)", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+    let finish: (() => void) | null = null;
+    let fail = false;
+    const original = useCases.toggleTaskCompletion.bind(useCases);
+    useCases.toggleTaskCompletion = (id: string) =>
+      new Promise((resolve, reject) => {
+        finish = () => (fail ? reject(new DataSourceError("falhou")) : resolve(original(id)));
+      });
+
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].toggleCompleted("t1"));
+    // Ainda gravando: a tela já mostra concluída.
+    expect(result.current[0].visibleTasks.find((task) => task.id === "t1")?.completed).toBe(true);
+    await act(async () => finish?.());
+    await waitFor(() => expect(result.current[0].pendingCount).toBe(0));
+
+    fail = true;
+    await act(async () => result.current[1].toggleCompleted("t1"));
+    expect(result.current[0].visibleTasks.find((task) => task.id === "t1")?.completed).toBe(false);
+    await act(async () => finish?.());
+    await waitFor(() => expect(result.current[0].visibleTasks.find((task) => task.id === "t1")?.completed).toBe(true));
+    expect(result.current[0].errorKey).toBe("error.save");
+  });
+
   it("permite desfazer a exclusão de tarefas dentro da janela antes de confirmar no repositório", async () => {
     jest.useFakeTimers();
     try {

@@ -220,6 +220,21 @@ export class TaskUseCases implements ITaskUseCases {
     return updated;
   }
 
+  /**
+   * Efeitos que não precisam segurar a resposta ao toque (conquistas e lembrete), em fila: rodam na ordem
+   * das ações, depois que a tarefa foi salva (#398). Cada passo já trata as próprias falhas.
+   */
+  private sideEffects: Promise<void> = Promise.resolve();
+
+  private enqueueSideEffect(job: () => Promise<void>): void {
+    this.sideEffects = this.sideEffects.then(job).catch(() => undefined);
+  }
+
+  /** Espera os efeitos em fila terminarem (testes e quem precisa do lembrete já ajustado). */
+  whenSideEffectsSettled(): Promise<void> {
+    return this.sideEffects;
+  }
+
   async toggleTaskCompletion(id: string): Promise<Task> {
     const existing = await this.taskDataSource.findById(id);
     if (!existing) {
@@ -240,10 +255,15 @@ export class TaskUseCases implements ITaskUseCases {
       const today = this.clock.todayLocal();
       await this.dailyActivityDataSource.recordDay(today, now);
       await this.starDataSource?.awardIfNew(createStreakStar(today, now));
-      await this.achievements?.checkAfterAction({ kind: "task", at: now });
     }
 
-    await this.syncTaskReminder(updated);
+    // A sequência e a estrela ficam antes da resposta (a Início lê "estrela de hoje" logo depois);
+    // conquistas e lembrete vêm em seguida, sem segurar o toque.
+    const completedNow = !existing.completed && updated.completed;
+    this.enqueueSideEffect(async () => {
+      if (completedNow) await this.achievements?.checkAfterAction({ kind: "task", at: now });
+      await this.syncTaskReminder(updated);
+    });
     return updated;
   }
 

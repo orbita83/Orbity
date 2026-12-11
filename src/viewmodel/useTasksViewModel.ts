@@ -331,9 +331,15 @@ export const useTasksViewModel = (
         setItems((current) => current.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task)));
         return;
       }
+      const target = items.find((task) => task.id === id);
       void (async () => {
         setErrorKey(null);
         const visit = visitRef.current;
+        // Marca na hora (#398): a gravação confirma o estado salvo e, se falhar, desfaz a marcação.
+        if (target) {
+          rememberCompletion(id, !target.completed);
+          setItems((current) => current.map((task) => (task.id === id ? { ...task, completed: !target.completed } : task)));
+        }
         try {
           const updated = await useCases.toggleTaskCompletion(id);
           if (mountedRef.current) {
@@ -343,6 +349,10 @@ export const useTasksViewModel = (
           }
         } catch (caught) {
           if (mountedRef.current) {
+            if (target) {
+              if (visit === visitRef.current) rememberCompletion(id, target.completed);
+              setItems((current) => current.map((task) => (task.id === id ? { ...task, completed: target.completed } : task)));
+            }
             setErrorKey(resolveErrorKey(caught, "error.save"));
           }
         }

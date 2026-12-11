@@ -70,6 +70,23 @@ describe("useTaskDetailsViewModel (protótipo 2.4)", () => {
     });
   });
 
+  it("marca na hora ao concluir e volta ao estado anterior se a gravação falhar (#398)", async () => {
+    const useCases = createUseCases(baseTask);
+    let reject: ((error: Error) => void) | null = null;
+    (useCases.toggleTaskCompletion as jest.Mock).mockImplementationOnce(
+      () => new Promise((_, rejectPromise) => (reject = rejectPromise)),
+    );
+    const { result } = await renderHook(() => useTaskDetailsViewModel("t1", useCases));
+    await waitFor(() => expect(result.current[0].task).not.toBeNull());
+
+    await act(async () => result.current[1].toggleCompleted());
+    expect(result.current[0].task?.completed).toBe(true);
+
+    await act(async () => reject?.(new Error("falhou")));
+    await waitFor(() => expect(result.current[0].task?.completed).toBe(false));
+    expect(result.current[0].errorKey).toBe("error.save");
+  });
+
   it("conclui e reabre a tarefa pelo botão do rodapé", async () => {
     const useCases = createUseCases(baseTask);
     const { result } = await renderHook(() => useTaskDetailsViewModel("t1", useCases));
