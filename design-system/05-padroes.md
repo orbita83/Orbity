@@ -5,16 +5,16 @@
 ## 1. Entrada e Onboarding (F0)
 
 - **Objetivo:** Apresentar o app e liberar acesso rápido à Tela Inicial.
-- **Componentes:** Splash interna no tema cósmico (`CosmicSky`, planeta estático `PlanetIllustration bare`, marca **Orbity** em `font.brand`, slogan *"Seu universo de estudos, no seu ritmo."* em `font.body` e três pontos pulsando em `color.focus` que ficam estáticos com movimento reduzido), Carrossel de 4 passos com indicadores de etapa (`space.sm`, `color.action`), Botão "Próximo" (`button.bg`, `button.label`, `button.radius`, `font.label`), Botão "✕" (Pular) (`color.on-surface`, `font.label`, `space.md`).
+- **Componentes:** Splash interna no tema cósmico (`CosmicSky`, planeta estático `PlanetIllustration bare`, marca **Orbity** em `font.brand`, slogan *"Seu universo de estudos, no seu ritmo."* em `font.body` e três pontos decorativos pulsando em `color.focus`, fora da árvore de acessibilidade e estáticos com movimento reduzido), Carrossel de 4 passos com indicadores de etapa (`space.sm`, `color.action`), Botão "Próximo" (`button.bg`, `button.label`, `button.radius`, `font.label`), Botão "✕" (Pular) (`color.on-surface`, `font.label`, `space.md`).
 - **Passos:**
-  1. Splash exibe o planeta, a marca **Orbity**, o slogan e três pontos pulsando; avança automaticamente para o passo 1 após breve intervalo ou imediatamente por toque.
+  1. A splash nativa fica na tela até o app saber se a apresentação deve aparecer (com prazo, para nunca bloquear o acesso). Em seguida, a splash interna exibe o planeta, a marca **Orbity**, o slogan e três pontos pulsando; avança automaticamente para o passo 1 após cerca de 1 s ou imediatamente por toque em "Continuar". Com o leitor de tela ligado, não avança sozinha: espera o toque em "Continuar" (WCAG 2.2.1).
   2. Carrossel apresenta recursos; estudante avança com "Próximo" ou sai via "✕".
   3. Fim do fluxo direciona para **1. Tela Inicial**.
 - **Estados:**
 
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
-| **Carregando** | Fundo neutro com indicador discreto de carregamento | `color.surface`, `color.on-surface` |
+| **Carregando** | Splash nativa, sem indicador nem anúncio de carregamento no leitor de tela | `color.surface` |
 | **Vazio** | Primeiro slide com ilustração de boas-vindas e introdução | `font.title`, `font.body`, `space.lg` |
 | **Sucesso** | Transição imediata e fluida para Tela Inicial | `motion.duration.medium`, `motion.easing.standard` |
 
