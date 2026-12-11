@@ -1,6 +1,6 @@
 # Barra de navegação inferior (NavBar)
 
-Origem no sistema base: Material 3, Navigation Bar. Situação: Adaptado. Motivo da adaptação: aplicar a paleta semântica do Orbity, padronizar cinco destinos fixos com ícones do Material Symbols e rótulos simultâneos, incorporar regras estritas de acessibilidade (WCAG 2.2 AA) e integrar o comportamento dinâmico de ocultação nos fluxos de Modo Foco e Seleção Múltipla.
+Origem no sistema base: Material 3, Navigation Bar. Situação: Adaptado. Motivo da adaptação: aplicar a paleta semântica do Orbity, padronizar quatro destinos fixos com ícones do Material Symbols e rótulos simultâneos, incorporar regras estritas de acessibilidade (WCAG 2.2 AA) e integrar o comportamento dinâmico de ocultação nos fluxos de Modo Foco e Seleção Múltipla.
 
 Referências locais: [05-padroes.md](../05-padroes.md) (Fluxos F1 de Navegação, F2 de Modo Foco e F6 de Seleção Múltipla), [01-principios.md](../01-principios.md) (Princípios 1, 2 e 3) e [06-acessibilidade.md](../06-acessibilidade.md). O componente materializa a navegação primária de primeiro nível do estudante entre os módulos centrais do aplicativo.
 
@@ -38,7 +38,7 @@ Os papéis desta anatomia são compartilhados entre telas; consulte também o te
 
 | Variante | Uso | Tokens |
 | :--- | :--- | :--- |
-| **Fixa padrão (5 abas)** | Navegação padrão no rodapé de todas as telas primárias | `navbar.bg`, `navbar.item-active`, `navbar.item-inactive`, `navbar.indicator-bg`, `navbar.min-height`, `navbar.elevation`, `font.caption`, `font.label` (peso), `space.sm`, `space.md`, `radius.md`, `radius.lg` |
+| **Fixa padrão (4 abas)** | Navegação padrão no rodapé de todas as telas primárias | `navbar.bg`, `navbar.item-active`, `navbar.item-inactive`, `navbar.indicator-bg`, `navbar.min-height`, `navbar.elevation`, `font.caption`, `font.label` (peso), `space.sm`, `space.md`, `radius.md`, `radius.lg` |
 | **Oculta / Suspensa** | Ocultação durante o Modo Foco ativo (F2) ou substituída pela barra contextual CAB (F6) | Comportamento condicional de renderização / animação via `motion.duration.short` |
 
 ### Tema cósmico global
@@ -70,7 +70,7 @@ As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica
   - O container da barra declara `accessibilityRole="tablist"`.
   - Cada item declara `accessibilityRole="tab"`.
   - O estado dinâmico é exposto via `accessibilityState={{ selected: isActive }}`.
-  - Cada aba fornece `accessibilityLabel` claro e estruturado, no formato: `"Aba [Nome], [Posição] de 5"` (ex.: *"Aba Início, 1 de 5"*).
+  - Cada aba fornece `accessibilityLabel` claro e estruturado, no formato: `"Aba [Nome], [Posição] de 4"` (ex.: *"Aba Início, 1 de 4"*).
   - Os glifos de ícone internos são decorativos em relação ao texto visível, sendo marcados com `accessible={false}` para evitar leitura duplicada.
 - **Independência de cor (WCAG 1.4.1):** A aba selecionada combina múltiplos indicadores perceptíveis além da cor: alteração no peso tipográfico do rótulo (negrito), variação do glifo (contorno vs. preenchido) e indicador geométrico de fundo (*pill*).
 - **Texto ampliado (WCAG 1.4.4):** Preserva `allowFontScaling={true}`, utiliza containers flexíveis com `minHeight` e padding proporcional sem travar `height` fixo e sem truncar o texto do rótulo, permitindo acomodar ampliações de fonte de até 200%.
@@ -78,13 +78,13 @@ As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica
 
 ## Faça e evite
 
-- **Faça:** Exiba simultaneamente ícone e rótulo de texto em todas as cinco abas para reforçar o reconhecimento cognitivo.
-- **Faça:** Respeite o mapeamento padronizado de glifos do Material Symbols (`home`, `description`, `autorenew`, `star`, `person`).
+- **Faça:** Exiba simultaneamente ícone e rótulo de texto em todas as quatro abas para reforçar o reconhecimento cognitivo.
+- **Faça:** Respeite o mapeamento padronizado de glifos do Material Symbols (`home`, `description`, `autorenew`, `star`).
 - **Faça:** Oculte ou substitua a barra inferior durante uma sessão de foco ativa (F2) ou seleção múltipla de tarefas (F6); mantenha-a visível nos três estágios do painel.
 - **Faça:** Preserve o foco acessível de 2 dp com offset de 2 dp e cores do tema ativo.
 - **Evite:** Ocultar rótulos das abas inativas (padrão de ícone isolado que compromete a usabilidade e a acessibilidade).
 - **Evite:** Usar valores numéricos literais (*hardcoded*) de cor, padding ou raio na estilização da barra.
-- **Evite:** Inserir mais de cinco abas na navegação inferior, o que causaria sobreposição de alvos de toque em telas estreitas.
+- **Evite:** Ultrapassar o limite máximo de cinco abas na navegação inferior (o app utiliza quatro), o que causaria sobreposição de alvos de toque em telas estreitas.
 - **Evite:** Bloquear ou desabilitar silenciosamente abas da navegação principal.
 
 ## Código
