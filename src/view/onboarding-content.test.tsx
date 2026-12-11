@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, Animated } from "react-native";
+import { AccessibilityInfo, Animated, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { OnboardingScreenContent, type OnboardingScreenContentProps } from "@/view/onboarding-content";
 import { formatStreakSummary, ONBOARDING_COPY, ONBOARDING_STEPS } from "@/view/onboardingCopy";
@@ -139,5 +139,62 @@ describe("OnboardingScreenContent", () => {
       .toLowerCase();
 
     PUNITIVE_TERMS.forEach((term) => expect(texts).not.toContain(term.toLowerCase()));
+  });
+
+  it("aplica a área segura horizontal em paisagem no container da tela (issue #414)", async () => {
+    const landscapeMetrics = {
+      frame: { x: 0, y: 0, width: 844, height: 390 },
+      insets: { top: 0, bottom: 20, left: 44, right: 44 },
+    };
+    await render(
+      <SafeAreaProvider initialMetrics={landscapeMetrics}>
+        <OnboardingScreenContent
+          step={1}
+          totalSteps={4}
+          isLastStep={false}
+          reduceMotion
+          onNext={jest.fn()}
+          onBack={jest.fn()}
+          onSkip={jest.fn()}
+        />
+      </SafeAreaProvider>,
+    );
+
+    const tree = screen.toJSON() as { children?: { props?: { style?: StyleProp<ViewStyle> } }[] };
+    const screenNode = tree.children?.[0];
+    const screenStyle = StyleSheet.flatten(screenNode?.props?.style);
+    expect(screenStyle?.paddingLeft).toBe(44);
+    expect(screenStyle?.paddingRight).toBe(44);
+  });
+
+  it("usa altura mínima e fluxo normal na fileira da semana do passo 3 para fonte ampliada (issue #414)", async () => {
+    await renderContent({ step: 3 });
+
+    const illustration = screen.getByRole("image", { name: formatStreakSummary() });
+    const frameStyle = StyleSheet.flatten(illustration.props.style as StyleProp<ViewStyle>);
+    expect(frameStyle?.minHeight).toBeGreaterThan(0);
+    expect(frameStyle?.height).toBeUndefined();
+
+    const streakBoard = illustration.children[0] as {
+      props?: { style?: StyleProp<ViewStyle> };
+      children?: { props?: { style?: StyleProp<ViewStyle> } }[];
+    };
+    const boardStyle = StyleSheet.flatten(streakBoard.props?.style);
+    expect(boardStyle?.minHeight).toBeGreaterThan(0);
+    expect(boardStyle?.height).toBeUndefined();
+
+    const weekRow = streakBoard.children?.[1];
+    expect(weekRow).toBeDefined();
+    const weekStyle = StyleSheet.flatten(weekRow?.props?.style);
+    expect(weekStyle?.flexDirection).toBe("row");
+    expect(weekStyle?.position).toBeUndefined();
+
+    const expectedCounts = new Map<string, number>();
+    for (const day of ONBOARDING_COPY.streak.weekdays) {
+      expectedCounts.set(day, (expectedCounts.get(day) ?? 0) + 1);
+    }
+    for (const [day, count] of expectedCounts) {
+      expect(screen.getAllByText(day, { includeHiddenElements: true })).toHaveLength(count);
+    }
   });
 });

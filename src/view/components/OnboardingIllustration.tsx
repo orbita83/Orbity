@@ -61,7 +61,7 @@ const PlanIllustration = () => {
 const StreakIllustration = () => {
   const { weekdays, activeDays } = ONBOARDING_COPY.streak;
   return (
-    <View style={styles.artboard}>
+    <View style={styles.streakBoard}>
       <PlanetStreakView days={activeDays} size={ARTBOARD - theme.space.lg * 2 - theme.space.sm * 2} still />
       <View style={styles.week}>
         {weekdays.map((label, index) => (
@@ -122,8 +122,9 @@ export const OnboardingIllustration = ({ step }: OnboardingIllustrationProps) =>
   }
   if (step === 3) {
     // Uma imagem só, com os dias marcados por extenso, em vez de sete letras soltas (#400).
+    // Altura mínima (não fixa) para os rótulos da semana acompanharem a fonte ampliada (WCAG 1.4.4, #414).
     return (
-      <View accessible accessibilityRole="image" accessibilityLabel={formatStreakSummary()} style={styles.frame}>
+      <View accessible accessibilityRole="image" accessibilityLabel={formatStreakSummary()} style={styles.textFrame}>
         <StreakIllustration />
       </View>
     );
@@ -146,6 +147,7 @@ const styles = StyleSheet.create({
   frame: { width: ARTBOARD, height: ARTBOARD },
   textFrame: { width: ARTBOARD, minHeight: ARTBOARD },
   artboard: { width: ARTBOARD, height: ARTBOARD, alignItems: "center", justifyContent: "center" },
+  streakBoard: { width: ARTBOARD, minHeight: ARTBOARD, alignItems: "center", justifyContent: "center", gap: theme.space.sm },
   planList: { flex: 1, justifyContent: "center", gap: theme.space.sm },
   exampleCard: {
     flexDirection: "row",
@@ -181,7 +183,7 @@ const styles = StyleSheet.create({
   exampleTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   exampleTitleDone: { textDecorationLine: "line-through", color: theme.color["on-surface-variant"] },
   exampleDetail: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
-  week: { position: "absolute", left: theme.space.lg, right: theme.space.lg, bottom: 0, flexDirection: "row", justifyContent: "space-between" },
+  week: { width: "100%", paddingHorizontal: theme.space.lg, flexDirection: "row", justifyContent: "space-between" },
   weekDay: { alignItems: "center", gap: theme.space.sm / 2 },
   weekDot: { width: theme.space.lg, height: theme.space.lg, borderRadius: theme.space.md - theme.space.sm / 2, borderWidth: theme.focus.ringWidth },
   weekDotActive: { backgroundColor: theme.color.action, borderColor: theme.color.action },
