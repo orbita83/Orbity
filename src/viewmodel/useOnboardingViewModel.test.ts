@@ -6,11 +6,30 @@ import {
 } from "@/viewmodel/useOnboardingViewModel";
 
 const mockReplace = jest.fn();
+const mockFocusCleanups = new Set<() => void>();
+const simulateBlur = () => {
+  for (const cleanup of [...mockFocusCleanups]) {
+    cleanup();
+  }
+  mockFocusCleanups.clear();
+};
+
 jest.mock("expo-router", () => ({
   router: { replace: (...args: unknown[]) => mockReplace(...args) },
   useFocusEffect: (callback: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import("react")>("react");
-    React.useEffect(() => callback(), [callback]);
+    React.useEffect(() => {
+      const cleanup = callback();
+      if (typeof cleanup === "function") {
+        mockFocusCleanups.add(cleanup);
+      }
+      return () => {
+        if (typeof cleanup === "function") {
+          mockFocusCleanups.delete(cleanup);
+          cleanup();
+        }
+      };
+    }, [callback]);
   },
 }));
 
@@ -22,6 +41,7 @@ const useCases = (complete = jest.fn().mockResolvedValue(undefined)) => ({
 describe("useOnboardingViewModel", () => {
   beforeEach(() => {
     mockReplace.mockClear();
+    mockFocusCleanups.clear();
   });
 
   afterEach(() => {
@@ -184,6 +204,52 @@ describe("useOnboardingViewModel", () => {
 
     expect(complete).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it("não sobrescreve a navegação se a tela perder o foco enquanto a conclusão está pendente", async () => {
+    let resolveComplete!: () => void;
+    const complete = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveComplete = resolve;
+        }),
+    );
+    const { result } = await renderHook(() => useOnboardingViewModel(useCases(complete)));
+    await act(async () => result.current[1].handleDismissSplash());
+
+    await act(async () => {
+      result.current[1].handleSkip();
+    });
+    await act(async () => simulateBlur());
+    await act(async () => {
+      resolveComplete();
+    });
+
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("não sobrescreve a navegação se a tela perder o foco e o registro falhar", async () => {
+    let rejectComplete!: (reason?: unknown) => void;
+    const complete = jest.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectComplete = reject;
+        }),
+    );
+    const { result } = await renderHook(() => useOnboardingViewModel(useCases(complete)));
+    await act(async () => result.current[1].handleDismissSplash());
+
+    await act(async () => {
+      result.current[1].handleSkip();
+    });
+    await act(async () => simulateBlur());
+    await act(async () => {
+      rejectComplete(new Error("falha"));
+    });
+
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   describe("voltar do Android", () => {
