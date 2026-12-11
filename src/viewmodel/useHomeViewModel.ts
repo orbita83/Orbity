@@ -162,6 +162,9 @@ export const useHomeViewModel = (
   const latestRequest = useRef(0);
   const latestAgenda = useRef(0);
   const latestExtras = useRef(0);
+  // O perfil tem a sua própria contagem: uma releitura sem perfil não descarta uma leitura do nome pendente.
+  const latestProfile = useRef(0);
+  const hasProfile = useRef(false);
   const inFlight = useRef<Promise<void> | null>(null);
   // Itens de "Para hoje" com uma gravação em andamento: um toque novo no mesmo item espera a anterior.
   const pendingToggles = useRef(new Set<string>());
@@ -243,11 +246,16 @@ export const useHomeViewModel = (
   const fetchExtras = useCallback((options: { profile: boolean } = { profile: true }): Promise<boolean> => {
     const request = ++latestExtras.current;
     const isCurrent = () => mounted.current && request === latestExtras.current;
-    // O nome não muda ao concluir um item: a releitura depois de um toque pula o perfil.
-    const profile = options.profile
+    // O nome não muda ao concluir um item: a releitura depois de um toque pula o perfil, se ele já foi lido.
+    const readProfile = options.profile || !hasProfile.current;
+    const profileRequest = readProfile ? ++latestProfile.current : latestProfile.current;
+    const profile = readProfile
       ? resolvedProfile?.getProfile().then(
           (loaded) => {
-            if (isCurrent()) setName(loaded.name);
+            if (mounted.current && profileRequest === latestProfile.current) {
+              hasProfile.current = true;
+              setName(loaded.name);
+            }
             return true;
           },
           () => false,

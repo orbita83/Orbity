@@ -211,6 +211,35 @@ describe("useHomeViewModel", () => {
     expect(achievements.listAchievements).toHaveBeenCalledTimes(2);
   });
 
+  it("#402: concluir um item com o nome ainda carregando não perde o nome", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 4 }, () => summaryWith(1, 0, 1)));
+    const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false };
+    let resolveProfile: (profile: { name: string }) => void = () => undefined;
+    const extras = {
+      tasks: {
+        listTasks: jest.fn().mockResolvedValue([task]),
+        listCategories: jest.fn().mockResolvedValue([]),
+        todayLocal: () => today,
+        toggleTaskCompletion: jest.fn().mockResolvedValue(undefined),
+      } as unknown as ITaskUseCases,
+      routines: { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases,
+      profile: {
+        getProfile: jest
+          .fn()
+          .mockImplementationOnce(() => new Promise((resolve) => (resolveProfile = resolve)))
+          .mockResolvedValue({ name: "Ana" }),
+      } as unknown as IProfileUseCases,
+    };
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, extras));
+    await waitFor(() => expect(result.current[0].todayItems).toHaveLength(1));
+
+    await act(async () => {
+      await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
+    });
+    await act(async () => resolveProfile({ name: "Ana" }));
+    await waitFor(() => expect(result.current[0].name).toBe("Ana"));
+  });
+
   it("rotina do \"Para hoje\" conclui e desfaz a ocorrência de hoje", async () => {
     const useCases = useCasesFrom(...Array.from({ length: 4 }, () => summaryWith(0, 0, 1)));
     const routines = {
