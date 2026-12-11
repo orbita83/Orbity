@@ -7,7 +7,7 @@ Aplicação no Orbity: o componente corresponde à ação “+ Nova tarefa” do
 ## Quando usar
 
 - Use para a ação principal da tela, como abrir o formulário de nova tarefa.
-- Na lista de tarefas, posicione “Nova tarefa” após os filtros e antes da lista.
+- Na lista de tarefas, “Nova tarefa” é o [botão flutuante estendido](botao-flutuante.md) desde a #408, que usa este botão com a sombra `shadow.dock`.
 - Execute a ação somente após a ativação pelo estudante.
 
 ## Quando não usar

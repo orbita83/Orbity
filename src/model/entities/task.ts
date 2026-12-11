@@ -75,11 +75,45 @@ export function isTaskCategoryId(value: string): boolean {
   return isDefaultCategoryId(value);
 }
 
-/** Filtra tarefas por status e ordena colocando as fixadas no topo preservando a ordem relativa. */
-export function filterAndSortTasks<T extends { readonly completed: boolean; readonly pinned: boolean }>(
-  tasks: readonly T[],
-  filter: TaskFilter,
-): T[] {
+/** Campos usados para ordenar a lista de Tarefas. */
+export type SortableTask = {
+  readonly completed: boolean;
+  readonly pinned: boolean;
+  /** `dd/mm/aaaa`. */
+  readonly startDate?: string;
+  /** `hh:mm`. */
+  readonly startTime?: string;
+  /** ISO 8601; para as concluídas, a mudança mais recente aproxima a hora da conclusão. */
+  readonly updatedAt?: string;
+};
+
+/** Chave `aaaammddhhmm` do início da tarefa; sem horário, fica depois das que têm horário no mesmo dia. */
+function startKeyOf(task: SortableTask): string | null {
+  const date = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(task.startDate?.trim() ?? "");
+  if (!date) return null;
+  const time = /^(\d{2}):(\d{2})$/.exec(task.startTime?.trim() ?? "");
+  return `${date[3]}${date[2]}${date[1]}${time ? `${time[1]}${time[2]}` : "2400"}`;
+}
+
+/**
+ * Compara duas tarefas para a lista (#405): pendentes antes das concluídas; em cada grupo, as fixadas
+ * primeiro. Pendentes por data e horário de início (as sem data no fim); concluídas das mais recentes
+ * para as mais antigas. Empates mantêm a ordem recebida (a mais nova criada primeiro).
+ */
+export function compareTasksForList(a: SortableTask, b: SortableTask): number {
+  if (a.completed !== b.completed) return a.completed ? 1 : -1;
+  if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+  if (a.completed) return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+  const keyA = startKeyOf(a);
+  const keyB = startKeyOf(b);
+  if (keyA === keyB) return 0;
+  if (keyA === null) return 1;
+  if (keyB === null) return -1;
+  return keyA.localeCompare(keyB);
+}
+
+/** Filtra tarefas por status e ordena pela regra de `compareTasksForList` (a ordenação é estável). */
+export function filterAndSortTasks<T extends SortableTask>(tasks: readonly T[], filter: TaskFilter): T[] {
   const filtered = tasks.filter((task) => {
     if (filter === "pending") {
       return !task.completed;
@@ -90,7 +124,7 @@ export function filterAndSortTasks<T extends { readonly completed: boolean; read
     return true;
   });
 
-  return [...filtered].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  return [...filtered].sort(compareTasksForList);
 }
 
 export const TASK_REMINDER_PREFIX = "task-reminder:";

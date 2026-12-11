@@ -75,7 +75,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Objetivo:** Cadastrar tarefas ou hábitos com data, hora, recorrência e categoria.
 - **Componentes:** Formulário em modal (`color.surface`, `radius.lg`, `elevation.card`, `space.md`), Campos de texto (`radius.md`, `font.body`, `color.surface`, `color.focus`), Seletores de opções (`radius.md`, `space.sm`, `font.label`), Botão "Criar" (`button.bg`, `button.label`, `button.radius`), Modal de confirmação/sucesso (`radius.lg`, `elevation.card`, `font.title`, `space.lg`).
 - **Passos:**
-  1. Toque em "+ Nova tarefa" ou "+ Nova rotina".
+  1. Toque em "+ Nova tarefa" ou "+ Nova rotina". Em Tarefas, desde a #408, "+ Nova tarefa" é o [botão flutuante estendido](04-componentes/botao-flutuante.md), no canto inferior direito acima da barra de abas, sempre à vista com a lista rolada e oculto na seleção múltipla. Em Rotinas, o mesmo padrão será avaliado na revisão daquela tela.
   2. Preenche título/nome, datas/dias da semana e adiciona subtarefas se for rotina.
   3. Toque em "Criar"; valida campos obrigatórios com mensagem em `color.on-surface` e ícone em `color.error` (`font.label`, `space.sm`).
   4. Exibe modal de confirmação (2.2) e retorna à lista com o item criado.
@@ -131,6 +131,9 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Passos:**
   1. Toque no círculo marca/desmarca a tarefa imediatamente.
   2. Abas filtram a visualização da lista por status (*Todos / Pendentes / Concluídas*). **Não há filtro por categoria nesta iteração** (issue #25): a categoria só aparece no card. Um filtro por categoria, se vier, precisa de especificação própria.
+     - **Ordem (#405):** fixadas primeiro; depois as pendentes por data e horário de início (no mesmo dia, as sem horário depois das com horário; as sem data no fim); as concluídas por último, das mais recentes para as mais antigas (pela última mudança da tarefa). Em empate, a mais nova criada vem primeiro.
+     - **Concluídas em "Todos" (#406):** ficam num grupo **Concluídas (N)** no fim da lista, fechado por padrão (cabeçalho em `font.label` e `color.on-surface-variant`, seta `expand_less`/`expand_more`, alvo de 48 dp, papel botão com estado `expanded`). Tocar abre e fecha o grupo. A tarefa concluída na visita atual continua riscada no lugar e só vai para o grupo ao trocar de filtro ou sair da aba. O filtro **Concluídas** mostra todas, sem grupo. Nada é apagado. Com só concluídas, "Todos" mostra "Nenhuma tarefa pendente" e o grupo abaixo. Com o grupo aberto, "Selecionar todas" inclui as concluídas.
+     - **Lista leve (#407):** a lista é virtualizada (`FlatList`, com título, resumo, filtros e Nova tarefa no cabeçalho) e só relê o banco ao ganhar foco se algo foi salvo desde a última leitura.
   3. Toque no card abre o **detalhe da tarefa** (2.4, 1.3), com Editar e "Marcar como concluída".
   4. O "•••" abre o [menu de opções](04-componentes/menu-opcoes.md) para **uma** tarefa: Editar, Fixar (ou Desafixar) e Excluir, que pede confirmação ("Excluir tarefa?") (1.3).
   5. *Long-press* (com o preenchimento de `motion.duration.hold`, 1.3) entra no modo de seleção múltipla (2.3), para **várias** tarefas. **Desde a 1.4** (protótipo 0.4), a seleção tem o cabeçalho com o número grande, "selecionadas" e Selecionar todas/Limpar, e o dock flutuante com Fixar e Excluir com selo ([barra-acoes-contextuais.md](04-componentes/barra-acoes-contextuais.md#anatomia-14)); o card selecionado ganha o fundo em gradiente ([card-tarefa.md](04-componentes/card-tarefa.md#seleção-14)). Até a 1.3, a navbar era substituída por:

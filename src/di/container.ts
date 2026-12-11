@@ -220,7 +220,7 @@ export type AppDataSources = {
   profile: IProfileDataSource;
   achievements: IAchievementDataSource;
   onboarding: IOnboardingDataSource;
-  /** Opcional: sem ela (testes e composições parciais), a Início relê tudo ao ganhar foco. */
+  /** Opcional: sem ela (testes e composições parciais), a Início e Tarefas releem tudo ao ganhar foco. */
   dataVersion?: IDataVersionDataSource;
 };
 
@@ -412,6 +412,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           categories: ICategoryDataSource;
           notifications: INotificationService;
           focusSessions: IFocusSessionDataSource;
+          dataVersion?: IDataVersionDataSource;
         }) =>
           new TaskUseCases(
             deps.tasks,
@@ -423,6 +424,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
             deps.notifications,
             deps.focusSessions,
             achievements,
+            deps.dataVersion,
           ),
         {
           tasks: dataSources.tasks,
@@ -432,6 +434,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           categories: dataSources.categories,
           notifications: services.notifications,
           focusSessions: dataSources.focusSessions,
+          dataVersion: dataSources.dataVersion,
         },
       ),
       profile: composeUseCase(

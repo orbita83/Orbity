@@ -429,6 +429,39 @@ describe("TaskUseCases — lembretes de tarefas agendadas (RF-0021, RN-0011, iss
     ]);
   });
 
+  it("#407: reconcilia ao voltar à aba só quando a permissão passou a valer", async () => {
+    const { useCases, taskRepo, notifications } = setupWithNotifications("2026-11-15T09:00:00-03:00", "denied", "denied");
+    await taskRepo.create(
+      createTaskFixture({ id: "open-future", title: "Leitura", startDate: "15/11/2026", startTime: "17:00", completed: false }),
+    );
+    await useCases.reconcileScheduledReminders();
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect(await notifications.listScheduled()).toEqual([]);
+
+    jest.spyOn(notifications, "getPermissionStatus").mockResolvedValue("granted");
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect((await notifications.listScheduled()).map((item) => item.id)).toEqual(["task-reminder:open-future"]);
+  });
+
+  it("#407: reconcilia mesmo sem uma consulta anterior e repete enquanto a reconciliação falhar", async () => {
+    const { useCases, taskRepo, notifications } = setupWithNotifications("2026-11-15T09:00:00-03:00", "granted");
+    await taskRepo.create(
+      createTaskFixture({ id: "open-future", title: "Leitura", startDate: "15/11/2026", startTime: "17:00", completed: false }),
+    );
+    const listScheduled = jest.spyOn(notifications, "listScheduled").mockRejectedValueOnce(new Error("serviço"));
+
+    // Primeira consulta (sem estado anterior): tenta e falha.
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect(listScheduled).toHaveBeenCalledTimes(1);
+    // Próxima volta à aba: tenta de novo e agenda.
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect((await notifications.listScheduled()).map((item) => item.id)).toEqual(["task-reminder:open-future"]);
+    const callsAfter = listScheduled.mock.calls.length;
+    // Já em dia: só consulta a permissão.
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect(listScheduled).toHaveBeenCalledTimes(callsAfter);
+  });
+
   it("salva a tarefa normalmente quando a permissão é negada", async () => {
     const { useCases, taskRepo, notifications } = setupWithNotifications("2026-11-15T09:00:00-03:00", "denied", "denied");
 

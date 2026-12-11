@@ -15,6 +15,7 @@ import {
 } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
@@ -92,7 +93,12 @@ export class TaskUseCases implements ITaskUseCases {
     private readonly notificationService?: INotificationService,
     private readonly focusSessionDataSource?: IFocusSessionDataSource,
     private readonly achievements?: IAchievementUseCases,
+    private readonly dataVersionDataSource?: IDataVersionDataSource,
   ) {}
+
+  dataVersion(): number | undefined {
+    return this.dataVersionDataSource?.current();
+  }
 
   /**
    * A categoria precisa existir (categorias.md, RF-0020). Sem o DataSource de categorias, só as
@@ -296,11 +302,36 @@ export class TaskUseCases implements ITaskUseCases {
     }
   }
 
+  /**
+   * Os lembretes estão em dia com a permissão concedida: só vira `true` depois de uma reconciliação completa
+   * com a permissão concedida. Sem permissão, falha do serviço ou permissão ainda desconhecida, fica `false`.
+   */
+  private remindersReconciled = false;
+
+  async reconcileRemindersIfPermissionGranted(): Promise<void> {
+    if (!this.notificationService) {
+      return;
+    }
+    let status: NotificationPermissionStatus;
+    try {
+      status = await this.notificationService.getPermissionStatus();
+    } catch {
+      return;
+    }
+    // Sem permissão, não há o que agendar; quando ela voltar a valer, a próxima volta à aba reconcilia.
+    if (status !== "granted") {
+      this.remindersReconciled = false;
+    } else if (!this.remindersReconciled) {
+      await this.reconcileScheduledReminders();
+    }
+  }
+
   async reconcileScheduledReminders(): Promise<void> {
     if (!this.notificationService) {
       return;
     }
     try {
+      this.remindersReconciled = false;
       const status = await this.notificationService.getPermissionStatus();
       if (status !== "granted") {
         return;
@@ -335,6 +366,7 @@ export class TaskUseCases implements ITaskUseCases {
           await this.notificationService.schedule(desired);
         }
       }
+      this.remindersReconciled = true;
     } catch {
       // Falha no serviço nativo nunca impede listar ou manipular tarefas (RF-0021 CA-05).
     }

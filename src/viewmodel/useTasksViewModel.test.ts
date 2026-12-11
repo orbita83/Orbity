@@ -75,6 +75,37 @@ describe("useTasksViewModel", () => {
     expect(ids(result.current[0].visibleTasks)).toEqual(["a", "b", "c"]);
   });
 
+  it("#406: em Todos, as concluídas ficam num grupo fechado no fim; o filtro Concluídas mostra todas", async () => {
+    const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["a", "b", "c"]);
+    expect(ids(result.current[0].completedTasks)).toEqual(["d"]);
+    expect(result.current[0].completedExpanded).toBe(false);
+
+    await act(async () => result.current[1].toggleCompletedGroup());
+    expect(result.current[0].completedExpanded).toBe(true);
+    await act(async () => result.current[1].toggleSelectAll());
+    expect(result.current[0].selectedIds).toEqual(["a", "b", "c", "d"]);
+    await act(async () => result.current[1].cancelSelection());
+
+    await act(async () => result.current[1].selectFilter("completed"));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["d"]);
+    expect(result.current[0].completedTasks).toEqual([]);
+  });
+
+  it("#406: a tarefa concluída nesta visita fica riscada na lista e vai para o grupo ao trocar de filtro ou sair da aba", async () => {
+    const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
+    await act(async () => result.current[1].toggleCompleted("a"));
+    // Fica riscada no mesmo lugar até trocar de filtro ou sair da aba.
+    expect(ids(result.current[0].visibleTasks)).toEqual(["a", "b", "c"]);
+    expect(result.current[0].visibleTasks[0].completed).toBe(true);
+    expect(ids(result.current[0].completedTasks)).toEqual(["d"]);
+
+    // Trocar de filtro (ou sair da aba) leva as concluídas desta visita para o grupo.
+    await act(async () => result.current[1].selectFilter("all"));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["b", "c"]);
+    expect(ids(result.current[0].completedTasks).sort()).toEqual(["a", "d"]);
+  });
+
   it("concluir e desmarcar atualiza a contagem de pendentes", async () => {
     const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
     await act(async () => result.current[1].toggleCompleted("a"));
@@ -93,8 +124,9 @@ describe("useTasksViewModel", () => {
     await act(async () => result.current[1].toggleSelected("b"));
     expect(result.current[0].selectedIds).toEqual(["c"]);
 
+    // #406: "d" está concluída, no grupo fechado; marcar todas pega só o que está à vista.
     await act(async () => result.current[1].toggleSelectAll());
-    expect(result.current[0].selectedIds).toEqual(["a", "b", "c", "d"]);
+    expect(result.current[0].selectedIds).toEqual(["a", "b", "c"]);
     expect(result.current[0].allSelected).toBe(true);
 
     // ODS 1.4: com todas marcadas, "Limpar" desmarca todas e a seleção continua aberta.
@@ -340,6 +372,81 @@ describe("useTasksViewModel (navegação)", () => {
     });
     expect(useCases.listTasks).toHaveBeenCalledTimes(callsBefore + 1);
     expect(useCases.reconcileScheduledReminders).toHaveBeenCalled();
+  });
+
+  it("#407: sem gravação, o foco não relê a lista, mas confere se os lembretes passaram a valer", async () => {
+    const useCases: ITaskUseCases = {
+      listTasks: jest.fn(async () => []),
+      listCategories: jest.fn(async () => []),
+      getTask: jest.fn(),
+      todayLocal: jest.fn(),
+      createTask: jest.fn(),
+      updateTask: jest.fn(),
+      toggleTaskCompletion: jest.fn(),
+      togglePinTasks: jest.fn(),
+      deleteTasks: jest.fn(),
+      dataVersion: () => 1,
+      reconcileRemindersIfPermissionGranted: jest.fn(async () => undefined),
+    };
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.reconcileRemindersIfPermissionGranted).toHaveBeenCalled();
+  });
+
+  it("#407: uma leitura antiga que termina depois não sobrescreve a lista mais nova", async () => {
+    let version = 1;
+    let resolveOld: (tasks: ReturnType<typeof createTaskFixture>[]) => void = () => undefined;
+    const listTasks = jest
+      .fn()
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveOld = resolve)))
+      .mockResolvedValue([createTaskFixture({ id: "nova", title: "Nova" })]);
+    const useCases = {
+      listTasks,
+      listCategories: jest.fn(async () => []),
+      dataVersion: () => version,
+    } as unknown as ITaskUseCases;
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+
+    version = 2;
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(ids(result.current[0].visibleTasks)).toEqual(["nova"]));
+    await act(async () => resolveOld([createTaskFixture({ id: "velha", title: "Velha" })]));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["nova"]);
+  });
+
+  it("#407: voltar à aba sem gravações no meio não relê o banco; com gravação, relê", async () => {
+    let version = 1;
+    const useCases: ITaskUseCases = {
+      listTasks: jest.fn(async () => []),
+      listCategories: jest.fn(async () => []),
+      getTask: jest.fn(),
+      todayLocal: jest.fn(),
+      createTask: jest.fn(),
+      updateTask: jest.fn(),
+      toggleTaskCompletion: jest.fn(),
+      togglePinTasks: jest.fn(),
+      deleteTasks: jest.fn(),
+      dataVersion: () => version,
+    };
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    const callsAfterMount = (useCases.listTasks as jest.Mock).mock.calls.length;
+
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.listTasks).toHaveBeenCalledTimes(callsAfterMount);
+
+    version = 2;
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.listTasks).toHaveBeenCalledTimes(callsAfterMount + 1);
   });
 });
 
