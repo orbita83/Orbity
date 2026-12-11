@@ -5,6 +5,8 @@
  * não pega erros que só aparecem ao abrir a história (ex.: `require is not defined`).
  *
  * Uso: `npm run build-storybook && npm run test:storybook`. Pasta opcional: `node scripts/smoke-storybook.mjs <pasta>`.
+ * Na primeira vez numa máquina, baixe o navegador: `npx playwright install chromium` (no Linux, com `--with-deps`).
+ * O `npm ci` instala o pacote `playwright`, mas não o Chromium.
  */
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -57,16 +59,18 @@ const failures = [];
 try {
   for (const story of stories) {
     await page.goto(`${base}/iframe.html?id=${story.id}&viewMode=story`, { waitUntil: "load" });
-    // O Storybook marca o <body> com sb-show-main quando a história renderiza e sb-show-errordisplay quando falha.
+    // Espera o ciclo da história terminar (renderização e play), não só o sb-show-main, que o Storybook
+    // liga antes de o renderer acabar. Erros de carregamento aparecem pela tela de erro do <body>.
     const status = await page
       .waitForFunction(
-        () => {
-          const { classList } = document.body;
-          if (classList.contains("sb-show-errordisplay")) return "error";
-          if (classList.contains("sb-show-main")) return "ok";
-          return false;
+        (storyId) => {
+          if (document.body.classList.contains("sb-show-errordisplay")) return "error";
+          const render = window.__STORYBOOK_PREVIEW__?.currentRender;
+          if (!render || render.id !== storyId) return false;
+          if (render.phase === "errored" || render.phase === "aborted") return "error";
+          return render.phase === "finished" ? "ok" : false;
         },
-        undefined,
+        story.id,
         { timeout: STORY_TIMEOUT_MS },
       )
       .then((handle) => handle.jsonValue())
