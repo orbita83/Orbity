@@ -33,6 +33,7 @@ import { SystemDayChangeService } from "@/infra/services/systemDayChangeService"
 import type { IAchievementDataSource } from "@/model/datasources/iAchievementDataSource";
 import type { IActivityDataSource } from "@/model/datasources/iActivityDataSource";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IRoutineDataSource } from "@/model/datasources/iRoutineDataSource";
@@ -219,6 +220,8 @@ export type AppDataSources = {
   profile: IProfileDataSource;
   achievements: IAchievementDataSource;
   onboarding: IOnboardingDataSource;
+  /** Opcional: sem ela (testes e composições parciais), a Início relê tudo ao ganhar foco. */
+  dataVersion?: IDataVersionDataSource;
 };
 
 /** Serviços da aplicação. */
@@ -349,6 +352,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           dayChange: IDayChangeService;
           stars: IStarDataSource;
           focusSessions: IFocusSessionDataSource;
+          dataVersion?: IDataVersionDataSource;
         }) =>
           new HomeUseCases(
             deps.dailyActivity,
@@ -357,6 +361,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
             deps.dayChange,
             deps.stars,
             deps.focusSessions,
+            deps.dataVersion,
           ),
         {
           dailyActivity: dataSources.dailyActivity,
@@ -365,6 +370,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           dayChange: services.dayChange,
           stars: dataSources.stars,
           focusSessions: dataSources.focusSessions,
+          dataVersion: dataSources.dataVersion,
         },
       ),
       focus: composeUseCase(
