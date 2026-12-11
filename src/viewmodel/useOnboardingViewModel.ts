@@ -46,8 +46,19 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
   const [showSplash, setShowSplash] = useState(true);
   const [step, setStep] = useState(1);
   const leavingRef = useRef(false);
+  const focusedRef = useRef(false);
   // null enquanto a consulta ao sistema não responde: o avanço automático só começa com a resposta "desligado".
   const [screenReaderEnabled, setScreenReaderEnabled] = useState<boolean | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      focusedRef.current = true;
+      leavingRef.current = false;
+      return () => {
+        focusedRef.current = false;
+      };
+    }, []),
+  );
 
   useEffect(() => {
     let active = true;
@@ -87,7 +98,9 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
     } catch {
       // Falha ao registrar não impede o acesso à Início.
     }
-    router.replace("/");
+    if (focusedRef.current) {
+      router.replace("/");
+    }
   }, [onboarding]);
 
   const handleNext = useCallback(() => {

@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, usePathname } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { container, resolveUseCase } from "@/di/container";
 import type { IOnboardingUseCases } from "@/usecase/iOnboardingUseCases";
 
@@ -26,6 +26,21 @@ export const useOnboardingGateViewModel = (
 ): [OnboardingGateState, OnboardingGateActions] => {
   const onboarding = resolveUseCase(override, container.useCases.onboarding);
   const [checking, setChecking] = useState(true);
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  const pendingOnboardingRef = useRef(false);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    if (pathname === "/onboarding") {
+      pendingOnboardingRef.current = false;
+      return;
+    }
+    if (pathname === "/" && pendingOnboardingRef.current) {
+      pendingOnboardingRef.current = false;
+      router.replace("/onboarding");
+    }
+  }, [pathname]);
 
   useEffect(() => {
     let active = true;
@@ -43,7 +58,13 @@ export const useOnboardingGateViewModel = (
         clearTimeout(timer);
       }
       if (!active) return;
-      if (show) router.replace("/onboarding");
+      if (show) {
+        if (pathnameRef.current === "/") {
+          router.replace("/onboarding");
+        } else if (pathnameRef.current !== "/onboarding") {
+          pendingOnboardingRef.current = true;
+        }
+      }
       setChecking(false);
     };
     void verify();
@@ -53,5 +74,5 @@ export const useOnboardingGateViewModel = (
     };
   }, [onboarding]);
 
-  return [{ checking }, {}];
+  return [{ checking: checking && pathname === "/" }, {}];
 };
