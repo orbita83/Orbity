@@ -110,4 +110,19 @@ describe("useOnboardingGateViewModel", () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith("/onboarding");
   });
+
+  it("não registra pendência nem reabre ao voltar para Início quando o app já abre em /onboarding", async () => {
+    mockPathname = "/onboarding";
+    const useCases = { shouldShow: jest.fn().mockResolvedValue(true), complete: jest.fn() };
+
+    const { result, rerender } = await renderHook(() => useOnboardingGateViewModel(useCases));
+
+    expect(result.current[0].checking).toBe(false);
+    await waitFor(() => expect(useCases.shouldShow).toHaveBeenCalled());
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    mockPathname = "/";
+    await rerender(undefined);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
 });

@@ -32,6 +32,10 @@ export const useOnboardingGateViewModel = (
 
   useEffect(() => {
     pathnameRef.current = pathname;
+    if (pathname === "/onboarding") {
+      pendingOnboardingRef.current = false;
+      return;
+    }
     if (pathname === "/" && pendingOnboardingRef.current) {
       pendingOnboardingRef.current = false;
       router.replace("/onboarding");
@@ -57,7 +61,7 @@ export const useOnboardingGateViewModel = (
       if (show) {
         if (pathnameRef.current === "/") {
           router.replace("/onboarding");
-        } else {
+        } else if (pathnameRef.current !== "/onboarding") {
           pendingOnboardingRef.current = true;
         }
       }
