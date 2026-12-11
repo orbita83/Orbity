@@ -156,10 +156,14 @@ describe("useFocusSessionViewModel (issue #217)", () => {
   });
 
   it("pausa e retoma na hora e volta ao estado anterior se a gravação falhar (#398)", async () => {
-    const { useCases, tasks } = createHarness();
+    const { useCases, tasks, emitAppState } = createHarness();
     await tasks.create(createTaskFixture({ id: "t-1", title: "Física Quântica" }));
     const { result } = await renderHook(() => useFocusSessionViewModel(useCases));
     await waitFor(() => expect(result.current[0].loading).toBe(false));
+    // No Jest o AppState não começa ativo; com o app em primeiro plano, a falha dispara a recarga de recuperação.
+    await act(async () => {
+      emitAppState("active");
+    });
     await act(async () => {
       await result.current[1].start();
     });
@@ -182,14 +186,25 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     expect(result.current[0].activeSession?.status).toBe("paused");
 
     jest.spyOn(useCases, "resumeSession").mockRejectedValueOnce(new DataSourceError("falhou"));
+    // A recarga de recuperação fica presa até o teste liberar, para conferir o estado depois dela.
+    const realLoad = useCases.loadSnapshot.bind(useCases);
+    let releaseLoad!: () => void;
+    let recovery: Promise<unknown> | null = null;
+    const loadSpy = jest.spyOn(useCases, "loadSnapshot").mockImplementationOnce(() => {
+      recovery = new Promise<void>((resolve) => (releaseLoad = resolve)).then(() => realLoad());
+      return recovery as ReturnType<typeof realLoad>;
+    });
     await act(async () => {
       await result.current[1].resume();
     });
     expect(result.current[0].activeSession?.status).toBe("paused");
     expect(result.current[0].errorKey).toBe("error.action");
-    // A recarga que reconcilia a sessão salva não apaga o aviso da falha.
+
+    // A recarga reconcilia a sessão salva e não apaga o aviso da falha.
+    expect(loadSpy).toHaveBeenCalledTimes(1);
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      releaseLoad();
+      await recovery;
     });
     expect(result.current[0].activeSession?.status).toBe("paused");
     expect(result.current[0].errorKey).toBe("error.action");
