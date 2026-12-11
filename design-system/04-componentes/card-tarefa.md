@@ -18,7 +18,7 @@ Origem no sistema base: listas e cards do Material 3. Situação: Adaptado. O pa
 
 1. Container com `color.surface`, `radius.lg`, `elevation.card` e padding `space.md`.
 2. Indicador circular de conclusão com dimensão visual `space-24` (24 dp) e alvo interativo mínimo `target.min-size` (48 dp). `radius.md` (12 dp) corresponde à metade do diâmetro visual de 24 dp e produz a geometria circular indicada pelo padrão F5.
-3. Título escalável em `font.body`, sem truncamento; quando concluído, recebe tachado conforme F5.
+3. Título escalável em `font.body`, sem truncamento; quando concluído, passa para `color.on-surface-variant` e recebe um risco de 2 dp em `color.action` sobre cada linha, desenhado pelo app (`StrikeText`, #404).
 4. Linha de metadados, abaixo do título com espaço `space-4` (4 dp), mostrada só quando há categoria ou prazo. Fica em linha com espaço horizontal `space.sm` e vertical `space-4`, e quebra de linha (`flexWrap`) com texto ampliado. Contém, nesta ordem:
    - **Categoria** opcional: [tag de categoria](tag-categoria.md) com ícone e rótulo, recebidos prontos do chamador (`category: { label, symbol }`). O componente não conhece os ids de categoria (issue #25).
    - **Prazo** opcional: texto fornecido pelo chamador, em `font.label`; o componente não interpreta datas. Desde a 1.2, o formato recomendado é dia/mês, ponto médio e intervalo de horário: "19/10 · 08:00–09:00" (traço meia-risca entre os horários).
@@ -31,22 +31,22 @@ Origem no sistema base: listas e cards do Material 3. Situação: Adaptado. O pa
 | Com prazo | Exibe o texto de prazo informado | `color.on-surface`, `font.body`, `font.label`, `space.sm`, `space.md` |
 | Sem prazo | Oculta o prazo; sem categoria, oculta a linha de metadados | `color.on-surface`, `font.body`, `space.md` |
 | Com categoria (#25) | Mostra a tag antes do prazo, ou sozinha se não houver prazo | Tokens da [tag de categoria](tag-categoria.md): `color.action-subtle`, `color.on-surface`, `font.label`, `radius.md`, `space.sm`, `space-4` |
-| Concluída | Indicador preenchido e marca de verificação | `color.action`, `color.on-action`, `radius.md`, `space-24` |
+| Concluída | Indicador preenchido, marca de verificação, título em `color.on-surface-variant` e risco de 2 dp | `color.action`, `color.on-action`, `color.on-surface-variant`, `radius.md`, `space-24` |
 
-Os temas claro e escuro preservam os mesmos papéis semânticos. A conclusão é controlada pela propriedade `completed`; o título recebe tachado em `true` e texto normal em `false`.
+Os temas claro e escuro preservam os mesmos papéis semânticos. A conclusão é controlada pela propriedade `completed`; em `true`, o título fica em `color.on-surface-variant` com o risco desenhado, e em `false` volta a `color.on-surface` sem risco. O risco não usa o `textDecorationLine` nativo: no Android com a nova arquitetura, trocar só a decoração não redesenha o texto ([facebook/react-native#58579](https://github.com/facebook/react-native/pull/58579)) e o tachado nativo é fino demais. É só visual: o estado chega ao leitor de tela pelo checkbox.
 
 ## Estados
 
 | Estado | Aparência (tokens) | Comportamento | Acessibilidade |
 | --- | --- | --- | --- |
 | Pendente | Fundo interno `color.surface`, contorno `color.action`; indicador circular de 24 dp | Chama `onToggleCompleted` ao ativar | Papel checkbox e `checked: false` |
-| Concluído | Fundo `color.action`, marca em `color.surface` e título tachado | Chama `onToggleCompleted` ao ativar; o chamador atualiza `completed` | Papel checkbox e `checked: true` |
+| Concluído | Fundo `color.action`, marca em `color.surface`, título em `color.on-surface-variant` e risco de 2 dp em `color.action` | Chama `onToggleCompleted` ao ativar; o chamador atualiza `completed` | Papel checkbox e `checked: true` |
 | Opções disponíveis | Reticências do protótipo | Chama `onOptionsPress`; não abre menu internamente | Papel botão e rótulo contextual com o título |
 | Foco, hover e pressionado | Não especificados para o card | Sem comportamento adicional presumido | Foco nativo permanece disponível |
 
-O estilo atual ainda usa `focus.ring-width` (2 dp) como espessura do contorno do checkbox, mas F5 não aprova esse token para esse papel. Não há decisão aprovada nem token específico para essa espessura; o uso permanece como pendência e precisa de decisão do grupo.
+O estilo atual ainda usa `focus.ring-width` (2 dp) como espessura do contorno do checkbox e do risco do título concluído, mas F5 não aprova esse token para esses papéis. Não há decisão aprovada nem token específico para essa espessura; o uso permanece como pendência e precisa de decisão do grupo.
 
-`motion.duration.short` está documentado como 100 ms em `02-tokens.md` e, desde a 1.2, exposto no tema como `theme.motion.durationShort`. Por isso, o Card aplica o tachado sem animação; o feedback sutil previsto em F5 depende de expor o token no tema e definir o tratamento visual.
+`motion.duration.short` está documentado como 100 ms em `02-tokens.md` e, desde a 1.2, exposto no tema como `theme.motion.durationShort`. Por isso, o Card aplica o risco sem animação; o feedback sutil previsto em F5 depende de expor o token no tema e definir o tratamento visual.
 
 ## Acessibilidade
 
