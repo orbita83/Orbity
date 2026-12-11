@@ -372,6 +372,36 @@ describe("useTasksViewModel (navegação)", () => {
     expect(useCases.listTasks).toHaveBeenCalledTimes(callsBefore + 1);
     expect(useCases.reconcileScheduledReminders).toHaveBeenCalled();
   });
+
+  it("#407: voltar à aba sem gravações no meio não relê o banco; com gravação, relê", async () => {
+    let version = 1;
+    const useCases: ITaskUseCases = {
+      listTasks: jest.fn(async () => []),
+      listCategories: jest.fn(async () => []),
+      getTask: jest.fn(),
+      todayLocal: jest.fn(),
+      createTask: jest.fn(),
+      updateTask: jest.fn(),
+      toggleTaskCompletion: jest.fn(),
+      togglePinTasks: jest.fn(),
+      deleteTasks: jest.fn(),
+      dataVersion: () => version,
+    };
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    const callsAfterMount = (useCases.listTasks as jest.Mock).mock.calls.length;
+
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.listTasks).toHaveBeenCalledTimes(callsAfterMount);
+
+    version = 2;
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.listTasks).toHaveBeenCalledTimes(callsAfterMount + 1);
+  });
 });
 
 describe("formatTaskDueLabel", () => {

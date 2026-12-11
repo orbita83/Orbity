@@ -87,6 +87,15 @@ describe("TasksScreenContent", () => {
     expect(screen.getByText(done[0].title)).toBeTruthy();
   });
 
+  it("#407: a lista é virtualizada: com muitas tarefas, só as primeiras são montadas de início", async () => {
+    const many = Array.from({ length: 40 }, (_, index) => ({ ...PROTOTYPE_TASKS[0], id: `t-${index}`, title: `Tarefa ${index}` }));
+    await renderInSafeArea(<TasksScreenContent {...listProps({ visibleTasks: many, pendingCount: 40, totalCount: 40 })} />);
+
+    expect(screen.getByRole("header", { name: TASKS_COPY.title })).toBeTruthy();
+    expect(screen.getByText("Tarefa 0")).toBeTruthy();
+    expect(screen.queryByText("Tarefa 39")).toBeNull();
+  });
+
   it("#406: em Todos, só com concluídas no grupo, mostra a mensagem de em dia", async () => {
     const done = PROTOTYPE_TASKS.filter((task) => task.completed);
     await renderInSafeArea(<TasksScreenContent {...listProps({ visibleTasks: [], completedTasks: done, pendingCount: 0 })} />);

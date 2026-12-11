@@ -15,6 +15,7 @@ import {
 } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
@@ -92,7 +93,12 @@ export class TaskUseCases implements ITaskUseCases {
     private readonly notificationService?: INotificationService,
     private readonly focusSessionDataSource?: IFocusSessionDataSource,
     private readonly achievements?: IAchievementUseCases,
+    private readonly dataVersionDataSource?: IDataVersionDataSource,
   ) {}
+
+  dataVersion(): number | undefined {
+    return this.dataVersionDataSource?.current();
+  }
 
   /**
    * A categoria precisa existir (categorias.md, RF-0020). Sem o DataSource de categorias, só as

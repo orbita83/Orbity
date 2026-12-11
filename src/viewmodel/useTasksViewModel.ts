@@ -178,6 +178,8 @@ export const useTasksViewModel = (
   // Concluídas nesta visita: ficam na lista principal, riscadas, até sair da aba ou trocar de filtro (#406).
   const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
   const mountedRef = useRef(true);
+  // Versão dos dados na última leitura: voltar à aba sem gravações no meio não relê o banco (#407).
+  const lastReadVersionRef = useRef<number | undefined>(undefined);
   const pendingDeletionRef = useRef<{
     ids: string[];
     items: TaskListItem[];
@@ -204,6 +206,7 @@ export const useTasksViewModel = (
       return;
     }
     setErrorKey(null);
+    lastReadVersionRef.current = useCases.dataVersion?.();
     try {
       const [loaded, loadedCategories] = await Promise.all([
         useCases.listTasks(),
@@ -217,6 +220,7 @@ export const useTasksViewModel = (
         setCategories(loadedCategories);
       }
     } catch (caught) {
+      lastReadVersionRef.current = undefined;
       if (mountedRef.current) {
         setErrorKey(resolveErrorKey(caught, "error.load"));
       }
@@ -232,6 +236,7 @@ export const useTasksViewModel = (
       return;
     }
     let active = true;
+    lastReadVersionRef.current = useCases.dataVersion?.();
     Promise.all([
       useCases.listTasks(),
       useCases.listCategories(),
@@ -248,6 +253,7 @@ export const useTasksViewModel = (
         }
       },
       (caught: unknown) => {
+        lastReadVersionRef.current = undefined;
         if (active) {
           setErrorKey(resolveErrorKey(caught, "error.load"));
           setLoading(false);
@@ -494,10 +500,14 @@ export const useTasksViewModel = (
   // Recarrega ao voltar para a aba, para refletir o que mudou em Nova tarefa.
   useFocusEffect(
     useCallback(() => {
-      void reload();
+      const version = useCases.dataVersion?.();
+      // Sem gravações desde a última leitura, a lista já está em dia (#407).
+      if (version === undefined || version !== lastReadVersionRef.current) {
+        void reload();
+      }
       // Ao sair da aba, as concluídas desta visita vão para o grupo "Concluídas".
       return () => setJustCompletedIds([]);
-    }, [reload]),
+    }, [reload, useCases]),
   );
 
   // A barra de abas some durante a seleção múltipla, para dar lugar à barra de ações.
