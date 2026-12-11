@@ -22,7 +22,8 @@ export type OnboardingSplashProps = {
 
 /**
  * Tela 0 · Splash exibida no tema cósmico antes dos quatro passos do onboarding (F0, issue #329).
- * Mostra o planeta estático, o nome Orbity, o slogan e três pontos pulsando (estáticos com movimento reduzido).
+ * Mostra o planeta estático, o nome Orbity, o slogan e três pontos decorativos pulsando (estáticos com movimento
+ * reduzido), fora da árvore de acessibilidade.
  */
 export const OnboardingSplash = ({ reduceMotion = false, onContinue }: OnboardingSplashProps) => {
   const insets = useSafeAreaInsets();
@@ -115,10 +116,12 @@ export const OnboardingSplash = ({ reduceMotion = false, onContinue }: Onboardin
               </Text>
             </View>
 
+            {/* Decorativos: nada é carregado aqui, então o leitor de tela não anuncia progresso. */}
             <View
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={ONBOARDING_COPY.splash.loadingLabel}
+              testID="splash-dots"
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
               style={styles.dots}
             >
               {pulses.map((value, index) => {

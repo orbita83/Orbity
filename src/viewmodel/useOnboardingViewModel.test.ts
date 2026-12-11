@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { BackHandler, Platform } from "react-native";
+import { AccessibilityInfo, BackHandler, Platform } from "react-native";
 import {
   ONBOARDING_SPLASH_DURATION_MS,
   useOnboardingViewModel,
@@ -26,19 +26,82 @@ describe("useOnboardingViewModel", () => {
 
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
+
+  const mockScreenReader = (enabled: boolean) => {
+    const listeners: ((value: boolean) => void)[] = [];
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(enabled);
+    jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((_event, listener) => {
+      listeners.push(listener as (value: boolean) => void);
+      return { remove: jest.fn() } as unknown as ReturnType<typeof AccessibilityInfo.addEventListener>;
+    });
+    return listeners;
+  };
 
   it("começa na splash e avança automaticamente para o passo 1 após o tempo configurado", async () => {
     jest.useFakeTimers();
+    mockScreenReader(false);
     const { result } = await renderHook(() => useOnboardingViewModel(useCases()));
 
     expect(result.current[0]).toEqual({ showSplash: true, step: 1, totalSteps: 4, isLastStep: false });
 
     await act(async () => {
-      jest.advanceTimersByTime(ONBOARDING_SPLASH_DURATION_MS);
+      jest.advanceTimersByTime(ONBOARDING_SPLASH_DURATION_MS - 1);
+    });
+    expect(result.current[0].showSplash).toBe(true);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1);
     });
 
     expect(result.current[0]).toEqual({ showSplash: false, step: 1, totalSteps: 4, isLastStep: false });
+  });
+
+  it("dura cerca de 1 s sem leitor de tela", () => {
+    expect(ONBOARDING_SPLASH_DURATION_MS).toBe(1000);
+  });
+
+  it("não avança sozinha com o leitor de tela ligado e espera o toque em Continuar", async () => {
+    jest.useFakeTimers();
+    mockScreenReader(true);
+    const { result } = await renderHook(() => useOnboardingViewModel(useCases()));
+
+    await act(async () => {
+      jest.advanceTimersByTime(ONBOARDING_SPLASH_DURATION_MS * 10);
+    });
+    expect(result.current[0].showSplash).toBe(true);
+
+    await act(async () => result.current[1].handleDismissSplash());
+    expect(result.current[0].showSplash).toBe(false);
+  });
+
+  it("para o avanço automático se o leitor de tela for ligado durante a splash", async () => {
+    jest.useFakeTimers();
+    const listeners = mockScreenReader(false);
+    const { result } = await renderHook(() => useOnboardingViewModel(useCases()));
+
+    await act(async () => {
+      for (const listener of listeners) listener(true);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(ONBOARDING_SPLASH_DURATION_MS * 10);
+    });
+
+    expect(result.current[0].showSplash).toBe(true);
+  });
+
+  it("avança sozinha se a consulta ao leitor de tela falhar", async () => {
+    jest.useFakeTimers();
+    mockScreenReader(false);
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockRejectedValue(new Error("falha"));
+    const { result } = await renderHook(() => useOnboardingViewModel(useCases()));
+
+    await act(async () => {
+      jest.advanceTimersByTime(ONBOARDING_SPLASH_DURATION_MS);
+    });
+
+    expect(result.current[0].showSplash).toBe(false);
   });
 
   it("permite encerrar a splash imediatamente sem esperar o temporizador", async () => {
