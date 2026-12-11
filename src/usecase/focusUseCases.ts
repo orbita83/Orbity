@@ -173,24 +173,28 @@ export class FocusUseCases implements IFocusUseCases {
   }
 
   async pauseSession(): Promise<FocusSession> {
+    // O instante do toque vem antes da espera da fila: a tela já marcou esse momento (#398).
+    const at = this.clock.now();
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     if (active.status === "paused") {
       return active;
     }
-    const paused = pauseFocusSession(active, this.clock.now());
+    const paused = pauseFocusSession(active, at);
     await this.focusSessions.save(paused);
     this.enqueueSideEffect(() => this.cancelCycleNotification());
     return paused;
   }
 
   async resumeSession(): Promise<FocusSession> {
+    // O instante do toque vem antes da espera da fila: a tela já marcou esse momento (#398).
+    const at = this.clock.now();
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     if (active.status === "running") {
       return active;
     }
-    const resumed = resumeFocusSession(active, this.clock.now());
+    const resumed = resumeFocusSession(active, at);
     await this.focusSessions.save(resumed);
     this.enqueueSideEffect(() => this.scheduleCycleNotification(resumed));
     return resumed;

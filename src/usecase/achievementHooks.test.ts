@@ -123,6 +123,36 @@ describe("verificação de conquistas depois das ações (conquistas.md D1 e D9)
     expect((await tasks.findById("t1"))?.completed).toBe(false);
   });
 
+  it("pausar usa o instante do toque mesmo esperando os efeitos do comando anterior (#398)", async () => {
+    const tasks = new MemoryTaskDataSource();
+    const focusSessions = new MemoryFocusSessionDataSource([createFocusSessionFixture({ id: "s-1" })]);
+    const { achievements, checkAfterAction } = fakeAchievements();
+    let now = NOW;
+    const movingClock: IClockService = { now: () => now, todayLocal: () => LocalDate.parse("2026-11-16") };
+    const useCases = new FocusUseCases(
+      focusSessions,
+      new TaskActivityDataSource(tasks, new MemoryRoutineDataSource(tasks)),
+      movingClock,
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+
+    // Encerrar deixa a verificação de conquistas pendente; uma nova sessão começa em seguida.
+    let finishCheck: () => void = () => undefined;
+    checkAfterAction.mockImplementationOnce(() => new Promise<never[]>((resolve) => (finishCheck = () => resolve([]))));
+    await useCases.endSession();
+    await focusSessions.save(createFocusSessionFixture({ id: "s-2" }));
+
+    const pausing = useCases.pauseSession();
+    now = "2026-11-16T08:00:10-03:00";
+    finishCheck();
+    const paused = await pausing;
+    expect(paused.status).toBe("paused");
+    expect(paused.updatedAt).toBe(NOW);
+  });
+
   it("concluir uma rotina verifica as conquistas uma vez por dia", async () => {
     const tasks = new MemoryTaskDataSource();
     const { achievements, checkAfterAction } = fakeAchievements();

@@ -187,6 +187,12 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     });
     expect(result.current[0].activeSession?.status).toBe("paused");
     expect(result.current[0].errorKey).toBe("error.action");
+    // A recarga que reconcilia a sessão salva não apaga o aviso da falha.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(result.current[0].activeSession?.status).toBe("paused");
+    expect(result.current[0].errorKey).toBe("error.action");
   });
 
   it("inicia, pausa, retoma, recalcula ao voltar do segundo plano e evolui o planeta conforme RN-0006", async () => {

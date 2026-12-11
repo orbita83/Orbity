@@ -280,7 +280,7 @@ export const useFocusSessionViewModel = (
     router.navigate("/");
   }, []);
 
-  const loadSnapshot = useCallback(async (options: { readonly afterCommand?: boolean } = {}): Promise<void> => {
+  const loadSnapshot = useCallback(async (options: { readonly afterCommand?: boolean; readonly keepError?: boolean } = {}): Promise<void> => {
     if (prototypeMode) {
       return;
     }
@@ -305,7 +305,8 @@ export const useFocusSessionViewModel = (
         }
         return snapshot.targets[0] ?? null;
       });
-      setErrorKey(null);
+      // A recarga que reconcilia uma gravação que falhou mantém o aviso da ação até um novo toque.
+      if (!options.keepError) setErrorKey(null);
       setLoading(false);
       // Só apaga o aviso que veio da recarga; o que veio do serviço de tela acesa segue o serviço.
       setReconfirmFailed(false);
@@ -330,9 +331,9 @@ export const useFocusSessionViewModel = (
    * fora disso, quem reconcilia e confirma a sessão é a recarga de retorno (foco da rota ou `AppState`),
    * para a tela acesa não ativar antes dela (ADR-0005).
    */
-  const reloadAfterCommand = useCallback((): void => {
+  const reloadAfterCommand = useCallback((options: { readonly keepError?: boolean } = {}): void => {
     if (appActiveRef.current && screenFocusedRef.current) {
-      void loadSnapshot({ afterCommand: true });
+      void loadSnapshot({ afterCommand: true, keepError: options.keepError });
     }
   }, [loadSnapshot]);
 
@@ -583,8 +584,9 @@ export const useFocusSessionViewModel = (
       setActiveSession(previous);
       setSubmitting(false);
       setErrorKey("error.action");
-      // A confirmação foi revogada no toque: a recarga reconcilia a sessão salva e confirma de novo.
-      reloadAfterCommand();
+      // A confirmação foi revogada no toque: a recarga reconcilia a sessão salva e confirma de novo,
+      // sem apagar o aviso de falha.
+      reloadAfterCommand({ keepError: true });
     }
   }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
@@ -629,8 +631,9 @@ export const useFocusSessionViewModel = (
       setActiveSession(previous);
       setSubmitting(false);
       setErrorKey("error.action");
-      // A confirmação foi revogada no toque: a recarga reconcilia a sessão salva e confirma de novo.
-      reloadAfterCommand();
+      // A confirmação foi revogada no toque: a recarga reconcilia a sessão salva e confirma de novo,
+      // sem apagar o aviso de falha.
+      reloadAfterCommand({ keepError: true });
     }
   }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 
