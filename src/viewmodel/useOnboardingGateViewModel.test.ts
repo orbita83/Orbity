@@ -67,15 +67,20 @@ describe("useOnboardingGateViewModel", () => {
     }
   });
 
-  it("não cobre a tela nem redireciona quando outra rota já assumiu antes da consulta", async () => {
+  it("não cobre a tela nem redireciona quando outra rota já assumiu antes da consulta e exibe ao voltar para Início", async () => {
     mockPathname = "/tasks";
     const useCases = { shouldShow: jest.fn().mockResolvedValue(true), complete: jest.fn() };
 
-    const { result } = await renderHook(() => useOnboardingGateViewModel(useCases));
+    const { result, rerender } = await renderHook(() => useOnboardingGateViewModel(useCases));
 
     expect(result.current[0].checking).toBe(false);
     await waitFor(() => expect(useCases.shouldShow).toHaveBeenCalled());
     expect(mockReplace).not.toHaveBeenCalled();
+
+    mockPathname = "/";
+    await rerender(undefined);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith("/onboarding");
   });
 
   it("libera a tela e cancela o redirecionamento se a rota mudar com a consulta pendente", async () => {
@@ -99,5 +104,10 @@ describe("useOnboardingGateViewModel", () => {
     resolveShouldShow(true);
     await waitFor(() => expect(useCases.shouldShow).toHaveBeenCalled());
     expect(mockReplace).not.toHaveBeenCalled();
+
+    mockPathname = "/";
+    await rerender(undefined);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith("/onboarding");
   });
 });
