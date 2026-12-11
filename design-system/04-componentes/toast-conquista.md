@@ -50,12 +50,14 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 - O nome acessível repete o texto visível, na ordem (WCAG 2.5.3): "Conquista alcançada! Primeira tarefa. 1 estrela para coletar. Toque para ver suas conquistas."
 - Com movimento reduzido, o toque não aplica `motion.scale-pressed`; fica só a opacidade.
 - O nome da conquista não tem limite de linhas: com a fonte ampliada, o cartão cresce.
+- O som respeita o modo silencioso do aparelho, não interrompe o áudio de outro app e nunca é o único aviso: o toast mostra e anuncia o mesmo em texto.
 - O aviso some sozinho, mas nada se perde: a conquista e a data ficam na tela Conquistas (WCAG 2.2.1 não se aplica a um aviso que não exige ação).
 
 ## Faça e evite
 
 - **Faça:** mostre um aviso por vez, em fila.
-- **Evite:** som, vibração ou brilho em volta do cartão.
+- **Faça:** ao desbloquear uma conquista, toque a fanfarra curta (`assets/sounds/achievement.wav`, [ADR-0006](../../docs/05-architecture/decisions/ADR-0006.md)), uma vez por ação, mesmo com várias na fila.
+- **Evite:** vibração ou brilho em volta do cartão, e som no aviso de planeta desbloqueado.
 - **Evite:** cobrir a barra de abas: o aviso fica no topo.
 
 ## Código

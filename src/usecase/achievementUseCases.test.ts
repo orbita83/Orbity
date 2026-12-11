@@ -94,6 +94,40 @@ describe("AchievementUseCases", () => {
     expect(await useCases.getUnlockedCount()).toBe(1);
   });
 
+  describe("som de conquista desbloqueada (#376)", () => {
+    it("toca uma vez só quando a ação libera várias conquistas", async () => {
+      const { useCases, tasks, sound } = setup();
+      await completeTasks(tasks, 10);
+
+      const unlocked = await useCases.checkAfterAction({ kind: "task", at: TASK_AT });
+
+      expect(unlocked.length).toBeGreaterThan(1);
+      expect(sound.played).toEqual(["achievement"]);
+    });
+
+    it("não toca quando a verificação não libera nada", async () => {
+      const { useCases, tasks, sound } = setup();
+      await useCases.checkAfterAction({ kind: "activity", at: TASK_AT });
+      expect(sound.played).toEqual([]);
+
+      await completeTasks(tasks, 1);
+      await useCases.checkAfterAction({ kind: "task", at: TASK_AT });
+      await useCases.checkAfterAction({ kind: "activity", at: TASK_AT });
+
+      expect(sound.played).toEqual(["achievement"]);
+    });
+
+    it("a sincronização na abertura do app é silenciosa", async () => {
+      const { useCases, tasks, sound } = setup();
+      await completeTasks(tasks, 1);
+
+      await useCases.syncSilently();
+
+      expect(await useCases.getUnlockedCount()).toBe(1);
+      expect(sound.played).toEqual([]);
+    });
+  });
+
   describe("coleta de estrelas (ODS 1.4)", () => {
     it("credita o valor da conquista, uma estrela por unidade, e toca o som", async () => {
       const { useCases, tasks, stars, sound } = setup();
@@ -106,7 +140,7 @@ describe("AchievementUseCases", () => {
         achievementStarEventKey("tasks-10"),
         achievementStarEventKey("tasks-10", 2),
       ]);
-      expect(sound.played).toEqual(["coin"]);
+      expect(sound.played).toEqual(["achievement", "coin"]);
       const item = (await useCases.listAchievements()).find((entry) => entry.definition.id === "tasks-10");
       expect(item).toMatchObject({ collected: 2 });
     });
@@ -119,7 +153,7 @@ describe("AchievementUseCases", () => {
 
       expect(await useCases.collectStars("first-task")).toBe(0);
       expect(await stars.countAll()).toBe(1);
-      expect(sound.played).toEqual(["coin"]);
+      expect(sound.played).toEqual(["achievement", "coin"]);
     });
 
     it("não coleta conquista bloqueada", async () => {
