@@ -184,7 +184,17 @@ describe("OnboardingScreenContent", () => {
     expect(boardStyle?.height).toBeUndefined();
 
     const weekRow = streakBoard.children?.[1];
+    expect(weekRow).toBeDefined();
     const weekStyle = StyleSheet.flatten(weekRow?.props?.style);
+    expect(weekStyle?.flexDirection).toBe("row");
     expect(weekStyle?.position).toBeUndefined();
+
+    const expectedCounts = new Map<string, number>();
+    for (const day of ONBOARDING_COPY.streak.weekdays) {
+      expectedCounts.set(day, (expectedCounts.get(day) ?? 0) + 1);
+    }
+    for (const [day, count] of expectedCounts) {
+      expect(screen.getAllByText(day, { includeHiddenElements: true })).toHaveLength(count);
+    }
   });
 });
