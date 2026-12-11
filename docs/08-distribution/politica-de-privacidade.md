@@ -1,6 +1,26 @@
 # Política de privacidade — implementação e operação
 
-Origem: [#176](https://github.com/orbita83/Orbity/issues/176). Refs [#79](https://github.com/orbita83/Orbity/issues/79), sem encerramento automático. Registro de 28/11/2026. Revisão humana e publicação ainda pendentes.
+Origem: [#176](https://github.com/orbita83/Orbity/issues/176). Refs [#79](https://github.com/orbita83/Orbity/issues/79), sem encerramento automático. Registro iniciado em 28/11/2026. A página está publicada desde 30/11/2026; cada revisão do texto passa por PR.
+
+## Revisão do texto em 11/12/2026 — versão 0.2.0
+
+Esta revisão atende às pendências que @MailsonSousa88 [registrou em 30/11/2026](https://github.com/orbita83/Orbity/issues/176#issuecomment-7288916362). O texto público deixou de usar linguagem de auditoria interna ("implementação examinada", "artefato de produção ainda precisa ser confrontado") e passou a descrever a versão 0.2.0. Os dados tratados não mudaram em relação à revisão de 04/12/2026.
+
+| Trecho do HTML | Mudança | Evidência |
+| --- | --- | --- |
+| Cópias de segurança | Afirma que o Android pode incluir os dados do aplicativo em backup e transferência, sem frase de pendência | `allowBackup` padrão `true` ([inventário, atualização de 10/12](./inventario-dados-sdks.md)); a restauração não foi testada |
+| Permissões | Explica alarmes no horário exato e as permissões técnicas do manifesto | Manifesto release mesclado ([auditoria, E13](./auditoria-google-play.md#configuração-gerada-pelo-prebuild-em-10122026)); não extraído do AAB |
+| Bibliotecas | Inclui efeitos sonoros, tela acesa no foco e o componente Firebase Cloud Messaging, que o app não configura nem usa | `expoAudioSoundService.ts`, `expoKeepAwakeService.ts`, ausência de `googleServicesFile` e de obtenção de token de push no código |
+| Terceiros | Mantém, em linguagem simples, que não se declara ausência absoluta de coleta por terceiros | A rede do AAB não foi inspecionada ([#79](https://github.com/orbita83/Orbity/issues/79)) |
+
+Situação das pendências de 30/11/2026:
+
+- [x] Nome do desenvolvedor no texto ([PR #361](https://github.com/orbita83/Orbity/pull/361)). A igualdade com o nome exibido na ficha da loja é conferida na [#177](https://github.com/orbita83/Orbity/issues/177).
+- [x] Linguagem de auditoria interna retirada da página pública (esta revisão).
+- [x] Público a partir de 13 anos definido e publicado (PR #361).
+- [x] Bibliotecas atualizadas, incluindo Skia (PR #361, inventário de 10/12/2026 e esta revisão).
+- [x] Teste de navegação no Android com versão identificada: `0.1.0`, `versionCode 2` (relato do operador em 04/12/2026).
+- [ ] Envio real para `suporte.orbity@gmail.com`, com confirmação de recebimento e de quem acompanha a caixa. É pré-requisito do envio à loja (#177), não do texto da política.
 
 ## Evidência do AAB versionCode 2 e teste da política — 04/12/2026
 

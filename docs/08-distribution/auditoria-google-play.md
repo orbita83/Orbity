@@ -4,6 +4,10 @@
 
 ## 1. Escopo, referência e conclusão
 
+**Complemento de 11/12/2026 — #176:** referências para a avaliação de GP17 e GP18, sem reclassificar os resultados da seção 5:
+- **GP17:** o operador testou o acesso à política no app `0.1.0`, `versionCode 2`, da faixa fechada ([registro](./politica-de-privacidade.md#evidência-do-aab-versioncode-2-e-teste-da-política--04122026)). Isso supre a identificação do build que faltava em 30/11/2026.
+- **GP18:** a página está pública em [orbita83.github.io/Orbity/privacidade](https://orbita83.github.io/Orbity/privacidade/), e o texto foi [revisto para a versão 0.2.0](./politica-de-privacidade.md#revisão-do-texto-em-11122026--versão-020). O vínculo no Console continua na [#177](https://github.com/orbita83/Orbity/issues/177) e não é presumido aqui.
+
 **Complemento de 10/12/2026 — #79:** a [evidência E13](#configuração-gerada-pelo-prebuild-em-10122026) registra os valores extraídos de um Prebuild local da `development` em `0093638418bcad29e030593a968d17b499eff195` (Expo SDK 58.1.2, React Native 0.88.2), com o manifesto release mesclado pelo Gradle (`:app:processReleaseMainManifest`). Não foram gerados AAB, APK ou assinatura, e não houve acesso a credenciais, keystore ou Console. Os valores de GP05, GP06, GP07, GP12 e GP13 valem para a configuração atual, não para o AAB já enviado (`versionCode 2`); a confirmação no artefato depende de um novo AAB. Fatos posteriores ao recorte original:
 - o projeto passou ao Expo SDK 58 ([PR #384](https://github.com/orbita83/Orbity/pull/384));
 - R8 e a redução de recursos estão habilitados no release ([PR #368](https://github.com/orbita83/Orbity/pull/368), [#356](https://github.com/orbita83/Orbity/issues/356)), mas a ofuscação só se confirma no Console com um novo AAB;
