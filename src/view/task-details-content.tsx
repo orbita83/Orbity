@@ -66,16 +66,13 @@ export const TaskDetailsScreenContent = ({
             <SkeletonCards count={2} accessibilityLabel={TASKS_COPY["details.loading"]} />
           </View>
         ) : errorKey ? (
-          <View
-            accessible
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={[styles.missing, horizontalMissingInsets]}
-          >
-            <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
-            <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
-              {TASKS_COPY[errorKey]}
-            </Text>
+          <View style={[styles.missing, horizontalMissingInsets]}>
+            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.missingAlert}>
+              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+              <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
+                {TASKS_COPY[errorKey]}
+              </Text>
+            </View>
             {reload ? (
               <View style={styles.retryAction}>
                 <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
@@ -299,6 +296,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: theme.primitive["space-4"],
     padding: theme.space.lg,
+  },
+  missingAlert: {
+    alignItems: "center",
+    gap: theme.primitive["space-4"],
   },
   retryAction: { alignSelf: "stretch", marginTop: theme.space.sm },
   cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
