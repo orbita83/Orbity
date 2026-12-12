@@ -65,7 +65,9 @@ describe("CategoriesScreenContent", () => {
     const editPhysics = screen.getByRole("button", { name: "Editar categoria Física" });
     const deletePhysics = screen.getByRole("button", { name: "Excluir categoria Física" });
     expect(StyleSheet.flatten(editPhysics.props.style).minHeight).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(editPhysics.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(StyleSheet.flatten(deletePhysics.props.style).minHeight).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(deletePhysics.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 
     await fireEvent.press(editPhysics);
     expect(props.openEdit).toHaveBeenCalledWith(custom, "Física");
