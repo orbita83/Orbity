@@ -105,6 +105,7 @@ Verificados em `tests/ods-theme.test.cjs` ("Moeda, cores de categoria e reflexo 
 | Ícones de categoria `category.*` / card | seis tons | `#141332` | 9,73:1 a 13,75:1 | 3:1 | Aprovado |
 | Ícones de categoria `category.*` / fundo tingido a 12% | seis tons | card com o tom a 12% | 7,74:1 a 10,45:1 | 3:1 | Aprovado |
 | Rótulo do botão no pico do reflexo `on-action` / `action` + `effect.shine` | `#FAF9FF` | `#7137F5` com branco a 12% | 4,61:1 | 4,5:1 | Aprovado |
+| Cadeado do planeta bloqueado `iconAccent` / selo `card` | `#A56AF4` | `#141332` | 5,11:1 | 3:1 | Aprovado |
 
 Na 1.2, a porcentagem do progresso ficava **fora da barra**, ao lado do contador. Na 1.3, ela vai para o meio da barra: o branco passa nas duas partes (trilha e preenchimento), então o texto continua legível em qualquer avanço, inclusive metade sobre cada parte. Se o preenchimento ficar mais claro que `#8648FA`, refaça essa conta. O fio `color.border-subtle` (1,16:1 sobre o card) é decorativo e só serve para separar camadas, junto com a diferença de superfície e a sombra. **Nenhum controle pode depender dele** (WCAG 1.4.11): campos, seletores, chips e opções usam `color.border-control`, com no mínimo 3:1. O estado pressionado por escala e opacidade não altera texto nem fundo de forma persistente; a opacidade 0,8 é momentânea, durante o toque.
 
