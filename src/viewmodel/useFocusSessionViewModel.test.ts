@@ -371,6 +371,157 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     await waitFor(() => expect(result.current[0].loading).toBe(false));
     expect(result.current[0].errorKey).toBe("error.load");
   });
+
+  describe("sair pausa o foco em andamento (#433)", () => {
+    const blurRoute = () => mockBlurCallbacks.forEach((blur) => blur());
+    const focusRoute = () => mockFocusCallbacks.forEach((run) => run());
+
+    const setup = async () => {
+      const harness = createHarness();
+      await harness.tasks.create(createTaskFixture({ id: "t-1", title: "Álgebra Linear" }));
+      const rendered = await renderHook(() => useFocusSessionViewModel(harness.useCases));
+      await waitFor(() => expect(rendered.result.current[0].loading).toBe(false));
+      await act(async () => {
+        await rendered.result.current[1].start();
+      });
+      expect(rendered.result.current[0].activeSession?.status).toBe("running");
+      return { ...harness, ...rendered };
+    };
+
+    it("voltar pede confirmação e cancelar mantém o foco contando", async () => {
+      const { result, focusSessions } = await setup();
+
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      expect(result.current[0].confirmLeaveVisible).toBe(true);
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        result.current[1].cancelLeave();
+      });
+      expect(result.current[0].confirmLeaveVisible).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect((await focusSessions.getActive())?.status).toBe("running");
+    });
+
+    it("confirmar a saída salva a pausa, cancela o aviso do ciclo e vai para o Início", async () => {
+      const { result, useCases, focusSessions, notifications, setNow } = await setup();
+      expect(await notifications.listScheduled()).toHaveLength(1);
+
+      setNow("2026-11-25T14:05:00-03:00");
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      mockNavigate.mockImplementationOnce(() => blurRoute());
+      await act(async () => {
+        await result.current[1].confirmLeave();
+      });
+      await useCases.whenSideEffectsSettled();
+
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+      const saved = await focusSessions.getActive();
+      expect(saved?.status).toBe("paused");
+      expect(saved?.pausedRemainingMs).toBe(10 * 60_000);
+      expect(await notifications.listScheduled()).toHaveLength(0);
+    });
+
+    it("se a pausa não for salva ao confirmar, fica na tela com o erro", async () => {
+      const { result, useCases } = await setup();
+      jest.spyOn(useCases, "pauseSession").mockRejectedValueOnce(new DataSourceError("falhou"));
+
+      await act(async () => {
+        await result.current[1].confirmLeave();
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(result.current[0].errorKey).toBe("error.action");
+      expect(result.current[0].activeSession?.status).toBe("running");
+    });
+
+    it("ir para o segundo plano pausa no instante da saída e guarda o tempo restante", async () => {
+      const { result, setNow, emitAppState } = await setup();
+
+      setNow("2026-11-25T14:04:00-03:00");
+      await act(async () => {
+        result.current[1].handleBack(); // o aviso aberto não sobrevive à saída
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      setNow("2026-11-25T14:30:00-03:00");
+      await act(async () => {
+        emitAppState("active");
+      });
+
+      expect(result.current[0].activeSession?.status).toBe("paused");
+      expect(result.current[0].timerLabel).toBe("11:00");
+      expect(result.current[0].confirmLeaveVisible).toBe(false);
+    });
+
+    it("perder o foco da rota por outra navegação também pausa", async () => {
+      const { result, focusSessions } = await setup();
+      await act(async () => {
+        blurRoute();
+      });
+      expect((await focusSessions.getActive())?.status).toBe("paused");
+      await act(async () => {
+        focusRoute();
+      });
+      expect(result.current[0].activeSession?.status).toBe("paused");
+    });
+
+    it("uma falha persistente ao pausar na saída não repete a gravação sem parar", async () => {
+      const { useCases, emitAppState } = await setup();
+      const pauseSpy = jest.spyOn(useCases, "pauseSession").mockRejectedValue(new DataSourceError("falhou"));
+      await act(async () => {
+        emitAppState("background");
+      });
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("sessão já pausada e ciclo concluído saem sem confirmação", async () => {
+      const { result, setNow } = await setup();
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await result.current[1].resume();
+      });
+      setNow("2026-11-25T14:20:00-03:00");
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      expect(mockNavigate).toHaveBeenCalledTimes(2);
+      expect(result.current[0].confirmLeaveVisible).toBe(false);
+    });
+
+    it("a pausa curta continua contando fora da tela e sai sem confirmação", async () => {
+      const { result, focusSessions, setNow, emitAppState } = await setup();
+      setNow("2026-11-25T14:15:00-03:00");
+      await act(async () => {
+        await result.current[1].advanceCycle();
+      });
+      expect(result.current[0].activeSession?.phase).toBe("short-break");
+
+      await act(async () => {
+        emitAppState("background");
+      });
+      expect((await focusSessions.getActive())?.status).toBe("running");
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+    });
+  });
+
   describe("tela acesa no estudo ativo (#335, ADR-0005)", () => {
     const createKeepAwake = () => {
       const calls: [string, boolean][] = [];
@@ -483,8 +634,8 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       await waitFor(() => expect(keepAwake.active.size).toBe(1));
     });
 
-    it("libera ao ir para o segundo plano e só reativa depois de recarregar a sessão no retorno", async () => {
-      const { useCases, active, calls, emitAppState } = await setup();
+    it("libera ao ir para o segundo plano e só reativa depois de retomar a sessão pausada na saída", async () => {
+      const { result, useCases, active, calls, emitAppState } = await setup();
       await waitFor(() => expect(active.size).toBe(1));
 
       await act(async () => {
@@ -511,11 +662,17 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       await act(async () => {
         releaseLoad();
       });
+      // Sair pausou o foco (#433): a recarga de retorno não religa a tela, só o retomar.
+      expect(result.current[0].activeSession?.status).toBe("paused");
+      expect(active.size).toBe(0);
+      await act(async () => {
+        await result.current[1].resume();
+      });
       await waitFor(() => expect(active.size).toBe(1));
     });
 
     it("um carregamento iniciado antes da saída não confirma a sessão depois do retorno", async () => {
-      const { useCases, active, calls, emitAppState } = await setup();
+      const { result, useCases, active, calls, emitAppState } = await setup();
       await waitFor(() => expect(active.size).toBe(1));
 
       const realLoad = useCases.loadSnapshot.bind(useCases);
@@ -545,7 +702,8 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       await act(async () => {
         gates[1]();
       });
-      await waitFor(() => expect(active.size).toBe(1));
+      expect(result.current[0].activeSession?.status).toBe("paused");
+      expect(active.size).toBe(0);
     });
 
     it("uma recarga iniciada antes de pausar não volta a sessão para em execução nem reativa a tela", async () => {
@@ -672,7 +830,8 @@ describe("useFocusSessionViewModel (issue #217)", () => {
         releaseResume();
         await resuming;
       });
-      expect(result.current[0].activeSession?.status).toBe("running");
+      // O comando terminou com o app fora da tela: o foco fica pausado (#433).
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
 
       const releaseReturnLoad = gateNextLoad(useCases);
       const callsBeforeReturn = calls.length;
@@ -684,6 +843,12 @@ describe("useFocusSessionViewModel (issue #217)", () => {
 
       await act(async () => {
         releaseReturnLoad();
+      });
+      // Sair pausou o foco (#433): a recarga de retorno não religa a tela, só o retomar.
+      expect(result.current[0].activeSession?.status).toBe("paused");
+      expect(active.size).toBe(0);
+      await act(async () => {
+        await result.current[1].resume();
       });
       await waitFor(() => expect(active.size).toBe(1));
     });
@@ -712,7 +877,8 @@ describe("useFocusSessionViewModel (issue #217)", () => {
         releaseStart();
         await starting;
       });
-      expect(result.current[0].activeSession?.status).toBe("running");
+      // O comando terminou com o app fora da tela: o foco fica pausado (#433).
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
 
       const releaseReturnLoad = gateNextLoad(useCases);
       const callsBeforeReturn = calls.length;
@@ -724,6 +890,12 @@ describe("useFocusSessionViewModel (issue #217)", () => {
 
       await act(async () => {
         releaseReturnLoad();
+      });
+      // Sair pausou o foco (#433): a recarga de retorno não religa a tela, só o retomar.
+      expect(result.current[0].activeSession?.status).toBe("paused");
+      expect(active.size).toBe(0);
+      await act(async () => {
+        await result.current[1].resume();
       });
       await waitFor(() => expect(active.size).toBe(1));
     });
@@ -860,8 +1032,8 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       await waitFor(() => expect(active.size).toBe(0));
     });
 
-    it("libera ao perder o foco da rota e reavalia ao voltar para a tela", async () => {
-      const { active } = await setup();
+    it("libera ao perder o foco da rota e só reativa depois de retomar", async () => {
+      const { result, active } = await setup();
       await waitFor(() => expect(active.size).toBe(1));
 
       await act(async () => {
@@ -871,6 +1043,12 @@ describe("useFocusSessionViewModel (issue #217)", () => {
 
       await act(async () => {
         focusRoute();
+      });
+      // Sair pausou o foco (#433): a recarga de retorno não religa a tela, só o retomar.
+      expect(result.current[0].activeSession?.status).toBe("paused");
+      expect(active.size).toBe(0);
+      await act(async () => {
+        await result.current[1].resume();
       });
       await waitFor(() => expect(active.size).toBe(1));
     });

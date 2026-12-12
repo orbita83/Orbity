@@ -22,6 +22,7 @@ import {
   isCycleCompleted,
   pauseFocusSession,
   resumeFocusSession,
+  shouldPauseOnLeave,
   type FocusPhase,
   type FocusSession,
   type FocusSessionStatus,
@@ -122,6 +123,8 @@ export type FocusSessionState = {
   readonly currentCycleInSet: number;
   readonly totalFocusedMinutes: number;
   readonly confirmEndVisible: boolean;
+  /** Aviso de que sair da tela pausa o foco em andamento (RF-0019 CA-08). */
+  readonly confirmLeaveVisible: boolean;
   readonly announcement: FocusAnnouncement | null;
 };
 
@@ -138,7 +141,10 @@ export type FocusSessionActions = {
   readonly confirmEnd: () => Promise<void>;
   readonly dismissPermissionNotice: () => void;
   readonly dismissKeepAwakeNotice: () => void;
+  /** Volta ao Início; com foco em andamento, pede confirmação antes. */
   readonly handleBack: () => void;
+  readonly cancelLeave: () => void;
+  readonly confirmLeave: () => Promise<void>;
 };
 
 const ONE_MINUTE_MS = 60_000;
@@ -184,6 +190,9 @@ function computeCycleInSet(session: FocusSession | null): number {
  * O tick de 1 segundo apenas relê `useCases.now()` para recalcular o tempo restante por `cycleEndsAt`,
  * garantindo precisão mesmo após segundo plano, bloqueio de tela ou reabertura do app.
  *
+ * Sair da tela ou do app pausa o foco em andamento (RF-0019 CA-08): o voltar pede confirmação antes, e as
+ * saídas que não dá para interromper (segundo plano, toque numa notificação) pausam direto.
+ *
  * Também mantém a tela acesa durante o estudo ativo e visível (ADR-0005, #335): acompanha o foco da
  * rota e o `AppState`, só pede a tela acesa depois de confirmar a sessão atual e libera ao perder a
  * visibilidade ou ao desmontar. `screenSource` substitui o caso de uso em testes.
@@ -226,6 +235,7 @@ export const useFocusSessionViewModel = (
     prototypeMode ? (source.nowIso ?? PROTOTYPE_DEFAULT_NOW) : useCases.now(),
   );
   const [confirmEndVisible, setConfirmEndVisible] = useState<boolean>(false);
+  const [confirmLeaveVisible, setConfirmLeaveVisible] = useState<boolean>(false);
   const [announcement, setAnnouncement] = useState<FocusAnnouncement | null>(null);
   const [keepAwakeOwnerId] = useState<string>(nextKeepAwakeOwnerId);
   const [keepAwakeIssue, setKeepAwakeIssue] = useState<boolean>(() =>
@@ -249,6 +259,18 @@ export const useFocusSessionViewModel = (
   const appActiveRef = useRef<boolean>(appActive);
   const screenFocusedRef = useRef<boolean>(false);
   const keepAwakeSyncRef = useRef<number>(0);
+  const activeSessionRef = useRef<FocusSession | null>(activeSession);
+  /** Saídas já ocorridas (nunca o estado inicial), para pausar também o comando que terminar depois delas. */
+  const awayRef = useRef<{ app: boolean; route: boolean }>({ app: false, route: false });
+  const leavePauseFailedRef = useRef<boolean>(false);
+  /** Sempre a versão mais recente, para os listeners de saída não serem recriados a cada tick. */
+  const pauseOnLeaveRef = useRef<() => void>(() => undefined);
+
+  const nowIsoRef = useRef<string>(nowIso);
+  useEffect(() => {
+    activeSessionRef.current = activeSession;
+    nowIsoRef.current = nowIso;
+  }, [activeSession, nowIso]);
 
   const emitAnnouncement = useCallback(
     (payload: FocusAnnouncementPayload): void => {
@@ -276,9 +298,14 @@ export const useFocusSessionViewModel = (
     setConfirmedEpoch(-1);
   }, []);
 
+  // Estável: lê a sessão pela ref, para o tick e as recargas não recriarem o listener do voltar.
   const handleBack = useCallback(() => {
+    if (shouldPauseOnLeave(activeSessionRef.current, prototypeMode ? nowIsoRef.current : useCases.now())) {
+      setConfirmLeaveVisible(true);
+      return;
+    }
     router.navigate("/");
-  }, []);
+  }, [prototypeMode, useCases]);
 
   const loadSnapshot = useCallback(async (options: { readonly afterCommand?: boolean; readonly keepError?: boolean } = {}): Promise<void> => {
     if (prototypeMode) {
@@ -337,21 +364,31 @@ export const useFocusSessionViewModel = (
     }
   }, [loadSnapshot]);
 
-  // Recarrega ao ganhar foco e intercepta o botão voltar do Android.
+  // Recarrega ao ganhar foco.
   useFocusEffect(
     useCallback(() => {
       void reload();
+    }, [reload]),
+  );
+
+  // Intercepta o botão voltar do Android.
+  useFocusEffect(
+    useCallback(() => {
       if (Platform.OS !== "android") return;
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
         if (confirmEndVisible) {
           setConfirmEndVisible(false);
           return true;
         }
+        if (confirmLeaveVisible) {
+          setConfirmLeaveVisible(false);
+          return true;
+        }
         handleBack();
         return true;
       });
       return () => subscription.remove();
-    }, [confirmEndVisible, handleBack, reload]),
+    }, [confirmEndVisible, confirmLeaveVisible, handleBack]),
   );
 
   const loseVisibility = useCallback((): void => {
@@ -359,20 +396,25 @@ export const useFocusSessionViewModel = (
     setVisibilityEpoch(visibilityEpochRef.current);
   }, []);
 
-  // Foco da rota para a tela acesa (ADR-0005). Callback estável: recriar listeners não troca o consumidor.
+  // Foco da rota para a tela acesa (ADR-0005) e para pausar ao sair. Callback estável: recriar listeners
+  // não troca o consumidor nem conta como saída.
   useFocusEffect(
     useCallback(() => {
+      awayRef.current.route = false;
+      leavePauseFailedRef.current = false;
       screenFocusedRef.current = true;
       setScreenFocused(true);
       return () => {
         screenFocusedRef.current = false;
         loseVisibility();
         setScreenFocused(false);
+        awayRef.current.route = true;
+        pauseOnLeaveRef.current();
       };
     }, [loseVisibility]),
   );
 
-  // Primeiro plano do app para a tela acesa (ADR-0005).
+  // Primeiro plano do app para a tela acesa (ADR-0005) e para pausar ao sair.
   useEffect(() => {
     if (prototypeMode) return;
     const subscription = AppState.addEventListener("change", (nextState) => {
@@ -382,6 +424,13 @@ export const useFocusSessionViewModel = (
       }
       appActiveRef.current = active;
       setAppActive(active);
+      if (active) {
+        awayRef.current.app = false;
+        leavePauseFailedRef.current = false;
+      } else if (nextState === "background") {
+        awayRef.current.app = true;
+        pauseOnLeaveRef.current();
+      }
     });
     return () => subscription.remove();
   }, [loseVisibility, prototypeMode]);
@@ -545,8 +594,9 @@ export const useFocusSessionViewModel = (
     }
   }, [emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, selectedDuration, selectedTarget, submitting, useCases]);
 
-  const pause = useCallback(async (): Promise<void> => {
-    if (submitting || !activeSession) return;
+  /** Pausa e informa se a sessão ficou pausada (`false` se há outro comando em andamento ou se a gravação falhou). */
+  const pauseActive = useCallback(async (): Promise<boolean> => {
+    if (submitting || !activeSession) return false;
     if (prototypeMode) {
       const paused = pauseFocusSession(activeSession, nowIso);
       setActiveSession(paused);
@@ -554,7 +604,7 @@ export const useFocusSessionViewModel = (
         kind: "paused",
         remainingMinutes: Math.max(1, Math.ceil(computeRemainingMs(paused, nowIso) / ONE_MINUTE_MS)),
       });
-      return;
+      return true;
     }
     setSubmitting(true);
     setErrorKey(null);
@@ -568,7 +618,7 @@ export const useFocusSessionViewModel = (
     setActiveSession(pauseFocusSession(previous, tappedAt));
     try {
       const paused = await useCases.pauseSession();
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) return true;
       invalidatePendingLoads();
       reloadAfterCommand();
       const currentNow = useCases.now();
@@ -579,16 +629,55 @@ export const useFocusSessionViewModel = (
         kind: "paused",
         remainingMinutes: Math.max(1, Math.ceil(computeRemainingMs(paused, currentNow) / ONE_MINUTE_MS)),
       });
+      return true;
     } catch {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) return false;
       setActiveSession(previous);
       setSubmitting(false);
       setErrorKey("error.action");
       // A confirmação foi revogada no toque: a recarga reconcilia a sessão salva e confirma de novo,
       // sem apagar o aviso de falha.
       reloadAfterCommand({ keepError: true });
+      return false;
     }
   }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
+
+  const pause = useCallback(async (): Promise<void> => {
+    await pauseActive();
+  }, [pauseActive]);
+
+  const cancelLeave = useCallback(() => {
+    setConfirmLeaveVisible(false);
+  }, []);
+
+  const confirmLeave = useCallback(async (): Promise<void> => {
+    setConfirmLeaveVisible(false);
+    const now = prototypeMode ? nowIso : useCases.now();
+    // Com outro comando em andamento, a saída não espera: a pausa acontece quando ele terminar.
+    if (!submitting && shouldPauseOnLeave(activeSession, now) && !(await pauseActive())) {
+      return; // A pausa não foi salva: fica na tela, com o aviso da falha.
+    }
+    router.navigate("/");
+  }, [activeSession, nowIso, pauseActive, prototypeMode, submitting, useCases]);
+
+  useEffect(() => {
+    pauseOnLeaveRef.current = () => {
+      if (prototypeMode || submitting || leavePauseFailedRef.current) return;
+      if (!shouldPauseOnLeave(activeSession, useCases.now())) return;
+      setConfirmLeaveVisible(false);
+      void pauseActive().then((paused) => {
+        // Uma tentativa por saída: sem isso, uma falha persistente repetiria a gravação sem parar.
+        if (!paused) leavePauseFailedRef.current = true;
+      });
+    };
+  }, [activeSession, pauseActive, prototypeMode, submitting, useCases]);
+
+  // Um comando ou uma recarga que termina depois da saída também deixa o foco pausado.
+  useEffect(() => {
+    if (!submitting && (awayRef.current.app || awayRef.current.route)) {
+      pauseOnLeaveRef.current();
+    }
+  }, [activeSession, submitting]);
 
   const resume = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -757,6 +846,7 @@ export const useFocusSessionViewModel = (
       currentCycleInSet: computeCycleInSet(activeSession),
       totalFocusedMinutes,
       confirmEndVisible,
+      confirmLeaveVisible,
       announcement,
     },
     {
@@ -773,6 +863,8 @@ export const useFocusSessionViewModel = (
       dismissPermissionNotice,
       dismissKeepAwakeNotice,
       handleBack,
+      cancelLeave,
+      confirmLeave,
     },
   ];
 };
