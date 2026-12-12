@@ -487,22 +487,27 @@ export const NewTaskScreenContent = ({
 
           {descriptionOpen ? (
             <EnterTransition>
-              <TextInput
-                accessibilityLabel={TASKS_COPY["form.description"]}
-                value={fields.description}
-                onChangeText={(value) => setField("description", value)}
-                placeholder={TASKS_COPY["form.description.placeholder"]}
-                placeholderTextColor={cosmicColors.inactive}
-                selectionColor={cosmicColors.focus}
-                cursorColor={cosmicColors.focus}
-                autoFocus={focusDescription}
-                onFocus={() => setDescriptionFocused(true)}
-                onBlur={() => setDescriptionFocused(false)}
-                multiline
-                textAlignVertical="top"
-                allowFontScaling
-                style={[styles.description, descriptionFocused && styles.descriptionFocused]}
-              />
+              <View style={styles.descriptionGroup}>
+                <Text allowFontScaling style={styles.descriptionLabel}>
+                  {TASKS_COPY["form.description"]}
+                </Text>
+                <TextInput
+                  accessibilityLabel={TASKS_COPY["form.description"]}
+                  value={fields.description}
+                  onChangeText={(value) => setField("description", value)}
+                  placeholder={TASKS_COPY["form.description.placeholder"]}
+                  placeholderTextColor={cosmicColors.inactive}
+                  selectionColor={cosmicColors.focus}
+                  cursorColor={cosmicColors.focus}
+                  autoFocus={focusDescription}
+                  onFocus={() => setDescriptionFocused(true)}
+                  onBlur={() => setDescriptionFocused(false)}
+                  multiline
+                  textAlignVertical="top"
+                  allowFontScaling
+                  style={[styles.description, descriptionFocused && styles.descriptionFocused]}
+                />
+              </View>
             </EnterTransition>
           ) : (
             <TextButton label={TASKS_COPY["form.description.add"]} icon="add" onPress={handleOpenDescription} style={styles.addDescription} />
@@ -681,6 +686,8 @@ const styles = StyleSheet.create({
   reminder: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   reminderText: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"], flexShrink: 1 },
   addDescription: { alignSelf: "flex-start", marginLeft: -theme.space.sm },
+  descriptionGroup: { gap: theme.space.sm },
+  descriptionLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   description: {
     ...theme.font.body,
     minHeight: theme.size.dialogIcon,

@@ -298,22 +298,27 @@ export const NewRoutineScreenContent = ({
 
               {descriptionOpen ? (
                 <EnterTransition>
-                  <TextInput
-                    accessibilityLabel={ROUTINES_COPY["form.description"]}
-                    value={description}
-                    onChangeText={setDescription}
-                    placeholder={ROUTINES_COPY["form.description.placeholder"]}
-                    placeholderTextColor={cosmicColors.inactive}
-                    selectionColor={cosmicColors.focus}
-                    cursorColor={cosmicColors.focus}
-                    autoFocus={focusDescription}
-                    onFocus={() => setDescriptionFocused(true)}
-                    onBlur={() => setDescriptionFocused(false)}
-                    multiline
-                    textAlignVertical="top"
-                    allowFontScaling
-                    style={[styles.description, descriptionFocused && styles.descriptionFocused]}
-                  />
+                  <View style={styles.descriptionGroup}>
+                    <Text allowFontScaling style={styles.descriptionLabel}>
+                      {ROUTINES_COPY["form.description"]}
+                    </Text>
+                    <TextInput
+                      accessibilityLabel={ROUTINES_COPY["form.description"]}
+                      value={description}
+                      onChangeText={setDescription}
+                      placeholder={ROUTINES_COPY["form.description.placeholder"]}
+                      placeholderTextColor={cosmicColors.inactive}
+                      selectionColor={cosmicColors.focus}
+                      cursorColor={cosmicColors.focus}
+                      autoFocus={focusDescription}
+                      onFocus={() => setDescriptionFocused(true)}
+                      onBlur={() => setDescriptionFocused(false)}
+                      multiline
+                      textAlignVertical="top"
+                      allowFontScaling
+                      style={[styles.description, descriptionFocused && styles.descriptionFocused]}
+                    />
+                  </View>
                 </EnterTransition>
               ) : (
                 <TextButton
@@ -471,6 +476,8 @@ const styles = StyleSheet.create({
   },
   addInput: { ...theme.font.body, flex: 1, minWidth: 0, minHeight: theme.target.minSize, padding: 0, color: theme.color["on-surface"] },
   addDescription: { alignSelf: "flex-start", marginLeft: -theme.space.sm },
+  descriptionGroup: { gap: theme.space.sm },
+  descriptionLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   description: {
     ...theme.font.body,
     minHeight: theme.size.dialogIcon,
