@@ -113,11 +113,12 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     );
 
     const coin = screen.getByRole("button", {
-      name: "Saldo de 12 estrelas. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
+      name: "Poeira estelar: 12. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
     });
     expect(screen.getByText("Lyra 3/5")).toBeTruthy();
-    // #435: o número conta moedas, então a palavra "estrelas" não aparece ao lado dele.
+    // #435: o número conta moedas, com o nome "Poeira estelar", e não estrelas.
     expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.getByText("Poeira estelar")).toBeTruthy();
     expect(screen.queryByText("estrelas")).toBeNull();
     await fireEvent.press(coin);
     expect(onOpenCosmos).toHaveBeenCalledTimes(1);

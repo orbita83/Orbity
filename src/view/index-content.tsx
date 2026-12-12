@@ -134,8 +134,7 @@ const CoinTile = ({
   reduceMotion: boolean;
   onPress?: () => void;
 }) => {
-  const value = balance ?? 0;
-  const balanceText = `${value} ${starsUnit(value)}`;
+  const balanceText = formatCopy("stars.balance", { balance: balance ?? 0 });
   // Enquanto o saldo carrega, a tela mostra "–" e o leitor de tela diz que está carregando, não "0".
   const label =
     balance === null
@@ -173,7 +172,7 @@ const CoinTile = ({
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
       <CardSurface />
-      {/* O número conta moedas: fica ao lado da moeda, sem a palavra "estrelas" (#435). */}
+      {/* O número conta moedas: fica ao lado da moeda, com o nome "Poeira estelar" embaixo (#435). */}
       <View style={styles.coinRow}>
         <Animated.View style={coinStyle}>
           <CoinIcon size="balance" />
@@ -182,6 +181,9 @@ const CoinTile = ({
           {balance ?? "–"}
         </Animated.Text>
       </View>
+      <Text allowFontScaling style={styles.tileUnit}>
+        {HOME_COPY["stars.balanceName"]}
+      </Text>
       {constellation ? (
         <View style={[styles.tileFootRow, styles.tileFootEnd]}>
           <View style={styles.dots}>
@@ -634,7 +636,7 @@ const styles = StyleSheet.create({
     borderColor: cosmicBorders.card,
   },
   coinRow: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  // O atalho do saldo tem uma linha a menos que o do troféu: o rodapé dos dois fica na mesma altura.
+  // O rodapé do saldo fica na mesma altura do rodapé do troféu.
   tileFootEnd: { marginTop: "auto" },
   tileValueRow: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: theme.space.sm },
   tileValue: { ...theme.font.title, color: theme.color["on-surface"] },
