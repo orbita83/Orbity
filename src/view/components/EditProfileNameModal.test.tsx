@@ -119,6 +119,8 @@ describe("EditProfileNameModal", () => {
     const saveButton = screen.getByRole("button", { name: "Salvando..." });
     expect(saveButton.props.accessibilityState.busy).toBe(true);
     expect(saveButton.props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Fechar modal de edição" }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Cancelar edição do nome" }).props.accessibilityState.disabled).toBe(true);
 
     // Ao tentar clicar em salvar durante saving, onSave não deve ser acionado
     fireEvent.press(saveButton);
