@@ -423,4 +423,32 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["confirmLeave.confirm"] }));
     expect(confirmLeave).toHaveBeenCalledTimes(1);
   });
+
+  it("ACE-6: rótulo acessível do seletor de atividade começa pelo rótulo visível", async () => {
+    expect(FOCUS_COPY["targets.chooseA11y"].startsWith(FOCUS_COPY["targets.choose"])).toBe(true);
+
+    await renderScreen(propsWith({ selectedTarget: null }));
+    expect(screen.getByRole("button", { name: FOCUS_COPY["targets.chooseA11y"] })).toBeTruthy();
+  });
+
+  it("ACE-15: alertas de erro em setup e sessão ativa têm accessible e live region polite", async () => {
+    const view = await renderScreen(propsWith({ errorKey: "error.action" }));
+    const setupAlert = screen.getByRole("alert");
+    expect(setupAlert.props.accessible).toBe(true);
+    expect(setupAlert.props.accessibilityLiveRegion).toBe("polite");
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FocusSessionScreenContent
+          {...propsWith({
+            activeSession: createFocusSessionFixture({ status: "running" }),
+            errorKey: "error.action",
+          })}
+        />
+      </SafeAreaProvider>,
+    );
+    const stageAlert = screen.getByRole("alert");
+    expect(stageAlert.props.accessible).toBe(true);
+    expect(stageAlert.props.accessibilityLiveRegion).toBe("polite");
+  });
 });
