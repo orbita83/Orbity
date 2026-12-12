@@ -422,7 +422,11 @@ export const useHomeViewModel = (
     async (item: HomeTodayItem): Promise<void> => {
       const earnedBefore = latestSummary.current?.stars?.earnedToday ?? false;
       const isItem = (entry: HomeTodayItem) => entry.kind === item.kind && entry.id === item.id;
+      // Um toque novo recomeça a espera: cancela o timer e também a remontagem que já começou ou que falhou,
+      // senão a releitura deste toque tiraria o item da lista na hora.
       if (settleTimer.current) clearTimeout(settleTimer.current);
+      latestAgenda.current += 1;
+      rebuildAgenda.current = false;
       setFailedToggle(null);
       // Marca na hora (feedback imediato); a releitura confirma o estado salvo.
       setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: !item.done } : entry)));
@@ -444,8 +448,8 @@ export const useHomeViewModel = (
         }
       }
       await refreshAfterToggle(saved);
-      // Se não salvou, a lista fica como está, com o aviso para tentar de novo.
-      if (saved && mounted.current) scheduleAgendaRebuild();
+      // Também depois de uma falha: este toque cancelou a espera de um item concluído antes.
+      if (mounted.current) scheduleAgendaRebuild();
       // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
       if (saved && mounted.current && !item.done && !earnedBefore && latestSummary.current?.stars?.earnedToday) {
         setStarCelebration((current) => current + 1);

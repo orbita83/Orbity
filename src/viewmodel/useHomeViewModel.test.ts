@@ -486,6 +486,41 @@ describe("useHomeViewModel", () => {
       }
     });
 
+    it("se a gravação do toque seguinte falha, a tarefa concluída antes ainda sai sozinha", async () => {
+      const { result, ids, toggle, tasks } = await setup();
+      jest.useFakeTimers();
+      try {
+        await toggle(1);
+        tasks.toggleTaskCompletion.mockRejectedValueOnce(new DataSourceError("gravação"));
+        await toggle(2);
+        expect(result.current[0].toggleFailed).toBe(true);
+        expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS));
+        expect(ids()).toEqual(["t0", "t2", "t3", "t4", "t5"]);
+        expect(result.current[0].toggleFailed).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it.each(["falhou", "ainda não terminou"])("um toque novo recomeça a espera mesmo se a remontagem anterior %s", async (situation) => {
+      const { ids, toggle, tasks } = await setup();
+      jest.useFakeTimers();
+      try {
+        await toggle(1);
+        tasks.listTasks.mockImplementationOnce(() =>
+          situation === "falhou" ? Promise.reject(new DataSourceError("leitura")) : new Promise(() => undefined),
+        );
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS));
+        await toggle(2);
+        expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS));
+        expect(ids()).toEqual(["t0", "t3", "t4", "t5", "t6"]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it("a tarefa de hoje concluída continua riscada no lugar depois da espera", async () => {
       const { result, ids, toggle } = await setup(3, "14/11/2026");
       jest.useFakeTimers();
