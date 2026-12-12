@@ -87,7 +87,7 @@ export const CosmosContent = ({
   const revealing = reveal?.id === group.id ? reveal : null;
   const previewLocked = (!!snapshot && !complete) || (!!revealing && !revealing.playing);
   const showLock = previewLocked || !!revealing?.playing;
-  const unlockMotion = useUnlockAnimation(!!revealing?.playing);
+  const unlockMotion = useUnlockAnimation(!!revealing?.playing, reduceMotion);
   const celebrated = constellations.find((item) => item.id === celebratedId);
   const celebratedWorld = celebrated && worlds.find((item) => item.id === celebrated.worldId);
   const notice = celebratedWorld ? COSMOS_COPY.unlocked(celebratedWorld.name) : null;
@@ -150,12 +150,18 @@ export const CosmosContent = ({
   // A revelação espera a ignição da última estrela terminar.
   useEffect(() => {
     if (!reveal || reveal.playing) return;
-    const timer = setTimeout(() => {
+    const start = () => {
       setReveal({ id: reveal.id, playing: true });
       setCelebratedId(reveal.id);
-    }, IGNITION_TIMEOUT_MS);
+    };
+    // Se o movimento reduzido for ligado durante a espera, revela na hora.
+    if (reduceMotion) {
+      start();
+      return;
+    }
+    const timer = setTimeout(start, IGNITION_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [reveal]);
+  }, [reveal, reduceMotion]);
 
   // Escolher em "Meus astros" leva o planeta ao preview; se ainda estiver bloqueado, abre o guia.
   const openConstellation = (i: number) => {
@@ -219,7 +225,7 @@ export const CosmosContent = ({
           </Pressable>
         </View>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, guide && styles.contentWithGuide]}>
         <View>
           <ShopButton
             items={planets}
@@ -556,6 +562,8 @@ const styles = StyleSheet.create({
   // O guia fica embaixo, acima da barra de abas: o topo é do toast global de conquista.
   guide: { position: "absolute", left: theme.space.lg, right: theme.space.lg, bottom: theme.space.md },
   content: { padding: theme.space.lg, gap: theme.space.md },
+  // Com o guia fixo na base, reserva a altura dele (até 4 linhas de texto) para o fim da tela não ficar escondido.
+  contentWithGuide: { paddingBottom: theme.space.lg + theme.size.dialogIcon + theme.space.md },
   card: {
     padding: theme.space.md,
     borderRadius: theme.radius.lg,

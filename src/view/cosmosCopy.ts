@@ -26,7 +26,7 @@ export const COSMOS_COPY = {
   unlocked: (planet: string) => `Planeta revelado: ${planet}!`,
   guideStarTitle: "Acenda sua primeira estrela",
   guideStarBody:
-    "Conclua tarefas e sessões de foco para ganhar estrelas. Depois toque numa estrela de Lyra e em Acender.",
+    "Conclua tarefas e sessões de foco para ganhar estrelas. Depois toque numa estrela do mapa e em Acender.",
   guidePlanetTitle: "Planeta bloqueado",
   guidePlanetBody: (name: string, missing: number) =>
     `Acenda as estrelas de ${name}, logo abaixo, para revelar este planeta. Faltam ${stars(missing)}.`,

@@ -242,6 +242,13 @@ export const CosmosTutorialDialog = ({ visible, worldId, reduceMotion, onClose }
           onPress={close}
           style={StyleSheet.absoluteFill}
         />
+        {/* Em paisagem ou com fonte grande o cartão não cabe: rola na vertical, e o carrossel segue na horizontal. */}
+        <ScrollView
+          style={styles.cardScroll}
+          contentContainerStyle={styles.cardScrollContent}
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+        >
         <View accessibilityViewIsModal aria-modal style={styles.surface}>
           <View style={styles.header}>
             <Text accessibilityRole="header" allowFontScaling style={styles.title}>
@@ -327,6 +334,7 @@ export const CosmosTutorialDialog = ({ visible, worldId, reduceMotion, onClose }
             </View>
           </View>
         </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -340,6 +348,8 @@ const styles = StyleSheet.create({
     padding: theme.space.lg,
     backgroundColor: theme.color.scrim,
   },
+  cardScroll: { width: "100%", maxHeight: "100%", flexGrow: 0 },
+  cardScrollContent: { flexGrow: 1, justifyContent: "center", alignItems: "center" },
   surface: {
     width: "100%",
     maxWidth: DIALOG_MAX_WIDTH,

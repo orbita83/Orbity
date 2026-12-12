@@ -7,15 +7,22 @@ const SHAKE_ANGLE = `${theme.motion.unlockShakeDegrees}deg`;
 
 /**
  * Animação de desbloqueio de planeta (motion.unlock.*): o cadeado balança, cresce e some, e o planeta
- * acende com um pulo. Enquanto `playing` é falso, devolve os estilos parados (cadeado visível).
+ * acende com um pulo; com movimento reduzido, mostra só o quadro final. Enquanto `playing` é falso, devolve os estilos parados (cadeado visível).
  */
-export function useUnlockAnimation(playing: boolean) {
+export function useUnlockAnimation(playing: boolean, reduceMotion = false) {
   const [shake] = useState(() => new Animated.Value(0));
   const [release] = useState(() => new Animated.Value(0));
   const [reveal] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!playing) return;
+    if (reduceMotion) {
+      // Movimento reduzido (inclusive ligado durante a sequência): vai direto ao quadro final.
+      shake.setValue(0);
+      release.setValue(1);
+      reveal.setValue(1);
+      return;
+    }
     shake.setValue(0);
     release.setValue(0);
     reveal.setValue(0);
@@ -35,7 +42,7 @@ export function useUnlockAnimation(playing: boolean) {
     ]);
     animation.start();
     return () => animation.stop();
-  }, [playing, shake, release, reveal]);
+  }, [playing, reduceMotion, shake, release, reveal]);
 
   const lockStyle = {
     opacity: release.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
