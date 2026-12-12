@@ -157,6 +157,8 @@ describe("FocusSessionScreenContent (issue #217)", () => {
 
     const timerNode = screen.getByTestId("focus-timer-display");
     expect(timerNode).toHaveTextContent("11:24");
+    expect(timerNode.props.accessibilityRole).toBe("timer");
+    expect(timerNode.props.accessibilityLabel).toBe(`${FOCUS_COPY["session.timerA11y"]}: 11:24`);
     expect(timerNode.props.accessibilityLiveRegion).toBeUndefined();
     expect(StyleSheet.flatten(timerNode.props.style).fontVariant).toEqual(["tabular-nums"]);
 
