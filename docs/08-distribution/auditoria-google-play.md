@@ -149,8 +149,8 @@ Permissões do manifesto release mesclado, com a origem pelo `manifest-merger-re
 Achados, sem correção de código nesta entrega (responsável sugerido: @MailsonSousa88, com decisão da equipe):
 
 - **targetSdk 36** atende F01 na configuração atual. O AAB enviado não foi inspecionado.
-- **`SYSTEM_ALERT_WINDOW`** é uma permissão especial, vem só do template e não tem uso identificado. Avaliar a remoção por `android.blockedPermissions` no `app.json`.
-- **`READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE`** (até a API 32) não têm uso identificado, porque o app guarda dados no SQLite interno. Avaliar a remoção.
+- **`SYSTEM_ALERT_WINDOW`** é uma permissão especial, vem só do template e não tem uso identificado. Avaliar a remoção por `android.blockedPermissions` no `app.json`. Em 11/12/2026, bloqueada no `app.json` ([#430](https://github.com/orbita83/Orbity/issues/430)); os builds gerados antes disso ainda a declaram.
+- **`READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE`** (até a API 32) não têm uso identificado, porque o app guarda dados no SQLite interno. Avaliar a remoção. Em 11/12/2026, bloqueadas no `app.json` ([#430](https://github.com/orbita83/Orbity/issues/430)); os builds gerados antes disso ainda as declaram.
 - **`c2dm.permission.RECEIVE` e o Firebase Messaging** chegam pelo `expo-notifications`, embora o app só use lembretes locais. Avaliar a remoção e conferir o reflexo no formulário de Segurança dos dados (GP19).
 - **`BIND_GET_INSTALL_REFERRER_SERVICE`** chega pelo `expo-application`, dependência transitiva do `expo-notifications`, sem uso identificado. Conferir se pode ser removida e como aparece no inventário de SDKs (GP16).
 - **Ausência de `uses-feature`** é coerente com um app sem câmera, localização ou outro hardware obrigatório. A filtragem de dispositivos no Console continua pendente (GP13).
