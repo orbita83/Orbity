@@ -34,6 +34,7 @@ const defaultGenerateId = (): string => {
 
 const TARGET_REQUIRED_ERROR = "Selecione uma tarefa ou rotina para iniciar o modo foco.";
 const INVALID_DURATION_ERROR = "Escolha uma duração válida entre as opções de 5 a 45 minutos.";
+const INVALID_PAUSE_INSTANT_ERROR = "O instante da pausa é inválido.";
 const NO_ACTIVE_SESSION_ERROR = "Não há sessão de foco ativa no momento.";
 
 function buildCycleNotification(
@@ -173,6 +174,9 @@ export class FocusUseCases implements IFocusUseCases {
   }
 
   async pauseSession(pausedAt?: string): Promise<FocusSession> {
+    if (pausedAt !== undefined && Number.isNaN(Date.parse(pausedAt))) {
+      throw new ValidationError(INVALID_PAUSE_INSTANT_ERROR, "at");
+    }
     // O instante do toque vem antes da espera da fila: a tela já marcou esse momento (#398).
     const at = pausedAt ?? this.clock.now();
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
@@ -181,7 +185,7 @@ export class FocusUseCases implements IFocusUseCases {
       return active;
     }
     const paused = pauseFocusSession(active, at);
-    await this.focusSessions.save(paused);
+    await this.saveTransition(paused);
     this.enqueueSideEffect(() => this.cancelCycleNotification());
     return paused;
   }
@@ -195,7 +199,7 @@ export class FocusUseCases implements IFocusUseCases {
       return active;
     }
     const resumed = resumeFocusSession(active, at);
-    await this.focusSessions.save(resumed);
+    await this.saveTransition(resumed);
     this.enqueueSideEffect(() => this.scheduleCycleNotification(resumed));
     return resumed;
   }
@@ -204,7 +208,7 @@ export class FocusUseCases implements IFocusUseCases {
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     const advanced = advanceFocusSessionPhase(active, this.clock.now());
-    await this.focusSessions.save(advanced);
+    await this.saveTransition(advanced);
     await this.scheduleCycleNotification(advanced);
     return advanced;
   }
@@ -235,12 +239,21 @@ export class FocusUseCases implements IFocusUseCases {
         return "granted";
       }
       if (current === "undetermined") {
+        this.requestingPermission = true;
         return await this.notificationService.requestPermission();
       }
       return current;
     } catch {
       return "denied";
+    } finally {
+      this.requestingPermission = false;
     }
+  }
+
+  private requestingPermission = false;
+
+  isRequestingPermission(): boolean {
+    return this.requestingPermission;
   }
 
   onCycleNotificationPress(onPress: () => void): () => void {
@@ -262,6 +275,16 @@ export class FocusUseCases implements IFocusUseCases {
       throw new ValidationError(NO_ACTIVE_SESSION_ERROR);
     }
     return active;
+  }
+
+  /**
+   * Grava uma transição da sessão ativa. Se a sessão foi encerrada entre a leitura e a gravação (EC-0008), a
+   * transição não aconteceu: falha como sem sessão ativa, antes de qualquer anúncio ou agendamento (#433).
+   */
+  private async saveTransition(session: FocusSession): Promise<void> {
+    if (!(await this.focusSessions.save(session))) {
+      throw new ValidationError(NO_ACTIVE_SESSION_ERROR);
+    }
   }
 
   private async scheduleCycleNotification(session: FocusSession): Promise<void> {

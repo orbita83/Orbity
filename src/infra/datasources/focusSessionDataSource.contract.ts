@@ -82,12 +82,12 @@ export function describeFocusSessionDataSourceContract(
 
     it("#433: uma pausa atrasada não reabre a sessão encerrada pela exclusão da atividade", async () => {
       const running = createFocusSessionFixture({ id: "s-late", targetKind: "standalone-task", targetId: "task-7" });
-      await harness.dataSource.save(running);
+      expect(await harness.dataSource.save(running)).toBe(true);
       const latePause = pauseFocusSession(running, "2026-11-25T14:04:00-03:00");
       await harness.dataSource.endActiveByTarget("standalone-task", "task-7", "2026-11-25T14:05:00-03:00");
       const ended = await harness.dataSource.getLatestEnded();
 
-      await harness.dataSource.save(latePause);
+      expect(await harness.dataSource.save(latePause)).toBe(false);
 
       expect(await harness.dataSource.getActive()).toBeNull();
       expect(await harness.dataSource.getLatestEnded()).toEqual(ended);

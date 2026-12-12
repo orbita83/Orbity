@@ -508,16 +508,48 @@ describe("useFocusSessionViewModel (issue #217)", () => {
     });
 
     it("o pedido de permissão ao iniciar não pausa o foco que acabou de começar", async () => {
-      const { result, useCases, emitAppState } = await setup();
+      const { result, notifications, setNow, emitAppState } = await setup();
+      await act(async () => {
+        await result.current[1].confirmEnd();
+      });
+      notifications.setPermissionStatus("undetermined", "granted");
+      const realRequest = notifications.requestPermission.bind(notifications);
+      let answer!: () => void;
+      const dialog = new Promise<void>((resolve) => (answer = resolve));
+      jest.spyOn(notifications, "requestPermission").mockImplementationOnce(async () => {
+        await dialog;
+        return realRequest();
+      });
+      let starting!: Promise<void>;
+      await act(async () => {
+        starting = result.current[1].start();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      setNow("2026-11-25T14:01:00-03:00");
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        answer();
+        await starting;
+      });
+      expect(result.current[0].activeSession?.status).toBe("running");
+      expect(await notifications.listScheduled()).toHaveLength(1);
+    });
+
+    it("sair de verdade enquanto o início grava deixa o foco pausado, mesmo voltando antes do fim", async () => {
+      const { result, useCases, focusSessions, emitAppState } = await setup();
       await act(async () => {
         await result.current[1].confirmEnd();
       });
       const realStart = useCases.startSession.bind(useCases);
-      let answer!: () => void;
-      const dialog = new Promise<void>((resolve) => (answer = resolve));
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
       jest.spyOn(useCases, "startSession").mockImplementationOnce(async (input) => {
         const created = await realStart(input);
-        await dialog;
+        await gate;
         return created;
       });
       let starting!: Promise<void>;
@@ -531,10 +563,149 @@ describe("useFocusSessionViewModel (issue #217)", () => {
         emitAppState("active");
       });
       await act(async () => {
-        answer();
+        release();
         await starting;
       });
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
+      expect((await focusSessions.getActive())?.status).toBe("paused");
+    });
+
+    /** Monta a tela com uma sessão já gravada e o primeiro carregamento preso até o teste liberar. */
+    const openWithStoredSession = async (advance: boolean) => {
+      const harness = createHarness();
+      await harness.tasks.create(createTaskFixture({ id: "t-1", title: "Álgebra Linear" }));
+      await harness.useCases.startSession({ targetKind: "standalone-task", targetId: "t-1" });
+      if (advance) {
+        harness.setNow("2026-11-25T14:15:00-03:00");
+        await harness.useCases.advanceCycle();
+      }
+      const realLoad = harness.useCases.loadSnapshot.bind(harness.useCases);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      jest.spyOn(harness.useCases, "loadSnapshot").mockImplementation(async () => {
+        await gate;
+        return realLoad();
+      });
+      const rendered = await renderHook(() => useFocusSessionViewModel(harness.useCases));
+      return { ...harness, ...rendered, releaseLoad: () => release() };
+    };
+
+    it("sair e voltar antes do primeiro carregamento ainda pausa o foco no instante da saída", async () => {
+      const { result, focusSessions, setNow, emitAppState, releaseLoad } = await openWithStoredSession(false);
+      setNow("2026-11-25T14:05:00-03:00");
+      await act(async () => {
+        emitAppState("background");
+      });
+      setNow("2026-11-25T14:08:00-03:00");
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        releaseLoad();
+      });
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
+      expect(result.current[0].timerLabel).toBe("10:00");
+      expect((await focusSessions.getActive())?.status).toBe("paused");
+    });
+
+    it("sair e voltar antes do primeiro carregamento não pausa a pausa curta nem o foco seguinte", async () => {
+      const { result, setNow, emitAppState, releaseLoad } = await openWithStoredSession(true);
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        releaseLoad();
+      });
+      await waitFor(() => expect(result.current[0].activeSession?.phase).toBe("short-break"));
       expect(result.current[0].activeSession?.status).toBe("running");
+
+      setNow("2026-11-25T14:20:00-03:00");
+      await act(async () => {
+        await result.current[1].advanceCycle();
+      });
+      expect(result.current[0].activeSession).toMatchObject({ phase: "focus", status: "running" });
+    });
+
+    it("Pausar e sair não troca a tela que o estudante abriu enquanto a pausa era salva", async () => {
+      const { result, useCases, focusSessions } = await setup();
+      const realPause = useCases.pauseSession.bind(useCases);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      jest.spyOn(useCases, "pauseSession").mockImplementationOnce(async (at) => {
+        await gate;
+        return realPause(at);
+      });
+      let leaving!: Promise<void>;
+      await act(async () => {
+        leaving = result.current[1].confirmLeave();
+      });
+      await act(async () => {
+        blurRoute(); // um lembrete tocado abriu Tarefas
+      });
+      await act(async () => {
+        release();
+        await leaving;
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect((await focusSessions.getActive())?.status).toBe("paused");
+    });
+
+    it("o voltar adiado espera a pausa devida e, se ela falhar, fica na tela com o erro", async () => {
+      const { result, useCases, setNow, emitAppState } = await setup();
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      const releaseResume = gateResume(useCases);
+      let resuming!: Promise<void>;
+      await act(async () => {
+        resuming = result.current[1].resume();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      let fail!: () => void;
+      jest.spyOn(useCases, "pauseSession").mockImplementationOnce(
+        () => new Promise((_, reject) => (fail = () => reject(new DataSourceError("falhou")))),
+      );
+      await act(async () => {
+        releaseResume();
+        await resuming;
+        setNow("2026-11-25T14:20:00-03:00"); // o ciclo já teria terminado pelo relógio atual
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fail();
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(result.current[0].errorKey).toBe("error.action");
+    });
+
+    it("sessão encerrada durante a gravação da pausa não é anunciada como pausada nem sai da tela", async () => {
+      const { result, focusSessions, useCases, emitAppState } = await setup();
+      await act(async () => {
+        emitAppState("active"); // a recarga depois do comando só acontece com o app ativo
+      });
+      const realSave = focusSessions.save.bind(focusSessions);
+      jest.spyOn(focusSessions, "save").mockImplementationOnce(async (session) => {
+        await focusSessions.endActiveByTarget("standalone-task", "t-1", useCases.now());
+        return realSave(session);
+      });
+      await act(async () => {
+        await result.current[1].confirmLeave();
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(result.current[0].announcement?.kind).not.toBe("paused");
+      await waitFor(() => expect(result.current[0].activeSession).toBeNull());
     });
 
     it("Pausar e sair durante um comando espera ele terminar e só sai com a pausa salva", async () => {

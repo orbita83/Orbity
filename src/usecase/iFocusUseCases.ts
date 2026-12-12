@@ -26,6 +26,8 @@ export interface IFocusUseCases {
   /**
    * Pausa o ciclo em execução congelando o tempo restante e cancelando o aviso local. `at` é o instante a
    * considerar (a saída da tela, RF-0019 CA-08); sem ele, vale o momento da chamada.
+   *
+   * @throws {ValidationError} Caso `at` não seja um instante válido ou não haja mais sessão ativa.
    */
   pauseSession(at?: string): Promise<FocusSession>;
   /** Retoma o ciclo pausado recalculando o horário de término e reagendando o aviso local. */
@@ -38,6 +40,8 @@ export interface IFocusUseCases {
   whenSideEffectsSettled?(): Promise<void>;
   /** Consulta ou solicita permissão de notificações sem bloquear o uso do Modo Foco (RF-0019 CA-06). */
   ensureNotificationPermission(): Promise<NotificationPermissionStatus>;
+  /** Se o pedido de permissão do sistema está aberto agora. Opcional para dublês de teste. */
+  isRequestingPermission?(): boolean;
   /** Escuta o toque do estudante na notificação de término de ciclo para abrir a tela do Modo Foco. */
   onCycleNotificationPress(onPress: () => void): () => void;
 }

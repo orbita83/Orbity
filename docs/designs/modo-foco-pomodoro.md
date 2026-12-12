@@ -20,9 +20,9 @@ Pedida pelo operador. Substitui a contagem do foco em segundo plano (parte da CU
 - **Regra:** `shouldPauseOnLeave` (domínio) vale só para a fase de foco em execução e com tempo restante. Pausas curta e longa continuam contando, com o aviso `focus-cycle-end`.
 - **Voltar (cabeçalho ou Android):** abre o `ConfirmDialog` "Sair do Modo Foco?". **Pausar e sair** salva a pausa antes de navegar; se a gravação falhar, a tela fica aberta com o erro. **Continuar focando** fecha o aviso, e o ciclo não para enquanto ele está aberto.
 - **Saídas sem confirmação:** `AppState` em `background` (inclui o bloqueio da tela, que o `AppState` não distingue de sair do app) e perda de foco da rota pausam direto. Um comando que termina depois da saída também deixa o foco pausado.
-- **Comando em andamento:** a saída vira uma pausa devida com o instante dela (`pauseSession(at)`), que sobrevive à volta ao app até o comando terminar. A exceção é iniciar o foco, porque o pedido de permissão do sistema também leva o `AppState` a `background`. O voltar tocado durante um comando espera o resultado e só sai com a sessão salva.
+- **Comando em andamento:** a saída vira uma pausa devida com o instante dela (`pauseSession(at)`), que sobrevive à volta ao app até o comando terminar. A exceção é a ida a `background` causada pelo pedido de permissão do sistema: o caso de uso informa que ele está aberto (`isRequestingPermission`), e a volta dele não deve pausa; uma saída real durante a gravação do início pausa. Antes do primeiro carregamento, a pausa devida também espera o snapshot mostrar se havia foco em andamento. O voltar tocado durante um comando espera o resultado dele e o da pausa devida, e só sai com a sessão salva. **Pausar e sair** não navega se outra tela já tiver sido aberta enquanto a pausa era salva.
 - **Falha ao salvar:** há uma tentativa por saída. Se ela falhar com o estudante fora, é refeita na volta com o instante original; se falhar com a tela visível, o erro aparece e ele decide.
-- **Encerramento vence:** o data source ignora `running` ou `paused` gravados sobre uma sessão encerrada, para uma pausa atrasada não desfazer a EC-0008.
+- **Encerramento vence:** o data source ignora `running` ou `paused` gravados sobre uma sessão encerrada, para uma pausa atrasada não desfazer a EC-0008, e devolve `false`. O caso de uso então falha como sem sessão ativa, sem anunciar nem agendar a transição.
 - **Tela acesa (#335):** na volta, a sessão está pausada; a tela só volta a ficar acesa quando o estudante retoma.
 - **Limite:** se o sistema encerrar o processo antes de a pausa ser salva, a sessão segue como em execução e o tempo é recalculado por `cycleEndsAt`.
 
@@ -130,7 +130,7 @@ Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005]
 | Rota perdeu foco, app não está ativo ou consumidor desmontou | Liberar |
 | Retorno à tela/app ou retomada do estudo | Reconciliar sessão e relógio; ativar somente se elegível |
 
-Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsAt` ao retornar. O recurso não acorda a tela nem mantém CPU em execução em segundo plano. Não há preferência global persistida, mudança de banco, alteração de durações ou concessão de progresso. O consumo adicional de bateria fica restrito ao estudo ativo visível.
+Bloquear o aparelho manualmente continua permitido: o foco em andamento pausa com o tempo que falta (#433), e as pausas curta e longa continuam contando por `cycleEndsAt`. O recurso não acorda a tela nem mantém CPU em execução em segundo plano. Não há preferência global persistida, mudança de banco, alteração de durações ou concessão de progresso. O consumo adicional de bateria fica restrito ao estudo ativo visível.
 
 ### Plano por camada
 
@@ -154,7 +154,7 @@ Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsA
 
 - **Estudo visível:** iniciar foco e aguardar além do tempo de suspensão configurado; a tela permanece acesa. Pausar ou concluir o ciclo permite a suspensão normal.
 - **Saída e retorno:** sair da rota ou ir para segundo plano libera o recurso; retornar recarrega a sessão e ativa somente se ainda houver estudo em execução e tempo restante.
-- **Bloqueio manual:** bloquear e desbloquear o aparelho não altera o tempo persistido; retorno após expiração não reativa o recurso.
+- **Bloqueio manual:** com 10 minutos de foco restantes, bloquear e desbloquear o aparelho deixa a sessão pausada com os mesmos 10 minutos, e o recurso só volta ao retomar (#433). Numa pausa curta ou longa, a contagem segue por `cycleEndsAt`. Caso à parte: se o sistema encerrar o processo antes de a pausa ser salva, a sessão continua em execução, o tempo é recalculado por `cycleEndsAt` e o retorno após a expiração não reativa o recurso.
 - **Falha e corrida:** simular ativação pendente, saída e conclusão tardia; confirmar liberação final. Simular falhas de ativação/liberação e consumidor novo sobreposto, preservando contagem e tags independentes. Simular falha na liberação de A, desmontagem de A e ativação de B: verificar a ordem liberação pendente de A → ativação de B. Se a limpeza de A falhar novamente, B recebe indisponibilidade, sem ativação nativa nem perda do registro pendente; uma solicitação posterior pode recuperar. Uma intenção ativa de terceiro não é liberada pela limpeza.
 
 Testar adapter com SDK controlado por dublê, Use Case com relógio falso e ViewModel com foco/AppState simulados. Cobrir todas as linhas da tabela, limpeza/desmontagem, rejeições, nova montagem e retorno com sessão expirada. A sequência mínima de validação segue AGENTS.md: lint, typecheck, Jest e arquitetura; Storybook e skills ODS se houver alteração de tela/componente, além dos demais checks condicionais.
