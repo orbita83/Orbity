@@ -48,7 +48,7 @@ import {
   formatDuration,
   formatTasksCopy,
 } from "./tasksCopy";
-import { categoryColors, cosmicBorders, cosmicColors, themes, type CategoryHue } from "./theme/tokens";
+import { categoryColors, cosmicColors, themes, type CategoryHue } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space.sm,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   periodOther: { borderStyle: "dashed", borderColor: theme.color["border-control"], backgroundColor: "transparent" },
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.target.minSize / 2,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   durationSelected: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.action, backgroundColor: theme.color["action-subtle"] },
   durationLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.color["surface-variant"],
     color: theme.color["on-surface"],
   },

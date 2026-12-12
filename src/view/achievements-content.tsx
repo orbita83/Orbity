@@ -34,7 +34,7 @@ import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
-import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
+import { cosmicColors, themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
 
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   searchFocused: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.focus },

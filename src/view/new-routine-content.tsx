@@ -29,7 +29,7 @@ import {
   weekdayLetter,
   weekdayLong,
 } from "./routinesCopy";
-import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
+import { cosmicColors, themes } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.sm + theme.primitive["space-4"],
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   chipOn: { borderColor: theme.color.action, backgroundColor: theme.color["action-subtle"] },
   chipLabel: { ...theme.font.label, color: theme.color["on-surface"] },
@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.color["surface-variant"],
     color: theme.color["on-surface"],
   },

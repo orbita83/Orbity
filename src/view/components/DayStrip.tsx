@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
+import { cosmicColors, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     gap: theme.primitive["space-4"] / 2,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   chipSelected: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.action, backgroundColor: theme.color.action },
