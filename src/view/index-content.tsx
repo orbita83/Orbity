@@ -635,7 +635,8 @@ const styles = StyleSheet.create({
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.card,
   },
-  coinRow: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  // Com a fonte ampliada e um saldo longo, o número desce em vez de ser cortado pelo card.
+  coinRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: theme.space.sm },
   // O rodapé do saldo fica na mesma altura do rodapé do troféu.
   tileFootEnd: { marginTop: "auto" },
   tileValueRow: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: theme.space.sm },
