@@ -37,7 +37,7 @@ export type ConstellationMapProps = {
   readonly onSelectStar: (starId: string) => void;
   /** Rótulo falado de cada estrela (nome, se está acesa e o preço). */
   readonly starLabel: (star: Constellation["stars"][number], isLit: boolean) => string;
-  /** Sobreposição acima das estrelas (ex.: a nave de ajuda, pousada no canto inferior esquerdo). */
+  /** Sobreposição acima das estrelas (ex.: a nave de ajuda, pousada no canto inferior esquerdo), abaixo dos botões das estrelas. */
   readonly children?: ReactNode;
 };
 
@@ -363,6 +363,9 @@ export const ConstellationMap = ({
           ) : null}
         </View>
       ) : null}
+      {/* A sobreposição (nave de ajuda) fica abaixo dos botões das estrelas: se os alvos se encontrarem em
+          palcos muito estreitos, o toque vai para a estrela. */}
+      {children}
       {/* Cada estrela é um botão de 48 dp com rótulo, por cima do desenho, na ordem da constelação. */}
       {constellation.stars.map((star) => {
         const isLit = litSet.has(star.id);
@@ -378,7 +381,6 @@ export const ConstellationMap = ({
           />
         );
       })}
-      {children}
     </View>
   );
 };

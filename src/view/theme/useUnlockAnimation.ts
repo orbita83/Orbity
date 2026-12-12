@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing } from "react-native";
 import { themes } from "./tokens";
 
@@ -13,16 +13,23 @@ export function useUnlockAnimation(playing: boolean, reduceMotion = false) {
   const [shake] = useState(() => new Animated.Value(0));
   const [release] = useState(() => new Animated.Value(0));
   const [reveal] = useState(() => new Animated.Value(0));
+  // Revelação concluída (ou pulada por movimento reduzido): mudar a preferência depois não a reinicia.
+  const done = useRef(false);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing) {
+      done.current = false;
+      return;
+    }
     if (reduceMotion) {
+      done.current = true;
       // Movimento reduzido (inclusive ligado durante a sequência): vai direto ao quadro final.
       shake.setValue(0);
       release.setValue(1);
       reveal.setValue(1);
       return;
     }
+    if (done.current) return;
     shake.setValue(0);
     release.setValue(0);
     reveal.setValue(0);
@@ -40,7 +47,9 @@ export function useUnlockAnimation(playing: boolean, reduceMotion = false) {
         useNativeDriver: true,
       }),
     ]);
-    animation.start();
+    animation.start(({ finished }) => {
+      if (finished) done.current = true;
+    });
     return () => animation.stop();
   }, [playing, reduceMotion, shake, release, reveal]);
 

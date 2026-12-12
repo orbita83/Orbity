@@ -58,6 +58,8 @@ export const CosmosContent = ({
   const [shipCalled, setShipCalled] = useState(false);
   const [shipSeen, setShipSeen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  // Altura real do guia, medida na tela: o conteúdo reserva esse espaço para o fim da rolagem não ficar escondido.
+  const [guideHeight, setGuideHeight] = useState<number>(theme.size.dialogIcon);
   const [seenVisible, setSeenVisible] = useState(false);
   const [starGuideDue, setStarGuideDue] = useState(false);
   // Ajustes feitos durante o render: cada abertura da aba agenda o guia da primeira estrela, que só
@@ -225,7 +227,12 @@ export const CosmosContent = ({
           </Pressable>
         </View>
       </View>
-      <ScrollView contentContainerStyle={[styles.content, guide && styles.contentWithGuide]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          guide && { paddingBottom: theme.space.lg + guideHeight + theme.space.md },
+        ]}
+      >
         <View>
           <ShopButton
             items={planets}
@@ -447,7 +454,7 @@ export const CosmosContent = ({
         )}
       </ScrollView>
       {guide && (
-        <View style={styles.guide}>
+        <View style={styles.guide} onLayout={(event) => setGuideHeight(event.nativeEvent.layout.height)}>
           <CosmosGuideToast
             key={guide.variant === "planet" ? guide.id : guide.variant}
             variant={guide.variant}
@@ -562,8 +569,6 @@ const styles = StyleSheet.create({
   // O guia fica embaixo, acima da barra de abas: o topo é do toast global de conquista.
   guide: { position: "absolute", left: theme.space.lg, right: theme.space.lg, bottom: theme.space.md },
   content: { padding: theme.space.lg, gap: theme.space.md },
-  // Com o guia fixo na base, reserva a altura dele (até 4 linhas de texto) para o fim da tela não ficar escondido.
-  contentWithGuide: { paddingBottom: theme.space.lg + theme.size.dialogIcon + theme.space.md },
   card: {
     padding: theme.space.md,
     borderRadius: theme.radius.lg,
