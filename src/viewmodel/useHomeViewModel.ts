@@ -81,6 +81,12 @@ export type HomeActions = {
   handleOpenTodayItem: (item: HomeTodayItem) => void;
 };
 
+/**
+ * Tempo em que o item concluído fica riscado no lugar, à vista e ainda dando para desmarcar, antes de o
+ * "Para hoje" ser montado de novo sem precisar sair da tela (#438).
+ */
+export const AGENDA_SETTLE_MS = 1_500;
+
 const toErrorState = (error: unknown): NonNullable<HomeState["error"]> => {
   if (error instanceof SchemaVersionError) {
     return { messageKey: "error.schema", retryable: false };
@@ -172,6 +178,7 @@ export const useHomeViewModel = (
   const rebuildAgenda = useRef(true);
   // Um toque nesta visita manteve os itens no lugar: ao voltar para a aba, a lista é montada de novo.
   const keptAgenda = useRef(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestExtras = useRef(0);
   // O perfil tem a sua própria contagem: uma releitura sem perfil não descarta uma leitura do nome pendente.
   const latestProfile = useRef(0);
@@ -359,6 +366,7 @@ export const useHomeViewModel = (
     });
     return () => {
       mounted.current = false;
+      if (settleTimer.current) clearTimeout(settleTimer.current);
       unsubscribeDay?.();
       appStateSubscription.remove();
       unsubscribeNotification?.();
@@ -394,11 +402,27 @@ export const useHomeViewModel = (
     return refreshAll();
   }, [refreshAll]);
 
+  /**
+   * Depois de um instante com o item riscado no lugar, monta o "Para hoje" de novo: sai da lista o que não
+   * conta mais para hoje. Um toque novo recomeça a espera, para a lista não mudar sob o dedo (#438).
+   */
+  const scheduleAgendaRebuild = useCallback((): void => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => {
+      settleTimer.current = null;
+      // Com uma gravação em andamento, quem termina por último agenda de novo.
+      if (!mounted.current || !keptAgenda.current || pendingToggles.current.size > 0) return;
+      rebuildAgenda.current = true;
+      void fetchAgenda();
+    }, AGENDA_SETTLE_MS);
+  }, [fetchAgenda]);
+
   /** Grava a conclusão (ou o desfazer) de um item; quem chama reserva o item em `pendingToggles`. */
   const runToggle = useCallback(
     async (item: HomeTodayItem): Promise<void> => {
       const earnedBefore = latestSummary.current?.stars?.earnedToday ?? false;
       const isItem = (entry: HomeTodayItem) => entry.kind === item.kind && entry.id === item.id;
+      if (settleTimer.current) clearTimeout(settleTimer.current);
       setFailedToggle(null);
       // Marca na hora (feedback imediato); a releitura confirma o estado salvo.
       setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: !item.done } : entry)));
@@ -420,12 +444,14 @@ export const useHomeViewModel = (
         }
       }
       await refreshAfterToggle(saved);
+      // Se não salvou, a lista fica como está, com o aviso para tentar de novo.
+      if (saved && mounted.current) scheduleAgendaRebuild();
       // Só o momento do ganho celebra: reabrir a tela com a estrela já ganha não repete o aviso.
       if (saved && mounted.current && !item.done && !earnedBefore && latestSummary.current?.stars?.earnedToday) {
         setStarCelebration((current) => current + 1);
       }
     },
-    [refreshAfterToggle, resolvedRoutines, resolvedTasks],
+    [refreshAfterToggle, resolvedRoutines, resolvedTasks, scheduleAgendaRebuild],
   );
 
   /**

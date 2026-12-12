@@ -11,7 +11,7 @@ import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
-import { selectCurrentConstellation, summarizeAchievements, useHomeViewModel } from "@/viewmodel/useHomeViewModel";
+import { AGENDA_SETTLE_MS, selectCurrentConstellation, summarizeAchievements, useHomeViewModel } from "@/viewmodel/useHomeViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -430,10 +430,10 @@ describe("useHomeViewModel", () => {
   });
 
   describe("#438: o item concluído fica no mesmo lugar", () => {
-    const setup = async () => {
+    const setup = async (count = 7, startDate = "10/11/2026") => {
       let version = 0;
-      let saved = Array.from({ length: 7 }, (_, index) => ({
-        id: `t${index}`, title: `T${index}`, completed: false, pinned: false, startDate: "10/11/2026", startTime: `0${index}:00`,
+      let saved = Array.from({ length: count }, (_, index) => ({
+        id: `t${index}`, title: `T${index}`, completed: false, pinned: false, startDate, startTime: `0${index}:00`,
       }));
       const tasks = {
         listTasks: jest.fn(async () => saved),
@@ -450,7 +450,7 @@ describe("useHomeViewModel", () => {
       };
       const useCases = { loadHome: jest.fn().mockResolvedValue(summaryWith(1, 0, 7)), dataVersion: () => version };
       const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, extras));
-      await waitFor(() => expect(result.current[0].todayItems).toHaveLength(5));
+      await waitFor(() => expect(result.current[0].todayItems).toHaveLength(Math.min(count, 5)));
       const ids = () => result.current[0].todayItems.map((item) => item.id);
       const toggle = (index: number) =>
         act(async () => {
@@ -467,6 +467,36 @@ describe("useHomeViewModel", () => {
       await toggle(1);
       expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
       expect(result.current[0].todayItems[1].done).toBe(false);
+    });
+
+    it("a tarefa concluída que não conta mais para hoje sai sozinha, sem trocar de tela; um toque novo recomeça a espera", async () => {
+      const { ids, toggle } = await setup();
+      jest.useFakeTimers();
+      try {
+        await toggle(1);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS - 1));
+        expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+        await toggle(2);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS - 1));
+        expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+        await act(async () => jest.advanceTimersByTime(1));
+        expect(ids()).toEqual(["t0", "t3", "t4", "t5", "t6"]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("a tarefa de hoje concluída continua riscada no lugar depois da espera", async () => {
+      const { result, ids, toggle } = await setup(3, "14/11/2026");
+      jest.useFakeTimers();
+      try {
+        await toggle(1);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS));
+        expect(ids()).toEqual(["t0", "t1", "t2"]);
+        expect(result.current[0].todayItems[1].done).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("ao voltar para a Início, a lista é montada de novo, com prioridade para as pendentes", async () => {
