@@ -70,6 +70,10 @@ export type AchievementProgress = {
   readonly collected: number;
 };
 
+/** Estrelas que faltam coletar de uma conquista (0 se bloqueada ou já coletada). */
+export const pendingStarsOf = (item: AchievementProgress): number =>
+  item.unlocked ? Math.max(item.definition.reward - item.collected, 0) : 0;
+
 /** Ação do estudante que disparou a verificação (conquistas.md D14). */
 export type AchievementActionKind = "task" | "routine" | "focus" | "activity";
 

@@ -198,7 +198,7 @@ describe("useHomeViewModel", () => {
     await waitFor(() => expect(result.current[0].balance).toBe(7));
     expect(result.current[0].name).toBe("Ana");
     expect(result.current[0].constellation?.lit).toBe(0);
-    expect(result.current[0].achievements).toEqual({ unlocked: 0, total: 0, next: null });
+    expect(result.current[0].achievements).toEqual({ unlocked: 0, total: 0, next: null, pendingStars: 0 });
     expect(result.current[0].todayItems[0]).toMatchObject({ id: "t1", kind: "task", categoryIcon: "programming" });
 
     await act(async () => {
@@ -654,6 +654,20 @@ describe("summarizeAchievements e selectCurrentConstellation (ODS 1.4)", () => {
     expect(summary.total).toBe(ACHIEVEMENT_CATALOG.length);
     expect(summary.next?.definition.id).toBe("tasks-10");
     expect(summary.next?.definition.hidden).toBe(false);
+  });
+
+  it("#435: soma só as estrelas a coletar das conquistas alcançadas", () => {
+    const collected: Record<string, number> = { "first-task": 1, "tasks-10": 1, "streak-14": 0 };
+    const all = ACHIEVEMENT_CATALOG.map((definition) => ({
+      definition,
+      current: 0,
+      unlocked: definition.id in collected,
+      unlockedDate: definition.id in collected ? today : null,
+      collected: collected[definition.id] ?? 0,
+    }));
+
+    // first-task já coletada (0), tasks-10 falta 1 de 2 e streak-14 faltam as 3.
+    expect(summarizeAchievements(all).pendingStars).toBe(4);
   });
 
   it("a constelação atual é a primeira incompleta", () => {
