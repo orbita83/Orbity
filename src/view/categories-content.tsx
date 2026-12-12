@@ -221,6 +221,7 @@ export const CategoriesScreenContent = ({
                 accessibilityLabel={CATEGORIES_COPY["form.close"]}
                 accessibilityHint={CATEGORIES_COPY["form.closeHint"]}
                 disabled={submitting}
+                accessibilityState={{ disabled: submitting }}
                 onPress={closeForm}
                 style={({ pressed }) => [styles.modalClose, pressed && styles.pressed]}
               >
@@ -294,6 +295,7 @@ export const CategoriesScreenContent = ({
                 accessibilityRole="button"
                 accessibilityLabel={CATEGORIES_COPY["form.cancel"]}
                 disabled={submitting}
+                accessibilityState={{ disabled: submitting }}
                 onPress={closeForm}
                 style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
               >

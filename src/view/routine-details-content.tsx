@@ -224,6 +224,8 @@ export const RoutineDetailsScreenContent = ({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={formatRoutinesCopy(index === 0 ? "task.first" : "task.moveUp", { name: task.title })}
+                disabled={index === 0}
+                accessibilityState={{ disabled: index === 0 }}
                 onPress={() => moveTaskUp(index)}
                 style={styles.handle}
               >
