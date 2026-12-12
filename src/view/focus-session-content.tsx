@@ -414,7 +414,7 @@ export const FocusSessionScreenContent = ({
             </View>
 
             {validationError || errorKey === "error.action" ? (
-              <View accessibilityRole="alert" style={styles.inlineErrorBox}>
+              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.inlineErrorBox}>
                 <MaterialSymbol
                   name="error"
                   color={theme.color.error}
