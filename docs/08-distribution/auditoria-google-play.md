@@ -189,8 +189,8 @@ Evidência E18, comparada com o código, com o AAB de E14 e com as páginas ofic
 
 | Tema | No Console | Conferência |
 | --- | --- | --- |
-| Público-alvo (GP27) | 9–12, 13–15, 16–17 e 18+ | Coerente com a decisão do titular em 11/12/2026, a partir de 9 anos, que substitui a de 04/12/2026 (13 anos). A política pública é alinhada no [PR #428](https://github.com/orbita83/Orbity/pull/428). Com a faixa 9–12, a Política para famílias se aplica |
-| Política de privacidade (GP17, GP18) | URL pública cadastrada | Abre em HTTPS, sem login, e tem acesso no app. A adequação depende de publicar o PR #428 e de alinhar o nome do desenvolvedor |
+| Público-alvo (GP27) | 9–12, 13–15, 16–17 e 18+ | **Diverge** da decisão do titular, confirmada em 11/12/2026: a partir de 13 anos, como na política pública. O titular vai desmarcar a faixa 9–12; enquanto ela estiver marcada, a Política para famílias se aplica |
+| Política de privacidade (GP17, GP18) | URL pública cadastrada | Abre em HTTPS, sem login, e tem acesso no app. A adequação depende de desmarcar a faixa 9–12 e de alinhar o nome do desenvolvedor |
 | Segurança dos dados (GP16, GP19) | Não coleta nem compartilha dados | Coerente com a análise estática abaixo. O tráfego não foi capturado |
 | Anúncios (GP28) | Sem anúncios | Coerente: não há SDK de anúncios nem a permissão `AD_ID` no AAB |
 | Classificação (GP26) | Enviada em 02/12/2026 e válida | Há um questionário novo incompleto em rascunho: concluir ou descartar |
@@ -210,21 +210,7 @@ Evidência E18, comparada com o código, com o AAB de E14 e com as páginas ofic
 
 **Permissões (GP12).** `SCHEDULE_EXACT_ALARM` é a alternativa que a política indica a quem não é despertador ou calendário, e o estudante concede o acesso. `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE` não têm uso identificado, e a política só admite permissões necessárias às funções do app: remover antes do próximo AAB ([#430](https://github.com/orbita83/Orbity/issues/430)).
 
-#### Política para famílias em 11/12/2026
-
-O público inclui crianças e também adolescentes e adultos. Conferência estática do código e do AAB de E14:
-
-| Exigência | Situação no Orbity |
-| --- | --- |
-| Conteúdo adequado para crianças | Nos textos do app consultados não há violência, conteúdo adulto, apostas ou substâncias. A conquista "Coruja do cosmos" recompensa concluir tarefa entre meia-noite e 5h; a política não cita o caso, mas ele foi registrado para decisão ([#431](https://github.com/orbita83/Orbity/issues/431)) |
-| Não ser só uma página web | Atende: o WebView só desenha os planetas, com HTML embutido |
-| Não transmitir AAID, IMEI, MAC, SSID e similares de crianças | Nenhum envio identificado no código; o AAB não pede `AD_ID` |
-| Não pedir número de telefone nem usar localização | Atende: o AAB não declara essas permissões |
-| Não usar SDK não aprovado para crianças, salvo se não coletar dados delas | Não há SDK de anúncios, análise ou login. O Firebase Messaging vem com o `expo-notifications`, mas não é inicializado. O tráfego não foi capturado |
-| Só SDKs de anúncios certificados | Não se aplica: sem anúncios. A lista certificada pelo Google trata de SDKs de anúncios |
-| Aviso e controle de adulto em recursos sociais | Não se aplica: sem conversa, perfil público ou compartilhamento |
-| Respostas corretas no Console | Público e anúncios coerentes com o app; concluir ou descartar o rascunho de classificação |
-| Leis aplicáveis (COPPA, GDPR e outras) | Não avaliado aqui. No Brasil, a LGPD e o ECA Digital pedem revisão própria |
+**Famílias (GP27).** Sem a faixa 9–12, o público declarado não inclui crianças. Ainda assim, a Google Play pode avaliar por conta própria se os textos e as imagens do app e da ficha parecem dirigidos a crianças. A conferência das leis aplicáveis a adolescentes, como a LGPD e o ECA Digital, não foi feita aqui.
 
 Os resultados da seção 5 não foram reclassificados.
 
@@ -262,7 +248,7 @@ Responsáveis: @Cassiosampaio2016 coordena #78/#79 e informa titularidade Play e
 | GP24 | Testes Play | Identificar exigência de teste fechado e acesso à produção | F11 | Conta pessoal aprovada, data de criação desconhecida | Pendente de verificação | Aplicabilidade e histórico sem comprovação | Confirmar data; se aplicável, 12 adesões contínuas/14 dias e pedido aprovado | @Cassiosampaio2016 | 20/11/2026 |
 | GP25 | Conta organização | Verificações exclusivas de organização/D-U-N-S | F10 | E01: conta pessoal aprovada | Não aplicável | Não é o tipo de conta aprovado | Reavaliar somente se mudar o tipo | @Cassiosampaio2016 | 20/11/2026 |
 | GP26 | Conteúdo | Classificação indicativa e formulário de conteúdo | F12 | Sem Console/formulário | Pendente de verificação | Classificação não comprovada | Responder questionário com funcionalidades reais e registrar resultado | @Cassiosampaio2016 e equipe | 20/11/2026 |
-| GP27 | Público | Faixa etária e Famílias avaliadas | F12–F13 | Design System define estudantes, sem decisão etária suficiente | Pendente de verificação | Não se pode excluir crianças por suposição | Definir público e conferir regras Famílias, SDKs e conteúdo. Em 11/12/2026 (E18): público decidido a partir de 9 anos, como no Console; [conferência da Política para famílias](#política-para-famílias-em-11122026) | Equipe; aprovação @Cassiosampaio2016 | 20/11/2026 |
+| GP27 | Público | Faixa etária e Famílias avaliadas | F12–F13 | Design System define estudantes, sem decisão etária suficiente | Pendente de verificação | Não se pode excluir crianças por suposição | Definir público e conferir regras Famílias, SDKs e conteúdo. Em 11/12/2026 (E18): público confirmado a partir de 13 anos; falta o titular desmarcar a faixa 9–12 no Console | Equipe; aprovação @Cassiosampaio2016 | 20/11/2026 |
 | GP28 | Conteúdo | Declarar anúncios, acesso do revisor e demais formulários aplicáveis | F12 | E08 sem login/SDK publicitário identificado no código; sem Console | Pendente de verificação | Não confirma ausência no binário ou declarações | Conferir painel de conteúdo, publicidade, permissões restritas e eventuais declarações adicionais | @Cassiosampaio2016 com apoio técnico | 20/11/2026 |
 | GP29 | Ficha | Nome, descrições, categoria, idioma, contato e imagens corretos | F14 | Nome aprovado; sem ficha Play comprovada | Pendente de verificação | Descrições, ícone de loja, gráfico, screenshots e contato não aprovados | Preparar materiais do app real e validar limites/dimensões na fonte e Console | Equipe; aprovação @Cassiosampaio2016 | 20/11/2026 |
 | GP30 | Cadastro do app | Cadastrar Orbity com identidade aprovada antes da submissão | F14 | E11: titular confirma app ainda não cadastrado | Não atendido | Cadastro do aplicativo não concluído | Concluir cadastro pela #177, sem enviar versão; confirmar pacote e histórico antes de uso do código 1 | @Cassiosampaio2016 | 20/11/2026 |
