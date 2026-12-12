@@ -4,7 +4,7 @@ Origem no sistema base: nenhuma (ilustração própria). Situação: Novo (1.4).
 
 ## Quando usar
 
-- `CoinIcon`: onde um número for **estrelas para gastar ou ganhar**: saldo, preço de uma estrela do Cosmos, recompensa de conquista, bônus de constelação, rendimento por bloco do Modo Foco e o atalho do saldo na Tela Inicial.
+- `CoinIcon`: onde um número for **estrelas para gastar ou ganhar**: saldo, preço de uma estrela do Cosmos, recompensa de conquista, bônus de constelação, rendimento por bloco do Modo Foco e o atalho do saldo na Tela Inicial. Nesse atalho, o saldo se chama **Poeira estelar** (#435); as outras telas ainda dizem "estrelas".
 - `CoinBalance`: no cabeçalho das telas que mudam o saldo (Conquistas e Cosmos).
 - `CollectStarsButton`: na conquista alcançada com estrelas ainda não coletadas e no aviso "Coletar tudo".
 - `CoinFlight`: depois de coletar, para levar as moedas do botão até o saldo.
@@ -19,6 +19,8 @@ Origem no sistema base: nenhuma (ilustração própria). Situação: Novo (1.4).
 1. Moeda: círculo com gradiente radial `coin.light` → `coin.base` → `coin.dark` e estrela gravada em `coin.glyph`, ocupando 60% do lado. Tamanhos `coin.size.badge` (16), `text` (20), `button` (20) e `balance` (28). Coletada: `coin.collected-opacity` (0,5).
 2. Saldo: pílula de `coin.balance-height` (40 dp) com a moeda `balance` e o número em `font.card-title`.
 3. Botão Coletar: `PrimaryButton` com a moeda `button`, o valor e o reflexo laminado (`effect.shine.*`); depois da coleta vira o texto "N estrelas coletadas" com a moeda a 50%, sem reflexo.
+
+4. Selo de moedas a resgatar (#435): pílula no canto do atalho do troféu, na Tela Inicial, com o total ("+1", "+5") em `font.caption` e `coin.glyph` sobre `coin.base`, com `radius.md`. Não leva a moeda desenhada e só aparece quando há algo a coletar.
 
 ## Estados
 
