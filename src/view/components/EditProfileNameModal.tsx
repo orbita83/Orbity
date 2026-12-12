@@ -80,6 +80,7 @@ export const EditProfileNameModal = ({
             <TextField
               label="Nome do estudante"
               requirement="required"
+              autoComplete="name"
               value={name}
               onChangeText={(value) => onChangeName(value.slice(0, MAX_NAME_LENGTH))}
               placeholder="Digite seu nome"
