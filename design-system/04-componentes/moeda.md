@@ -24,6 +24,8 @@ A moeda se chama **poeira estelar** em todo o app (#454). "Estrela" fica só par
 2. Saldo: pílula de `coin.balance-height` (40 dp) com a moeda `balance` e o número em `font.card-title`.
 3. Botão Coletar: `PrimaryButton` com a moeda `button`, o valor e o reflexo laminado (`effect.shine.*`); depois da coleta vira o texto "N de poeira estelar coletada" com a moeda a 50%, sem reflexo.
 
+4. Selo de moedas a resgatar (#435): pílula no canto do atalho do troféu, na Tela Inicial, com o total ("+1", "+5") em `font.caption` com peso 700 e `coin.glyph` sobre `coin.base`, com `radius.md`. Não leva a moeda desenhada e só aparece quando há algo a coletar.
+
 ## Estados
 
 | Estado | Aparência | Comportamento | Acessibilidade |
