@@ -60,6 +60,7 @@ Não foram alterados código, dependências, configurações, credenciais ou dec
 | E15 | Captura da página inicial do Play Console enviada pelo titular em 11/12/2026. Não foi publicada, porque contém o identificador da conta | Conta pessoal; app cadastrado com o nome e o pacote aprovados, em **teste fechado**, com última atualização em 05/12/2026; nos últimos 28 dias, 22 aquisições, 17 primeiros acessos e 16 dispositivos ativos. Há um app em "Tarefas da política" e em "Envios para publicação", sem detalhes na tela. O nome da conta exibido difere do nome do desenvolvedor na política de privacidade: alinhar os dois (GP18, [#177](https://github.com/orbita83/Orbity/issues/177)). Não comprova a versão ativa, a contagem de testadores por 14 dias, as declarações, o Play App Signing nem a verificação da conta. |
 | E16 | Capturas do painel do app, do filtro "Tarefas da política" e do pesquisador de pacotes do Play Console, enviadas pelo titular em 11/12/2026. Não foram publicadas, porque contêm identificadores da conta e do app | **Painel:** produção, teste aberto e teste interno inativos; teste fechado ativo, com 1 faixa; versão publicada e mínimo de 12 testadores concluídos; 12 testadores participando continuamente há 8 dias, de 14 exigidos; pedido de produção ainda desabilitado. **Pacote `3.aab` (`0.2.0`), ativo, enviado em 05/12/2026:** API 24+, SDK de destino 36, as quatro ABIs de E14, 19.776 dispositivos compatíveis, só o recurso `android.hardware.faketouch` e "Aceita 16 KB", com a ressalva do Console de que erros ainda são possíveis. **Aviso:** otimização de código DEX "Baixa" e ofuscação de 1%, já tratadas na [#356](https://github.com/orbita83/Orbity/issues/356) e dependentes de um novo AAB. O Console conta 31 permissões e E14 leu 30 entradas `uses-permission`; a lista do Console não foi aberta para comparar. O filtro de tarefas da política indica 1 app, mas abriu sem resultados, e por isso não permite concluir se há pendência. Não comprova execução em aparelhos, relatório de pré-lançamento, Play App Signing, declarações nem que o arquivo de E14 é o mesmo enviado. |
 | E17 | Telas da conta de desenvolvedor e "Protegido com o Google Play", enviadas pelo titular em 11/12/2026. Não foram publicadas. A tela da conta tem dados pessoais e foi registrada só por resumo, sem conferência direta da imagem nesta auditoria | **Conta:** pessoal, com e-mail e telefone de contato e do perfil público verificados. **Proteção do app:** "Proteção boa"; proteção automática ativa; 6 de 7 serviços de proteção da Play Store ativos; 23 instalações protegidas nos últimos 30 dias, 100% pelo Google Play. A API Play Integrity e a proteção do Play Faturamento estão inativas; o app não vende nada pelo Google Play. Não comprova a verificação de identidade e de dispositivo, que segue por relato (P177-03 e P177-04), nem mostra o certificado do Play App Signing (GP11). |
+| E18 | Leitura do Play Console em 12/12/2026, com a conta aberta pelo titular, só para consulta; resumo sem dados pessoais nem identificadores; [seção 4](#declarações-do-console-e-políticas-em-12122026) | Declarações, status da política, Play App Signing, acessos e conta. Nada foi alterado no Console. Não há relatório de pré-lançamento para nenhum build. |
 
 **Proveniência das novas evidências:** E10 é uma confirmação documental verificável do proprietário, suficiente para registrar geração/perfil/formato do AAB; não é inspeção independente do arquivo. Sua incorporação ao registro oficial de builds depende da integração do PR #178 à development. O arquivo daquele PR não foi alterado nesta branch. E11 é informação confirmada pelo titular, com limite de comprovação indicado; não é certificado de elegibilidade da conta. A divergência histórica de titularidade em E01 será formalizada pela #177. A aprovação de releases/submissões não é transferida automaticamente ao titular atual.
 
@@ -181,6 +182,35 @@ Evidência E14. O arquivo tem 124.737.440 bytes e SHA-256 `18cf644ea777e2b6df090
 O arquivo do `versionCode 2` (SHA-256 `6cbd104a86c39f363e6da3733a04cde1dffac0ed3b6567ab39ce88f742b7eeab`), que estava no mesmo computador, também foi lido. Pacote, níveis de API, assinatura, ABIs e alinhamento são iguais. A única diferença de permissões é `MODIFY_AUDIO_SETTINGS`, que só existe no `versionCode 3`.
 
 Continuam sem comprovação: instalação e abertura em aparelhos e versões do Android (GP06, GP15), execução com páginas de 16 KB (GP09), Play App Signing (GP11), comportamento de rede das bibliotecas (GP16) e tudo o que depende do Console. Um novo AAB com Expo SDK 58 e R8 precisa repetir esta inspeção. Os resultados da seção 5 não foram reclassificados.
+
+### Declarações do Console e políticas em 12/12/2026
+
+Evidência E18, comparada com o código, com o AAB de E14 e com as páginas oficiais de [dados do usuário](https://support.google.com/googleplay/android-developer/answer/10144311), [segurança dos dados](https://support.google.com/googleplay/android-developer/answer/10787469), [permissões](https://support.google.com/googleplay/android-developer/answer/16558241), [famílias](https://support.google.com/googleplay/android-developer/answer/9893335), [público-alvo](https://support.google.com/googleplay/android-developer/answer/9867159) e [anúncios](https://support.google.com/googleplay/android-developer/answer/9857753), consultadas na mesma data.
+
+| Tema | No Console | Conferência |
+| --- | --- | --- |
+| Público-alvo (GP27) | 9–12, 13–15, 16–17 e 18+ | **Diverge** da decisão de 04/12/2026 e da política pública, que dizem a partir de 13 anos. Com a faixa 9–12, a Política para famílias se aplica |
+| Política de privacidade (GP17, GP18) | URL pública cadastrada | Abre em HTTPS, sem login, e tem acesso no app. A adequação depende de alinhar a faixa etária e o nome do desenvolvedor |
+| Segurança dos dados (GP16, GP19) | Não coleta nem compartilha dados | Coerente com a análise estática abaixo. O tráfego não foi capturado |
+| Anúncios (GP28) | Sem anúncios | Coerente: não há SDK de anúncios nem a permissão `AD_ID` no AAB |
+| Classificação (GP26) | Enviada em 02/12/2026 e válida | Há um questionário novo incompleto em rascunho: concluir ou descartar |
+| Status da política | Nenhum problema encontrado | — |
+| Assinatura (GP11) | Play App Signing ativo, com chave de upload cadastrada | Completa a conferência do certificado de upload em E14 |
+| Acessos (GP23) | Só o proprietário | Não há outros usuários nem grupos |
+| Conta (GP22) | Pessoal, contatos verificados e pacote registrado na verificação de desenvolvedor Android | O acesso à produção ainda depende dos 14 dias de teste (E16) |
+
+**Dados e bibliotecas.** A regra oficial trata como coleta a transmissão para fora do aparelho; o que é processado só no aparelho não precisa ser declarado. No código e no AAB:
+
+- O código do produto não faz requisições de rede. As cenas em WebView usam HTML embutido no app.
+- O `expo-notifications` só envia o token de push ao servidor da Expo se o registro automático for ativado, e o app não ativa nem pede token.
+- O Firebase Messaging está no AAB, mas sem a configuração do projeto (`google_app_id`), e sem ela não é inicializado.
+- O Expo Updates está desativado no manifesto.
+
+**Consentimento (GP20).** Sem coleta, não foi identificada exigência de divulgação destacada no app. A permissão de notificações é pedida pelo Android e pode ser recusada.
+
+**Permissões (GP12).** `SCHEDULE_EXACT_ALARM` é a alternativa que a política indica a quem não é despertador ou calendário, e o estudante concede o acesso. `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE` não têm uso identificado, e a política só admite permissões necessárias às funções do app: remover antes do próximo AAB ([#430](https://github.com/orbita83/Orbity/issues/430)).
+
+Os resultados da seção 5 não foram reclassificados.
 
 ## 5. Checklist de conformidade
 
