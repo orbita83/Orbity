@@ -19,7 +19,7 @@ export const FOCUS_COPY = {
   "targets.title": "Atividade",
   "targets.choose": "Escolher atividade",
   "targets.a11y": "Atividade: {title}, {kind}. Trocar atividade",
-  "targets.chooseA11y": "Escolher a atividade do foco",
+  "targets.chooseA11y": "Escolher atividade do foco",
   "targets.picker": "Escolha a atividade",
   "targets.pickerClose": "Fechar a escolha de atividade",
   "targets.empty":
