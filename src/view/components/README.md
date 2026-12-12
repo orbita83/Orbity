@@ -30,7 +30,6 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 - `ScreenHeader.tsx`: `ScreenHeader({ title, onBack, variant?, backLabel })`, cabeçalho das telas empilhadas (seta ou ✕).
 - `SkeletonCards.tsx`: `SkeletonCards({ count?, accessibilityLabel })`, esqueleto estático dos cards enquanto os dados carregam (padrões F5 e F8), com os tokens do esqueleto da Início.
 - `Snackbar.tsx`: `Snackbar({ message, actionLabel?, onAction? })`, aviso curto com ação opcional.
-- `StrikeText.tsx`: `StrikeText({ text, struck, style?, theme?, accessibilityRole? })`, texto com o risco de tarefa ou rotina concluída desenhado pelo app (`theme.strike`, 3 dp), porque o tachado nativo não é redesenhado no Android quando só a decoração muda (#435). No Storybook (web), usa o tachado do navegador.
 - `TextField.tsx`: `TextField(props)`, campo de texto com rótulo visível, `requirement`, `helper`, `error` e `multiline`.
 - `PlaceholderScreen.tsx`
   - `PlaceholderScreen({ title, message })`: tela de espera com `ScrollView`, título com `accessibilityRole="header"` e mensagem; usa fixamente `themes.cosmic`.
@@ -62,7 +61,7 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 
 - Estilos derivam de tokens do tema (`theme.color`, `theme.space`, `theme.radius`, `theme.font`, `theme.target`, `theme.focus`, `theme.button`, `theme.navbar`, `theme.primitive`, `theme.componentOverrides`). Exceções literais presentes no código: opacidade de pressionado (`chipPressed: 0.85`, `tabItemPressed: 0.7`), sombra/borda de `NavBar` (`borderTopWidth: 1`, `shadowOpacity: 0.06`, `shadowRadius: 4`, `shadowOffset`), `borderColor: "transparent"` no `focusContainer` da `NavBar` e `fontWeight` `"700"`/`"500"` nos rótulos de `FilterChipItem`.
 - Alvos de toque interativos respeitam `theme.target.minSize` (48) via `minHeight`/`minWidth` (`TaskCard`, `FilterChipItem`, `NavBar`), ou `theme.button.minHeight`/`minWidth` (`PrimaryButton`).
-- Estado não depende apenas de cor: `TaskCard` mostra "✓" e o título riscado (`StrikeText`) quando `completed`; `FilterChipItem` muda `fontWeight` quando `selected`; `NavBar` alterna `MaterialSymbol` `filled`, o indicador `iconIndicatorActive` e o peso do rótulo para a aba ativa, e o rótulo textual fica sempre visível.
+- Estado não depende apenas de cor: `TaskCard` mostra "✓" e `textDecorationLine: "line-through"` quando `completed`; `FilterChipItem` muda `fontWeight` quando `selected`; `NavBar` alterna `MaterialSymbol` `filled`, o indicador `iconIndicatorActive` e o peso do rótulo para a aba ativa, e o rótulo textual fica sempre visível.
 - Acessibilidade: `TaskCard` expõe `accessibilityState={{ checked }}` e rótulo "Concluir/Desmarcar tarefa: <title>"; `FilterChipItem` expõe `accessibilityState={{ checked, disabled }}`; `NavBar` expõe `accessibilityState={{ selected }}` e rótulo "Aba <label>, <n> de <total>"; textos usam `allowFontScaling`; `MaterialSymbol` é `accessible={false}`.
 - `NavBar` retorna `null` quando `visible` é `false`.
 - `FilterChips` marca como selecionado o chip cujo `filter.id === selectedFilter` e chama `onSelectFilter(filter.id)` no toque; não guarda o filtro selecionado em estado próprio.
