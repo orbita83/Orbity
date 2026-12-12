@@ -34,7 +34,9 @@ describe("EditProfileNameModal", () => {
 
     // Assert
     expect(screen.getByText("Editar nome")).toBeTruthy();
-    expect(screen.getByDisplayValue("Alex Silva")).toBeTruthy();
+    const input = screen.getByDisplayValue("Alex Silva");
+    expect(input).toBeTruthy();
+    expect(input.props.autoComplete).toBe("name");
     expect(screen.getByText("Salvar")).toBeTruthy();
     expect(screen.getByText("Cancelar")).toBeTruthy();
     expect(screen.getByText("10/60")).toBeTruthy();
