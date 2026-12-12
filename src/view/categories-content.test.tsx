@@ -99,7 +99,9 @@ describe("CategoriesScreenContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: CATEGORIES_COPY["form.save"] }));
     expect(props.submitForm).toHaveBeenCalledTimes(1);
 
-    await fireEvent.press(screen.getByRole("button", { name: CATEGORIES_COPY["form.cancel"] }));
+    const cancelBtn = screen.getByRole("button", { name: CATEGORIES_COPY["form.cancel"] });
+    expect(StyleSheet.flatten(cancelBtn.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
+    await fireEvent.press(cancelBtn);
     expect(props.closeForm).toHaveBeenCalledTimes(1);
   });
 

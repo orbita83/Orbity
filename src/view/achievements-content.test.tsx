@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ACHIEVEMENT_CATALOG, type AchievementProgress } from "@/model/entities/achievement";
 import { LocalDate } from "@/model/entities/localDate";
 import { AchievementsScreenContent, type AchievementsScreenContentProps } from "@/view/achievements-content";
 import { ACHIEVEMENTS_COPY } from "@/view/achievementsCopy";
+import { themes } from "@/view/theme/tokens";
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
 const byId = (id: string) => ACHIEVEMENT_CATALOG.find((definition) => definition.id === id)!;
@@ -66,7 +67,11 @@ describe("AchievementsScreenContent", () => {
   it("busca pelo campo e, sem resultado, mostra o estado vazio sem o aviso das secretas", async () => {
     const props = await renderScreen({ query: "xadrez", items: [] });
 
-    await fireEvent.changeText(screen.getByLabelText(ACHIEVEMENTS_COPY.search), "foco");
+    const searchInput = screen.getByLabelText(ACHIEVEMENTS_COPY.search);
+    expect(StyleSheet.flatten(searchInput.parent?.props.style).borderColor).toBe(
+      themes.cosmic.color["border-control"],
+    );
+    await fireEvent.changeText(searchInput, "foco");
     expect(props.setQuery).toHaveBeenCalledWith("foco");
     expect(screen.getByText(ACHIEVEMENTS_COPY["noResults.title"])).toBeTruthy();
     expect(screen.queryByText(/conquistas secretas para descobrir/)).toBeNull();

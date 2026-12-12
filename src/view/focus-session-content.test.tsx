@@ -178,6 +178,7 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     const flattenedEndStyle = StyleSheet.flatten(endBtn.props.style);
     expect(flattenedEndStyle.width).toBe(themes.cosmic.target.minSize);
     expect(flattenedEndStyle.height).toBe(themes.cosmic.target.minSize);
+    expect(flattenedEndStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(flattenedToggleStyle.width).toBe(flattenedEndStyle.width);
     expect(flattenedToggleStyle.height).toBe(flattenedEndStyle.height);
 
@@ -336,7 +337,9 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     PUNITIVE_TERMS.forEach((term) => expect(message.toLowerCase()).not.toContain(term));
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.pause"] }));
     expect(pause).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["notice.dismiss"] }));
+    const dismissBtn = screen.getByRole("button", { name: FOCUS_COPY["notice.dismiss"] });
+    expect(StyleSheet.flatten(dismissBtn.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
+    await fireEvent.press(dismissBtn);
     expect(dismissKeepAwakeNotice).toHaveBeenCalledTimes(1);
   });
 

@@ -53,7 +53,11 @@ describe("RoutinesScreenContent", () => {
     expect(screen.queryByText("1 de 3 concluídas")).toBeNull();
     expect(screen.getByText("2 tarefas · Seg, Qua e Sex")).toBeTruthy();
 
-    await fireEvent.changeText(screen.getByLabelText(ROUTINES_COPY.search), "ing");
+    const searchInput = screen.getByLabelText(ROUTINES_COPY.search);
+    expect(StyleSheet.flatten(searchInput.parent?.props.style).borderColor).toBe(
+      themes.cosmic.color["border-control"],
+    );
+    await fireEvent.changeText(searchInput, "ing");
     expect(props.setQuery).toHaveBeenCalledWith("ing");
 
     await fireEvent.press(screen.getByRole("link", { name: "Abrir rotina Inglês, 2 tarefas · Seg, Qua e Sex" }));
