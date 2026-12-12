@@ -13,6 +13,16 @@ Aprovada pelo operador com a página 0.4 do protótipo. Só a apresentação mud
 - **Configuração:** um card com a atividade numa linha que abre o seletor (`TaskPickerModal`, itens `radio`), a duração num passo −/+ sobre `FOCUS_DURATIONS` (papel `adjustable`, ações de aumentar e diminuir) e o rendimento por bloco com a moeda. O botão **Iniciar foco** tem o reflexo laminado.
 - **Sessão:** a barra do ciclo usa `ChargeBar` (`effect.charge.*`, versão calma) e o aviso de pausa ou de ciclo concluído fica num espaço de altura fixa, para nada saltar.
 
+## Atualização #433: sair pausa o foco (12/12/2026)
+
+Pedida pelo operador. Substitui a contagem do foco em segundo plano (parte da CUJ 2); o cálculo por `cycleEndsAt` continua valendo para as pausas e para a tela aberta.
+
+- **Regra:** `shouldPauseOnLeave` (domínio) vale só para a fase de foco em execução e com tempo restante. Pausas curta e longa continuam contando, com o aviso `focus-cycle-end`.
+- **Voltar (cabeçalho ou Android):** abre o `ConfirmDialog` "Sair do Modo Foco?". **Pausar e sair** salva a pausa antes de navegar; se a gravação falhar, a tela fica aberta com o erro. **Continuar focando** fecha o aviso, e o ciclo não para enquanto ele está aberto.
+- **Saídas sem confirmação:** `AppState` em `background` (inclui o bloqueio da tela, que o `AppState` não distingue de sair do app) e perda de foco da rota pausam direto. Um comando que termina depois da saída também deixa o foco pausado.
+- **Tela acesa (#335):** na volta, a sessão está pausada; a tela só volta a ficar acesa quando o estudante retoma.
+- **Limite:** se o sistema encerrar o processo antes de a pausa ser salva, a sessão segue como em execução e o tempo é recalculado por `cycleEndsAt`.
+
 ## Overview
 
 O Modo Foco deixa de ser apenas uma trava estática no painel da Tela Inicial e passa a contar o tempo de verdade por meio de um cronômetro pomodoro persistido em SQLite (migração **v7**). Toda sessão exige vínculo obrigatório com uma tarefa avulsa ou rotina ativa ([RN-0001](../02-requirements/business-rules/RN-0001.md)), usa as durações de foco de 5 a 30 minutos e o bloco de 45 minutos ([RF-0019](../02-requirements/functional/RF-0019.md)), alterna com pausas curtas (5 min) e longas (15 min a cada 4 ciclos), agenda aviso local de término de ciclo (`focus-cycle-end`) e evolui os atributos visuais do planeta durante o foco ([RN-0006](../02-requirements/business-rules/RN-0006.md)).
@@ -49,7 +59,7 @@ Em `tela-inicial-base.md`, o motor da sessão de foco foi adiado porque Tarefas,
 ## Critical User Journeys
 
 - **CUJ 1 (Foco completo e pausas):** O estudante toca em `"Iniciar foco"` na Home, escolhe a tarefa `"Estudar Cálculo"` e `15 min`, inicia a sessão, vê o planeta ganhar atributos conforme o foco avança e, ao fim dos 15 min, transita para a pausa curta de 5 min.
-- **CUJ 2 (Segundo plano e reabertura):** Com 10 min restantes, o estudante bloqueia o aparelho por 6 min (ou fecha e reabre o app). Ao voltar, o cronômetro exibe `04:00` restantes calculados por `cycleEndsAt`. Se os 10 min se esgotarem em segundo plano, a notificação local `"focus-cycle-end"` avisa o fim do ciclo.
+- **CUJ 2 (Segundo plano e reabertura; no foco, substituída pela #433):** Com 10 min restantes, o estudante bloqueia o aparelho por 6 min (ou fecha e reabre o app). Ao voltar, o cronômetro exibe `04:00` restantes calculados por `cycleEndsAt`. Se os 10 min se esgotarem em segundo plano, a notificação local `"focus-cycle-end"` avisa o fim do ciclo.
 - **CUJ 3 (Pausar, retomar e encerrar sem punição):** O estudante pausa a sessão (cancelando a notificação agendada), retoma minutos depois (recalculando `cycleEndsAt`) e decide encerrar antes do fim. A sessão fecha com mensagem acolhedora, o planeta volta ao estado normal da sequência e o card **Última sessão** mostra os minutos efetivamente focados.
 
 ## Technical Plan

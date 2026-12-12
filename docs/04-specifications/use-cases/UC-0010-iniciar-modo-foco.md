@@ -22,6 +22,7 @@ O modo foco é acessado pelo card **Modo Foco** no painel deslizante da Tela Ini
 
 - A sessão do modo foco é persistida localmente com horário de término (`cycleEndsAt`) confiável em segundo plano e vinculada à tarefa ou rotina escolhida.
 - Uma notificação local (`focus-cycle-end`) é agendada para avisar o fim do ciclo quando o aplicativo não estiver em primeiro plano (se houver permissão), sendo cancelada ao pausar ou encerrar.
+- Sair da tela ou do aplicativo durante um ciclo de foco deixa a sessão pausada, com o tempo restante guardado ([RF-0019](../../02-requirements/functional/RF-0019.md) CA-08).
 - O visualizador de sequência exibe o efeito e a evolução progressiva do modo foco enquanto a sessão estiver ativa ([RN-0006](../../02-requirements/business-rules/RN-0006.md)), voltando ao estado normal ao encerrar ([EC-0007](../edge-cases/EC-0007-interrupcao-sessao-modo-foco-em-andamento.md)).
 - Ao encerrar a sessão, os minutos efetivamente focados ficam registrados para exibição no card **Última sessão** da Tela Inicial, sem alterar a sequência nem concluir automaticamente a atividade vinculada.
 
