@@ -215,7 +215,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 
 ## 7. Cosmos (F9)
 
-A aba mostra o saldo, o seletor de constelações e o [mapa com lista acessível](04-componentes/grafo-constelacao.md). A seleção revela o detalhe e o preço antes de comprar. O painel de recompensa mostra o planeta e oferece a ação de equipar ao completar a constelação. Compras e equipamento seguem o RF-0018.
+A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.md#meus-astros) (pop-up com a grade de planetas), o preview do planeta escolhido, coberto por um cadeado até a constelação ser completada, e o [mapa com estrelas acessíveis](04-componentes/grafo-constelacao.md). O [toast guia](04-componentes/toast-guia.md) ensina a acender a primeira estrela e a revelar um planeta. A seleção revela o detalhe e o preço antes de comprar. Compras e equipamento seguem o RF-0018.
 
 ---
 
@@ -255,7 +255,7 @@ A aba mostra o saldo, o seletor de constelações e o [mapa com lista acessível
 - **F6 (Seleção Múltipla):** Long-press na tarefa → 2.3 Barra contextual (Fixar, Marcar todas, Excluir).
 - **F7 (Criar Rotina):** [Rotinas] → [Nova Rotina] (nome, dias, tarefas reordenáveis por botão `arrow_upward`).
 - **F8 (Executar Rotina):** [Detalhe Rotina] → marcar itens ou "Marcar como concluída" → reverter via "Desmarcar todos".
-- **F9 (Cosmos):** [Cosmos] → toque na estrela → modal [Detalhe da Estrela].
+- **F9 (Cosmos):** [Cosmos] → botão "Meus astros" → pop-up [Meus astros] → escolha do planeta → preview (bloqueado: cadeado e toast guia) → toque na estrela → barra [Detalhe da Estrela] → Acender; a última estrela revela o planeta, que pode ser equipado. Sem moedas, "Faltam N" mostra o toast guia e chama a [nave de ajuda](04-componentes/nave-ajuda.md), que abre o tutorial em 4 passos.
 - **F10 (Perfil):** Engrenagem do Início → [Configurações] com Meu perfil (sequência, conquistas, horas) → atalhos para Conquistas e Categorias, e Privacidade.
 
 ---
