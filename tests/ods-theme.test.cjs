@@ -186,6 +186,8 @@ for (const [name, hue] of Object.entries(categoryColors)) {
   assert.ok(contrast(hue, cosmicColors.card) >= 3, `Categoria ${name} sobre o card`);
   assert.ok(contrast(hue, tint) >= 3, `Categoria ${name} sobre o fundo do ícone`);
 }
+// Cadeado roxo dos planetas bloqueados do Cosmos: ícone sobre o selo da cor do card.
+assert.ok(contrast(cosmicColors.iconAccent, cosmicColors.card) >= 3, 'Cadeado do planeta bloqueado sobre o card');
 // No pior instante do reflexo, o rótulo do botão continua acima de 4,5:1.
 const shinePeak = mix(themes.cosmic.color.action, themes.cosmic.color['on-surface'], effectTokens.shine.peakOpacity);
 const shineContrast = contrast(themes.cosmic.color['on-action'], shinePeak);

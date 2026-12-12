@@ -38,6 +38,29 @@ export const EmProgresso: StoryObj<typeof meta> = {
   },
 };
 
+export const PlanetaRevelado: StoryObj<typeof meta> = {
+  args: {
+    snapshot: {
+      balance: 6,
+      lit: ["lyra-1", "lyra-2", "lyra-3", "lyra-4", "lyra-5"],
+      equipped: "default-observatory",
+    },
+  },
+};
+
+export const PrimeiraEstrela: StoryObj<typeof meta> = {
+  args: {
+    snapshot: { balance: 2, lit: [], equipped: "default-observatory" },
+  },
+};
+
+/** Saldo que não dá para nenhuma estrela apagada: a nave de ajuda entra no mapa. */
+export const SemMoedas: StoryObj<typeof meta> = {
+  args: {
+    snapshot: { balance: 1, lit: ["lyra-1"], equipped: "default-observatory" },
+  },
+};
+
 export const Carregando: StoryObj<typeof meta> = {
   args: {
     snapshot: null,
