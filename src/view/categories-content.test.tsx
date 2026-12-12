@@ -103,6 +103,18 @@ describe("CategoriesScreenContent", () => {
     expect(props.closeForm).toHaveBeenCalledTimes(1);
   });
 
+  it("desabilita os botões de fechar e cancelar do modal de forma acessível quando submitting é true", async () => {
+    const props = buildProps({ formVisible: true, submitting: true });
+    await renderInSafeArea(<CategoriesScreenContent {...props} />);
+
+    expect(screen.getByRole("button", { name: CATEGORIES_COPY["form.close"] }).props.accessibilityState.disabled).toBe(
+      true,
+    );
+    expect(screen.getByRole("button", { name: CATEGORIES_COPY["form.cancel"] }).props.accessibilityState.disabled).toBe(
+      true,
+    );
+  });
+
   it("pede confirmação antes de excluir com ConfirmDialog no padrão da #151", async () => {
     const target = createCategoryFixture({ id: "languages", name: undefined, icon: "languages", isDefault: true });
     const props = buildProps({ deletingCategory: target });
