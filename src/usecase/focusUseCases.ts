@@ -172,9 +172,9 @@ export class FocusUseCases implements IFocusUseCases {
     return this.sideEffects;
   }
 
-  async pauseSession(): Promise<FocusSession> {
+  async pauseSession(pausedAt?: string): Promise<FocusSession> {
     // O instante do toque vem antes da espera da fila: a tela já marcou esse momento (#398).
-    const at = this.clock.now();
+    const at = pausedAt ?? this.clock.now();
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     if (active.status === "paused") {

@@ -16,7 +16,10 @@ export interface IFocusSessionDataSource {
    * mesma sessão (conquistas.md D11 e D14).
    */
   getCompletionStats(): Promise<FocusCompletionStats>;
-  /** Insere ou atualiza o estado de uma sessão de foco. */
+  /**
+   * Insere ou atualiza o estado de uma sessão de foco. Uma sessão encerrada não reabre: gravar `running` ou
+   * `paused` sobre ela é ignorado, para uma pausa atrasada não desfazer o encerramento (EC-0008, #433).
+   */
   save(session: FocusSession): Promise<void>;
   /**
    * EC-0008: encerra qualquer sessão ativa vinculada à tarefa ou rotina removida, retornando

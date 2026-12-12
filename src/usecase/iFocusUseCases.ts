@@ -23,8 +23,11 @@ export interface IFocusUseCases {
     readonly targetId: string;
     readonly durationMinutes?: number;
   }): Promise<FocusSession>;
-  /** Pausa o ciclo em execução congelando o tempo restante e cancelando o aviso local. */
-  pauseSession(): Promise<FocusSession>;
+  /**
+   * Pausa o ciclo em execução congelando o tempo restante e cancelando o aviso local. `at` é o instante a
+   * considerar (a saída da tela, RF-0019 CA-08); sem ele, vale o momento da chamada.
+   */
+  pauseSession(at?: string): Promise<FocusSession>;
   /** Retoma o ciclo pausado recalculando o horário de término e reagendando o aviso local. */
   resumeSession(): Promise<FocusSession>;
   /** Conclui o ciclo atual e avança para a próxima fase (pausa curta, pausa longa ou foco). */

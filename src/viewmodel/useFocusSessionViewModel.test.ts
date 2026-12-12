@@ -470,6 +470,158 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       expect(result.current[0].activeSession?.status).toBe("paused");
     });
 
+    /** Prende o próximo `resumeSession` até o teste liberar. */
+    const gateResume = (useCases: FocusUseCases) => {
+      const real = useCases.resumeSession.bind(useCases);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      jest.spyOn(useCases, "resumeSession").mockImplementationOnce(async () => {
+        await gate;
+        return real();
+      });
+      return () => release();
+    };
+
+    it("sair e voltar antes de o Retomar terminar ainda deixa o foco pausado", async () => {
+      const { result, useCases, focusSessions, emitAppState } = await setup();
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      const releaseResume = gateResume(useCases);
+      let resuming!: Promise<void>;
+      await act(async () => {
+        resuming = result.current[1].resume();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        releaseResume();
+        await resuming;
+      });
+
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
+      expect((await focusSessions.getActive())?.status).toBe("paused");
+    });
+
+    it("o pedido de permissão ao iniciar não pausa o foco que acabou de começar", async () => {
+      const { result, useCases, emitAppState } = await setup();
+      await act(async () => {
+        await result.current[1].confirmEnd();
+      });
+      const realStart = useCases.startSession.bind(useCases);
+      let answer!: () => void;
+      const dialog = new Promise<void>((resolve) => (answer = resolve));
+      jest.spyOn(useCases, "startSession").mockImplementationOnce(async (input) => {
+        const created = await realStart(input);
+        await dialog;
+        return created;
+      });
+      let starting!: Promise<void>;
+      await act(async () => {
+        starting = result.current[1].start();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        answer();
+        await starting;
+      });
+      expect(result.current[0].activeSession?.status).toBe("running");
+    });
+
+    it("Pausar e sair durante um comando espera ele terminar e só sai com a pausa salva", async () => {
+      const { result, useCases, focusSessions } = await setup();
+      await act(async () => {
+        await result.current[1].pause();
+      });
+      const releaseResume = gateResume(useCases);
+      let resuming!: Promise<void>;
+      await act(async () => {
+        resuming = result.current[1].resume();
+      });
+      await act(async () => {
+        await result.current[1].confirmLeave();
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        releaseResume();
+        await resuming;
+      });
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
+      expect((await focusSessions.getActive())?.status).toBe("paused");
+    });
+
+    it("voltar enquanto a pausa grava espera o resultado e, se ela falhar, não sai", async () => {
+      const { result, useCases } = await setup();
+      let fail!: () => void;
+      jest.spyOn(useCases, "pauseSession").mockImplementationOnce(
+        () => new Promise((_, reject) => (fail = () => reject(new DataSourceError("falhou")))),
+      );
+      let pausing!: Promise<void>;
+      await act(async () => {
+        pausing = result.current[1].pause();
+      });
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fail();
+        await pausing;
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(result.current[0].errorKey).toBe("error.action");
+      expect(result.current[0].confirmLeaveVisible).toBe(true);
+    });
+
+    it("uma pausa de saída que falhou é refeita na volta com o tempo do instante da saída", async () => {
+      const { result, useCases, setNow, emitAppState } = await setup();
+      jest.spyOn(useCases, "pauseSession").mockRejectedValueOnce(new DataSourceError("falhou"));
+      setNow("2026-11-25T14:05:00-03:00");
+      await act(async () => {
+        emitAppState("background");
+      });
+      setNow("2026-11-25T14:40:00-03:00");
+      await act(async () => {
+        emitAppState("active");
+      });
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
+      expect(result.current[0].timerLabel).toBe("10:00");
+    });
+
+    it("uma falha que chega depois da volta não impede a pausa da próxima saída", async () => {
+      const { result, useCases, focusSessions, emitAppState } = await setup();
+      let fail!: () => void;
+      jest.spyOn(useCases, "pauseSession").mockImplementationOnce(
+        () => new Promise((_, reject) => (fail = () => reject(new DataSourceError("falhou")))),
+      );
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        fail();
+      });
+      expect(result.current[0].activeSession?.status).toBe("running");
+
+      await act(async () => {
+        emitAppState("background");
+      });
+      expect((await focusSessions.getActive())?.status).toBe("paused");
+    });
+
     it("uma falha persistente ao pausar na saída não repete a gravação sem parar", async () => {
       const { useCases, emitAppState } = await setup();
       const pauseSpy = jest.spyOn(useCases, "pauseSession").mockRejectedValue(new DataSourceError("falhou"));
@@ -784,7 +936,12 @@ describe("useFocusSessionViewModel (issue #217)", () => {
         releaseLoad();
       });
 
-      expect(result.current[0].activeSession?.status).toBe("running");
+      // A saída durante o comando deixa o foco pausado (#433): a tela só acende quando o estudante retoma.
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
+      expect(active.size).toBe(0);
+      await act(async () => {
+        await result.current[1].resume();
+      });
       await waitFor(() => expect(active.size).toBe(1));
     });
 
@@ -994,12 +1151,17 @@ describe("useFocusSessionViewModel (issue #217)", () => {
         releaseResume();
         await resuming;
       });
-      expect(result.current[0].activeSession?.status).toBe("running");
       expect(calls.slice(callsBeforeResume).some(([, on]) => on)).toBe(false);
       expect(active.size).toBe(0);
 
       await act(async () => {
         releaseAfterCommandLoad();
+      });
+      // A saída durante o comando deixa o foco pausado (#433): a tela só acende quando o estudante retoma.
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
+      expect(active.size).toBe(0);
+      await act(async () => {
+        await result.current[1].resume();
       });
       await waitFor(() => expect(active.size).toBe(1));
     });

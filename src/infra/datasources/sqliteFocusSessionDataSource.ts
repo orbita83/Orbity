@@ -148,7 +148,8 @@ export class SqliteFocusSessionDataSource implements IFocusSessionDataSource {
           accumulated_focus_ms = excluded.accumulated_focus_ms,
           started_at = excluded.started_at,
           ended_at = excluded.ended_at,
-          updated_at = excluded.updated_at`,
+          updated_at = excluded.updated_at
+        WHERE focus_sessions.status <> 'ended' OR excluded.status = 'ended'`,
         [
           session.id,
           session.targetKind,

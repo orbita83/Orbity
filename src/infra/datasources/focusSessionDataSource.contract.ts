@@ -80,6 +80,19 @@ export function describeFocusSessionDataSourceContract(
       expect(latest?.accumulatedFocusMs).toBe(5 * 60_000);
     });
 
+    it("#433: uma pausa atrasada não reabre a sessão encerrada pela exclusão da atividade", async () => {
+      const running = createFocusSessionFixture({ id: "s-late", targetKind: "standalone-task", targetId: "task-7" });
+      await harness.dataSource.save(running);
+      const latePause = pauseFocusSession(running, "2026-11-25T14:04:00-03:00");
+      await harness.dataSource.endActiveByTarget("standalone-task", "task-7", "2026-11-25T14:05:00-03:00");
+      const ended = await harness.dataSource.getLatestEnded();
+
+      await harness.dataSource.save(latePause);
+
+      expect(await harness.dataSource.getActive()).toBeNull();
+      expect(await harness.dataSource.getLatestEnded()).toEqual(ended);
+    });
+
     it("RF-0019 CA-05: preserva a sessão ativa depois de fechar e reabrir o banco", async () => {
       if (!harness.reopen) return;
       const active = createFocusSessionFixture({ id: "s-persist" });
