@@ -10,6 +10,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from "react-native";
 import { COSMOS_COPY } from "../cosmosCopy";
 import { planetImages } from "../planetImages";
@@ -207,7 +208,7 @@ const SCENES = [CoinsScene, PriceScene, LightScene, RevealScene];
 export const CosmosTutorialDialog = ({ visible, worldId, reduceMotion, onClose }: CosmosTutorialDialogProps) => {
   const [step, setStep] = useState(0);
   const [pageWidth, setPageWidth] = useState(0);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const last = step === STEPS.length - 1;
 
   const goTo = (next: number) => {
