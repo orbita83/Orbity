@@ -47,7 +47,7 @@
 | **Carregando** | Cabeçalho e esqueletos dos cards, anunciados como "Carregando seu progresso" | `color.surface-variant`, `color.action-subtle` |
 | **Vazio** | 0 dias com o convite "Sua jornada começa…", semana vazia, 0 de 0, "Crie uma tarefa ou rotina para começar", foco desabilitado com o motivo e "Nada marcado para hoje" | `font.body-sm`, `color.on-surface-variant` |
 | **Em andamento** | Dias estudados com ✓, hoje com contorno, anel preenchido com a luz líquida, botão Iniciar foco com o reflexo laminado | `color.action`, `color.focus`, `effect.liquid.*`, `effect.shine.*` |
-| **Tudo concluído** | Anel cheio, "Tudo concluído por hoje" e itens riscados no fim da lista | `color.on-surface-variant` |
+| **Tudo concluído** | Anel cheio, "Tudo concluído por hoje" e itens riscados no fim da lista | `color.on-surface-variant`, `strike.*` |
 | **Erro** | Mensagem acolhedora e **Tentar de novo** (ou só a mensagem, se a versão do banco for mais nova) | `color.error` no ícone, `color.on-surface` no texto |
 
 - **Faça:** Mantenha cada número também em texto (dias, saldo, conquistas, porcentagem) e dê a cada card um nome acessível que diga tudo o que mostra ("2 dias de sequência. Sua semana: estudou quarta e quinta. Hoje é quinta.").
@@ -147,7 +147,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | :--- | :--- | :--- |
 | **Carregando** | Cartões pulsantes em superfície neutra (*skeleton*) | `color.surface`, `radius.md`, `motion.duration.short` |
 | **Vazio** | Planeta ao fundo (120 dp, decorativo) e mensagem embaixo, centralizados na horizontal e com o centro do bloco a 468 dp do topo, na mesma posição em Tarefas e Rotinas (1.3). Textos por caso: sem tarefas, "Nenhuma tarefa em órbita"; filtro Pendentes, "Nenhuma tarefa pendente"; filtro Concluídas, "Nenhuma tarefa concluída ainda" | `font.card-title`, `font.body-sm`, `color.on-surface-variant`, `color.action-subtle`, `cosmicTokens.color.sheetBorder`, `cosmicTokens.color.inactive`, `space.md` |
-| **Sucesso** | Rótulo riscado e feedback sutil ao concluir o item | `color.action`, `font.body`, `motion.duration.short` |
+| **Sucesso** | Rótulo riscado e feedback sutil ao concluir o item | `strike.*`, `color.action`, `font.body`, `motion.duration.short` |
 
 - **Faça (1.2):** Divida a linha de filtros em colunas de largura igual, alinhadas ao botão Criar e aos cards; escreva prazos no formato "19/10 · 08:00–09:00".
 - **Faça (#25):** Mostre a categoria da tarefa como [tag](04-componentes/tag-categoria.md), com ícone e rótulo, antes do prazo na linha de metadados do card. Tarefa sem categoria não mostra tag. Com texto ampliado, tag e prazo quebram de linha, e o título nunca é truncado.
@@ -181,7 +181,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | :--- | :--- | :--- |
 | **Carregando** | Esqueleto (*skeleton*) estrutural dos cards da rotina | `color.surface`, `radius.lg`, `motion.duration.short` |
 | **Vazio** | "Nenhuma tarefa nesta rotina" com atalho para adicionar | `font.body`, `button.bg`, `button.label`, `space.md` |
-| **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
+| **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `strike.*`, `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 
 - **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão na lista de rotinas pela folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14) (1.4; o detalhe da rotina segue com o `ConfirmDialog`, "Excluir rotina" e "Manter rotina", até ser redesenhado), com as rotinas listadas e quantas tarefas saem junto ("5 tarefas saem junto. Dá para desfazer."), "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14), e aviso com "Desfazer" após excluir.
 - **Evite:** Bloquear a reorganização de hábitos na rotina.

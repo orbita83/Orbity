@@ -16,6 +16,7 @@ import { PrimaryButton } from "./components/PrimaryButton";
 import { ProgressRing } from "./components/ProgressRing";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
+import { StrikeText } from "./components/StrikeText";
 import { StreakWeekCard } from "./components/StreakWeekCard";
 import { HOME_COPY, formatCopy, formatHomeDate, greetingFor, starsUnit } from "./homeCopy";
 import { cosmicBorders, cosmicColors, cosmicGradientStops, cosmicGradients, themes } from "./theme/tokens";
@@ -335,9 +336,7 @@ const TodayRow = ({ item, onToggle, onOpen }: TodayRowProps) => {
           size="sm"
         />
         <View style={styles.todayText}>
-          <Text allowFontScaling style={[styles.todayTitle, item.done && styles.todayTitleDone]}>
-            {item.title}
-          </Text>
+          <StrikeText text={item.title} struck={item.done} style={[styles.todayTitle, item.done && styles.todayTitleDone]} />
           <Text allowFontScaling style={styles.todayMeta}>
             {meta ? `${kind} · ${meta}` : kind}
           </Text>
@@ -696,6 +695,6 @@ const styles = StyleSheet.create({
   },
   todayText: { flex: 1 },
   todayTitle: { ...theme.font.body, color: theme.color["on-surface"] },
-  todayTitleDone: { color: theme.color["on-surface-variant"], textDecorationLine: "line-through" },
+  todayTitleDone: { color: theme.color["on-surface-variant"] },
   todayMeta: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
 });
