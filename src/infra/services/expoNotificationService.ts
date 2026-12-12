@@ -127,7 +127,7 @@ export class ExpoNotificationService implements INotificationService {
     }
   }
 
-  async requestPermission(): Promise<NotificationPermissionStatus> {
+  async requestPermission(onPrompt?: () => void): Promise<NotificationPermissionStatus> {
     try {
       const notifications = loadNotificationsModule();
       await this.ensureAndroidChannel(notifications);
@@ -135,6 +135,7 @@ export class ExpoNotificationService implements INotificationService {
       if (current.granted || current.status === notifications.PermissionStatus.GRANTED) {
         return "granted";
       }
+      onPrompt?.();
       const requested = await notifications.requestPermissionsAsync();
       return normalizePermissionStatus(notifications, requested);
     } catch (error) {

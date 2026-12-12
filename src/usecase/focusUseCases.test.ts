@@ -175,6 +175,37 @@ describe("FocusUseCases (issue #217)", () => {
     expect((await notifications.listScheduled()).some((n) => n.id === FOCUS_CYCLE_NOTIFICATION_ID)).toBe(false);
   });
 
+  it("#433: rejeita um instante de pausa inválido sem mudar a sessão", async () => {
+    const { focusUseCases, tasks, focusSessions } = setup();
+    await tasks.create(createTaskFixture({ id: "t-1" }));
+    const started = await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1" });
+
+    await expect(focusUseCases.pauseSession("")).rejects.toBeInstanceOf(ValidationError);
+    expect(await focusSessions.getActive()).toEqual(started);
+  });
+
+  it("#433: se a atividade for excluída durante a gravação, a transição falha sem agendar aviso", async () => {
+    for (const command of ["pauseSession", "resumeSession", "advanceCycle"] as const) {
+      const { focusUseCases, tasks, focusSessions, notifications, setNow } = setup();
+      await tasks.create(createTaskFixture({ id: "t-1" }));
+      await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1" });
+      setNow("2026-11-25T14:05:00-03:00");
+      if (command === "resumeSession") await focusUseCases.pauseSession();
+      await focusUseCases.whenSideEffectsSettled();
+      const schedulesBefore = notifications.scheduleCalls;
+      const realSave = focusSessions.save.bind(focusSessions);
+      jest.spyOn(focusSessions, "save").mockImplementationOnce(async (session) => {
+        await focusSessions.endActiveByTarget("standalone-task", "t-1", focusUseCases.now());
+        return realSave(session);
+      });
+
+      await expect(focusUseCases[command]()).rejects.toBeInstanceOf(ValidationError);
+      await focusUseCases.whenSideEffectsSettled();
+      expect(notifications.scheduleCalls).toBe(schedulesBefore);
+      expect(await focusSessions.getActive()).toBeNull();
+    }
+  });
+
   it("RF-0019 CA-06: funciona normalmente sem permissão de notificações e propaga toque na notificação de foco", async () => {
     const { focusUseCases, tasks, notifications } = setup("denied");
     await tasks.create(createTaskFixture({ id: "t-1", title: "Química" }));

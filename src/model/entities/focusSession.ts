@@ -119,6 +119,19 @@ export function isCycleCompleted(session: FocusSession, nowIso: string): boolean
   return session.status === "running" && computeRemainingMs(session, nowIso) === 0;
 }
 
+/**
+ * Sair da tela ou do app pausa só o foco em andamento (RF-0019 CA-08). As pausas curta e longa seguem
+ * contando, e um ciclo já concluído não tem tempo a guardar.
+ */
+export function shouldPauseOnLeave(session: FocusSession | null, nowIso: string): boolean {
+  return (
+    session !== null &&
+    session.status === "running" &&
+    session.phase === "focus" &&
+    !isCycleCompleted(session, nowIso)
+  );
+}
+
 /** Proporção concluída (`0..1`) do ciclo atual. */
 export function computePhaseProgress(session: FocusSession, nowIso: string): number {
   if (session.status === "ended" || session.cycleDurationMs <= 0) {

@@ -37,8 +37,9 @@ export class FakeNotificationService implements INotificationService {
     return this.permissionStatus;
   }
 
-  async requestPermission(): Promise<NotificationPermissionStatus> {
+  async requestPermission(onPrompt?: () => void): Promise<NotificationPermissionStatus> {
     if (this.permissionStatus !== "granted") {
+      onPrompt?.();
       this.permissionStatus = this.nextRequestedStatus;
     }
     return this.permissionStatus;

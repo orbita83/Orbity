@@ -45,6 +45,7 @@ const propsWith = (
   currentCycleInSet: 1,
   totalFocusedMinutes: 0,
   confirmEndVisible: false,
+  confirmLeaveVisible: false,
   announcement: null,
   reduceMotion: true,
   onBack: jest.fn(),
@@ -58,6 +59,8 @@ const propsWith = (
   requestEnd: jest.fn(),
   cancelEnd: jest.fn(),
   confirmEnd: jest.fn().mockResolvedValue(undefined),
+  cancelLeave: jest.fn(),
+  confirmLeave: jest.fn().mockResolvedValue(undefined),
   dismissPermissionNotice: jest.fn(),
   dismissKeepAwakeNotice: jest.fn(),
   ...overrides,
@@ -394,5 +397,30 @@ describe("FocusSessionScreenContent (issue #217)", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["confirmEnd.confirm"] }));
     expect(confirmEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("#433: o aviso de saída explica a pausa, sem termos punitivos, e aciona cada escolha", async () => {
+    const confirmLeave = jest.fn().mockResolvedValue(undefined);
+    const cancelLeave = jest.fn();
+    await renderScreen(
+      propsWith({
+        activeSession: createFocusSessionFixture({ status: "running" }),
+        confirmLeaveVisible: true,
+        confirmLeave,
+        cancelLeave,
+      }),
+    );
+
+    expect(screen.getByText(FOCUS_COPY["confirmLeave.title"])).toBeTruthy();
+    expect(screen.getByText(FOCUS_COPY["confirmLeave.message"])).toBeTruthy();
+    const serialized = JSON.stringify(screen.toJSON()).toLocaleLowerCase("pt-BR");
+    for (const term of PUNITIVE_TERMS) {
+      expect(serialized).not.toContain(term);
+    }
+
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["confirmLeave.cancel"] }));
+    expect(cancelLeave).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["confirmLeave.confirm"] }));
+    expect(confirmLeave).toHaveBeenCalledTimes(1);
   });
 });
