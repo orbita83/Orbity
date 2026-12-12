@@ -218,7 +218,7 @@ export const FocusSessionStage = ({
           <Text
             testID="focus-timer-display"
             accessibilityRole="timer"
-            accessibilityLabel={FOCUS_COPY["session.timerA11y"]}
+            accessibilityLabel={`${FOCUS_COPY["session.timerA11y"]}: ${timerLabel}`}
             allowFontScaling
             style={styles.timerDisplay}
           >
