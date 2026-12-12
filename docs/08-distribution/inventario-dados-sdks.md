@@ -75,7 +75,7 @@ A busca estática por `fetch`, `XMLHttpRequest`, `WebSocket` e URLs no código T
 
 ### Evidências ainda necessárias para concluir a #176
 
-- Público-alvo: estudantes a partir de 9 anos, por decisão do operador em 11/12/2026, que substitui a de 04/12 (a partir de 13 anos). Para nome público e responsabilidade de manutenção, consultar a fonte única em [identidade e propriedade, Seção 10.1](./identidade-e-propriedade.md#101-identidade-pública-e-manutenção-da-política--04122026). As decisões foram aplicadas à revisão do HTML; revisão formal e publicação continuam pendentes.
+- Público-alvo confirmado pelo operador em 04/12: estudantes a partir de 13 anos, incluindo adolescentes e adultos. Para nome público e responsabilidade de manutenção, consultar a fonte única em [identidade e propriedade, Seção 10.1](./identidade-e-propriedade.md#101-identidade-pública-e-manutenção-da-política--04122026). As decisões foram aplicadas à revisão do HTML; revisão formal e publicação continuam pendentes.
 - Confirmar recebimento de mensagem de teste e acompanhamento do canal de suporte; nenhum e-mail foi enviado nesta atividade.
 - Revisar o HTML com os dados atuais acima, mantendo o conteúdo da inscrição de testadores já integrado em 02/12; conferir separadamente a operação desse formulário e dos provedores.
 - O operador confirmou em 04/12 navegação da política no versionCode 2 (`0.1.0`). O [registro da política](./politica-de-privacidade.md#evidência-do-aab-versioncode-2-e-teste-da-política--04122026) identifica o build EAS e o checkout do Actions. A data exata desse teste e a identidade binária por hash não foram verificadas; não reatribuir a data do relato histórico de 30/11 ao build de 02/12.

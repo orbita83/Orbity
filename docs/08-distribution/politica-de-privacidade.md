@@ -6,21 +6,20 @@ Origem: [#176](https://github.com/orbita83/Orbity/issues/176). Refs [#79](https:
 
 Esta revisão atende às pendências que @MailsonSousa88 [registrou em 30/11/2026](https://github.com/orbita83/Orbity/issues/176#issuecomment-7288916362). O texto público deixou de usar linguagem de auditoria interna ("implementação examinada", "artefato de produção ainda precisa ser confrontado") e passou a descrever a versão 0.2.0. Os dados tratados não mudaram em relação à revisão de 04/12/2026.
 
-**Público a partir de 9 anos (decisão do operador em 11/12/2026):** substitui a decisão de 04/12/2026, que era a partir de 13 anos, e acompanha as faixas já declaradas no Play Console (9–12, 13–15, 16–17 e 18+). Como o público inclui crianças, vale a [Política para famílias](https://support.google.com/googleplay/android-developer/answer/9893335). A conferência do app contra ela fica na [auditoria (#79)](https://github.com/orbita83/Orbity/issues/79). Este registro não é parecer jurídico sobre a LGPD, o ECA Digital ou a COPPA.
+**Público a partir de 13 anos (confirmado pelo operador em 11/12/2026):** adolescentes e adultos, como decidido em 04/12/2026. Incluir crianças de 9 a 12 anos foi avaliado no mesmo dia e descartado. A faixa 9–12 ainda precisa ser desmarcada no Play Console, pelo titular ([#177](https://github.com/orbita83/Orbity/issues/177)).
 
 | Trecho do HTML | Mudança | Evidência |
 | --- | --- | --- |
 | Cópias de segurança | Afirma que o Android pode incluir os dados do aplicativo em backup e transferência, sem frase de pendência | `allowBackup` padrão `true` ([inventário, atualização de 10/12](./inventario-dados-sdks.md)); a restauração não foi testada |
 | Permissões | Explica alarmes no horário exato e as permissões técnicas do manifesto | Manifesto release mesclado ([auditoria, E13](./auditoria-google-play.md#configuração-gerada-pelo-prebuild-em-10122026)); não extraído do AAB |
 | Bibliotecas | Inclui efeitos sonoros, tela acesa no foco e o componente Firebase Cloud Messaging, que o app não configura nem usa | `expoAudioSoundService.ts`, `expoKeepAwakeService.ts`, ausência de `googleServicesFile` e de obtenção de token de push no código |
-| Crianças e adolescentes | Nova seção: público a partir de 9 anos, acompanhamento de um responsável, dados no aparelho, sem anúncios, compras ou contato com outras pessoas | Código sem rede, login, anúncios, compras com dinheiro ou recurso social |
 | Terceiros | Mantém, em linguagem simples, que não se declara ausência absoluta de coleta por terceiros | A rede do AAB não foi inspecionada ([#79](https://github.com/orbita83/Orbity/issues/79)) |
 
 Situação das pendências de 30/11/2026:
 
 - [x] Nome do desenvolvedor no texto ([PR #361](https://github.com/orbita83/Orbity/pull/361)). A igualdade com o nome exibido na ficha da loja é conferida na [#177](https://github.com/orbita83/Orbity/issues/177).
 - [x] Linguagem de auditoria interna retirada da página pública (esta revisão).
-- [x] Público definido: a partir de 13 anos no PR #361, revisto para a partir de 9 anos em 11/12/2026 (esta revisão).
+- [x] Público a partir de 13 anos definido e publicado (PR #361).
 - [x] Bibliotecas atualizadas, incluindo Skia (PR #361, inventário de 10/12/2026 e esta revisão).
 - [x] Teste de navegação no Android com versão identificada: `0.1.0`, `versionCode 2` (relato do operador em 04/12/2026).
 - [ ] Envio real para `suporte.orbity@gmail.com`, com confirmação de recebimento e de quem acompanha a caixa. É pré-requisito do envio à loja (#177), não do texto da política.
@@ -46,7 +45,7 @@ A confirmação de 04/12 não altera a data nem a versão desconhecida do relato
 O operador confirmou nesta atividade:
 
 - Nome público do desenvolvedor e responsabilidade de manutenção: decisões centralizadas em [identidade e propriedade, Seção 10.1](./identidade-e-propriedade.md#101-identidade-pública-e-manutenção-da-política--04122026), com confirmação do operador e revisão formal da equipe pendente.
-- Público-alvo (substituído em 11/12/2026 por **a partir de 9 anos**): **estudantes a partir de 13 anos**, incluindo adolescentes e adultos, com foco em organização acadêmica, produtividade e gerenciamento de tarefas e rotinas.
+- Público-alvo: **estudantes a partir de 13 anos**, incluindo adolescentes e adultos, com foco em organização acadêmica, produtividade e gerenciamento de tarefas e rotinas.
 - E-mail oficial de suporte: **suporte.orbity@gmail.com**. A confirmação do endereço não comprova recebimento de mensagem de teste ou acompanhamento da caixa; essas evidências continuam pendentes.
 
 O HTML foi atualizado com essas decisões e com dados de conquistas, Cosmos e apresentação inicial, além das bibliotecas gráficas do recorte `4f98355a890d826297c3bb044f6614e513f403db`. O [complemento do inventário](./inventario-dados-sdks.md#complemento-de-04122026--preparação-da-conclusão-da-176) registra os campos e as 30 dependências diretas de execução resolvidas no lockfile. A seção de inscrição de testadores integrada em 02/12 foi preservada.
