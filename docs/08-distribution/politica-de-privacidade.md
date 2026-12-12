@@ -1,6 +1,28 @@
 # Política de privacidade — implementação e operação
 
-Origem: [#176](https://github.com/orbita83/Orbity/issues/176). Refs [#79](https://github.com/orbita83/Orbity/issues/79), sem encerramento automático. Registro de 28/11/2026. Revisão humana e publicação ainda pendentes.
+Origem: [#176](https://github.com/orbita83/Orbity/issues/176). Refs [#79](https://github.com/orbita83/Orbity/issues/79), sem encerramento automático. Registro iniciado em 28/11/2026. A página está publicada desde 30/11/2026; cada revisão do texto passa por PR.
+
+## Revisão do texto em 11/12/2026 — versão 0.2.0
+
+Esta revisão atende às pendências que @MailsonSousa88 [registrou em 30/11/2026](https://github.com/orbita83/Orbity/issues/176#issuecomment-7288916362). O texto público deixou de usar linguagem de auditoria interna ("implementação examinada", "artefato de produção ainda precisa ser confrontado") e passou a descrever a versão 0.2.0. Os dados tratados não mudaram em relação à revisão de 04/12/2026.
+
+**Público a partir de 13 anos (confirmado pelo operador em 11/12/2026):** adolescentes e adultos, como decidido em 04/12/2026. Incluir crianças de 9 a 12 anos foi avaliado no mesmo dia e descartado. A faixa 9–12 ainda precisa ser desmarcada no Play Console, pelo titular ([#177](https://github.com/orbita83/Orbity/issues/177)).
+
+| Trecho do HTML | Mudança | Evidência |
+| --- | --- | --- |
+| Cópias de segurança | Afirma que o Android pode incluir os dados do aplicativo em backup e transferência, sem frase de pendência | `allowBackup` padrão `true` ([inventário, atualização de 10/12](./inventario-dados-sdks.md)); a restauração não foi testada |
+| Permissões | Explica alarmes no horário exato e as permissões técnicas do manifesto | Manifesto release mesclado ([auditoria, E13](./auditoria-google-play.md#configuração-gerada-pelo-prebuild-em-10122026)); não extraído do AAB |
+| Bibliotecas | Inclui efeitos sonoros, tela acesa no foco e o componente Firebase Cloud Messaging, que o app não configura nem usa | `expoAudioSoundService.ts`, `expoKeepAwakeService.ts`, ausência de `googleServicesFile` e de obtenção de token de push no código |
+| Terceiros | Mantém, em linguagem simples, que não se declara ausência absoluta de coleta por terceiros | A rede do AAB não foi inspecionada ([#79](https://github.com/orbita83/Orbity/issues/79)) |
+
+Situação das pendências de 30/11/2026:
+
+- [x] Nome do desenvolvedor no texto ([PR #361](https://github.com/orbita83/Orbity/pull/361)). A igualdade com o nome exibido na ficha da loja é conferida na [#177](https://github.com/orbita83/Orbity/issues/177).
+- [x] Linguagem de auditoria interna retirada da página pública (esta revisão).
+- [x] Público a partir de 13 anos definido e publicado (PR #361).
+- [x] Bibliotecas atualizadas, incluindo Skia (PR #361, inventário de 10/12/2026 e esta revisão).
+- [x] Teste de navegação no Android com versão identificada: `0.1.0`, `versionCode 2` (relato do operador em 04/12/2026).
+- [ ] Envio real para `suporte.orbity@gmail.com`, com confirmação de recebimento e de quem acompanha a caixa. É pré-requisito do envio à loja (#177), não do texto da política.
 
 ## Evidência do AAB versionCode 2 e teste da política — 04/12/2026
 
@@ -106,6 +128,10 @@ A próxima revisão periódica está prevista para **28/05/2027**, antecipada se
 Ao mudar dados, permissões, SDKs ou serviços, revisar também a auditoria #79 e as declarações pertinentes da #177. Registrar na Issue/PR o meio de comunicação das mudanças relevantes e a evidência de execução; não presumir notificação ao usuário só porque o HTML foi atualizado.
 
 ## Evidências e situação dos requisitos
+
+**Situação em 11/12/2026:** a página está publicada desde 30/11/2026 e o acesso pelo app foi testado no `0.1.0`, `versionCode 2`, por relato do operador. A revisão do texto para a versão 0.2.0 depende da aprovação e do merge do seu PR. O vínculo no Console continua na [#177](https://github.com/orbita83/Orbity/issues/177), e a avaliação de GP17 e GP18 segue na [#79](https://github.com/orbita83/Orbity/issues/79).
+
+**Registro histórico de 28/11/2026, anterior à publicação:**
 
 GP17 tem acesso implementado e testes com dublês; publicação e execução externa em Android ainda não comprovadas. GP18 tem HTML e URL definidos, mas publicação, adequação final e vínculo no Console ainda pendentes. Nenhum dos dois é marcado como atendido nesta entrega. A disponibilidade da URL não foi comprovada pela consulta web de 28/11/2026; isso não é diagnóstico de status HTTP específico.
 
