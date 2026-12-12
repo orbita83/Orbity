@@ -34,7 +34,7 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 
 ## 🪐 Sobre o Orbity
 
-O **Orbity** reúne, em um só lugar, tudo o que o estudante precisa para organizar o dia a dia acadêmico: **tarefas**, **rotinas** e **sessões de foco**. Cada dia de constância alimenta uma **sequência** com a sua semana à vista e rende uma **estrela**. Com elas, você completa constelações e libera planetas no seu Cosmos pessoal.
+O **Orbity** reúne, em um só lugar, tudo o que o estudante precisa para organizar o dia a dia acadêmico: **tarefas**, **rotinas** e **sessões de foco**. Cada dia de constância alimenta uma **sequência** com a sua semana à vista e rende **poeira estelar**. Com ela, você acende estrelas, completa constelações e libera planetas no seu Cosmos pessoal.
 
 A proposta nasce de uma convicção simples: **organização deve acolher, não cobrar**. Por isso o Orbity:
 
@@ -76,7 +76,7 @@ Ciclos de 5 a 30 minutos ligados a uma tarefa ou rotina, com pausas curta e long
 Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém a sequência.
 
 #### 🌠 Cosmos e Conquistas
-Conquistas rendem estrelas para coletar. No **Cosmos**, elas acendem constelações e liberam planetas para equipar.
+Conquistas rendem **poeira estelar** para coletar. No **Cosmos**, ela acende as estrelas das constelações e libera planetas para equipar.
 
 #### 👤 Perfil
 Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas e Categorias.

@@ -34,7 +34,7 @@ Os requisitos funcionais seguem o modelo definido em [`RF.template.md`](../../07
 | [RF-0014](./RF-0014.md) | Registrar atividade diária | Registrar os dias com conclusão de tarefas ou ocorrências de rotinas. |
 | [RF-0015](./RF-0015.md) | Gerenciar sequência diária | Gerenciar a sequência de dias consecutivos com atividade registrada. |
 | [RF-0016](./RF-0016.md) | Visualizar sequência diária | Permitir consultar a quantidade atual de dias consecutivos com atividade registrada. |
-| [RF-0017](./RF-0017.md) | Desbloquear estrelas | Conceder e acumular estrelas pelo aumento da sequência diária ou desbloqueio de conquistas. |
+| [RF-0017](./RF-0017.md) | Ganhar poeira estelar | Conceder e acumular poeira estelar pelo aumento da sequência diária ou desbloqueio de conquistas. |
 | [RF-0018](./RF-0018.md) | Completar constelações e equipar planetas | Permitir acender estrelas com o saldo, completar constelações e equipar o planeta liberado. |
 | [RF-0019](./RF-0019.md) | Selecionar duração da sessão do modo foco | Permitir escolher a duração da sessão do modo foco entre valores pré-definidos de 5 a 30 minutos. |
 | [RF-0020](./RF-0020.md) | Gerenciar categorias de estudo | Permitir listar, criar, renomear, trocar o ícone e excluir categorias de estudo. |
