@@ -13,6 +13,8 @@ export const FOCUS_COPY = {
   "error.retry": "Tentar de novo",
   "notice.permission":
     "As notificações estão desativadas. Seu cronômetro funciona normalmente, mas ative as notificações nas configurações do aparelho para receber o alerta com a tela bloqueada.",
+  "notice.keepAwake":
+    "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Seu cronômetro continua contando normalmente.",
   "notice.dismiss": "Entendi",
   "targets.title": "Atividade",
   "targets.choose": "Escolher atividade",

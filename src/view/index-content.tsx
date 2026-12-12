@@ -53,6 +53,8 @@ export type HomeScreenContentProps = {
   onOpenCosmos?: () => void;
   onOpenTasks?: () => void;
   onToggleTodayItem?: (item: HomeTodayItem) => void;
+  /** Abre o detalhe do item de "Para hoje" (toque no ícone ou no texto da linha). */
+  onOpenTodayItem?: (item: HomeTodayItem) => void;
   /** Sobe quando concluir rende a estrela de hoje: mostra o aviso e anima o saldo (passo 7). */
   starCelebration?: number;
   /** Tela fora de foco: param as animações contínuas (chama, semana, anel e brilho do botão). */
@@ -292,7 +294,17 @@ const FocusOrbit = () => {
   );
 };
 
-const TodayRow = ({ item, onToggle }: { item: HomeTodayItem; onToggle?: (item: HomeTodayItem) => void }) => {
+type TodayRowProps = {
+  item: HomeTodayItem;
+  onToggle?: (item: HomeTodayItem) => void;
+  onOpen?: (item: HomeTodayItem) => void;
+};
+
+/**
+ * Linha de "Para hoje": o círculo conclui ou desfaz; o resto da linha (ícone e texto) abre o detalhe (#402).
+ * São dois alvos separados, cada um com nome e papel próprios.
+ */
+const TodayRow = ({ item, onToggle, onOpen }: TodayRowProps) => {
   const kind = HOME_COPY[item.kind === "task" ? "today.task" : "today.routine"];
   const count =
     item.taskCount === undefined
@@ -308,19 +320,32 @@ const TodayRow = ({ item, onToggle }: { item: HomeTodayItem; onToggle?: (item: H
         onToggle={() => onToggle?.(item)}
         accessibilityLabel={formatCopy(item.done ? "today.reopen" : "today.complete", { title: item.title })}
       />
-      <IconTile
-        icon={item.categoryIcon ? getCategorySymbol(item.categoryIcon) : item.kind === "task" ? "assignment" : "autorenew"}
-        hue={getCategoryHue(item.categoryIcon)}
-        size="sm"
-      />
-      <View style={styles.todayText}>
-        <Text allowFontScaling style={[styles.todayTitle, item.done && styles.todayTitleDone]}>
-          {item.title}
-        </Text>
-        <Text allowFontScaling style={styles.todayMeta}>
-          {meta ? `${kind} · ${meta}` : kind}
-        </Text>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title}, ${meta ? `${kind} · ${meta}` : kind}`}
+        accessibilityHint={HOME_COPY[item.kind === "task" ? "today.openTaskHint" : "today.openRoutineHint"]}
+        accessibilityState={{ disabled: !onOpen }}
+        disabled={!onOpen}
+        onPress={() => onOpen?.(item)}
+        style={({ pressed }) => [styles.todayOpen, pressed && styles.pressed]}
+      >
+        <IconTile
+          icon={item.categoryIcon ? getCategorySymbol(item.categoryIcon) : item.kind === "task" ? "assignment" : "autorenew"}
+          hue={getCategoryHue(item.categoryIcon)}
+          size="sm"
+        />
+        <View style={styles.todayText}>
+          <Text allowFontScaling style={[styles.todayTitle, item.done && styles.todayTitleDone]}>
+            {item.title}
+          </Text>
+          <Text allowFontScaling style={styles.todayMeta}>
+            {meta ? `${kind} · ${meta}` : kind}
+          </Text>
+        </View>
+        {onOpen ? (
+          <MaterialSymbol name="chevron_right" color={theme.color["on-surface-variant"]} size={theme.navbar.iconSize - theme.primitive["space-4"]} />
+        ) : null}
+      </Pressable>
     </View>
   );
 };
@@ -343,6 +368,7 @@ export const HomeScreenContent = ({
   onOpenCosmos,
   onOpenTasks,
   onToggleTodayItem,
+  onOpenTodayItem,
   starCelebration = 0,
   paused = false,
   toggleFailed = false,
@@ -531,7 +557,7 @@ export const HomeScreenContent = ({
                   </Text>
                 ) : (
                   todayItems.map((item) => (
-                    <TodayRow key={`${item.kind}:${item.id}`} item={item} onToggle={onToggleTodayItem} />
+                    <TodayRow key={`${item.kind}:${item.id}`} item={item} onToggle={onToggleTodayItem} onOpen={onOpenTodayItem} />
                   ))
                 )}
               </View>
@@ -659,6 +685,14 @@ const styles = StyleSheet.create({
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.card,
     backgroundColor: theme.color["surface-variant"],
+  },
+  todayOpen: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    minHeight: theme.target.minSize,
+    borderRadius: theme.radius.md,
   },
   todayText: { flex: 1 },
   todayTitle: { ...theme.font.body, color: theme.color["on-surface"] },

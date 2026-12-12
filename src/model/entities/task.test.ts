@@ -19,6 +19,32 @@ describe("Entidade Task", () => {
       expect(filterAndSortTasks([a, b, c], "pending").map((item) => item.id)).toEqual(["c", "a"]);
       expect(filterAndSortTasks([a, b, c], "completed").map((item) => item.id)).toEqual(["b"]);
     });
+
+    it("#405: pendentes por data e horário (sem data no fim), concluídas por último, das mais recentes", () => {
+      const noDate = { startDate: undefined, startTime: undefined };
+      const tasks = [
+        createTaskFixture({ id: "sem-data", completed: false, pinned: false, ...noDate }),
+        createTaskFixture({ id: "dia-20-tarde", completed: false, pinned: false, startDate: "20/12/2026", startTime: "14:00" }),
+        createTaskFixture({ id: "dia-20-sem-hora", completed: false, pinned: false, startDate: "20/12/2026", startTime: undefined }),
+        createTaskFixture({ id: "dia-20-manha", completed: false, pinned: false, startDate: "20/12/2026", startTime: "08:00" }),
+        createTaskFixture({ id: "dia-03-ano-seguinte", completed: false, pinned: false, startDate: "03/01/2027", startTime: "08:00" }),
+        createTaskFixture({ id: "feita-antes", completed: true, pinned: false, updatedAt: "2026-12-01T10:00:00.000Z" }),
+        createTaskFixture({ id: "feita-depois", completed: true, pinned: false, updatedAt: "2026-12-09T10:00:00.000Z" }),
+        createTaskFixture({ id: "fixada-sem-data", completed: false, pinned: true, ...noDate }),
+      ];
+
+      expect(filterAndSortTasks(tasks, "all").map((item) => item.id)).toEqual([
+        "fixada-sem-data",
+        "dia-20-manha",
+        "dia-20-tarde",
+        "dia-20-sem-hora",
+        "dia-03-ano-seguinte",
+        "sem-data",
+        "feita-depois",
+        "feita-antes",
+      ]);
+      expect(filterAndSortTasks(tasks, "completed").map((item) => item.id)).toEqual(["feita-depois", "feita-antes"]);
+    });
   });
 
   describe("categorias (tarefas.md, T3)", () => {

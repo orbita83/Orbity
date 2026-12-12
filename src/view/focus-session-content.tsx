@@ -66,6 +66,7 @@ export const FocusSessionScreenContent = ({
   errorKey,
   validationError,
   permissionNoticeKey,
+  keepAwakeNoticeVisible,
   targets,
   selectedTarget,
   selectedDuration,
@@ -96,6 +97,7 @@ export const FocusSessionScreenContent = ({
   cancelEnd,
   confirmEnd,
   dismissPermissionNotice,
+  dismissKeepAwakeNotice,
 }: FocusSessionScreenContentProps) => {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -192,6 +194,7 @@ export const FocusSessionScreenContent = ({
           totalFocusedMinutes={totalFocusedMinutes}
           sessionStateSummary={sessionStateSummary}
           permissionNoticeKey={permissionNoticeKey}
+          keepAwakeNoticeVisible={keepAwakeNoticeVisible}
           errorKey={errorKey}
           submitting={submitting}
           reduceMotion={reduceMotion}
@@ -203,6 +206,7 @@ export const FocusSessionScreenContent = ({
           onAdvanceCycle={advanceCycle}
           onRequestEnd={requestEnd}
           onDismissPermissionNotice={dismissPermissionNotice}
+          onDismissKeepAwakeNotice={dismissKeepAwakeNotice}
         />
       ) : (
         <ScrollView

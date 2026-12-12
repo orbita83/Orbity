@@ -11,19 +11,21 @@ export type SecondaryButtonProps = {
   /** Ícone decorativo de 24 dp antes do rótulo (ex.: desfazer). */
   icon?: ReactNode;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
 };
 
 /**
  * Botão secundário tonal (botao.md, 1.4): a ação que desfaz a principal no mesmo lugar dela.
  * Fundo `action-subtle`, contorno `border-control` e altura de botão; sem reflexo.
  */
-export const SecondaryButton = ({ label, onPress, icon, accessibilityLabel }: SecondaryButtonProps) => {
+export const SecondaryButton = ({ label, onPress, icon, accessibilityLabel, accessibilityHint }: SecondaryButtonProps) => {
   const reduceMotion = useReduceMotion();
   return (
     <View style={styles.outer}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityHint={accessibilityHint}
         onPress={onPress}
         style={({ pressed }) => [
           styles.button,

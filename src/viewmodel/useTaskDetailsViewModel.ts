@@ -100,7 +100,9 @@ export const useTaskDetailsViewModel = (
   source?: string | TaskDetails | null,
   taskUseCases?: ITaskUseCases,
 ): [TaskDetailsState, TaskDetailsActions] => {
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; from?: string }>();
+  // Aberta pela Início (`from=home`), o voltar leva de volta a ela; senão, a Tarefas.
+  const returnTo = params.from === "home" ? "/" : "/tasks";
   const routeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const resolvedSource = source ?? routeId;
   const isPrototypeMode = typeof resolvedSource === "object" && resolvedSource !== null;
@@ -143,8 +145,8 @@ export const useTaskDetailsViewModel = (
   }, [isPrototypeMode, taskId, useCases]);
 
   const handleBack = useCallback(() => {
-    router.navigate("/tasks");
-  }, []);
+    router.navigate(returnTo);
+  }, [returnTo]);
 
   // Recarrega ao ganhar foco (para refletir edições) e trata o voltar do Android enquanto a tela está em foco.
   useFocusEffect(
@@ -159,19 +161,31 @@ export const useTaskDetailsViewModel = (
     }, [handleBack, reload]),
   );
 
+  const togglingRef = useRef(false);
   const toggleCompleted = useCallback(() => {
     if (!task) return;
     if (isPrototypeMode) {
       setTask({ ...task, completed: !task.completed });
       return;
     }
+    // Um toque por vez: com a gravação anterior pendente, a reversão poderia restaurar um estado não salvo.
+    if (togglingRef.current) return;
+    togglingRef.current = true;
+    const previous = task;
     void (async () => {
       setErrorKey(null);
+      // Marca na hora (#398); se a gravação falhar, volta ao estado anterior e mostra o erro.
+      setTask({ ...previous, completed: !previous.completed });
       try {
-        const updated = await useCases.toggleTaskCompletion(task.id);
+        const updated = await useCases.toggleTaskCompletion(previous.id);
         if (mounted.current) setTask(toDetails(updated));
       } catch {
-        if (mounted.current) setErrorKey("error.save");
+        if (mounted.current) {
+          setTask(previous);
+          setErrorKey("error.save");
+        }
+      } finally {
+        togglingRef.current = false;
       }
     })();
   }, [isPrototypeMode, task, useCases]);

@@ -31,6 +31,8 @@ export interface IFocusUseCases {
   advanceCycle(): Promise<FocusSession>;
   /** Encerra a sessão ativa sem penalidade (EC-0007), salvando apenas os minutos efetivamente focados. */
   endSession(): Promise<FocusSession | null>;
+  /** Espera a notificação do ciclo e as conquistas em fila terminarem (#398). Opcional para dublês de teste. */
+  whenSideEffectsSettled?(): Promise<void>;
   /** Consulta ou solicita permissão de notificações sem bloquear o uso do Modo Foco (RF-0019 CA-06). */
   ensureNotificationPermission(): Promise<NotificationPermissionStatus>;
   /** Escuta o toque do estudante na notificação de término de ciclo para abrir a tela do Modo Foco. */

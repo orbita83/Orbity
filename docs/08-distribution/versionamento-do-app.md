@@ -19,7 +19,7 @@ Valores configurados pela T0010 em 07/11/2026 e atualizados pela [#247](https://
 | `expo.name` | `app.json` | `Orbity` | [T0009 — Seção 10](./identidade-e-propriedade.md#10-registro-de-decisões) |
 | `expo.slug` | `app.json` | `orbity` | [T0009 — Seção 10](./identidade-e-propriedade.md#10-registro-de-decisões) |
 | `expo.scheme` | `app.json` | `orbity` | Configuração existente, consistente com o slug |
-| `expo.android.package` | `app.json` | `io.github.orbita83.orbity` | [T0009 — Seção 10](./identidade-e-propriedade.md#10-registro-de-decisões) |
+| `expo.android.package` | `app.json` | Igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado) | [T0009 — Seção 10](./identidade-e-propriedade.md#10-registro-de-decisões) |
 | `expo.version` | `app.json` | `0.1.0` | Equipe, 07/11/2026 (manual) |
 | `version` | `package.json` e `package-lock.json` | `0.1.0` | Equipe, 07/11/2026 (manual) |
 | `versionCode` (Android) | EAS remoto (`eas.json` → `cli.appVersionSource: "remote"`) | Inicializado em `1` (`autoIncrement: true` em `production`) | Equipe, 07/11/2026 (T0010) e 25/11/2026 ([#247](https://github.com/orbita83/Orbity/issues/247)) |
@@ -55,8 +55,8 @@ A versão `0.1.0` representa a primeira versão estável oficial do aplicativo r
 Comandos para consultar ou ressincronizar manualmente o `versionCode` remoto (como proprietário Expo):
 
 ```bash
-npx --no-install eas-cli build:version:get --platform android --profile production
-npx --no-install eas-cli build:version:set --platform android --profile production
+npx eas-cli@27.11.0 build:version:get --platform android --profile production
+npx eas-cli@27.11.0 build:version:set --platform android --profile production
 ```
 
 ## 5. Como atualizar as versões
@@ -76,7 +76,7 @@ Os identificadores públicos de versão (`versionName`) são controlados manualm
 
    ```bash
    npx expo config --type public
-   npx --no-install eas-cli build:version:get --platform android --profile production
+   npx eas-cli@27.11.0 build:version:get --platform android --profile production
    ```
 
 **Nova build da mesma versão** (por exemplo, para corrigir uma build de loja ou gerar novo AAB): basta solicitar um novo build `production`; o EAS incrementa o `versionCode` remoto automaticamente em `+1`. Use `eas build:version:set` apenas se houver necessidade de ressincronização manual com o Play Console.

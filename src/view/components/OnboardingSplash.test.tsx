@@ -34,15 +34,18 @@ describe("OnboardingSplash", () => {
     jest.restoreAllMocks();
   });
 
-  it("exibe o nome Orbity, o slogan e os três pontos com rótulo acessível", async () => {
+  it("exibe o nome Orbity, o slogan e os três pontos decorativos, sem anunciar carregamento", async () => {
     const view = await renderSplash({ reduceMotion: true });
 
     expect(view.getByRole("header", { name: ONBOARDING_COPY.splash.brand })).toBeTruthy();
     expect(view.getByText(ONBOARDING_COPY.splash.slogan)).toBeTruthy();
-    expect(view.getByRole("progressbar", { name: ONBOARDING_COPY.splash.loadingLabel })).toBeTruthy();
-    expect(view.getByTestId("splash-dot-0")).toBeTruthy();
-    expect(view.getByTestId("splash-dot-1")).toBeTruthy();
-    expect(view.getByTestId("splash-dot-2")).toBeTruthy();
+    expect(view.queryByRole("progressbar")).toBeNull();
+    const dots = view.getByTestId("splash-dots", { includeHiddenElements: true });
+    expect(dots.props.accessible).toBe(false);
+    expect(dots.props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(view.getByTestId("splash-dot-0", { includeHiddenElements: true })).toBeTruthy();
+    expect(view.getByTestId("splash-dot-1", { includeHiddenElements: true })).toBeTruthy();
+    expect(view.getByTestId("splash-dot-2", { includeHiddenElements: true })).toBeTruthy();
   });
 
   it("não inicia animação de pulso e mantém o céu estático quando reduceMotion está ativo", async () => {

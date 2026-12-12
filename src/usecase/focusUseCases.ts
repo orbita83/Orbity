@@ -123,6 +123,7 @@ export class FocusUseCases implements IFocusUseCases {
     readonly targetId: string;
     readonly durationMinutes?: number;
   }): Promise<FocusSession> {
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const duration = input.durationMinutes ?? DEFAULT_FOCUS_DURATION;
     if (!isFocusDuration(duration)) {
       throw new ValidationError(INVALID_DURATION_ERROR, "duration");
@@ -156,29 +157,51 @@ export class FocusUseCases implements IFocusUseCases {
     return session;
   }
 
+  /**
+   * Efeitos que não precisam segurar a resposta ao toque (notificação do ciclo e conquistas), em fila: rodam
+   * na ordem dos comandos, depois que a sessão foi salva (#398). Cada passo já trata as próprias falhas.
+   */
+  private sideEffects: Promise<void> = Promise.resolve();
+
+  private enqueueSideEffect(job: () => Promise<void>): void {
+    this.sideEffects = this.sideEffects.then(job).catch(() => undefined);
+  }
+
+  /** Espera os efeitos em fila terminarem (testes e quem precisa da notificação já ajustada). */
+  whenSideEffectsSettled(): Promise<void> {
+    return this.sideEffects;
+  }
+
   async pauseSession(): Promise<FocusSession> {
+    // O instante do toque vem antes da espera da fila: a tela já marcou esse momento (#398).
+    const at = this.clock.now();
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     if (active.status === "paused") {
       return active;
     }
-    const paused = pauseFocusSession(active, this.clock.now());
+    const paused = pauseFocusSession(active, at);
     await this.focusSessions.save(paused);
-    await this.cancelCycleNotification();
+    this.enqueueSideEffect(() => this.cancelCycleNotification());
     return paused;
   }
 
   async resumeSession(): Promise<FocusSession> {
+    // O instante do toque vem antes da espera da fila: a tela já marcou esse momento (#398).
+    const at = this.clock.now();
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     if (active.status === "running") {
       return active;
     }
-    const resumed = resumeFocusSession(active, this.clock.now());
+    const resumed = resumeFocusSession(active, at);
     await this.focusSessions.save(resumed);
-    await this.scheduleCycleNotification(resumed);
+    this.enqueueSideEffect(() => this.scheduleCycleNotification(resumed));
     return resumed;
   }
 
   async advanceCycle(): Promise<FocusSession> {
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     const advanced = advanceFocusSessionPhase(active, this.clock.now());
     await this.focusSessions.save(advanced);
@@ -187,6 +210,7 @@ export class FocusUseCases implements IFocusUseCases {
   }
 
   async endSession(): Promise<FocusSession | null> {
+    await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.focusSessions.getActive();
     if (!active) {
       await this.cancelCycleNotification();
@@ -194,8 +218,10 @@ export class FocusUseCases implements IFocusUseCases {
     }
     const ended = endFocusSession(active, this.clock.now());
     await this.focusSessions.save(ended);
-    await this.cancelCycleNotification();
-    await this.achievements?.checkAfterAction({ kind: "focus", at: ended.updatedAt });
+    this.enqueueSideEffect(async () => {
+      await this.cancelCycleNotification();
+      await this.achievements?.checkAfterAction({ kind: "focus", at: ended.updatedAt });
+    });
     return ended;
   }
 

@@ -18,7 +18,7 @@ export type TodayAgendaItem = {
   readonly taskCount?: number;
 };
 
-/** Itens que cabem no card "Para hoje"; o resto fica em Tarefas e Rotinas ("Ver tudo"). */
+/** Itens que cabem no card "Para hoje"; o resto fica em Tarefas e Rotinas ("Ver tarefas" e a aba Rotinas). */
 export const TODAY_AGENDA_LIMIT = 5;
 
 /** `dd/mm/aaaa` (formato das tarefas) para `aaaa-mm-dd`, que ordena como texto. */

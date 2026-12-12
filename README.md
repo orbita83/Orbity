@@ -9,8 +9,8 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 
 <br>
 
-[![React Native](https://img.shields.io/badge/React_Native-0.86-7C3AED?style=for-the-badge&logo=react&logoColor=white)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo_SDK-57-4F46E5?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
+[![React Native](https://img.shields.io/badge/React_Native-0.88-7C3AED?style=for-the-badge&logo=react&logoColor=white)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo_SDK-58-4F46E5?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-2563EB?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Android](https://img.shields.io/badge/Android-alvo_principal-9333EA?style=for-the-badge&logo=android&logoColor=white)](#-build-e-distribuição-android)
 
@@ -106,15 +106,15 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 
 | Camada | Tecnologia | Versão |
 | :--- | :--- | :--- |
-| **UI mobile** | React Native · React | `0.86.3` · `19.2.3` |
-| **Plataforma e rotas** | Expo SDK · Expo Router | `~57.0.30` · `~57.0.28` |
+| **UI mobile** | React Native · React | `0.88.2` · `19.3.0` |
+| **Plataforma e rotas** | Expo SDK · Expo Router | `~58.1.2` · `~58.0.35` |
 | **Linguagem** | TypeScript (`"strict": true`) | `~6.0.3` |
-| **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.5.1` · `~2.32.0` · `15.15.4` |
-| **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `57.0.7` · Node.js 24 |
-| **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.4` |
-| **Testes** | Jest · `jest-expo` · Testing Library | `~29.7.0` · `~57.0.6` · `^14.1.0` |
+| **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.7.1` · `~3.3.0` · `15.16.0` |
+| **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `58.0.18` · Node.js 24 |
+| **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.6` |
+| **Testes** | Jest · `jest-expo` · Testing Library | `~30.5.2` · `~58.0.16` · `^14.1.0` |
 | **Qualidade** | ESLint · Husky · lint-staged · Commitlint | `^9` · `^9.1.7` · `^16.4.0` · `^21.2.3` |
-| **Build e distribuição** | EAS CLI (fixado em `devDependencies`) | `27.5.0` |
+| **Build e distribuição** | EAS CLI (fixado em `devDependencies`) | `27.11.0` |
 
 ---
 
@@ -127,7 +127,7 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 | **Node.js** | 24 LTS | Fixado no [`.nvmrc`](./.nvmrc), lido também pelo [CI](./.github/workflows/ci.yml). Os testes usam o `node:sqlite`, embutido no Node.js. |
 | **npm** | 11 (`11.19.1`) | Fixado no campo `packageManager` do `package.json` e distribuído com o Node.js 24.22.3. O `package-lock.json` só pode ser gerado com o npm 11 ([`CONTRIBUTING.md` — Seção 2.2](./CONTRIBUTING.md#22-preparação-da-branch)). |
 | **Git** | 2.38+ | Com suporte a `git switch`. |
-| **Android** *(opcional)* | — | Aparelho com **Expo Go** (SDK 57) ou *development build*, **ou** emulador do Android Studio com `adb`. |
+| **Android** *(opcional)* | — | Aparelho com **Expo Go** (SDK 58) ou *development build*, **ou** emulador do Android Studio com `adb`. |
 
 > [!TIP]
 > Nenhuma variável de ambiente, chave ou conta externa é necessária para clonar, rodar o app em desenvolvimento, abrir o Storybook ou executar os testes.
@@ -155,7 +155,7 @@ npm ci
 ```bash
 npm start          # Servidor de desenvolvimento do Expo (Metro)
 npm run android    # Compila o app nativo e instala no emulador ou no aparelho via adb (exige o SDK Android)
-npm run storybook  # Catálogo de componentes em http://localhost:6006
+npm run storybook:dev  # Catálogo de componentes em http://localhost:6006
 ```
 
 <details>
@@ -173,7 +173,7 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | `npm run typecheck` | `expo customize tsconfig.json && tsc --noEmit` | Regenera rotas tipadas do Expo Router e verifica tipos TypeScript. |
 | `npm test` | `jest --watchAll=false` | Suíte completa, não interativa. |
 | `npm run test:watch` | `jest --watch` | Jest em modo interativo. |
-| `npm run storybook` | `storybook dev -p 6006` | Storybook na porta 6006. |
+| `npm run storybook:dev` | `storybook dev -p 6006` | Storybook na porta 6006. |
 | `npm run build-storybook` | `storybook build` | Build estático em `storybook-static/`. |
 | `npm run build:planet-scene` | `node scripts/build-planet-bundle.mjs` | Regenera `src/view/planets/planetSceneHtml.ts` (cena 3D dos planetas) depois de alterar `src/view/planets/`. |
 | `npm run build:planet-posters` | `node scripts/render-planet-posters.mjs` | Regenera os pôsteres PNG dos planetas em `assets/cosmos/` (precisa de Chrome; `CHROME_BIN` sobrepõe). |

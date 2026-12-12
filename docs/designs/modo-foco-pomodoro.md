@@ -1,7 +1,7 @@
 # Modo Foco: cronômetro pomodoro, persistência e evolução visual
 
 > **Status:** Implemented (PR #257; sem `/egm:egm-review`) · **Autor:** AlissonSena7 · **Data:** 2026-11-25 · **Issue:** #217
-> **Complemento #335:** Proposed · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01. Tela acesa ainda não implementada; revisão `/egm:egm-review` pendente, sem dispensa do operador. A condição histórica da #217 não dispensa a revisão deste complemento.
+> **Complemento #335:** Implemented ([PR #382](https://github.com/orbita83/Orbity/pull/382); validação manual no Android confirmada pelo operador em 10/12/2026) · **Responsável:** Cassiosampaio2016 · **Data:** 2026-12-01 (implementação em 2026-12-10). A revisão `/egm:egm-review` do complemento #335 foi dispensada pelo operador em 10/12/2026.
 >
 > Continua `tela-inicial-base.md` (D2, D5, D10, D11, D19 e D23) e reutiliza o serviço de notificações locais do [ADR-0002](../05-architecture/decisions/ADR-0002.md) (#209). A revisão `/egm:egm-review` é opcional (`AGENTS.md`, Seção 4).
 
@@ -102,9 +102,9 @@ Descartada: contraria expressamente `RF-0019 CA-04` e `RN-0002`.
 
 Testes unitários de domínio (`focusSession.test.ts`), contrato SQLite/memória e migração v6 → v7, casos de uso com relógio falso e `FakeNotificationService`, ViewModels (`renderHook`) e telas (`@testing-library/react-native`), seguidos de `npm run lint`, `npm run typecheck`, `npm test`, `npm run build-storybook`, `node tests/ods-theme.test.cjs` e `npm run lint:architecture`.
 
-## Complemento proposto — tela acesa no estudo ativo (#335)
+## Complemento — tela acesa no estudo ativo (#335)
 
-Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005](../05-architecture/decisions/ADR-0005.md), em estado `Proposed`. Não altera o status histórico do pomodoro entregue. Antes de implementar o complemento, concluir a revisão EGM e a revisão humana aplicáveis, ou registrar dispensa explícita do operador para a revisão EGM conforme AGENTS.md, Seção 4.
+Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005](../05-architecture/decisions/ADR-0005.md), em estado `Proposed`. Não altera o status histórico do pomodoro entregue. A revisão EGM deste complemento foi dispensada pelo operador em 10/12/2026, conforme AGENTS.md, Seção 4; a revisão humana acontece no PR da implementação.
 
 ### Comportamento e limites
 
@@ -124,9 +124,9 @@ Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsA
 - **Model:** contrato `IKeepAwakeService.setActive(ownerId, active)` e `KeepAwakeServiceError`, sem tipos nativos. Reutilizar `computeRemainingMs` e os tipos de sessão; não duplicar regras do pomodoro.
 - **Infra:** `ExpoKeepAwakeService` com carregamento sob demanda de `expo-keep-awake`, tag própria por consumidor, estado desejado e reconciliação serializada. Operações repetidas com a mesma intenção não repetem aquisições já confirmadas. Registrar sucesso real somente após a promessa nativa resolver.
 - **Use Case:** `IFocusScreenUseCases` / `FocusScreenUseCases`, injetados com serviço e relógio. Uma sincronização recebe sessão, contexto de visibilidade e identificador do consumidor; decide a elegibilidade e devolve resultado puro de disponibilidade. A liberação de limpeza é incondicional e tem tratamento de falha sem rejeição não observada. Não depende da classe concreta de `FocusUseCases`.
-- **DI:** registrar serviço e caso de uso no container, sem efeito nativo no construtor/importação. Declarar diretamente a dependência compatível com SDK 57 e manter o lockfile sincronizado na implementação.
+- **DI:** registrar serviço e caso de uso no container, sem efeito nativo no construtor/importação. Declarar diretamente a dependência compatível com SDK 58 e manter o lockfile sincronizado na implementação.
 - **ViewModel:** `useFocusSessionViewModel` resolve o novo contrato, com substituição por parâmetro para testes. Mantém um identificador por montagem e acompanha foco da rota, `AppState`, sessão e elegibilidade. Ao perder visibilidade, invalida pedidos de carregamento capazes de reativar a tela e solicita liberação. No retorno, aguarda a reconciliação do snapshot antes de ativar. A troca de callbacks/listeners não deve criar consumidores ou ativações extras.
-- **View:** continua consumindo estado e ações. Se a integração estiver indisponível e a tela visível, um aviso discreto informa que o cronômetro continua funcionando; definir a redação final conforme ODS na implementação, sem modal bloqueante ou anúncio contínuo. Sem novo controle de configuração neste corte.
+- **View:** continua consumindo estado e ações. Se a integração estiver indisponível e a tela visível, um aviso discreto e dispensável (`notice.keepAwake` em `focusCopy.ts`, no palco da sessão ativa) informa que o cronômetro continua funcionando: "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Seu cronômetro continua contando normalmente." Sem modal bloqueante ou anúncio contínuo. Sem novo controle de configuração neste corte.
 
 ### Concorrência e tratamento de falhas
 
@@ -147,3 +147,12 @@ Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsA
 Testar adapter com SDK controlado por dublê, Use Case com relógio falso e ViewModel com foco/AppState simulados. Cobrir todas as linhas da tabela, limpeza/desmontagem, rejeições, nova montagem e retorno com sessão expirada. A sequência mínima de validação segue AGENTS.md: lint, typecheck, Jest e arquitetura; Storybook e skills ODS se houver alteração de tela/componente, além dos demais checks condicionais.
 
 A verificação manual ocorre em Android com versão/commit e configuração de suspensão identificados. Usar caso de controle sem foco e distinguir keep-awake do cliente de desenvolvimento antes de atribuir resultado ao recurso. Não enviar builds à Play, iniciar testes distribuídos ou publicar para validar esta tarefa.
+
+**Validação manual de 10/12/2026:** o operador @Cassiosampaio2016 confirmou no Android as jornadas desta seção: inatividade com foco em execução, pausas, segundo plano e retorno, bloqueio manual, caso de controle sem foco e leitura com TalkBack. Com essa confirmação, a [#335](https://github.com/orbita83/Orbity/issues/335) foi encerrada. Condições informadas pelo operador:
+
+- **Build:** versões mais recentes da `development` na data do teste, sem commit ou `versionCode` específico informado.
+- **Aparelho:** Samsung Galaxy S20 FE, Android 13.
+- **Suspensão da tela:** o tempo de tela configurado no aparelho, sem valor exato informado.
+- **Cliente de desenvolvimento ou build de release:** não informado.
+
+Sem o tipo de build, este registro não permite confirmar a distinção entre o keep-awake do recurso e o do cliente de desenvolvimento, exigida acima e na [ADR-0005](../05-architecture/decisions/ADR-0005.md). O registro também não traz resultados por caso além da confirmação do operador.

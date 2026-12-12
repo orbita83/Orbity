@@ -14,7 +14,7 @@ Camada de roteamento do Orbity baseada em Expo Router (o `package.json` declara 
 | `routines.tsx` | `RoutinesScreen` | `../view/routines` | `routines` — título "Rotinas" |
 | `cosmos.tsx` | `CosmosScreen` | `../view/cosmos` | `cosmos` — título "Cosmos" |
 
-- `RootLayout` (`_layout.tsx`): renderiza `StatusBar` (`expo-status-bar`, `style="light"`) e `Tabs` com `initialRouteName="index"`, `backBehavior="firstRoute"`, `screenOptions={{ headerShown: false }}` e `tabBar={(props) => <MainTabBar {...props} />}`.
+- `RootLayout` (`_layout.tsx`): renderiza `StatusBar` (`expo-status-bar`, `style="light"`) e `Tabs` com `backBehavior="firstRoute"`, `screenOptions={{ headerShown: false }}` e `tabBar={(props) => <MainTabBar {...props} />}`.
 - Dependência de UI: `MainTabBar` (export nomeado de `src/view/components/MainTabBar.tsx`, importado via alias `@/view/components/MainTabBar`).
 
 ## Invariants
@@ -22,7 +22,8 @@ Camada de roteamento do Orbity baseada em Expo Router (o `package.json` declara 
 - Os módulos de rota não contêm lógica própria: apenas `import <Tela> from "../view/<Tela>"` seguido de `export default <Tela>`.
 - Cada valor `name` de `Tabs.Screen` em `_layout.tsx` (`index`, `tasks`, `routines`, `cosmos`) corresponde exatamente ao nome de um arquivo de rota deste diretório; adicionar, renomear ou remover uma rota exige atualizar `_layout.tsx` em conjunto.
 - A ordem dos `Tabs.Screen` em `_layout.tsx` define a ordem das abas: Início, Tarefas, Rotinas, Cosmos. O perfil fica em `settings` (fora da barra).
-- `index` é a rota inicial (`initialRouteName="index"`) e o destino do botão voltar (`backBehavior="firstRoute"`).
+- `index` é a rota inicial, por ser a primeira `Tabs.Screen` (o Expo Router 58 não aceita `initialRouteName` no `Tabs`), e o destino do botão voltar (`backBehavior="firstRoute"`).
+- As telas fora da barra (`settings`, `achievements`, `categories`, `new-task`, `new-routine`, `routine-details`, `task-details`, `focus-session` e `onboarding`) não usam `href: null`: no Expo Router 58, uma aba oculta não pode ficar em foco e o roteador volta para a aba inicial. Quem as esconde da barra é a `MainTabBar`.
 - O cabeçalho nativo fica desativado em todas as abas (`headerShown: false`); a navegação é feita pela `MainTabBar`.
 
 ## Side Effects

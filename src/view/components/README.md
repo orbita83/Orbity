@@ -9,7 +9,7 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 ## Interface
 
 - `MainTabBar.tsx`
-  - `MainTabBar({ state, navigation }: MainTabBarProps)`: barra de abas customizada para o `Tabs` do Expo Router; usada em `src/app/_layout.tsx`. Renderiza `NavBar` com `theme={themes.cosmic}` dentro de um `View` com `paddingBottom: insets.bottom` (`useSafeAreaInsets`).
+  - `MainTabBar({ state, emitter, navigateToTab, descriptors }: MainTabBarProps)`: barra de abas customizada para o `Tabs` do Expo Router; usada em `src/app/_layout.tsx`. Renderiza `NavBar` com `theme={themes.cosmic}` dentro de um `View` com `paddingBottom: insets.bottom` (`useSafeAreaInsets`).
   - `MainTabBarProps`: tipo derivado de `Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0]`.
   - Mapeamentos internos (não exportados) `routeByTab` / `tabByRoute`: `inicio` <-> `index`, `tarefas` <-> `tasks`, `rotinas` <-> `routines`, `cosmos` <-> `cosmos`. Configurações, Conquistas e Categorias não têm aba e escondem a barra.
 - `AppLifecycle.tsx`: `AppLifecycle()`, componente raiz sem UI montado uma vez em `src/app/_layout.tsx`. Só chama `useAppLifecycleViewModel()` e retorna `null`. Na inicialização, faz os lembretes aparecerem com o app em primeiro plano (#269) e passa a abrir Tarefas ao tocar num lembrete, a partir de qualquer tela e no início a frio (#270). Também reagenda os lembretes futuros quando a permissão de alarmes exatos muda (#293). Fica depois do `Tabs`, para que o navegador já exista quando essa navegação rodar.
@@ -65,13 +65,13 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 - Acessibilidade: `TaskCard` expõe `accessibilityState={{ checked }}` e rótulo "Concluir/Desmarcar tarefa: <title>"; `FilterChipItem` expõe `accessibilityState={{ checked, disabled }}`; `NavBar` expõe `accessibilityState={{ selected }}` e rótulo "Aba <label>, <n> de <total>"; textos usam `allowFontScaling`; `MaterialSymbol` é `accessible={false}`.
 - `NavBar` retorna `null` quando `visible` é `false`.
 - `FilterChips` marca como selecionado o chip cujo `filter.id === selectedFilter` e chama `onSelectFilter(filter.id)` no toque; não guarda o filtro selecionado em estado próprio.
-- `MainTabBar` retorna `null` nas rotas fora das abas (`new-task`, `new-routine`, `routine-details`) e quando a tela ativa define `tabBarStyle: { display: "none" }` (seleção múltipla de Tarefas).
+- `MainTabBar` retorna `null` nas rotas fora das abas (como `new-task`, `new-routine`, `routine-details`, `focus-session` e `settings`) e quando a tela ativa define `tabBarStyle: { display: "none" }` (seleção múltipla de Tarefas).
 - `MainTabBar` só navega quando a rota alvo existe em `state.routes`, é diferente da rota ativa e o evento `tabPress` não teve `defaultPrevented`.
 - `MaterialSymbol` usa o caminho `filled` quando `filled` é `true` (com fallback para `outlined`) e renderiza `Svg`/`Path` de `react-native-svg`.
 
 ## Side Effects
 
-- `MainTabBar`: chama `navigation.emit({ type: "tabPress", target, canPreventDefault: true })` e `navigation.navigate(route.name)` (navegação do Expo Router/React Navigation); lê insets de área segura via `useSafeAreaInsets`.
+- `MainTabBar`: chama `emitter.emit({ type: "tabPress", target, canPreventDefault: true })` e `navigateToTab(route.key)` (props da barra de abas do Expo Router 58); lê insets de área segura via `useSafeAreaInsets`.
 - Estado local de foco via `useState`: `isFocused` em `FilterChipItem` e `PrimaryButton`, `focusedTabId` em `NavBar`.
 - Demais componentes não têm efeitos colaterais além de invocar os callbacks recebidos por props.
 

@@ -26,6 +26,7 @@ const baseArgs: FocusSessionScreenContentProps = {
   errorKey: null,
   validationError: null,
   permissionNoticeKey: null,
+  keepAwakeNoticeVisible: false,
   targets: STORY_TARGETS,
   selectedTarget: STORY_TARGETS[0],
   selectedDuration: 15,
@@ -56,6 +57,7 @@ const baseArgs: FocusSessionScreenContentProps = {
   cancelEnd: fn(),
   confirmEnd: fn(async () => undefined),
   dismissPermissionNotice: fn(),
+  dismissKeepAwakeNotice: fn(),
 };
 
 const meta = {
@@ -103,6 +105,14 @@ export const FocoEmAndamento: Story = {
     planetFocusStage: 3,
     currentCycleInSet: 2,
     totalFocusedMinutes: 21,
+  },
+};
+
+export const TelaAcesaIndisponivel: Story = {
+  name: "1.3 · Tela acesa indisponível (#335)",
+  args: {
+    ...FocoEmAndamento.args,
+    keepAwakeNoticeVisible: true,
   },
 };
 

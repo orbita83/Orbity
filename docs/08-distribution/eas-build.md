@@ -15,7 +15,7 @@ O EAS CLI, os perfis Android e o vínculo com o projeto EAS autorizado estão co
 | Proprietário | Conta individual Expo de @MailsonSousa88 ([T0009 — Seção 4](./identidade-e-propriedade.md#4-propriedade-do-projeto-expoeas)) | `app.json` → `expo.owner` (`mailsons`) |
 | Projeto | `@mailsons/orbity` | `expo.owner` + `expo.slug` |
 | ID do projeto | `df3e816f-9b5e-402f-ac46-f7c254a5132b` | `app.json` → `expo.extra.eas.projectId` |
-| Pacote Android | `io.github.orbita83.orbity` | `app.json` → `expo.android.package` |
+| Pacote Android | Igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado) | `app.json` → `expo.android.package` |
 
 Em 09/11/2026, o proprietário confirmou que o projeto ainda não existia na conta autorizada e o criou com `eas init`. O `projectId` identifica o projeto, mas não é uma credencial e não concede acesso a ele.
 
@@ -23,19 +23,19 @@ Enquanto o projeto pertencer a uma conta individual, somente o proprietário exe
 
 ## EAS CLI
 
-O projeto fixa o EAS CLI como dependência de desenvolvimento. Use a versão local do projeto, em vez de depender de uma instalação global:
+O EAS CLI não fica nas dependências do projeto, como recomenda o `expo-doctor` (#385). Use sempre a versão fixada pelo `npx`, a mesma do workflow de build:
 
 ```bash
-npx eas-cli --version
+npx eas-cli@27.11.0 --version
 ```
 
-`package.json` fixa a versão local em `27.5.0`. Já `cli.version` em `eas.json` é uma faixa semântica de compatibilidade mínima, não um segundo pin: `>= 27.5.0` aceita essa versão e versões futuras. A faixa não atualiza o CLI instalado pelo projeto; para usar outra versão local, atualize a dependência e o lockfile deliberadamente.
+A versão `27.11.0` fica nos comandos desta documentação e na variável `EAS_CLI_VERSION` do workflow (`.github/workflows/eas-build.yml`). Já `cli.version` em `eas.json` é uma faixa semântica de compatibilidade mínima, não um segundo pin: `>= 27.5.0` aceita essa versão e versões futuras.
 
 Autentique-se somente com a conta Expo autorizada:
 
 ```bash
-npx eas-cli login
-npx eas-cli whoami
+npx eas-cli@27.11.0 login
+npx eas-cli@27.11.0 whoami
 ```
 
 Não compartilhe credenciais nem grave `EXPO_TOKEN`, senhas ou sessões nos arquivos do repositório. Para CI, o token é fornecido como secret de environment do GitHub ao workflow **EAS Build Android**, conforme [`build-sob-demanda.md`](./build-sob-demanda.md#62-expo_token).
@@ -50,22 +50,22 @@ Os perfis estão definidos na raiz do repositório em [`eas.json`](../../eas.jso
 | `preview` | Validação interna sem ferramentas de desenvolvimento | APK para distribuição interna |
 | `production` | Preparação para distribuição pela Google Play | Android App Bundle (`.aab`) |
 
-O perfil `development` requer `expo-dev-client` (`~57.0.20`, versão compatível indicada pelo Expo SDK 57 instalado). A primeira configuração dos perfis não gera builds. Builds reais e a configuração de assinatura são descritos em [`assinatura-e-builds-android.md`](./assinatura-e-builds-android.md) (T0012 — [#78](https://github.com/orbita83/Orbity/issues/78)).
+O perfil `development` requer `expo-dev-client` (`~58.0.22`, versão compatível indicada pelo Expo SDK 58 instalado). A primeira configuração dos perfis não gera builds. Builds reais e a configuração de assinatura são descritos em [`assinatura-e-builds-android.md`](./assinatura-e-builds-android.md) (T0012 — [#78](https://github.com/orbita83/Orbity/issues/78)).
 
 Com a conta Expo autorizada autenticada, estes comandos validam a configuração resolvida sem iniciar builds:
 
 ```bash
-npx eas-cli config --platform android --profile development --json --non-interactive
-npx eas-cli config --platform android --profile preview --json --non-interactive
-npx eas-cli config --platform android --profile production --json --non-interactive
+npx eas-cli@27.11.0 config --platform android --profile development --json --non-interactive
+npx eas-cli@27.11.0 config --platform android --profile preview --json --non-interactive
+npx eas-cli@27.11.0 config --platform android --profile production --json --non-interactive
 ```
 
 Os comandos previstos para solicitar cada perfil são:
 
 ```bash
-npx eas-cli build --platform android --profile development
-npx eas-cli build --platform android --profile preview
-npx eas-cli build --platform android --profile production
+npx eas-cli@27.11.0 build --platform android --profile development
+npx eas-cli@27.11.0 build --platform android --profile preview
+npx eas-cli@27.11.0 build --platform android --profile production
 ```
 
 Esses comandos não foram executados na T0011; a execução e as evidências da T0012 estão em [`assinatura-e-builds-android.md`](./assinatura-e-builds-android.md). O perfil production prepara um artefato para distribuição, mas não submete nem publica na loja.
@@ -80,8 +80,8 @@ Esses comandos não foram executados na T0011; a execução e as evidências da 
 Para consultar ou ressincronizar o `versionCode` remoto (como proprietário Expo):
 
 ```bash
-npx --no-install eas-cli build:version:get --platform android --profile production
-npx --no-install eas-cli build:version:set --platform android --profile production
+npx eas-cli@27.11.0 build:version:get --platform android --profile production
+npx eas-cli@27.11.0 build:version:set --platform android --profile production
 ```
 
 Veja os detalhes em [`versionamento-do-app.md`](./versionamento-do-app.md).
@@ -91,7 +91,7 @@ Veja os detalhes em [`versionamento-do-app.md`](./versionamento-do-app.md).
 Validação realizada em 09/11/2026 com a conta autorizada autenticada:
 
 - `npx eas-cli project:info` retornou `@mailsons/orbity` com o ID registrado no `app.json`.
-- `npx eas-cli config` resolveu os três perfis para Android com o pacote `io.github.orbita83.orbity`, `version` `0.1.0`, `versionCode` `1` e credenciais gerenciadas pelo EAS (`credentialsSource: remote`).
+- `npx eas-cli config` resolveu os três perfis para Android com o pacote aprovado ([decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado)), `version` `0.1.0`, `versionCode` `1` e credenciais gerenciadas pelo EAS (`credentialsSource: remote`).
 - Nenhum build foi iniciado e nenhuma credencial de assinatura foi criada nessa validação. Esses passos foram executados na T0012 — [#78](https://github.com/orbita83/Orbity/issues/78) e estão registrados em [`assinatura-e-builds-android.md`](./assinatura-e-builds-android.md).
 
 ## Referências

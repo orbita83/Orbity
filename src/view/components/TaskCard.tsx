@@ -7,6 +7,7 @@ import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 import { SelectedCardSurface } from "./SelectedCardSurface";
 import { SelectionMark } from "./SelectionMark";
+import { StrikeText } from "./StrikeText";
 import type { OptionsMenuAnchor } from "./OptionsMenu";
 
 /** Categoria já pronta para exibir: o chamador converte o id em rótulo e ícone. */
@@ -66,9 +67,7 @@ export const TaskCard = ({
     .join(", ");
   const content = (
     <View style={styles.content}>
-      <Text allowFontScaling style={styles.title}>
-        {title}
-      </Text>
+      <StrikeText text={title} struck={completed} style={styles.title} theme={theme} />
       {category || dueDate ? (
         <View style={styles.meta}>
           {category ? <CategoryTag label={category.label} symbol={category.symbol} theme={theme} /> : null}
@@ -214,11 +213,11 @@ const createStyles = (theme: OrbityTheme, completed: boolean) =>
       flexWrap: "wrap",
       rowGap: theme.primitive["space-4"],
     },
+    // Concluída: título em on-surface-variant e risco de 2 dp desenhado pelo StrikeText (#404).
     title: {
       ...theme.font.body,
-      color: theme.color["on-surface"],
+      color: completed ? theme.color["on-surface-variant"] : theme.color["on-surface"],
       flexShrink: 1,
-      textDecorationLine: completed ? "line-through" : "none",
     },
     dueDate: { ...theme.font.label, color: theme.color["on-surface-variant"] },
     pin: { justifyContent: "center", minHeight: theme.target.minSize },

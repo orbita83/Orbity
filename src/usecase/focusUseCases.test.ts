@@ -108,6 +108,7 @@ describe("FocusUseCases (issue #217)", () => {
 
     // Pausa -> congela 9 min e cancela a notificação
     const paused = await focusUseCases.pauseSession();
+    await focusUseCases.whenSideEffectsSettled();
     expect(paused.status).toBe("paused");
     expect(paused.pausedRemainingMs).toBe(9 * 60_000);
     expect(await notifications.listScheduled()).toEqual([]);
@@ -115,6 +116,7 @@ describe("FocusUseCases (issue #217)", () => {
     // Retoma 10 min depois (14:16) -> novo término em 14:25 e reagenda notificação
     setNow("2026-11-25T14:16:00-03:00");
     const resumed = await focusUseCases.resumeSession();
+    await focusUseCases.whenSideEffectsSettled();
     expect(resumed.cycleEndsAt).toBe("2026-11-25T14:25:00-03:00");
     expect(await notifications.listScheduled()).toEqual([
       expect.objectContaining({
@@ -140,6 +142,7 @@ describe("FocusUseCases (issue #217)", () => {
     // Encerra durante a pausa às 14:27 -> registra apenas os 15 min de foco e cancela notificação
     setNow("2026-11-25T14:27:00-03:00");
     const ended = await focusUseCases.endSession();
+    await focusUseCases.whenSideEffectsSettled();
     expect(ended?.status).toBe("ended");
     expect(computeTotalFocusedMinutes(ended!, "2026-11-25T14:27:00-03:00")).toBe(15);
     expect(await notifications.listScheduled()).toEqual([]);

@@ -49,6 +49,12 @@ jobs:
       - name: Gerar Storybook
         run: npm run build-storybook
 
+      - name: Instalar o Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Abrir cada história do Storybook
+        run: npm run test:storybook
+
       - name: Executar testes
         run: npm test
 

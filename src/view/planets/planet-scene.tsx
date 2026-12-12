@@ -49,7 +49,8 @@ const PlanetScene = ({
   onReady,
   onUnavailable,
 }: PlanetSceneProps) => {
-  const webViewRef = useRef<WebView>(null);
+  // No react-native-webview 14, o genérico padrão (undefined) reduz as props a never: `object` mantém as props da WebView.
+  const webViewRef = useRef<WebView<object>>(null);
   const bootedRef = useRef(false);
   const latestPayloadRef = useRef({ world, progress, running });
   const callbacksRef = useRef({ onReady, onUnavailable });

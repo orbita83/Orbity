@@ -28,6 +28,7 @@ const propsWith = (
   errorKey: null,
   validationError: null,
   permissionNoticeKey: null,
+  keepAwakeNoticeVisible: false,
   targets: sampleTargets,
   selectedTarget: sampleTargets[0],
   selectedDuration: 15,
@@ -58,6 +59,7 @@ const propsWith = (
   cancelEnd: jest.fn(),
   confirmEnd: jest.fn().mockResolvedValue(undefined),
   dismissPermissionNotice: jest.fn(),
+  dismissKeepAwakeNotice: jest.fn(),
   ...overrides,
 });
 
@@ -310,6 +312,40 @@ describe("FocusSessionScreenContent (issue #217)", () => {
       screen.getByRole("button", { name: FOCUS_COPY["controls.nextLongBreak"] }),
     );
     expect(advanceCycle).toHaveBeenCalledTimes(1);
+  });
+
+  it("#335: tela acesa indisponível mostra aviso discreto, dispensável, sem bloquear os controles", async () => {
+    const dismissKeepAwakeNotice = jest.fn();
+    const pause = jest.fn().mockResolvedValue(undefined);
+    await renderScreen(
+      propsWith({
+        activeSession: createFocusSessionFixture({ phase: "focus", status: "running" }),
+        timerLabel: "14:00",
+        keepAwakeNoticeVisible: true,
+        dismissKeepAwakeNotice,
+        pause,
+      }),
+    );
+
+    const message = FOCUS_COPY["notice.keepAwake"];
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByTestId("focus-keep-awake-notice").props.accessibilityLiveRegion).toBe("polite");
+    PUNITIVE_TERMS.forEach((term) => expect(message.toLowerCase()).not.toContain(term));
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["controls.pause"] }));
+    expect(pause).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["notice.dismiss"] }));
+    expect(dismissKeepAwakeNotice).toHaveBeenCalledTimes(1);
+  });
+
+  it("#335: sem falha da tela acesa não há aviso", async () => {
+    await renderScreen(
+      propsWith({
+        activeSession: createFocusSessionFixture({ phase: "focus", status: "running" }),
+        timerLabel: "14:00",
+      }),
+    );
+
+    expect(screen.queryByText(FOCUS_COPY["notice.keepAwake"])).toBeNull();
   });
 
   it("fase de pausa longa omite badges visuais acima da tarefa e preserva resumo acessível", async () => {

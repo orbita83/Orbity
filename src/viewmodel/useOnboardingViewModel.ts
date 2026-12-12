@@ -1,14 +1,17 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Platform } from "react-native";
+import { AccessibilityInfo, BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import type { IOnboardingUseCases } from "@/usecase/iOnboardingUseCases";
 
 /** Quantidade de passos da apresentação (padrão F0, design-system/05-padroes.md). */
 export const ONBOARDING_STEP_COUNT = 4;
 
-/** Duração da tela 0 (Splash) antes de avançar automaticamente para o primeiro passo (ms). */
-export const ONBOARDING_SPLASH_DURATION_MS = 1800;
+/**
+ * Duração da tela 0 (Splash) antes de avançar automaticamente para o primeiro passo (ms). Com o leitor de
+ * tela ligado não há avanço automático (WCAG 2.2.1): o estudante avança pelo botão "Continuar".
+ */
+export const ONBOARDING_SPLASH_DURATION_MS = 1000;
 
 export type OnboardingState = {
   /** Verdadeiro enquanto exibe a splash inicial (tela 0) antes dos quatro passos. */
@@ -32,7 +35,7 @@ export type OnboardingActions = {
 
 /**
  * Estado e navegação do onboarding (F0). Começa pela splash interna (tela 0) e avança para os quatro
- * passos após um intervalo breve ou por toque. Concluir e pular têm o mesmo efeito: registram que a
+ * passos após um intervalo breve ou por toque; com o leitor de tela ligado, só por toque. Concluir e pular têm o mesmo efeito: registram que a
  * apresentação foi vista e trocam para a Início. Se o registro falhar, o estudante segue para a Início
  * do mesmo jeito (nada bloqueia o acesso, 05-padroes.md F0); a apresentação só reaparece na próxima
  * abertura. No Android, o voltar do sistema volta um passo a partir do passo 2 e, na splash ou no
@@ -43,18 +46,49 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
   const [showSplash, setShowSplash] = useState(true);
   const [step, setStep] = useState(1);
   const leavingRef = useRef(false);
+  const focusedRef = useRef(false);
+  // null enquanto a consulta ao sistema não responde: o avanço automático só começa com a resposta "desligado".
+  const [screenReaderEnabled, setScreenReaderEnabled] = useState<boolean | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      focusedRef.current = true;
+      leavingRef.current = false;
+      return () => {
+        focusedRef.current = false;
+      };
+    }, []),
+  );
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((enabled) => {
+        if (active) setScreenReaderEnabled(enabled);
+      })
+      .catch(() => {
+        if (active) setScreenReaderEnabled(false);
+      });
+    const subscription = AccessibilityInfo.addEventListener("screenReaderChanged", (enabled: boolean) => {
+      if (active) setScreenReaderEnabled(enabled);
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
 
   const handleDismissSplash = useCallback(() => {
     setShowSplash(false);
   }, []);
 
   useEffect(() => {
-    if (!showSplash) return;
+    if (!showSplash || screenReaderEnabled !== false) return;
     const timer = setTimeout(() => {
       setShowSplash(false);
     }, ONBOARDING_SPLASH_DURATION_MS);
     return () => clearTimeout(timer);
-  }, [showSplash]);
+  }, [showSplash, screenReaderEnabled]);
 
   const handleLeave = useCallback(async () => {
     if (leavingRef.current) return;
@@ -64,7 +98,9 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
     } catch {
       // Falha ao registrar não impede o acesso à Início.
     }
-    router.replace("/");
+    if (focusedRef.current) {
+      router.replace("/");
+    }
   }, [onboarding]);
 
   const handleNext = useCallback(() => {

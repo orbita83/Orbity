@@ -54,6 +54,7 @@ const baseArgs: HomeScreenContentProps = {
   onOpenCosmos: noop,
   onOpenTasks: noop,
   onToggleTodayItem: noop,
+  onOpenTodayItem: noop,
 };
 
 const meta = {

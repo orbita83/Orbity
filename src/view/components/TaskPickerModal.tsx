@@ -1,5 +1,6 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { themes } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
@@ -33,11 +34,14 @@ export const TaskPickerModal = ({
   selectedValue,
   onSelect,
   onClose,
-}: TaskPickerModalProps) => (
+}: TaskPickerModalProps) => {
+  const reduceMotion = useReduceMotion();
+
+  return (
   <Modal
     visible={visible}
     transparent
-    animationType="fade"
+    animationType={reduceMotion ? "none" : "fade"}
     supportedOrientations={["portrait", "landscape"]}
     onRequestClose={onClose}
     statusBarTranslucent
@@ -105,7 +109,8 @@ export const TaskPickerModal = ({
       </View>
     </View>
   </Modal>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   scrim: {
