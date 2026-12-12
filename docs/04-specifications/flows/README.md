@@ -12,7 +12,7 @@ Este catálogo reúne os fluxos do Orbity e relaciona cada fluxo aos requisitos 
 | FL-0006 | Consulta e detalhamento de rotinas | — | [FL-0006](FL-0006.md) |
 | FL-0007 | Edição de rotina | — | [FL-0007](FL-0007.md) |
 | FL-0008 | Conclusão de rotina | — | [FL-0008](FL-0008.md) |
-| FL-0009 | Consulta da tela inicial | — | [FL-0009](FL-0009.md) |
+| FL-0009 | Consulta da tela inicial | [RF-0016](../../02-requirements/functional/RF-0016.md), [RF-0017](../../02-requirements/functional/RF-0017.md), [RF-0018](../../02-requirements/functional/RF-0018.md) | [FL-0009](FL-0009.md) |
 | FL-0010 | Início de sessão do modo foco | — | [FL-0010](FL-0010.md) |
 | FL-0011 | Atualização automática da sequência | — | [FL-0011](FL-0011.md) |
 | FL-0012 | Exploração da constelação | — | [FL-0012](FL-0012.md) |
