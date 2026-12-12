@@ -14,7 +14,7 @@ export const FOCUS_COPY = {
   "notice.permission":
     "As notificações estão desativadas. Seu cronômetro funciona normalmente, mas ative as notificações nas configurações do aparelho para receber o alerta do fim da pausa fora do app.",
   "notice.keepAwake":
-    "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Seu cronômetro continua contando normalmente.",
+    "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Se isso acontecer, seu foco pausa e o tempo que falta fica guardado.",
   "notice.dismiss": "Entendi",
   "targets.title": "Atividade",
   "targets.choose": "Escolher atividade",
