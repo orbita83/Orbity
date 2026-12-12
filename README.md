@@ -34,7 +34,7 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 
 ## 🪐 Sobre o Orbity
 
-O **Orbity** reúne, em um só lugar, tudo o que o estudante precisa para organizar o dia a dia acadêmico: **tarefas**, **rotinas** e **sessões de foco**. Cada dia de constância alimenta uma **sequência** representada por um planeta em órbita, e cada marco vira uma **estrela** no seu Cosmos pessoal.
+O **Orbity** reúne, em um só lugar, tudo o que o estudante precisa para organizar o dia a dia acadêmico: **tarefas**, **rotinas** e **sessões de foco**. Cada dia de constância alimenta uma **sequência** com a sua semana à vista e rende uma **estrela**. Com elas, você completa constelações e libera planetas no seu Cosmos pessoal.
 
 A proposta nasce de uma convicção simples: **organização deve acolher, não cobrar**. Por isso o Orbity:
 
@@ -58,7 +58,7 @@ A proposta nasce de uma convicção simples: **organização deve acolher, não 
 <td width="50%" valign="top">
 
 #### 🏠 Tela Início
-Planeta da sequência em órbita, progresso do dia e painel arrastável do **Modo Foco**, que fica bloqueado com uma orientação enquanto não houver tarefa ou rotina para vincular.
+Sequência com a semana, atalhos de **Poeira estelar** e **Conquistas**, anel de progresso, card do **Modo Foco** e a lista **Para hoje**, para concluir tarefas e rotinas sem sair da tela.
 
 #### ✅ Tarefas
 Filtros *Todos / Pendentes / Concluídas*, criação com data, hora e categoria, **seleção múltipla** para fixar ou excluir em lote e confirmação antes de ações destrutivas.
@@ -69,14 +69,20 @@ Rotinas com ícone, dias da semana e tarefas próprias. Detalhe com progresso do
 </td>
 <td width="50%" valign="top">
 
+#### ⏱️ Modo Foco
+Ciclos de 5 a 30 minutos ligados a uma tarefa ou rotina, com pausas curta e longa. Fica bloqueado com uma orientação enquanto não houver o que vincular.
+
 #### 🔥 Sequência (streak)
-Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém o planeta girando.
+Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém a sequência.
+
+#### 🌠 Cosmos e Conquistas
+Conquistas rendem estrelas para coletar. No **Cosmos**, elas acendem constelações e liberam planetas para equipar.
 
 #### 👤 Perfil
 Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas e Categorias.
 
-#### 🌠 Em construção
-**Cosmos** (constelação de estrelas de sequência e conquistas), **Conquistas**, **Categorias** e **Configurações** já têm rota e estão especificados no Design System.
+#### 🏷️ Categorias
+Seis categorias iniciais e as que você criar, com nome e ícone próprios, para organizar tarefas e rotinas.
 
 </td>
 </tr>
@@ -84,15 +90,18 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 
 | Módulo | Domínio e casos de uso | Persistência (SQLite) | Tela |
 | :--- | :---: | :---: | :---: |
-| Início (sequência, progresso e trava do Modo Foco) | ✅ | ✅ | ✅ |
-| Sessão do Modo Foco (cronômetro) | 🗓️ | 🗓️ | 🚧 parcial |
+| Início (sequência, progresso, atalhos e "Para hoje") | ✅ | ✅ | ✅ |
+| Sessão do Modo Foco (cronômetro) | ✅ | ✅ | ✅ |
 | Tarefas | ✅ | ✅ | ✅ |
 | Rotinas | ✅ | ✅ | ✅ |
 | Sequência | ✅ | ✅ | ✅ |
 | Perfil | ✅ | ✅ | ✅ |
-| Cosmos, Conquistas, Categorias e Ajustes | 🗓️ | 🗓️ | 🚧 provisória |
+| Cosmos | ✅ | ✅ | ✅ |
+| Conquistas | ✅ | ✅ | ✅ |
+| Categorias | ✅ | ✅ | ✅ |
+| Configurações (perfil, atalhos e privacidade) | ✅ | ✅ | ✅ |
 
-<sub>✅ implementado · 🚧 tela provisória · 🗓️ planejado</sub>
+<sub>✅ implementado</sub>
 
 ---
 
