@@ -429,6 +429,73 @@ describe("useHomeViewModel", () => {
     expect(tasks.toggleTaskCompletion).toHaveBeenCalledTimes(1);
   });
 
+  describe("#438: o item concluído fica no mesmo lugar", () => {
+    const setup = async () => {
+      let version = 0;
+      let saved = Array.from({ length: 7 }, (_, index) => ({
+        id: `t${index}`, title: `T${index}`, completed: false, pinned: false, startDate: "10/11/2026", startTime: `0${index}:00`,
+      }));
+      const tasks = {
+        listTasks: jest.fn(async () => saved),
+        listCategories: jest.fn().mockResolvedValue([]),
+        todayLocal: () => today,
+        toggleTaskCompletion: jest.fn(async (id: string) => {
+          version += 1;
+          saved = saved.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task));
+        }),
+      };
+      const extras = {
+        tasks: tasks as unknown as ITaskUseCases,
+        routines: { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases,
+      };
+      const useCases = { loadHome: jest.fn().mockResolvedValue(summaryWith(1, 0, 7)), dataVersion: () => version };
+      const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, extras));
+      await waitFor(() => expect(result.current[0].todayItems).toHaveLength(5));
+      const ids = () => result.current[0].todayItems.map((item) => item.id);
+      const toggle = (index: number) =>
+        act(async () => {
+          await result.current[1].toggleTodayItem(result.current[0].todayItems[index]);
+        });
+      return { result, ids, toggle, tasks, useCases };
+    };
+
+    it("concluir e desmarcar não movem o item nem trazem outro para a lista", async () => {
+      const { result, ids, toggle } = await setup();
+      await toggle(1);
+      expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+      expect(result.current[0].todayItems[1].done).toBe(true);
+      await toggle(1);
+      expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+      expect(result.current[0].todayItems[1].done).toBe(false);
+    });
+
+    it("ao voltar para a Início, a lista é montada de novo, com prioridade para as pendentes", async () => {
+      const { ids, toggle, useCases } = await setup();
+      await toggle(1);
+      const reads = useCases.loadHome.mock.calls.length;
+      await act(async () => {
+        focusScreen();
+      });
+      await waitFor(() => expect(ids()).toEqual(["t0", "t2", "t3", "t4", "t5"]));
+      expect(useCases.loadHome).toHaveBeenCalledTimes(reads);
+    });
+
+    it("desmarcar uma tarefa atrasada que falhou pode ser tentado de novo", async () => {
+      const { result, ids, toggle, tasks } = await setup();
+      await toggle(1);
+      tasks.toggleTaskCompletion.mockRejectedValueOnce(new DataSourceError("gravação"));
+      await toggle(1);
+      expect(result.current[0].toggleFailed).toBe(true);
+      expect(result.current[0].todayItems[1].done).toBe(true);
+      await act(async () => {
+        await result.current[1].retryToggle();
+      });
+      expect(result.current[0].toggleFailed).toBe(false);
+      expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+      expect(result.current[0].todayItems[1].done).toBe(false);
+    });
+  });
+
   it("ODS 1.4, passo 7: celebra só quando concluir rende a estrela de hoje", async () => {
     const withStar = (earnedToday: boolean): HomeSummary => ({ ...summaryWith(1, earnedToday ? 1 : 0, 2), stars: { total: 3, earnedToday } });
     const useCases = useCasesFrom(withStar(false), withStar(true), withStar(true), withStar(true), withStar(true));

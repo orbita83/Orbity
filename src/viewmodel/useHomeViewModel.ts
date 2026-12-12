@@ -6,7 +6,7 @@ import { pendingStarsOf, type AchievementProgress } from "@/model/entities/achie
 import type { Category } from "@/model/entities/category";
 import { constellations, worlds } from "@/model/entities/cosmos";
 import type { HomeSummary } from "@/model/entities/homeSummary";
-import { selectTodayAgenda, type TodayAgendaItem } from "@/model/entities/todayAgenda";
+import { refreshTodayAgenda, selectTodayAgenda, type TodayAgendaItem } from "@/model/entities/todayAgenda";
 import { SchemaVersionError } from "@/model/errors";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
@@ -168,6 +168,10 @@ export const useHomeViewModel = (
   const hasSummary = useRef(false);
   const latestRequest = useRef(0);
   const latestAgenda = useRef(0);
+  // A próxima leitura monta o "Para hoje" de novo; sem isso, cada item fica no lugar em que está na tela (#438).
+  const rebuildAgenda = useRef(true);
+  // Um toque nesta visita manteve os itens no lugar: ao voltar para a aba, a lista é montada de novo.
+  const keptAgenda = useRef(false);
   const latestExtras = useRef(0);
   // O perfil tem a sua própria contagem: uma releitura sem perfil não descarta uma leitura do nome pendente.
   const latestProfile = useRef(0);
@@ -219,18 +223,22 @@ export const useHomeViewModel = (
     );
   }, [useCases]);
 
-  /** Lê o "Para hoje" salvo (rejeita se a leitura falhar). */
-  const readAgenda = useCallback(async (): Promise<readonly HomeTodayItem[]> => {
-    if (!resolvedTasks || !resolvedRoutines) return [];
+  /**
+   * Lê o "Para hoje" salvo (rejeita se a leitura falhar). Devolve como montar a lista: do zero (`null`) ou
+   * a partir dos itens que estão na tela.
+   */
+  const readAgenda = useCallback(async () => {
+    if (!resolvedTasks || !resolvedRoutines) return () => [];
     const [tasks, routines, categories] = await Promise.all([
       resolvedTasks.listTasks(),
       resolvedRoutines.listRoutines(),
       resolvedTasks.listCategories(),
     ]);
-    return selectTodayAgenda(tasks, routines, resolvedTasks.todayLocal()).map((item) => ({
-      ...item,
-      categoryIcon: categoryIconOf(item.categoryId, categories),
-    }));
+    const today = resolvedTasks.todayLocal();
+    return (shown: readonly HomeTodayItem[] | null): readonly HomeTodayItem[] =>
+      (shown ? refreshTodayAgenda(shown, tasks, routines, today) : selectTodayAgenda(tasks, routines, today)).map(
+        (item) => ({ ...item, categoryIcon: categoryIconOf(item.categoryId, categories) }),
+      );
   }, [resolvedRoutines, resolvedTasks]);
 
   /** Lê o "Para hoje"; resolve `false` se a leitura falhou. */
@@ -239,9 +247,12 @@ export const useHomeViewModel = (
     // Só a leitura mais recente vale: uma resposta antiga não desfaz a marcação de um toque novo.
     const request = ++latestAgenda.current;
     return readAgenda().then(
-      (items) => {
+      (build) => {
         if (!mounted.current || request !== latestAgenda.current) return true;
-        setTodayItems(items);
+        const rebuild = rebuildAgenda.current;
+        rebuildAgenda.current = false;
+        keptAgenda.current = !rebuild;
+        setTodayItems((current) => build(rebuild ? null : current));
         return true;
       },
       // "Para hoje" é complementar: uma falha mantém a lista anterior (e a próxima volta à aba relê).
@@ -298,6 +309,7 @@ export const useHomeViewModel = (
     // Guarda a versão antes de ler: uma gravação durante a leitura deixa a próxima volta à aba reler.
     const version = readVersion();
     lastReadVersion.current = version;
+    rebuildAgenda.current = true;
     void fetchExtras().then((ok) => settleRead(version, [ok]));
     const reading = Promise.all([fetchHome(), fetchAgenda()]).then((results) => settleRead(version, results));
     inFlight.current = reading;
@@ -314,8 +326,8 @@ export const useHomeViewModel = (
   }, [readVersion]);
 
   /**
-   * Depois de um toque em "Para hoje": relê o resumo, a lista (que confirma o estado salvo e leva o item
-   * concluído para o fim), o saldo e as conquistas (o progresso da próxima meta muda); o nome não muda.
+   * Depois de um toque em "Para hoje": relê o resumo, a lista (que confirma o estado salvo, com cada
+   * item no mesmo lugar, #438), o saldo e as conquistas (o progresso da próxima meta muda); o nome não muda.
    * Se o toque não gravou nada (falhou e a versão não mudou), saldo e conquistas não são relidos.
    */
   const refreshAfterToggle = useCallback(
@@ -355,17 +367,25 @@ export const useHomeViewModel = (
 
   // Recalcula ao voltar para a aba se algo foi gravado em Tarefas, Rotinas, Cosmos ou Conquistas.
   // O primeiro foco chega logo depois da montagem: com uma leitura em andamento, não lê tudo de novo.
+  // Sem gravação nova, mas com um toque na visita anterior, só o "Para hoje" é montado de novo (#438).
   // Fora de foco, a View para as animações contínuas (as abas continuam montadas).
   useFocusEffect(
     useCallback(() => {
       focusedRef.current = true;
       setFocused(true);
-      if (!inFlight.current && isStale()) void refreshAll();
+      if (!inFlight.current) {
+        if (isStale()) {
+          void refreshAll();
+        } else if (keptAgenda.current) {
+          rebuildAgenda.current = true;
+          void fetchAgenda();
+        }
+      }
       return () => {
         focusedRef.current = false;
         setFocused(false);
       };
-    }, [isStale, refreshAll]),
+    }, [fetchAgenda, isStale, refreshAll]),
   );
 
   const retry = useCallback((): Promise<void> => {
@@ -437,7 +457,8 @@ export const useHomeViewModel = (
     async (item: HomeTodayItem): Promise<boolean | null> => {
       if (!resolvedTasks || !resolvedRoutines) return null;
       const [tasks, routines] = await Promise.all([resolvedTasks.listTasks(), resolvedRoutines.listRoutines()]);
-      const found = selectTodayAgenda(tasks, routines, resolvedTasks.todayLocal(), Number.POSITIVE_INFINITY).find(
+      const today = resolvedTasks.todayLocal();
+      const found = refreshTodayAgenda([item], tasks, routines, today, Number.POSITIVE_INFINITY).find(
         (entry) => entry.kind === item.kind && entry.id === item.id,
       );
       return found ? found.done : null;

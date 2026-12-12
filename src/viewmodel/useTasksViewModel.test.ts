@@ -100,6 +100,12 @@ describe("useTasksViewModel", () => {
     expect(result.current[0].visibleTasks[0].completed).toBe(true);
     expect(ids(result.current[0].completedTasks)).toEqual(["d"]);
 
+    // #438: desmarcar também não muda o lugar.
+    await act(async () => result.current[1].toggleCompleted("a"));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["a", "b", "c"]);
+    expect(result.current[0].visibleTasks[0].completed).toBe(false);
+    await act(async () => result.current[1].toggleCompleted("a"));
+
     // Trocar de filtro (ou sair da aba) leva as concluídas desta visita para o grupo.
     await act(async () => result.current[1].selectFilter("all"));
     expect(ids(result.current[0].visibleTasks)).toEqual(["b", "c"]);
