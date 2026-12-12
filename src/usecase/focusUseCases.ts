@@ -239,8 +239,9 @@ export class FocusUseCases implements IFocusUseCases {
         return "granted";
       }
       if (current === "undetermined") {
-        this.requestingPermission = true;
-        return await this.notificationService.requestPermission();
+        return await this.notificationService.requestPermission(() => {
+          this.requestingPermission = true;
+        });
       }
       return current;
     } catch {

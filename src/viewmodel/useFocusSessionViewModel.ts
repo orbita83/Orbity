@@ -273,6 +273,9 @@ export const useFocusSessionViewModel = (
   /** Voltar tocado durante um comando: decide depois que ele terminar, com a sessão já confirmada. */
   const deferredBackRef = useRef<"ask" | "confirmed" | null>(null);
   const submittingRef = useRef<boolean>(false);
+  /** Pausa de saída que está sendo gravada: uma nova saída durante ela continua valendo o instante da primeira. */
+  const savingLeaveRef = useRef<OwedLeave | null>(null);
+  const loadingRef = useRef<boolean>(loading);
   /** Muda a cada perda de foco da rota: uma saída confirmada só navega se ainda for a mesma visita. */
   const routeVisitRef = useRef<number>(0);
   /** Antes do primeiro snapshot não se sabe se há foco em andamento: a pausa devida espera por ele. */
@@ -287,7 +290,8 @@ export const useFocusSessionViewModel = (
     nowIsoRef.current = nowIso;
     submittingRef.current = submitting;
     sessionLoadedRef.current = sessionLoaded;
-  }, [activeSession, nowIso, sessionLoaded, submitting]);
+    loadingRef.current = loading;
+  }, [activeSession, loading, nowIso, sessionLoaded, submitting]);
 
   const emitAnnouncement = useCallback(
     (payload: FocusAnnouncementPayload): void => {
@@ -317,7 +321,8 @@ export const useFocusSessionViewModel = (
 
   // Estável: lê a sessão pela ref, para o tick e as recargas não recriarem o listener do voltar.
   const handleBack = useCallback(() => {
-    if (submittingRef.current) {
+    // Durante um comando ou o primeiro carregamento ainda não se sabe se há foco a pausar: decide depois.
+    if (submittingRef.current || loadingRef.current) {
       deferredBackRef.current = "ask";
       return;
     }
@@ -421,7 +426,7 @@ export const useFocusSessionViewModel = (
   const registerLeave = useCallback((): void => {
     deferredBackRef.current = null;
     // Fica a saída mais antiga ainda não paga, para guardar o tempo do instante certo.
-    pendingLeaveRef.current ??= failedLeaveRef.current ?? {
+    pendingLeaveRef.current ??= failedLeaveRef.current ?? savingLeaveRef.current ?? {
       at: useCases.now(),
       permissionRequest: useCases.isRequestingPermission?.() ?? false,
     };
@@ -732,7 +737,9 @@ export const useFocusSessionViewModel = (
       // Uma tentativa por saída: sem isso, uma falha persistente repetiria a gravação sem parar.
       pendingLeaveRef.current = null;
       setConfirmLeaveVisible(false);
+      savingLeaveRef.current = leave;
       void pauseActive(leave.at).then((paused) => {
+        if (savingLeaveRef.current === leave) savingLeaveRef.current = null;
         // Na tela, o erro já está visível e o estudante decide; fora dela, tenta de novo na volta.
         if (!paused && away()) failedLeaveRef.current = leave;
       });
@@ -748,11 +755,11 @@ export const useFocusSessionViewModel = (
   useEffect(() => {
     const deferred = deferredBackRef.current;
     // `submittingRef` já indica a pausa devida que começou neste mesmo commit: o voltar espera por ela.
-    if (submitting || submittingRef.current || !deferred) return;
+    if (loading || submitting || submittingRef.current || !deferred) return;
     deferredBackRef.current = null;
     if (deferred === "confirmed") void confirmLeave();
     else handleBack();
-  }, [confirmLeave, handleBack, submitting]);
+  }, [confirmLeave, handleBack, loading, submitting]);
 
   const resume = useCallback(async (): Promise<void> => {
     if (submitting || !activeSession) return;
@@ -834,6 +841,8 @@ export const useFocusSessionViewModel = (
       if (!mountedRef.current) return;
       setSubmitting(false);
       setErrorKey("error.action");
+      // A sessão pode ter sido encerrada durante a gravação (EC-0008): relê a que está salva, sem apagar o aviso.
+      reloadAfterCommand({ keepError: true });
     }
   }, [activeSession, emitAnnouncement, invalidatePendingLoads, nowIso, prototypeMode, reloadAfterCommand, submitting, useCases]);
 

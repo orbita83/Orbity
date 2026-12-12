@@ -516,7 +516,8 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       const realRequest = notifications.requestPermission.bind(notifications);
       let answer!: () => void;
       const dialog = new Promise<void>((resolve) => (answer = resolve));
-      jest.spyOn(notifications, "requestPermission").mockImplementationOnce(async () => {
+      jest.spyOn(notifications, "requestPermission").mockImplementationOnce(async (onPrompt) => {
+        onPrompt?.();
         await dialog;
         return realRequest();
       });
@@ -570,6 +571,76 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       expect((await focusSessions.getActive())?.status).toBe("paused");
     });
 
+    it("sair antes de o diálogo de permissão abrir é uma saída real e pausa o foco", async () => {
+      const { result, notifications, emitAppState } = await setup();
+      await act(async () => {
+        await result.current[1].confirmEnd();
+      });
+      notifications.setPermissionStatus("undetermined", "granted");
+      const realRequest = notifications.requestPermission.bind(notifications);
+      let open!: () => void;
+      const preparing = new Promise<void>((resolve) => (open = resolve));
+      jest.spyOn(notifications, "requestPermission").mockImplementationOnce(async (onPrompt) => {
+        await preparing;
+        return realRequest(onPrompt);
+      });
+      let starting!: Promise<void>;
+      await act(async () => {
+        starting = result.current[1].start();
+      });
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active");
+      });
+      await act(async () => {
+        open();
+        await starting;
+      });
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
+    });
+
+    it("uma segunda saída durante a gravação da primeira mantém o instante da primeira", async () => {
+      const { result, useCases, setNow, emitAppState } = await setup();
+      let fail!: () => void;
+      jest.spyOn(useCases, "pauseSession").mockImplementationOnce(
+        () => new Promise((_, reject) => (fail = () => reject(new DataSourceError("falhou")))),
+      );
+      setNow("2026-11-25T14:05:00-03:00");
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        emitAppState("active");
+      });
+      setNow("2026-11-25T14:07:00-03:00");
+      await act(async () => {
+        emitAppState("background");
+      });
+      await act(async () => {
+        fail();
+      });
+      await act(async () => {
+        emitAppState("active");
+      });
+      await waitFor(() => expect(result.current[0].activeSession?.status).toBe("paused"));
+      expect(result.current[0].timerLabel).toBe("10:00");
+    });
+
+    it("avançar uma sessão encerrada pela exclusão da atividade mantém o erro e relê a sessão salva", async () => {
+      const { result, focusSessions, useCases, emitAppState } = await setup();
+      await act(async () => {
+        emitAppState("active");
+      });
+      await focusSessions.endActiveByTarget("standalone-task", "t-1", useCases.now());
+      await act(async () => {
+        await result.current[1].advanceCycle();
+      });
+      await waitFor(() => expect(result.current[0].activeSession).toBeNull());
+      expect(result.current[0].errorKey).toBe("error.action");
+    });
+
     /** Monta a tela com uma sessão já gravada e o primeiro carregamento preso até o teste liberar. */
     const openWithStoredSession = async (advance: boolean) => {
       const harness = createHarness();
@@ -589,6 +660,40 @@ describe("useFocusSessionViewModel (issue #217)", () => {
       const rendered = await renderHook(() => useFocusSessionViewModel(harness.useCases));
       return { ...harness, ...rendered, releaseLoad: () => release() };
     };
+
+    it.each([
+      { name: "foco em andamento pede confirmação", advance: false },
+      { name: "pausa curta sai direto", advance: true },
+    ])("voltar antes do primeiro carregamento espera a sessão: $name", async ({ advance }) => {
+      const { result, releaseLoad } = await openWithStoredSession(advance);
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      await act(async () => {
+        releaseLoad();
+      });
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+      expect(result.current[0].confirmLeaveVisible).toBe(!advance);
+      expect(mockNavigate).toHaveBeenCalledTimes(advance ? 1 : 0);
+    });
+
+    it("voltar com o primeiro carregamento em falha sai da tela", async () => {
+      const { useCases } = createHarness();
+      let fail!: () => void;
+      jest.spyOn(useCases, "loadSnapshot").mockImplementationOnce(
+        () => new Promise((_, reject) => (fail = () => reject(new DataSourceError("falhou")))),
+      );
+      const { result } = await renderHook(() => useFocusSessionViewModel(useCases));
+      await act(async () => {
+        result.current[1].handleBack();
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      await act(async () => {
+        fail();
+      });
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
+    });
 
     it("sair e voltar antes do primeiro carregamento ainda pausa o foco no instante da saída", async () => {
       const { result, focusSessions, setNow, emitAppState, releaseLoad } = await openWithStoredSession(false);

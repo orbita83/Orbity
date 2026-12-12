@@ -34,8 +34,11 @@ export type ScheduledNotification = {
 export interface INotificationService {
   /** Consulta o estado atual da permissão de notificações sem abrir o diálogo do sistema. */
   getPermissionStatus(): Promise<NotificationPermissionStatus>;
-  /** Solicita a permissão ao estudante no momento contextual (nunca na primeira abertura do app). */
-  requestPermission(): Promise<NotificationPermissionStatus>;
+  /**
+   * Solicita a permissão ao estudante no momento contextual (nunca na primeira abertura do app). `onPrompt` é
+   * chamado logo antes de abrir o diálogo do sistema, e não é chamado se ele não for necessário.
+   */
+  requestPermission(onPrompt?: () => void): Promise<NotificationPermissionStatus>;
   /** Agenda (ou substitui, se já existir com o mesmo `id`) um lembrete local para a data e hora informadas. */
   schedule(input: ScheduleNotificationInput): Promise<void>;
   /** Cancela um lembrete agendado pelo seu identificador lógico. Não falha se não existir. */
