@@ -32,8 +32,8 @@
 - **Passos:**
 
   1. O estudante abre o app e vê, de cima para baixo: a data e a saudação pelo horário ("Bom dia, Ana"), a sequência com a semana de segunda a domingo, os atalhos do saldo e do troféu, o progresso do dia, o Modo Foco e "Para hoje". As seções entram em cascata (`motion.stagger`), só na primeira vez.
-  2. O atalho do saldo mostra, de cima para baixo, a moeda, o número de estrelas com a palavra "estrelas" e a constelação em andamento (um ponto por estrela e "Lyra 3/5"). O toque abre o Cosmos.
-  3. O atalho do troféu mostra, de cima para baixo, o troféu em `color.focus`, as conquistas alcançadas sobre o total ("6/16 conquistas", com o "/16" menor) e a próxima meta visível mais perto de acontecer ("Próxima: Ritmo de estudo · 9/10"), com uma barra curta em `color.focus`. O toque abre Conquistas. A meta é sempre por ação, nunca por tempo.
+  2. O atalho do saldo mostra, de cima para baixo, a moeda com o saldo ao lado, na mesma linha, o nome "Poeira estelar" em `font.body-sm` e `color.on-surface-variant` (o número conta moedas, não estrelas, #435) e a constelação em andamento (um ponto por estrela e "Lyra 3/5"). O toque abre o Cosmos.
+  3. O atalho do troféu mostra, de cima para baixo, o troféu em `color.focus`, as conquistas alcançadas sobre o total ("6/16 conquistas", com o "/16" menor) e a próxima meta visível mais perto de acontecer ("Próxima: Ritmo de estudo · 9/10"), com uma barra curta em `color.focus`. Com moedas a resgatar, um selo dourado no canto do card mostra o total ("+1", "+5"): fundo `coin.base`, texto `coin.glyph` em `font.caption` (8,17:1) e `radius.md`; sem moedas a resgatar, ele não aparece. O nome acessível do atalho também diz a quantidade ("1 estrela para coletar"). O toque abre Conquistas. A meta é sempre por ação, nunca por tempo.
   4. O anel mostra a porcentagem do dia; ao lado, "N de M atividades concluídas" e um convite acolhedor (estrela de hoje, tudo concluído ou "crie uma tarefa"). Conta tarefas avulsas e cada rotina de hoje como uma unidade ([RN-0007](../docs/02-requirements/business-rules/RN-0007.md)).
   5. **Iniciar foco** (ou **Retomar foco**, com sessão ativa) abre a sessão do Modo Foco. Sem tarefa nem rotina, o botão fica desabilitado e o motivo aparece em texto e na dica acessível.
   6. "Para hoje" fica fora de card: o título e **Ver tarefas** em cima e cada item numa linha-card própria (círculo de concluir à esquerda, quadro de ícone, título em `font.body`, o tipo com o horário embaixo e uma seta à direita). Lista até cinco itens: rotinas de hoje e tarefas avulsas de hoje, sem data ou atrasadas, primeiro as rotinas e depois as tarefas (as fixadas à frente, depois pela data e hora), com as pendentes antes das concluídas. O círculo conclui ou desfaz pelos mesmos casos de uso de Tarefas e Rotinas (rotina: concluir ou desmarcar a ocorrência de hoje); o resto da linha (ícone, texto e seta) é um alvo à parte que abre o detalhe da tarefa ou da rotina, e o voltar do detalhe leva de volta à Início. **Ver tarefas** abre Tarefas. Ao concluir, o ✓ pula (`motion.pop`) e o item desce para o fim da lista.
@@ -47,7 +47,7 @@
 | **Carregando** | Cabeçalho e esqueletos dos cards, anunciados como "Carregando seu progresso" | `color.surface-variant`, `color.action-subtle` |
 | **Vazio** | 0 dias com o convite "Sua jornada começa…", semana vazia, 0 de 0, "Crie uma tarefa ou rotina para começar", foco desabilitado com o motivo e "Nada marcado para hoje" | `font.body-sm`, `color.on-surface-variant` |
 | **Em andamento** | Dias estudados com ✓, hoje com contorno, anel preenchido com a luz líquida, botão Iniciar foco com o reflexo laminado | `color.action`, `color.focus`, `effect.liquid.*`, `effect.shine.*` |
-| **Tudo concluído** | Anel cheio, "Tudo concluído por hoje" e itens riscados no fim da lista | `color.on-surface-variant` |
+| **Tudo concluído** | Anel cheio, "Tudo concluído por hoje" e itens riscados no fim da lista | `color.on-surface-variant`, `strike.*` |
 | **Erro** | Mensagem acolhedora e **Tentar de novo** (ou só a mensagem, se a versão do banco for mais nova) | `color.error` no ícone, `color.on-surface` no texto |
 
 - **Faça:** Mantenha cada número também em texto (dias, saldo, conquistas, porcentagem) e dê a cada card um nome acessível que diga tudo o que mostra ("2 dias de sequência. Sua semana: estudou quarta e quinta. Hoje é quinta.").
@@ -147,7 +147,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | :--- | :--- | :--- |
 | **Carregando** | Cartões pulsantes em superfície neutra (*skeleton*) | `color.surface`, `radius.md`, `motion.duration.short` |
 | **Vazio** | Planeta ao fundo (120 dp, decorativo) e mensagem embaixo, centralizados na horizontal e com o centro do bloco a 468 dp do topo, na mesma posição em Tarefas e Rotinas (1.3). Textos por caso: sem tarefas, "Nenhuma tarefa em órbita"; filtro Pendentes, "Nenhuma tarefa pendente"; filtro Concluídas, "Nenhuma tarefa concluída ainda" | `font.card-title`, `font.body-sm`, `color.on-surface-variant`, `color.action-subtle`, `cosmicTokens.color.sheetBorder`, `cosmicTokens.color.inactive`, `space.md` |
-| **Sucesso** | Rótulo riscado e feedback sutil ao concluir o item | `color.action`, `font.body`, `motion.duration.short` |
+| **Sucesso** | Rótulo riscado e feedback sutil ao concluir o item | `strike.*`, `color.action`, `font.body`, `motion.duration.short` |
 
 - **Faça (1.2):** Divida a linha de filtros em colunas de largura igual, alinhadas ao botão Criar e aos cards; escreva prazos no formato "19/10 · 08:00–09:00".
 - **Faça (#25):** Mostre a categoria da tarefa como [tag](04-componentes/tag-categoria.md), com ícone e rótulo, antes do prazo na linha de metadados do card. Tarefa sem categoria não mostra tag. Com texto ampliado, tag e prazo quebram de linha, e o título nunca é truncado.
@@ -181,7 +181,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | :--- | :--- | :--- |
 | **Carregando** | Esqueleto (*skeleton*) estrutural dos cards da rotina | `color.surface`, `radius.lg`, `motion.duration.short` |
 | **Vazio** | "Nenhuma tarefa nesta rotina" com atalho para adicionar | `font.body`, `button.bg`, `button.label`, `space.md` |
-| **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
+| **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `strike.*`, `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 
 - **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão na lista de rotinas pela folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14) (1.4; o detalhe da rotina segue com o `ConfirmDialog`, "Excluir rotina" e "Manter rotina", até ser redesenhado), com as rotinas listadas e quantas tarefas saem junto ("5 tarefas saem junto. Dá para desfazer."), "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14), e aviso com "Desfazer" após excluir.
 - **Evite:** Bloquear a reorganização de hábitos na rotina.

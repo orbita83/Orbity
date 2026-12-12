@@ -6,6 +6,7 @@ import { CosmicIcon } from "./CosmicIcon";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { PlanetIllustration } from "./PlanetIllustration";
 import { PlanetStreakView } from "./PlanetStreakView";
+import { StrikeText } from "./StrikeText";
 
 const theme = themes.cosmic;
 const ARTBOARD = 280;
@@ -26,7 +27,7 @@ const TaskExample = ({ title, detail, done = false }: TaskExampleProps) => (
       {done ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={16} /> : null}
     </View>
     <View style={styles.exampleText}>
-      <Text allowFontScaling style={[styles.exampleTitle, done && styles.exampleTitleDone]}>{title}</Text>
+      <StrikeText text={title} struck={done} style={[styles.exampleTitle, done && styles.exampleTitleDone]} />
       <Text allowFontScaling style={styles.exampleDetail}>{detail}</Text>
     </View>
   </View>
@@ -179,7 +180,7 @@ const styles = StyleSheet.create({
   },
   exampleText: { flex: 1 },
   exampleTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
-  exampleTitleDone: { textDecorationLine: "line-through", color: theme.color["on-surface-variant"] },
+  exampleTitleDone: { color: theme.color["on-surface-variant"] },
   exampleDetail: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
   week: { position: "absolute", left: theme.space.lg, right: theme.space.lg, bottom: 0, flexDirection: "row", justifyContent: "space-between" },
   weekDay: { alignItems: "center", gap: theme.space.sm / 2 },

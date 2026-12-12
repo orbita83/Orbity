@@ -106,16 +106,20 @@ describe("HomeScreenContent (ODS 1.4)", () => {
         summary: activeSummary,
         balance: 12,
         constellation: { name: "Lyra", lit: 3, total: 5, planetName: "Aurora" },
-        achievements: { unlocked: 2, total: 20, next: null },
+        achievements: { unlocked: 2, total: 20, next: null, pendingStars: 0 },
         onOpenCosmos,
         onOpenAchievements,
       }),
     );
 
     const coin = screen.getByRole("button", {
-      name: "Saldo de 12 estrelas. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
+      name: "Poeira estelar: 12. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
     });
     expect(screen.getByText("Lyra 3/5")).toBeTruthy();
+    // #435: o número conta moedas, com o nome "Poeira estelar", e não estrelas.
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.getByText("Poeira estelar")).toBeTruthy();
+    expect(screen.queryByText("estrelas")).toBeNull();
     await fireEvent.press(coin);
     expect(onOpenCosmos).toHaveBeenCalledTimes(1);
 
@@ -123,6 +127,45 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     expect(screen.getByText("2/20")).toBeTruthy();
     await fireEvent.press(trophy);
     expect(onOpenAchievements).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [0, null, "Conquistas: 2 de 20 alcançadas. Todas alcançadas. Abrir conquistas"],
+    [1, "+1", "Conquistas: 2 de 20 alcançadas. 1 estrela para coletar. Todas alcançadas. Abrir conquistas"],
+    [5, "+5", "Conquistas: 2 de 20 alcançadas. 5 estrelas para coletar. Todas alcançadas. Abrir conquistas"],
+  ])("#435: com %i moedas a resgatar, o selo do troféu mostra %s", async (pendingStars, badge, name) => {
+    await renderContent(
+      propsWith({
+        summary: activeSummary,
+        achievements: { unlocked: 2, total: 20, next: null, pendingStars },
+        onOpenAchievements: jest.fn(),
+      }),
+    );
+
+    expect(screen.getByRole("button", { name })).toBeTruthy();
+    if (badge) expect(screen.getByText(badge)).toBeTruthy();
+    else expect(screen.queryByTestId("home-pending-stars")).toBeNull();
+  });
+
+  it("#435: o risco de \"Para hoje\" aparece e some na hora, sem reabrir a tela", async () => {
+    const item: HomeTodayItem = { id: "t1", kind: "task", title: "Ler capítulo 3", done: false };
+    const tree = (done: boolean) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HomeScreenContent {...propsWith({ summary: activeSummary, todayItems: [{ ...item, done }] })} />
+      </SafeAreaProvider>
+    );
+    const strikes = () => screen.queryAllByTestId("strike-line", { includeHiddenElements: true });
+    const view = await render(tree(false));
+    await fireEvent(screen.getByText("Ler capítulo 3"), "textLayout", {
+      nativeEvent: { lines: [{ x: 0, y: 0, width: 120, height: 24 }] },
+    });
+    expect(strikes()).toHaveLength(0);
+
+    await view.rerender(tree(true));
+    expect(strikes()).toHaveLength(1);
+
+    await view.rerender(tree(false));
+    expect(strikes()).toHaveLength(0);
   });
 
   it("progresso e foco: porcentagem em texto, estrela do dia e última sessão", async () => {

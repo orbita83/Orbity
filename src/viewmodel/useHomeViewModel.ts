@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
-import type { AchievementProgress } from "@/model/entities/achievement";
+import { pendingStarsOf, type AchievementProgress } from "@/model/entities/achievement";
 import type { Category } from "@/model/entities/category";
 import { constellations, worlds } from "@/model/entities/cosmos";
 import type { HomeSummary } from "@/model/entities/homeSummary";
@@ -31,6 +31,8 @@ export type HomeAchievements = {
   readonly unlocked: number;
   readonly total: number;
   readonly next: AchievementProgress | null;
+  /** Moedas (estrelas) de conquistas alcançadas que ainda não foram coletadas. */
+  readonly pendingStars: number;
 };
 
 /** Item da lista "Para hoje", com o ícone de categoria já resolvido para a apresentação. */
@@ -107,7 +109,12 @@ export function summarizeAchievements(all: readonly AchievementProgress[]): Home
   const goals = all
     .filter((item) => !item.unlocked && !item.definition.hidden)
     .sort((a, b) => b.current / b.definition.target - a.current / a.definition.target);
-  return { unlocked: all.filter((item) => item.unlocked).length, total: all.length, next: goals[0] ?? null };
+  return {
+    unlocked: all.filter((item) => item.unlocked).length,
+    total: all.length,
+    next: goals[0] ?? null,
+    pendingStars: all.reduce((sum, item) => sum + pendingStarsOf(item), 0),
+  };
 }
 
 const categoryIconOf = (categoryId: string | undefined, categories: readonly Category[]): string | undefined => {

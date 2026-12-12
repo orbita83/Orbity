@@ -238,6 +238,7 @@ export const motionTokens = {
 export const sizeTokens = {
   progressHeight: 20,
   handle: { width: 40, height: 4 },
+  strike: 3,
   achievementBadge: 60,
   // Tela Conquistas (#216): medalha da lista, medalha do detalhe e barra de progresso da meta.
   achievementBadgeList: 56,
@@ -321,6 +322,8 @@ function createTheme(mode: ThemeMode, cosmic = false) {
     motion: sharedTokens.motion,
     size: sharedTokens.size,
     border: sharedTokens.border,
+    // Risco de tarefa ou rotina concluída (#435): 3 dp, na cor do texto principal (branco no cósmico).
+    strike: { width: sharedTokens.size.strike, color: color["on-surface"] },
     primitive: primitives,
     font: {
       title: {
