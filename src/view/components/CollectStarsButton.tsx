@@ -76,5 +76,5 @@ const styles = StyleSheet.create({
     borderWidth: theme.border.widthThin,
     borderColor: theme.color["border-subtle"],
   },
-  collectedLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
+  collectedLabel: { ...theme.font.label, color: theme.color["on-surface-variant"], flexShrink: 1 },
 });

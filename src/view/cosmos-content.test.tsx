@@ -360,7 +360,7 @@ describe("CosmosContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: /^Sheliak, apagada/ }));
     await fireEvent.press(screen.getByRole("button", { name: /Faltam \d+ de poeira estelar para acender Sheliak/ }));
     expect(screen.getByTestId("cosmos-guide-demo-coins", HIDDEN)).toBeTruthy();
-    expect(screen.getByLabelText(/^Faltam moedas\. Conclua tarefas.*Toque na nave/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Falta poeira estelar\. Conclua tarefas.*Toque na nave/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Abrir tutorial: como revelar planetas" })).toBeTruthy();
   });
 
@@ -371,7 +371,7 @@ describe("CosmosContent", () => {
 
     await fireEvent.press(ship()!);
     expect(screen.getByRole("header", { name: "Como revelar planetas" })).toBeTruthy();
-    expect(screen.getByLabelText(/^Passo 1 de 4\. Ganhe moedas/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Passo 1 de 4\. Ganhe poeira estelar/)).toBeTruthy();
     expect(ship()).toBeNull();
     // A orientação some ao abrir o tutorial.
     expect(screen.queryByRole("button", { name: "Fechar orientação" })).toBeNull();

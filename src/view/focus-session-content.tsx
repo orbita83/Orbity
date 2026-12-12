@@ -638,6 +638,7 @@ const styles = StyleSheet.create({
   rewardText: {
     ...theme.font["body-sm"],
     color: theme.color["on-surface-variant"],
+    flexShrink: 1,
   },
   targetTexts: {
     flex: 1,

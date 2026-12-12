@@ -151,6 +151,6 @@ const styles = StyleSheet.create({
   heading: { ...theme.font.label, color: theme.color.focus },
   title: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   reward: { flexDirection: "row", alignItems: "center", gap: theme.primitive["space-4"] },
-  rewardLabel: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
+  rewardLabel: { ...theme.font.caption, color: theme.color["on-surface-variant"], flexShrink: 1 },
   queue: { ...theme.font.caption, color: cosmicColors.inactive, alignSelf: "flex-start" },
 });

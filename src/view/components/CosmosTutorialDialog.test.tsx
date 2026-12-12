@@ -8,7 +8,7 @@ describe("CosmosTutorialDialog", () => {
   it("avança e volta pelos 4 passos com os botões, anunciando o passo atual", async () => {
     await renderDialog();
     expect(screen.getByRole("header", { name: "Como revelar planetas" })).toBeTruthy();
-    expect(screen.getByLabelText(/^Passo 1 de 4\. Ganhe moedas/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Passo 1 de 4\. Ganhe poeira estelar/)).toBeTruthy();
     // No primeiro passo não há Anterior.
     expect(screen.queryByRole("button", { name: "Anterior" })).toBeNull();
 

@@ -8,7 +8,7 @@ O mapa do Cosmos exibe as posições e conexões do catálogo escolhido em um pa
 - **Estrela acesa:** núcleo preenchido em `cosmicTokens.color.streakFlame` com borda `cosmicTokens.color.streakFlameCore` e halo radial suave com os mesmos tokens (exceção ilustrativa da Regra 1.2 em [02-tokens.md](../02-tokens.md)); arestas entre duas estrelas acesas ficam contínuas e iluminadas em `streakFlame` (camada externa translúcida + núcleo nítido).
 - **Estrela selecionada:** anel externo de seleção (`color.focus` quando apagada; `streakFlame` quando acesa).
 - **Estrelas como botões:** cada estrela do mapa é um botão transparente de `target.min-size` (48 dp) centralizado sobre ela, com rótulo acessível ("Vega, apagada, custa 2 de poeira estelar") e estado `selected`. Não há lista separada abaixo do mapa: os nomes ficam só embaixo de cada estrela. O desenho (linhas, halos, nomes e selo de preço) é decorativo e fica oculto para o leitor de tela (`importantForAccessibility="no-hide-descendants"`); os botões seguem a ordem da constelação. A estrela escolhida ganha o anel de seleção (`focus` nas apagadas, `streakFlame` nas acesas) e, se apagada, o selo de preço acima dela (WCAG 1.4.1: anel e selo, além da cor). Abaixo do mapa, com um respiro de `space.md`, fica a dica (sem estrela escolhida) ou a ação: o botão Acender, ou o nome e a reflexão da estrela já acesa.
-- **Nave de ajuda:** quando o estudante trava sem moedas, a [nave de ajuda](nave-ajuda.md) desce devagar pelo mapa e pousa no canto inferior esquerdo, onde não cobre estrelas. Tocar nela abre o tutorial em carrossel.
+- **Nave de ajuda:** quando o estudante trava sem poeira estelar, a [nave de ajuda](nave-ajuda.md) desce devagar pelo mapa e pousa no canto inferior esquerdo, onde não cobre estrelas. Tocar nela abre o tutorial em carrossel.
 
 ## Meus astros
 
@@ -29,9 +29,9 @@ O mapa do Cosmos exibe as posições e conexões do catálogo escolhido em um pa
 
 ## Fluxo de desbloqueio (pouco texto)
 
-- **Meta:** ao lado do nome da constelação, barra de progresso com `★ 3/5` (`progressbar`, rótulo "3 de 5 estrelas acesas para liberar <planeta>"). A prévia do planeta mostra o selo `+N ★` do bônus enquanto a constelação não está completa.
+- **Meta:** ao lado do nome da constelação, barra de progresso com `★ 3/5` (`progressbar`, rótulo "3 de 5 estrelas acesas para liberar <planeta>"). A prévia do planeta mostra o selo do bônus, `+N` com a [moeda](moeda.md), enquanto a constelação não está completa.
 - **Dica destacada:** "Toque numa estrela para ver o custo" fica fixa sob o mapa, acima do botão Acender, enquanto a constelação não está completa (continua com uma estrela escolhida), com o rótulo "Dica" em `font.caption` e `focus` acima do texto, num bloco de 48 dp com fundo `track`, contorno `focus`, ícone `touch_app` em `focus` e texto `font.label` em `text` (o destaque não depende só da cor: contorno e ícone).
-- **Ação única:** selecionar uma estrela apagada abre uma barra com o nome e um botão `★ Acender N`; sem saldo, o mesmo botão vira `★ Faltam N`, com aparência suave, mas continua tocável: cada toque mostra o [toast guia](toast-guia.md) de moedas e chama a [nave de ajuda](nave-ajuda.md). Ele só fica desabilitado enquanto uma operação do Cosmos está em andamento (`busy`: acender uma estrela, equipar ou voltar ao Observatório). Os rótulos acessíveis começam pelo texto visível e completam a frase ("Acender 2 de poeira estelar em Vega", `ACE-6`).
+- **Ação única:** selecionar uma estrela apagada abre uma barra com o nome e um botão com a [moeda](moeda.md) e o texto `Acender N`; sem saldo, o texto vira `Faltam N`, com aparência suave, mas continua tocável: cada toque mostra o [toast guia](toast-guia.md) de poeira estelar e chama a [nave de ajuda](nave-ajuda.md). Ele só fica desabilitado enquanto uma operação do Cosmos está em andamento (`busy`: acender uma estrela, equipar ou voltar ao Observatório). Os rótulos acessíveis começam pelo texto visível e completam a frase ("Acender 2 de poeira estelar em Vega", `ACE-6`).
 - **Recompensa:** a reflexão da estrela aparece só depois de acesa.
 - **Planeta completo:** só a ação `Equipar no foco`.
 
