@@ -48,7 +48,7 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 - **R7 — Excluir com "Desfazer":**
   - A exclusão é um *soft delete*: `routines.deleted_at` recebe a data, e "Desfazer" limpa esse campo.
   - Rotinas excluídas não aparecem na lista nem no detalhe, e não liberam o Modo Foco.
-  - Ocorrências e dias registrados não mudam: "Sua sequência, suas estrelas e suas conquistas continuam do mesmo jeito".
+  - Ocorrências e dias registrados não mudam: "Sua sequência, sua poeira estelar e suas conquistas continuam do mesmo jeito".
   - A remoção física fica para depois.
 - **R8 — Ícone (a lista de categorias passou a ser persistida na issue #212, ver [categorias.md](categorias.md)):** o UC-0005 fala em "categoria (opcional)", e o protótipo 3.1 usa o ícone, com "Geral" como padrão. Desde a issue #159, o domínio guarda um id, e não o nome do ícone: `RoutineIcon = "general" | TaskCategoryId` (`ROUTINE_ICONS`, com `DEFAULT_ROUTINE_ICON = "general"`). Os ids são os mesmos das categorias de tarefa (`tarefas.md`, T3), mais "general". O símbolo do Material Symbols e o rótulo de cada id ficam em `src/view/routinesCopy.ts` (`ROUTINE_ICON_SYMBOLS` e `ROUTINE_ICON_LABELS`), e os rótulos da rotina podem continuar diferentes dos da categoria (ex.: "Livro" e "Leitura" para `reading`). A migração v4 converte os ícones já gravados (`track_changes` → `general`, `menu_book` → `reading`, `calculate` → `mathematics`, `translate` → `languages`, `science` → `science`, `code` → `programming` e `music_note` → `music`).
 - **R9 — Modo Foco:** há alvo quando existe ao menos uma tarefa avulsa **ou** uma rotina não excluída (RN-0001). O `TaskActivityDataSource` passa a receber o DataSource de rotinas.

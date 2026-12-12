@@ -36,6 +36,7 @@ import {
   formatFocusAnnouncement,
   formatFocusCopy,
 } from "./focusCopy";
+import { formatStardust } from "./stardustCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
@@ -53,9 +54,6 @@ export type FocusSessionScreenContentProps = FocusSessionState &
 
 const kindLabelOf = (target: FocusTarget): string =>
   target.kind === "routine" ? FOCUS_COPY["targets.kind.routine"] : FOCUS_COPY["targets.kind.task"];
-
-const starsLabel = (count: number): string =>
-  count === 1 ? FOCUS_COPY["reward.one"] : formatFocusCopy("reward.other", { count });
 
 /**
  * Apresentação pura da tela do Modo Foco (Pomodoro, RF-0019, RN-0001, RN-0006, EC-0007, issue #217).
@@ -401,14 +399,14 @@ export const FocusSessionScreenContent = ({
               <View
                 accessible
                 accessibilityLabel={formatFocusCopy("reward.a11y", {
-                  stars: starsLabel(starsPerBlock),
+                  amount: formatStardust(starsPerBlock),
                   minutes: selectedDuration,
                 })}
                 style={styles.rewardRow}
               >
                 <CoinIcon size="text" />
                 <Text allowFontScaling style={styles.rewardText}>
-                  {formatFocusCopy("reward.perBlock", { stars: starsLabel(starsPerBlock) })}
+                  {formatFocusCopy("reward.perBlock", { amount: formatStardust(starsPerBlock) })}
                 </Text>
               </View>
             </View>

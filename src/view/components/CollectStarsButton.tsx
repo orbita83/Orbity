@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
-import { ACHIEVEMENTS_COPY, formatAchievementsCopy, formatCollected, formatStars } from "../achievementsCopy";
+import { ACHIEVEMENTS_COPY, formatAchievementsCopy, formatCollected } from "../achievementsCopy";
+import { formatStardust } from "../stardustCopy";
 import { themes } from "../theme/tokens";
 import { CoinIcon } from "./CoinIcon";
 import { PrimaryButton } from "./PrimaryButton";
@@ -7,11 +8,11 @@ import { PrimaryButton } from "./PrimaryButton";
 const theme = themes.cosmic;
 
 export type CollectStarsButtonProps = {
-  /** Estrelas que faltam coletar. */
+  /** Poeira estelar que falta coletar. */
   pending: number;
-  /** Estrelas já coletadas (mostra "N estrelas coletadas" quando não falta nada). */
+  /** Poeira estelar já coletada (mostra "N de poeira estelar coletada" quando não falta nada). */
   collected: number;
-  /** Título da conquista, para o rótulo acessível ("Coletar 2 estrelas de Ritmo de estudo"). */
+  /** Título da conquista, para o rótulo acessível ("Coletar 2 de poeira estelar de Ritmo de estudo"). */
   title: string;
   busy?: boolean;
   /** Outra coleta em andamento: o botão fica desabilitado sem se mostrar ocupado. */
@@ -23,7 +24,7 @@ export type CollectStarsButtonProps = {
 
 /**
  * Botão Coletar das conquistas (ODS 1.4): ação principal com a moeda e o reflexo laminado. Depois de
- * coletar, vira o texto "N estrelas coletadas" com a moeda esmaecida.
+ * coletar, vira o texto "N de poeira estelar coletada" com a moeda esmaecida.
  */
 export const CollectStarsButton = ({
   pending,
@@ -45,12 +46,12 @@ export const CollectStarsButton = ({
       </View>
     );
   }
-  const stars = formatStars(pending);
+  const amount = formatStardust(pending);
   return (
     <PrimaryButton
       theme={theme}
-      label={formatAchievementsCopy("collect", { stars })}
-      accessibilityLabel={formatAchievementsCopy("collect.a11y", { stars, title })}
+      label={formatAchievementsCopy("collect", { amount })}
+      accessibilityLabel={formatAchievementsCopy("collect.a11y", { amount, title })}
       icon={<CoinIcon size="button" />}
       busy={busy}
       disabled={busy || disabled}

@@ -131,8 +131,8 @@ describe("HomeScreenContent (ODS 1.4)", () => {
 
   it.each([
     [0, null, "Conquistas: 2 de 20 alcançadas. Todas alcançadas. Abrir conquistas"],
-    [1, "+1", "Conquistas: 2 de 20 alcançadas. 1 estrela para coletar. Todas alcançadas. Abrir conquistas"],
-    [5, "+5", "Conquistas: 2 de 20 alcançadas. 5 estrelas para coletar. Todas alcançadas. Abrir conquistas"],
+    [1, "+1", "Conquistas: 2 de 20 alcançadas. 1 de poeira estelar para coletar. Todas alcançadas. Abrir conquistas"],
+    [5, "+5", "Conquistas: 2 de 20 alcançadas. 5 de poeira estelar para coletar. Todas alcançadas. Abrir conquistas"],
   ])("#435: com %i moedas a resgatar, o selo do troféu mostra %s", async (pendingStars, badge, name) => {
     await renderContent(
       propsWith({

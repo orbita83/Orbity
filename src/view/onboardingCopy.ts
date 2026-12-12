@@ -22,7 +22,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStepCopy[] = [
   },
   {
     title: "Foco que vira estrela",
-    body: "Use o Modo Foco para estudar sem distrações. Suas conquistas viram estrelas na sua constelação, no Cosmos.",
+    body: "Use o Modo Foco para estudar sem distrações. O foco e as conquistas rendem poeira estelar, que acende estrelas no Cosmos.",
   },
 ];
 

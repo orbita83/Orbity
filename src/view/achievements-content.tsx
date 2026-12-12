@@ -21,8 +21,8 @@ import {
   formatCollectAnnouncement,
   formatConquests,
   formatPendingBanner,
-  formatStars,
 } from "./achievementsCopy";
+import { formatStardust } from "./stardustCopy";
 import { AchievementDetailDialog } from "./components/AchievementDetailDialog";
 import { AchievementListItem } from "./components/AchievementListItem";
 import { CoinBalance } from "./components/CoinBalance";
@@ -195,7 +195,7 @@ export const AchievementsScreenContent = ({
               theme={theme}
               label={ACHIEVEMENTS_COPY["collect.all"]}
               accessibilityLabel={formatAchievementsCopy("collect.allA11y", {
-                stars: formatStars(pendingStars),
+                amount: formatStardust(pendingStars),
                 count: formatConquests(pendingCount),
               })}
               busy={collecting === "all"}

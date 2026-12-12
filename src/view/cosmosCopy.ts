@@ -1,3 +1,5 @@
+import { formatStardust } from "./stardustCopy";
+
 /** Textos do Cosmos. Na tela, o mínimo; os detalhes ficam nos rótulos acessíveis. */
 export const COSMOS_COPY = {
   hint: "Toque numa estrela",
@@ -16,15 +18,13 @@ export const COSMOS_COPY = {
   skyEmpty: "Complete uma constelação para vê-la aqui",
 };
 
-const stars = (n: number) => (n === 1 ? "1 estrela" : `${n} estrelas`);
-
 export const cosmosA11y = {
   progress: (lit: number, total: number, planet: string) =>
     `${lit} de ${total} estrelas acesas para liberar ${planet}`,
   star: (name: string, lit: boolean, cost: number) =>
-    lit ? `${name}, acesa` : `${name}, apagada, custa ${stars(cost)}`,
-  light: (name: string, cost: number) => `Acender ${stars(cost)} em ${name}`,
-  missing: (name: string, missing: number) => `Faltam ${stars(missing)} para acender ${name}`,
-  bonus: (bonus: number) => `Bônus ao completar: ${stars(bonus)}`,
+    lit ? `${name}, acesa` : `${name}, apagada, custa ${formatStardust(cost)}`,
+  light: (name: string, cost: number) => `Acender ${formatStardust(cost)} em ${name}`,
+  missing: (name: string, missing: number) => `Faltam ${formatStardust(missing)} para acender ${name}`,
+  bonus: (bonus: number) => `Bônus ao completar: ${formatStardust(bonus)}`,
   skyConstellation: (name: string, planet: string | undefined) => `${name}, ${planet}, completa`,
 };

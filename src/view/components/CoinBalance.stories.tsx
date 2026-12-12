@@ -18,8 +18,8 @@ const meta = {
     docs: {
       description: {
         component:
-          "Moeda do Orbity (ODS 1.4): a estrela que se ganha e se gasta, em quatro tamanhos. O saldo é uma " +
-          "pílula de 40 dp com a moeda e o número, anunciado como \"N estrelas disponíveis\". O botão Coletar usa " +
+          "Moeda do Orbity (ODS 1.4): a poeira estelar que se ganha e se gasta, em quatro tamanhos. O saldo é uma " +
+          "pílula de 40 dp com a moeda e o número, anunciado como \"Poeira estelar: N\". O botão Coletar usa " +
           "o reflexo laminado, que some com movimento reduzido.",
       },
     },
