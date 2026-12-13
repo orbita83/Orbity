@@ -273,6 +273,9 @@ export const sizeTokens = {
   timeBarInset: 3,
   progressRing: 80,
   progressRingStroke: 10,
+  // #380: anel compacto dentro do card de sequência da Tela Inicial.
+  progressRingCompact: 56,
+  progressRingCompactStroke: 8,
   // 1.4: seleção (marca de 28 dp com ✓ de 18 dp, botões do dock e espaço no fim da lista).
   selectionMark: 28,
   selectionCheck: 18,
