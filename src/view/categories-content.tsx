@@ -27,7 +27,7 @@ import { SkeletonCards } from "./components/SkeletonCards";
 import { TextField } from "./components/TextField";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 
 const theme = themes.cosmic;
 const DIALOG_MAX_WIDTH = theme.size.dialogIcon * 5;
@@ -119,7 +119,7 @@ export const CategoriesScreenContent = ({
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <CosmicSky />
+      <OrbitBackground />
       <ScreenHeader
         title={CATEGORIES_COPY.title}
         backLabel={CATEGORIES_COPY.backLabel}

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { fn } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 import { useNewRoutineViewModel } from "../viewmodel/useNewRoutineViewModel";
 import { useRoutineDetailsViewModel } from "../viewmodel/useRoutineDetailsViewModel";
 import { useRoutinesViewModel } from "../viewmodel/useRoutinesViewModel";
@@ -12,6 +12,7 @@ import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINE_DETAILS, PROTOTYPE_ROUTIN
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "./new-routine-content";
 import { RoutineDetailsScreenContent } from "./routine-details-content";
 import { RoutinesScreenContent, type RoutinesScreenContentProps } from "./routines-content";
+import { formatRoutinesCopy, ROUTINES_COPY } from "./routinesCopy";
 import { themes } from "./theme/tokens";
 
 // Histórias com props fixas, ViewModel em memória ou dublê de IRoutineUseCases: nunca importam @/di.
@@ -19,7 +20,12 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 const noop = () => undefined;
 
 const baseArgs: RoutinesScreenContentProps = {
-  visibleRoutines: [...PROTOTYPE_ROUTINES],
+  visibleRoutines: PROTOTYPE_ROUTINES.slice(1),
+  otherDaysRoutines: [],
+  completedRoutines: [PROTOTYPE_ROUTINES[0]],
+  completedExpanded: false,
+  filter: "all",
+  routineCount: 3,
   totalCount: 3,
   doneTodayCount: 1,
   query: "",
@@ -27,6 +33,8 @@ const baseArgs: RoutinesScreenContentProps = {
   loading: false,
   errorKey: null,
   setQuery: fn(),
+  selectFilter: fn(),
+  toggleCompletedGroup: fn(),
   toggleDoneToday: fn(),
   deleteRoutine: fn(),
   undoDelete: fn(),
@@ -76,10 +84,10 @@ export const ListaLonga: Story = {
     ).flat(),
   },
 };
-export const Vazia: Story = { name: "3 · Sem rotinas", args: { visibleRoutines: [], totalCount: 0, doneTodayCount: 0 } };
+export const Vazia: Story = { name: "3 · Sem rotinas", args: { visibleRoutines: [], completedRoutines: [], routineCount: 0, totalCount: 0, doneTodayCount: 0 } };
 export const RotinaExcluida: Story = {
   name: "3.4 · Rotina excluída",
-  args: { visibleRoutines: PROTOTYPE_ROUTINES.slice(1), totalCount: 2, doneTodayCount: 0, lastDeleted: PROTOTYPE_ROUTINES[0] },
+  args: { completedRoutines: [], routineCount: 2, totalCount: 2, doneTodayCount: 0, lastDeleted: PROTOTYPE_ROUTINES[0] },
 };
 
 const InteractiveList = () => {
@@ -92,19 +100,30 @@ export const ForaDoDia: Story = {
   name: "3 · Rotina fora do dia (R6)",
   args: {
     visibleRoutines: [
-      ...PROTOTYPE_ROUTINES,
+      ...PROTOTYPE_ROUTINES.slice(1),
       { id: "sem-tarefas", title: "Alongamento rápido", icon: "general", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false },
-      PROTOTYPE_INACTIVE_ROUTINE,
     ],
+    otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE],
+    routineCount: 5,
+    totalCount: 4,
   },
+};
+/** #467: o grupo "Concluídas (N)" aberto, depois de "Outros dias". */
+export const ConcluidasAbertas: Story = {
+  name: "3 · Concluídas abertas (#467)",
+  args: { otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE], routineCount: 4, completedExpanded: true },
+};
+export const SemPendentes: Story = {
+  name: "3 · Filtro Pendentes vazio (#467)",
+  args: { visibleRoutines: [], completedRoutines: [], filter: "pending", totalCount: 1 },
 };
 
 export const ErroAoCarregar: Story = {
   name: "3 · Erro ao carregar",
-  args: { visibleRoutines: [], totalCount: 0, doneTodayCount: 0, errorKey: "error.load" },
+  args: { visibleRoutines: [], completedRoutines: [], routineCount: 0, totalCount: 0, doneTodayCount: 0, errorKey: "error.load" },
 };
 export const ErroAoSalvar: Story = { name: "3 · Erro ao salvar", args: { errorKey: "error.save" } };
-export const Carregando: Story = { name: "3 · Carregando (esqueleto)", args: { visibleRoutines: [], loading: true } };
+export const Carregando: Story = { name: "3 · Carregando (esqueleto)", args: { visibleRoutines: [], completedRoutines: [], routineCount: 0, loading: true } };
 
 /** Rotina que a história de edição carrega pelo dublê. */
 const STORY_AT = "2026-11-16T08:00:00-03:00";
@@ -157,6 +176,7 @@ const storyRoutineUseCases: IRoutineUseCases = {
   completeOccurrence: unsaved,
   reopenOccurrence: unsaved,
   toggleRoutineTask: unsaved,
+  addRoutineTask: unsaved,
   moveRoutineTaskUp: unsaved,
 };
 
@@ -227,8 +247,20 @@ export const DescartarAlteracoes: Story = {
   render: () => <NewRoutineScreenContent {...fixedForm({ discardVisible: true })} />,
 };
 
-const InteractiveDetails = ({ confirm = false, inactive = false, allDone = false }: { confirm?: boolean; inactive?: boolean; allDone?: boolean }) => {
-  const initial = allDone
+const InteractiveDetails = ({
+  confirm = false,
+  inactive = false,
+  allDone = false,
+  empty = false,
+}: {
+  confirm?: boolean;
+  inactive?: boolean;
+  allDone?: boolean;
+  empty?: boolean;
+}) => {
+  const initial = empty
+    ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: [] }
+    : allDone
     ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task) => ({ ...task, done: true })) }
     : PROTOTYPE_ROUTINE_DETAILS;
   const [state, actions] = useRoutineDetailsViewModel({ ...initial, activeToday: !inactive });
@@ -236,7 +268,23 @@ const InteractiveDetails = ({ confirm = false, inactive = false, allDone = false
 };
 export const Detalhe: Story = { name: "3.2 · Detalhe da rotina (interativa)", render: () => <InteractiveDetails /> };
 export const DetalheCompleto: Story = { name: "3.2 · Detalhe com 100% concluído (#220)", render: () => <InteractiveDetails allDone /> };
+export const DetalheSugestaoConcluir: Story = { name: "3.2 · Sugestão de concluir rotina (#494)", render: () => <InteractiveDetails allDone /> };
 export const DetalheForaDoDia: Story = { name: "3.2 · Detalhe fora do dia (R6)", render: () => <InteractiveDetails inactive /> };
+export const DetalheSemTarefas: Story = { name: "3.2 · Detalhe sem tarefas (#504)", render: () => <InteractiveDetails empty /> };
+export const DetalheAdicionandoTarefa: Story = {
+  name: "3.2 · Adicionando tarefa (#504)",
+  render: () => <InteractiveDetails />,
+  // O campo é aberto e preenchido pelas próprias ações: depois, dá para editar, adicionar e fechar.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: ROUTINES_COPY["details.tasks.add"] }));
+    const field = await canvas.findByLabelText(ROUTINES_COPY["details.tasks.draft"]);
+    await userEvent.type(field, "Listar dúvidas");
+    await userEvent.click(canvas.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.addLabel"] }));
+    await canvas.findByText(formatRoutinesCopy("details.tasks.draft.added", { name: "Listar dúvidas" }));
+    await userEvent.type(field, "Corrigir o simulado");
+  },
+};
 export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina", render: () => <InteractiveDetails confirm /> };
 
 const styles = StyleSheet.create({

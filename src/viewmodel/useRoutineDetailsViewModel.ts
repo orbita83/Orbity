@@ -35,9 +35,17 @@ export type RoutineDetailsState = {
   routine: RoutineDetails | null;
   completedCount: number;
   doneToday: boolean;
+  /** Todas as tarefas da rotina ativa de hoje foram marcadas, mas a ocorrência ainda está pendente (#494). */
+  suggestCompleteRoutine: boolean;
   confirmDeleteVisible: boolean;
   /** Aviso exibido quando o estudante toca num controle da rotina fora do dia dela (issue #344). */
   inactiveNotice: InactiveRoutineNotice | null;
+  /** Texto da tarefa nova; `null` com o campo fechado (#504). */
+  taskDraft: string | null;
+  /** Nome da última tarefa adicionada, para o aviso junto do campo. */
+  addedTaskTitle: string | null;
+  /** Muda a cada tarefa adicionada: duas com o mesmo nome também são anunciadas uma a uma. */
+  addedTaskCount: number;
   /** Categorias salvas no DataSource para resolver o ícone da rotina (issue #213). */
   categories?: readonly Category[];
   loading: boolean;
@@ -49,6 +57,12 @@ export type RoutineDetailsActions = {
   moveTaskUp: (index: number) => void;
   completeAll: () => void;
   undoAll: () => void;
+  /** Abre o campo de tarefa nova no próprio detalhe (#504). */
+  openTaskDraft: () => void;
+  setTaskDraft: (text: string) => void;
+  /** Grava a tarefa no fim da rotina e deixa o campo pronto para a próxima; numa falha, mantém o texto. */
+  submitTaskDraft: () => void;
+  closeTaskDraft: () => void;
   dismissInactiveNotice: () => void;
   requestDelete: () => void;
   cancelDelete: () => void;
@@ -80,6 +94,12 @@ const swapUp = <T,>(items: T[], index: number): T[] => {
   return next;
 };
 
+/**
+ * Campo de tarefa nova, ligado à rotina em que foi aberto: ao abrir outra rotina, ele não aparece nela.
+ * `opening` identifica cada abertura: um envio que termina depois não limpa o texto de um campo reaberto.
+ */
+type TaskDraft = { routineId: string; opening: number; text: string; addedTitle: string | null; addedCount: number };
+
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
 /**
@@ -107,6 +127,14 @@ export const useRoutineDetailsViewModel = (
   const [inactiveNotice, setInactiveNotice] = useState<InactiveRoutineNotice | null>(null);
   const [loading, setLoading] = useState(routineId !== null);
   const [errorKey, setErrorKey] = useState<RoutineDetailsErrorKey | null>(null);
+  const [draft, setDraft] = useState<TaskDraft | null>(null);
+  const currentDraft = draft !== null && draft.routineId === routine?.id ? draft : null;
+  const savingTask = useRef(false);
+  const draftOpening = useRef(0);
+  const shownRoutine = useRef(routineId);
+  const pendingActions = useRef(0);
+  // Uma tarefa foi gravada, mas a resposta chegou depois de outra leitura: a lista na tela pode estar sem ela.
+  const rereadNeeded = useRef(false);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
   const latestAction = useRef(0);
@@ -231,6 +259,8 @@ export const useRoutineDetailsViewModel = (
   useEffect(() => {
     // Invalida a recuperação de uma ação da rotina anterior, que traria os dados dela para esta tela (#468).
     latestAction.current += 1;
+    shownRoutine.current = routineId;
+    rereadNeeded.current = false;
   }, [routineId]);
 
   useEffect(() => {
@@ -250,15 +280,27 @@ export const useRoutineDetailsViewModel = (
       update: (current: RoutineDetails) => RoutineDetails,
       call: (id: string) => Promise<RoutineDetailsEntity>,
       checkInactiveOnValidationError = false,
-    ) => {
-      if (!routine) return;
+      rereadIfSuperseded = false,
+    ): Promise<boolean> => {
+      if (!routine) return Promise.resolve(false);
       setRoutine(update(routine));
-      if (isPrototypeMode) return;
+      if (isPrototypeMode) return Promise.resolve(true);
       const id = routine.id;
       const actionId = ++latestAction.current;
-      void track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome }) => {
+      pendingActions.current += 1;
+      return track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome, request }) => {
         const isCurrentAction = () => mounted.current && actionId === latestAction.current;
-        if (outcome === "ok" || !isCurrentAction()) return;
+        pendingActions.current -= 1;
+        if (rereadIfSuperseded && outcome === "ok" && shownRoutine.current === id && request !== latestRequest.current) {
+          rereadNeeded.current = true;
+        }
+        // Relê só depois da última ação pendente, para não desfazer na tela o que ainda está sendo gravado.
+        if (outcome === "ok" && rereadNeeded.current && pendingActions.current === 0 && mounted.current) {
+          rereadNeeded.current = false;
+          void loadRoutineDetails(id);
+        }
+        if (outcome === "ok") return true;
+        if (!isCurrentAction()) return false;
         // Depois de uma falha, recarrega o estado salvo; recargas por foco/dia aproveitam `latestLoad`,
         // mas qualquer nova ação invalida esta recuperação.
         void loadRoutineDetails(id).then((details) => {
@@ -274,6 +316,7 @@ export const useRoutineDetailsViewModel = (
             setErrorKey("error.save");
           }
         });
+        return false;
       });
     },
     [isPrototypeMode, loadRoutineDetails, routine, showInactiveNotice, track],
@@ -286,7 +329,7 @@ export const useRoutineDetailsViewModel = (
         showInactiveNotice(routine);
         return;
       }
-      act(
+      void act(
         (current) => ({ ...current, tasks: current.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)) }),
         (routineKey) => useCases.toggleRoutineTask(routineKey, id),
         true,
@@ -296,13 +339,51 @@ export const useRoutineDetailsViewModel = (
   );
 
   const moveTaskUp = useCallback(
-    (index: number) =>
-      act(
+    (index: number) => {
+      void act(
         (current) => ({ ...current, tasks: swapUp(current.tasks, index) }),
         (routineKey) => useCases.moveRoutineTaskUp(routineKey, index),
-      ),
+      );
+    },
     [act, useCases],
   );
+
+  const openTaskDraft = useCallback(() => {
+    if (routine) setDraft({ routineId: routine.id, opening: ++draftOpening.current, text: "", addedTitle: null, addedCount: 0 });
+  }, [routine]);
+
+  const setTaskDraft = useCallback((text: string) => {
+    setDraft((current) => (current ? { ...current, text } : current));
+  }, []);
+
+  const closeTaskDraft = useCallback(() => setDraft(null), []);
+
+  const submitTaskDraft = useCallback(() => {
+    const title = currentDraft?.text.trim() ?? "";
+    // Um toque repetido enquanto grava não cria a tarefa duas vezes.
+    if (!currentDraft || title === "" || savingTask.current) return;
+    const submitted = currentDraft;
+    savingTask.current = true;
+    void act(
+      // Só o protótipo mostra a tarefa na hora; no app, ela aparece quando o caso de uso confirma.
+      (current) =>
+        isPrototypeMode
+          ? { ...current, tasks: [...current.tasks, { id: `new-${current.tasks.length + 1}`, title, done: false }] }
+          : current,
+      (routineKey) => useCases.addRoutineTask(routineKey, title),
+      false,
+      true,
+    ).then((added) => {
+      savingTask.current = false;
+      if (!added) return;
+      // O que foi digitado enquanto gravava, ou num campo reaberto, continua nele.
+      setDraft((current) => {
+        if (current?.routineId !== submitted.routineId) return current;
+        const untouched = current.opening === submitted.opening && current.text === submitted.text;
+        return { ...current, text: untouched ? "" : current.text, addedTitle: title, addedCount: current.addedCount + 1 };
+      });
+    });
+  }, [act, currentDraft, isPrototypeMode, useCases]);
 
   const completeAll = useCallback(() => {
     if (!routine) return;
@@ -310,7 +391,7 @@ export const useRoutineDetailsViewModel = (
       showInactiveNotice(routine);
       return;
     }
-    act(
+    void act(
       (current) => ({ ...current, doneToday: true, tasks: current.tasks.map((task) => ({ ...task, done: true })) }),
       (routineKey) => useCases.completeOccurrence(routineKey),
       true,
@@ -323,7 +404,7 @@ export const useRoutineDetailsViewModel = (
       showInactiveNotice(routine);
       return;
     }
-    act(
+    void act(
       (current) => ({ ...current, doneToday: false, tasks: current.tasks.map((task) => ({ ...task, done: false })) }),
       (routineKey) => useCases.reopenOccurrence(routineKey),
       true,
@@ -341,7 +422,8 @@ export const useRoutineDetailsViewModel = (
     router.navigate(returnTo);
   }, [returnTo]);
 
-  // No Android, o botão voltar fecha a confirmação de exclusão ou volta para a tela de origem.
+  // No Android, o botão voltar fecha a confirmação de exclusão, depois o campo de tarefa nova, ou volta para a tela de origem.
+  const draftOpen = currentDraft !== null;
   useFocusEffect(
     useCallback(() => {
       if (Platform.OS !== "android") return;
@@ -350,11 +432,15 @@ export const useRoutineDetailsViewModel = (
           setConfirmDeleteVisible(false);
           return true;
         }
+        if (draftOpen) {
+          setDraft(null);
+          return true;
+        }
         handleBack();
         return true;
       });
       return () => subscription.remove();
-    }, [confirmDeleteVisible, handleBack]),
+    }, [confirmDeleteVisible, draftOpen, handleBack]),
   );
 
   const handleEdit = useCallback((id: string) => {
@@ -367,13 +453,23 @@ export const useRoutineDetailsViewModel = (
     router.navigate("/routines");
   }, []);
 
+  const completedCount = routine?.tasks.filter((task) => task.done).length ?? 0;
+  const doneToday = routine?.doneToday ?? false;
+  const suggestCompleteRoutine = Boolean(
+    routine && routine.activeToday && !doneToday && routine.tasks.length > 0 && completedCount === routine.tasks.length,
+  );
+
   return [
     {
       routine,
-      completedCount: routine?.tasks.filter((task) => task.done).length ?? 0,
-      doneToday: routine?.doneToday ?? false,
+      completedCount,
+      doneToday,
+      suggestCompleteRoutine,
       confirmDeleteVisible,
       inactiveNotice,
+      taskDraft: currentDraft?.text ?? null,
+      addedTaskTitle: currentDraft?.addedTitle ?? null,
+      addedTaskCount: currentDraft?.addedCount ?? 0,
       categories,
       loading,
       errorKey,
@@ -383,6 +479,10 @@ export const useRoutineDetailsViewModel = (
       moveTaskUp,
       completeAll,
       undoAll,
+      openTaskDraft,
+      setTaskDraft,
+      submitTaskDraft,
+      closeTaskDraft,
       dismissInactiveNotice,
       requestDelete: useCallback(() => setConfirmDeleteVisible(true), []),
       cancelDelete: useCallback(() => setConfirmDeleteVisible(false), []),

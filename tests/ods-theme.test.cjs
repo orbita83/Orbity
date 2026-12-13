@@ -208,3 +208,31 @@ for (let step = 450; step <= 550; step += 1) {
 console.log(`Porcentagem no meio da barra do Detalhe da rotina: ${barLabelLowest.toFixed(4)}:1`);
 assert.ok(barLabelLowest >= 4.5, 'Porcentagem da barra do Detalhe da rotina abaixo de 4,5:1');
 console.log('Moeda, cores de categoria e reflexo (1.4): OK');
+
+// Fundo de órbitas (#373): o texto do cabeçalho fica sobre o pico do brilho no canto de cima.
+const { orbitBackgroundTokens } = moduleExports;
+const glowPeak = mix(themes.cosmic.color.surface, orbitBackgroundTokens.glow, orbitBackgroundTokens.glowOpacity);
+for (const [label, foreground, minimum] of [
+  ['texto principal', themes.cosmic.color['on-surface'], 4.5],
+  ['texto secundário', themes.cosmic.color['on-surface-variant'], 4.5],
+  ['contorno de controle', themes.cosmic.color['border-control'], 3],
+  ['foco', themes.cosmic.color.focus, 3],
+]) {
+  const ratio = contrast(foreground, glowPeak);
+  assert.ok(ratio >= minimum, `Fundo de órbitas, ${label}: ${ratio}`);
+}
+// Os astros ficam parados enquanto o texto rola e crescem em telas largas (#508): o texto que passa por
+// cima deles, mesmo no pico do brilho, continua acima de 4,5:1.
+for (const body of [orbitBackgroundTokens.planet, orbitBackgroundTokens.moon]) {
+  const underText = mix(glowPeak, body, orbitBackgroundTokens.bodyOpacity);
+  for (const [label, foreground] of [
+    ['texto principal', themes.cosmic.color['on-surface']],
+    ['texto secundário', themes.cosmic.color['on-surface-variant']],
+  ]) {
+    const ratio = contrast(foreground, underText);
+    assert.ok(ratio >= 4.5, `Fundo de órbitas, ${label} sobre o astro ${body}: ${ratio}`);
+  }
+}
+assert.equal(orbitBackgroundTokens.lineOuter, '#232044');
+assert.equal(orbitBackgroundTokens.planet, themes.cosmic.color.focus);
+console.log(`Fundo de órbitas, texto secundário no pico do brilho: ${contrast(themes.cosmic.color['on-surface-variant'], glowPeak).toFixed(4)}:1`);

@@ -466,6 +466,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           categories: ICategoryDataSource;
           focusSessions: IFocusSessionDataSource;
           notifications: INotificationService;
+          dataVersion?: IDataVersionDataSource;
         }) =>
           new RoutineUseCases(
             deps.routines,
@@ -479,6 +480,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
             deps.focusSessions,
             deps.notifications,
             achievements,
+            deps.dataVersion,
           ),
         {
           routines: dataSources.routines,
@@ -490,6 +492,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           categories: dataSources.categories,
           focusSessions: dataSources.focusSessions,
           notifications: services.notifications,
+          dataVersion: dataSources.dataVersion,
         },
       ),
       categories: composeUseCase(

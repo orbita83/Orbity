@@ -16,7 +16,7 @@ Referências locais: [05-padroes.md](../05-padroes.md#4-gestão-de-tarefas-e-aç
 
 Aprovada no protótipo do Claude Design (página 0.4, telas Tarefas e Rotinas) em 04/12/2026. Substitui a anatomia da 1.3, que fica abaixo como histórico.
 
-1. **Cabeçalho da seleção:** sem fundo próprio (fica sobre o céu da tela), com `space.lg` acima (somado à área segura). Da esquerda para a direita:
+1. **Cabeçalho da seleção:** sem fundo próprio (fica sobre o fundo da tela), com `space.lg` acima (somado à área segura). Da esquerda para a direita:
    - "✕" de 48 dp, nome "Sair da seleção";
    - o número de selecionadas em `font.count` (32/40, 700, algarismos tabulares) seguido de "selecionada" ou "selecionadas" em `font.body` e `color.on-surface-variant`, numa região ao vivo educada. O número dá um pulo (`motion.selection.pop`) a cada mudança na seleção;
    - o botão de texto **Selecionar todas** (vira **Limpar** quando todas as visíveis estão marcadas), em `font.label` e `color.focus`, com alvo de 48 dp.

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
@@ -33,6 +34,13 @@ const baseProps = (overrides: Partial<RoutineDetailsScreenContentProps> = {}): R
   moveTaskUp: jest.fn(),
   completeAll: jest.fn(),
   undoAll: jest.fn(),
+  taskDraft: null,
+  addedTaskTitle: null,
+  addedTaskCount: 0,
+  openTaskDraft: jest.fn(),
+  setTaskDraft: jest.fn(),
+  submitTaskDraft: jest.fn(),
+  closeTaskDraft: jest.fn(),
   dismissInactiveNotice: jest.fn(),
   requestDelete: jest.fn(),
   cancelDelete: jest.fn(),
@@ -64,6 +72,69 @@ describe("RoutineDetailsScreenContent", () => {
 
     await fireEvent.press(secondUpButton);
     expect(props.moveTaskUp).toHaveBeenCalledWith(1);
+    expect(props.toggleTask).not.toHaveBeenCalled();
+  });
+
+  it("#493: tocar no nome marca ou desmarca a tarefa com um único checkbox acessível por linha e mantém a seta independente", async () => {
+    const props = baseProps({
+      routine: {
+        id: "r1",
+        title: "Rotina da manhã",
+        icon: "general",
+        days: [1, 3, 5],
+        tasks: [
+          { id: "t1", title: "Revisar resumos", done: false },
+          { id: "t2", title: "Resolver exercícios", done: true },
+        ],
+        activeToday: true,
+        doneToday: false,
+      },
+      completedCount: 1,
+    });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const checkboxes = screen.getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(2);
+    expect(checkboxes[0].props.accessibilityState).toMatchObject({ checked: false });
+    expect(checkboxes[1].props.accessibilityState).toMatchObject({ checked: true });
+
+    await fireEvent.press(screen.getByText("Revisar resumos"));
+    expect(props.toggleTask).toHaveBeenCalledWith("t1");
+
+    await fireEvent.press(screen.getByText("Resolver exercícios"));
+    expect(props.toggleTask).toHaveBeenCalledWith("t2");
+    expect(props.moveTaskUp).not.toHaveBeenCalled();
+  });
+
+  it("#493: fora dos dias da rotina, tocar no nome dispara toggleTask com a mesma dica acessível da bolinha", async () => {
+    const props = baseProps({
+      routine: {
+        id: "r1",
+        title: "Rotina da manhã",
+        icon: "general",
+        days: [6],
+        tasks: [{ id: "t1", title: "Revisar resumos", done: false }],
+        activeToday: false,
+        doneToday: false,
+      },
+    });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const checkbox = screen.getByRole("checkbox", {
+      name: formatRoutinesCopy("task.complete", { name: "Revisar resumos" }),
+    });
+    expect(checkbox.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
+
+    await fireEvent.press(screen.getByText("Revisar resumos"));
+    expect(props.toggleTask).toHaveBeenCalledWith("t1");
   });
 
   it("mostra o título fixo no topo e o nome da rotina só no card", async () => {
@@ -90,5 +161,94 @@ describe("RoutineDetailsScreenContent", () => {
     );
 
     expect(screen.getByRole("header", { name: ROUTINES_COPY["details.title"] })).toBeTruthy();
+  });
+
+  describe("#504: adicionar tarefas no próprio detalhe", () => {
+    const show = (overrides: Partial<RoutineDetailsScreenContentProps> = {}) => {
+      const props = baseProps(overrides);
+      return render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...props} />
+        </SafeAreaProvider>,
+      ).then(() => props);
+    };
+
+    it("o botão abre o campo, sem ir para a edição, também com tarefas na rotina", async () => {
+      const props = await show();
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.add"] }));
+      expect(props.openTaskDraft).toHaveBeenCalledTimes(1);
+      expect(props.onEdit).not.toHaveBeenCalled();
+    });
+
+    it("o campo aberto digita, adiciona pelo botão ou pelo teclado e fecha", async () => {
+      const props = await show({ taskDraft: "Listar dúvidas" });
+      const field = screen.getByLabelText(ROUTINES_COPY["details.tasks.draft"]);
+      expect(screen.queryByRole("button", { name: ROUTINES_COPY["details.tasks.add"] })).toBeNull();
+
+      await fireEvent.changeText(field, "Listar");
+      expect(props.setTaskDraft).toHaveBeenCalledWith("Listar");
+      await fireEvent(field, "submitEditing");
+      expect(props.submitTaskDraft).toHaveBeenCalledTimes(1);
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.addLabel"] }));
+      expect(props.submitTaskDraft).toHaveBeenCalledTimes(2);
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.closeLabel"] }));
+      expect(props.closeTaskDraft).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["cabe inteiro: mostra também os botões", 400, 1000 + 200 + 16 - 400],
+      ["não cabe: o campo tem prioridade", 120, 1000],
+      ["nem o campo cabe: mostra a entrada, no fim do campo", 60, 1000 + 80 - 60],
+    ])("com o teclado aberto, o bloco %s", async (_case, viewport, expected) => {
+      const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (options: { y: number }) => void }, "scrollTo");
+      await show({ taskDraft: "", addedTaskTitle: "Listar dúvidas", addedTaskCount: 1 });
+      const layout = (y: number, height: number) => ({ nativeEvent: { layout: { x: 0, y, width: 320, height } } });
+      // O evento sobe até quem mede: a rolagem, o bloco e o campo.
+      await fireEvent(screen.getByText("Rotina da manhã"), "layout", layout(0, viewport));
+      await fireEvent(screen.getByText(ROUTINES_COPY["details.tasks.draft.close"]), "layout", layout(1000, 200));
+      await fireEvent(screen.getByText(ROUTINES_COPY["details.tasks.draft"]), "layout", layout(0, 80));
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: expected }));
+    });
+
+    it("sem texto, Adicionar fica desabilitado; a última adicionada é anunciada", async () => {
+      await show({ taskDraft: "  ", addedTaskTitle: "Listar dúvidas" });
+      const add = screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.addLabel"] });
+      expect(add.props.accessibilityState.disabled).toBe(true);
+      const status = screen.getByText(formatRoutinesCopy("details.tasks.draft.added", { name: "Listar dúvidas" }));
+      expect(status.props.accessibilityLiveRegion).toBe("polite");
+    });
+  });
+
+  describe("#494: sugestão de concluir rotina quando todas as tarefas estão marcadas", () => {
+    it("exibe aviso acolhedor com liveRegion polite e botão que conclui a rotina", async () => {
+      const props = baseProps({ suggestCompleteRoutine: true, completedCount: 2 });
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...props} />
+        </SafeAreaProvider>,
+      );
+
+      const message = screen.getByText(ROUTINES_COPY["details.suggestComplete.message"]);
+      expect(message.props.accessibilityLiveRegion).toBe("polite");
+
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.suggestComplete.action"] }));
+      expect(props.completeAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("oculta a sugestão quando suggestCompleteRoutine é falso ou quando a rotina já está concluída", async () => {
+      const view = await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ suggestCompleteRoutine: false })} />
+        </SafeAreaProvider>,
+      );
+      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
+
+      await view.rerender(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ suggestCompleteRoutine: true, doneToday: true })} />
+        </SafeAreaProvider>,
+      );
+      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
+    });
   });
 });

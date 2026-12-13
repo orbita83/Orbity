@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TaskDetailsActions, TaskDetailsState, TaskMoment } from "../viewmodel/useTaskDetailsViewModel";
 import { CategoryTag } from "./components/CategoryTag";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { GradientSurface } from "./components/GradientSurface";
 import { IconTile } from "./components/IconTile";
 import { MaterialSymbol } from "./components/MaterialSymbol";
@@ -54,7 +54,7 @@ export const TaskDetailsScreenContent = ({
   if (!task) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <CosmicSky />
+        <OrbitBackground />
         <ScreenHeader
           title={TASKS_COPY["details.title"]}
           backLabel={TASKS_COPY["details.back"]}
@@ -102,7 +102,7 @@ export const TaskDetailsScreenContent = ({
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <CosmicSky />
+      <OrbitBackground />
       <ScreenHeader
         title={TASKS_COPY["details.title"]}
         backLabel={TASKS_COPY["details.back"]}

@@ -15,6 +15,7 @@ import { createStreakStar } from "@/model/entities/star";
 import type { Task } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IRoutineDataSource } from "@/model/datasources/iRoutineDataSource";
@@ -25,7 +26,7 @@ import type { DayChangeListener, IDayChangeService } from "@/model/services/iDay
 import type { INotificationService } from "@/model/services/iNotificationService";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
-import { validateCreateRoutineInput, validateUpdateRoutineInput } from "@/usecase/routineInputValidation";
+import { validateCreateRoutineInput, validateRoutineTaskTitle, validateUpdateRoutineInput } from "@/usecase/routineInputValidation";
 
 const defaultGenerateId = (): string => {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -53,7 +54,14 @@ export class RoutineUseCases implements IRoutineUseCases {
     private readonly focusSessionDataSource?: IFocusSessionDataSource,
     private readonly notificationService?: INotificationService,
     private readonly achievements?: IAchievementUseCases,
+    private readonly dataVersionDataSource?: IDataVersionDataSource,
   ) {}
+
+  dataVersion(): string | undefined {
+    const version = this.dataVersionDataSource?.current();
+    // O dia entra na versão: na virada, o estado de hoje muda sem nenhuma gravação.
+    return version === undefined ? undefined : `${version}|${this.clock.todayLocal().toString()}`;
+  }
 
   /**
    * O ícone é "general" ou uma categoria que existe (categorias.md, RF-0020). Sem o DataSource de
@@ -226,6 +234,22 @@ export class RoutineUseCases implements IRoutineUseCases {
     // Só a marcação do dia: não registra atividade (RN-0002, D1) nem mexe na ocorrência (R3).
     await this.routineDataSource.setTaskCheck(routineId, taskId, today, !checked);
     return this.loadDetails(routine, today);
+  }
+
+  async addRoutineTask(routineId: string, title: string): Promise<RoutineDetails> {
+    const normalizedTitle = validateRoutineTaskTitle(title);
+    const routine = await this.requireRoutine(routineId);
+    const tasks = await this.taskDataSource.listByRoutine(routineId);
+    const now = this.clock.now();
+    // Entra desmarcada, mesmo com a rotina já concluída hoje, como na edição (R11).
+    const position = tasks.reduce((last, task) => Math.max(last, task.position ?? -1), -1) + 1;
+    const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    await this.routineDataSource.update(updated, {
+      created: [this.newRoutineTask(routineId, normalizedTitle, position, now)],
+      updated: [],
+      deletedIds: [],
+    });
+    return this.loadDetails(updated, this.clock.todayLocal());
   }
 
   async moveRoutineTaskUp(routineId: string, index: number): Promise<RoutineDetails> {

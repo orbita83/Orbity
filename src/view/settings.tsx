@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { EditProfileNameModal } from "./components/EditProfileNameModal";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
@@ -24,7 +24,7 @@ export type SettingsScreenProps = {
 
 const SettingsContent = ({ viewModel, profileViewModel: profile }: Required<SettingsScreenProps>) => (
   <SafeAreaView style={styles.screen}>
-    <CosmicSky />
+    <OrbitBackground />
     <ScreenHeader title="Configurações" backLabel="Voltar ao início" onBack={viewModel.handleReturn} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.section}>

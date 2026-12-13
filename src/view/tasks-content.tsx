@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TaskFilter, TasksActions, TasksState } from "../viewmodel/useTasksViewModel";
 import { TaskCard } from "./components/TaskCard";
+import { CompletedGroupHeader } from "./components/CompletedGroupHeader";
 import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
@@ -11,11 +12,12 @@ import { FilterChips, type FilterChipOption } from "./components/FilterChips";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
 import { PrimaryButton } from "./components/PrimaryButton";
+import { SearchField } from "./components/SearchField";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
 import { resolveCategoryDisplay } from "./categoryCopy";
 import { TASKS_COPY, formatTasksCopy } from "./tasksCopy";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
@@ -40,8 +42,9 @@ export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice" | "c
     onOpenTask?: (id: string) => void;
   };
 
-// Estado vazio por filtro (ODS 1.3): sem registros, sem pendentes ou sem concluídas.
-const emptyCopyOf = (filter: TaskFilter, totalCount: number) => {
+// Estado vazio por filtro (ODS 1.3): sem registros, busca sem resultado (#477), sem pendentes ou sem concluídas.
+const emptyCopyOf = (filter: TaskFilter, totalCount: number, searching: boolean) => {
+  if (totalCount > 0 && searching) return { title: TASKS_COPY["noResults.title"], message: TASKS_COPY["noResults.message"] };
   if (totalCount === 0 || filter === "all") return { title: TASKS_COPY["empty.title"], message: TASKS_COPY["empty.message"] };
   return filter === "pending"
     ? { title: TASKS_COPY["empty.pending.title"], message: TASKS_COPY["empty.pending.message"] }
@@ -53,28 +56,6 @@ const summaryOf = (pendingCount: number, totalCount: number) => {
   if (pendingCount === 0) return TASKS_COPY["summary.allDone"];
   return pendingCount === 1 ? TASKS_COPY["summary.one"] : formatTasksCopy("summary.other", { n: pendingCount });
 };
-
-/**
- * Cabeçalho do grupo "Concluídas (N)" no fim de "Todos" (#406): fechado por padrão, abre e fecha a lista das
- * concluídas. Nada é apagado; o filtro "Concluídas" continua mostrando todas.
- */
-const CompletedGroupHeader = ({ count, expanded, onToggle }: { count: number; expanded: boolean; onToggle?: () => void }) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={formatTasksCopy("completedGroup.label", { n: count })}
-    accessibilityHint={TASKS_COPY["completedGroup.hint"]}
-    accessibilityState={{ expanded }}
-    onPress={onToggle}
-    style={({ pressed }) => [styles.groupHeader, pressed && styles.pressed]}
-  >
-    <Text allowFontScaling style={styles.groupTitle}>
-      {formatTasksCopy("completedGroup.title", { n: count })}
-    </Text>
-    <View style={expanded ? undefined : styles.chevronClosed}>
-      <MaterialSymbol name="expand_less" color={theme.color["on-surface-variant"]} size={theme.navbar.iconSize} />
-    </View>
-  </Pressable>
-);
 
 type TaskRow = TasksScreenContentProps["visibleTasks"][number];
 
@@ -95,6 +76,7 @@ export const TasksScreenContent = ({
   pendingCount,
   totalCount,
   filter,
+  query,
   selectionMode,
   selectedIds,
   allSelectedPinned,
@@ -107,6 +89,7 @@ export const TasksScreenContent = ({
   loading,
   errorKey,
   selectFilter,
+  setQuery,
   toggleCompleted,
   startSelection,
   toggleSelected,
@@ -160,16 +143,25 @@ export const TasksScreenContent = ({
   ];
   const renderRow = ({ item }: { item: ListRow }) => {
     if (item.kind === "task") return renderTask(item.task);
-    if (item.kind === "empty") return <EmptyOrbitState {...emptyCopyOf(filter, totalCount)} />;
-    return <CompletedGroupHeader count={completedTasks.length} expanded={completedExpanded} onToggle={toggleCompletedGroup} />;
+    if (item.kind === "empty") return <EmptyOrbitState {...emptyCopyOf(filter, totalCount, query.trim() !== "")} />;
+    return (
+      <CompletedGroupHeader
+        title={formatTasksCopy("completedGroup.title", { n: completedTasks.length })}
+        accessibilityLabel={formatTasksCopy("completedGroup.label", { n: completedTasks.length })}
+        accessibilityHint={TASKS_COPY["completedGroup.hint"]}
+        expanded={completedExpanded}
+        onToggle={toggleCompletedGroup}
+      />
+    );
   };
-  const showListTop = errorKey !== null || (loading && visibleTasks.length === 0);
+  const showSkeleton = loading && totalCount === 0;
+  const showListTop = errorKey !== null || showSkeleton;
   const closeMenu = () => setMenu(null);
   const [fabHeight, setFabHeight] = useState(0);
 
   return (
     <View style={styles.screen}>
-      <CosmicSky />
+      <OrbitBackground />
       {selectionMode ? (
         <ContextualHeader
           count={selectedCount}
@@ -191,6 +183,8 @@ export const TasksScreenContent = ({
         extraData={`${selectionKey}|${completedExpanded}|${filter}`}
         initialNumToRender={8}
         windowSize={7}
+        // Com o teclado da busca aberto, o primeiro toque já abre ou conclui a tarefa (#477).
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           {
@@ -217,6 +211,7 @@ export const TasksScreenContent = ({
                     </Text>
                   ) : null}
                 </View>
+                <SearchField label={TASKS_COPY.search} value={query} onChangeText={setQuery} />
                 <FilterChips
                   theme={theme}
                   filters={FILTERS}
@@ -239,7 +234,7 @@ export const TasksScreenContent = ({
                     <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
                   </View>
                 ) : null}
-                {loading && visibleTasks.length === 0 ? <SkeletonCards accessibilityLabel={TASKS_COPY.loading} /> : null}
+                {showSkeleton ? <SkeletonCards accessibilityLabel={TASKS_COPY.loading} /> : null}
               </View>
             ) : null}
           </View>
@@ -373,18 +368,6 @@ const styles = StyleSheet.create({
   header: { gap: theme.space.md, paddingBottom: theme.space.md },
   listTop: { gap: theme.space.sm },
   separator: { height: theme.space.sm },
-  groupHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: theme.target.minSize,
-    marginTop: theme.space.sm,
-    paddingHorizontal: theme.primitive["space-4"],
-    borderRadius: theme.radius.md,
-  },
-  groupTitle: { ...theme.font.label, color: theme.color["on-surface-variant"] },
-  chevronClosed: { transform: [{ rotate: "180deg" }] },
-  pressed: { opacity: theme.motion.opacityPressed },
   errorCard: {
     gap: theme.space.md,
     padding: theme.space.md,
