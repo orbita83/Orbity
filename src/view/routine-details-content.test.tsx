@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
-import { ROUTINES_COPY, formatRoutinesCopy } from "@/view/routinesCopy";
+import { formatRoutinesCopy, ROUTINES_COPY } from "@/view/routinesCopy";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -70,6 +70,32 @@ describe("RoutineDetailsScreenContent", () => {
 
     await fireEvent.press(secondUpButton);
     expect(props.moveTaskUp).toHaveBeenCalledWith(1);
+  });
+
+  it("mostra o título fixo no topo e o nome da rotina só no card", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...baseProps()} />
+      </SafeAreaProvider>,
+    );
+
+    expect(screen.getByRole("header", { name: ROUTINES_COPY["details.title"] })).toBeTruthy();
+    expect(screen.getAllByText("Rotina da manhã")).toHaveLength(1);
+    expect(screen.getByRole("header", { name: "Rotina da manhã" })).toBeTruthy();
+  });
+
+  it.each([
+    ["carregando", { routine: null, loading: true }],
+    ["com erro", { routine: null, errorKey: "error.load" as const }],
+    ["indisponível", { routine: null }],
+  ])("mantém o título fixo %s", async (_state, overrides) => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...baseProps(overrides)} />
+      </SafeAreaProvider>,
+    );
+
+    expect(screen.getByRole("header", { name: ROUTINES_COPY["details.title"] })).toBeTruthy();
   });
 
   describe("#504: adicionar tarefas no próprio detalhe", () => {

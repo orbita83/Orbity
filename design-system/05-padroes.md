@@ -118,6 +118,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 ### Detalhe da rotina (1.4)
 
 - **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Detalhe da rotina", em 04/12/2026. O restante da tela segue a 1.3 (resumo, contador, setas de reordenar, círculos de concluir, Excluir rotina com confirmação).
+- **Topo:** seta de voltar e o título fixo "Rotina", também ao carregar e no erro, como "Tarefa" no detalhe da tarefa. O nome da rotina fica só no card de resumo, com papel de cabeçalho (#476).
 - **Progresso:** a [barra com luz líquida](04-componentes/barra-progresso.md#barra-com-luz-líquida-progressbar-14), que anda em `motion.progress.fill` quando um passo é concluído ou desmarcado.
 - **Rotina de hoje concluída:** o aviso entra com um esmaecer de `motion.duration.medium` e é anunciado sem mover o foco.
 - **Rodapé:** **Marcar como concluída** com o reflexo de formulário (`effect.shine.period-form`); fora dos dias da rotina, desabilitado e sem reflexo.
@@ -180,7 +181,8 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
-| **Carregando** | Esqueleto (*skeleton*) estrutural dos cards da rotina | `color.surface`, `radius.lg`, `motion.duration.short` |
+| **Carregando** | Esqueleto (*skeleton*) estrutural dos cards da rotina, também ao passar de uma rotina para outra no detalhe, sem mostrar a anterior (#468) | `color.surface`, `radius.lg`, `motion.duration.short` |
+| **Erro** | Cartão com a mensagem. Na lista, **Tentar novamente** só aparece na falha de leitura, sem o planeta de lista vazia; na falha ao salvar, fica só a mensagem (#468). No detalhe, o cartão mostra **Tentar novamente** em qualquer falha, que relê a rotina (o mesmo ajuste da lista fica para a #503) | `color.error` no ícone, `color.on-surface` no texto, `color.surface-variant`, `color.border-subtle` |
 | **Vazio** | "Nenhuma tarefa nesta rotina" com **Adicionar tarefas**, que abre o campo na própria tela (#504) | `font.body-sm`, `color.action-subtle`, `color.border-control`, `font.label`, `space.sm` |
 | **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `strike.*`, `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 

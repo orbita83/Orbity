@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { CategoryChooser } from "@/view/components/CategoryChooser";
 import { CheckCircle } from "@/view/components/CheckCircle";
 import { ScreenHeader } from "@/view/components/ScreenHeader";
 import { TextField } from "@/view/components/TextField";
+import { themes } from "@/view/theme/tokens";
 
 describe("CheckCircle", () => {
   it("anuncia o estado e alterna ao tocar", async () => {
@@ -73,5 +75,24 @@ describe("TextField", () => {
   it("repassa autoComplete para o TextInput", async () => {
     await render(<TextField label="Nome do estudante" autoComplete="name" value="" onChangeText={jest.fn()} />);
     expect(screen.getByLabelText("Nome do estudante").props.autoComplete).toBe("name");
+  });
+});
+
+describe("CategoryChooser", () => {
+  it("#423: mantém espaçamento mínimo de 8 dp entre os botões de categoria", async () => {
+    await render(
+      <CategoryChooser
+        accessibilityLabel="Categoria"
+        options={[
+          { id: "", label: "Sem categoria", symbol: "label" },
+          { id: "math", label: "Matemática", symbol: "calculate" },
+        ]}
+        selectedId=""
+        onSelect={jest.fn()}
+      />,
+    );
+
+    const group = screen.getByRole("radio", { name: "Sem categoria" }).parent;
+    expect(StyleSheet.flatten(group?.props.style).gap).toBe(themes.cosmic.space.sm);
   });
 });

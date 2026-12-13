@@ -41,6 +41,11 @@ jest.mock("expo-router", () => ({
   },
   useLocalSearchParams: () => mockParams,
 }));
+const mockRequestRoutineDeletion = jest.fn();
+jest.mock("@/viewmodel/useRoutinesViewModel", () => ({
+  ...jest.requireActual<typeof import("@/viewmodel/useRoutinesViewModel")>("@/viewmodel/useRoutinesViewModel"),
+  requestRoutineDeletion: (...args: unknown[]) => mockRequestRoutineDeletion(...args),
+}));
 const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
 
 beforeEach(() => {
@@ -148,6 +153,62 @@ describe("useRoutineDetailsViewModel (caso de uso)", () => {
     await waitFor(() => expect(result.current[0].doneToday).toBe(false));
   });
 
+  it("#468: ao abrir outra rotina, mostra o carregamento e nada da anterior até ela chegar", async () => {
+    const { useCases } = createUseCases();
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [2], tasks: [] });
+    const { result, rerender } = await renderHook(({ id }: { id: string }) => useRoutineDetailsViewModel(id, useCases), {
+      initialProps: { id: second.id },
+    });
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Inglês"));
+    // Terça: fora do dia, o toque deixa um aviso; a confirmação de exclusão também fica aberta.
+    await act(async () => result.current[1].completeAll());
+    await act(async () => result.current[1].requestDelete());
+    expect(result.current[0].inactiveNotice).not.toBeNull();
+
+    const read = useCases.getRoutine.bind(useCases);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    jest.spyOn(useCases, "getRoutine").mockImplementation((id) => gate.then(() => read(id)));
+    await rerender({ id: "id-1" });
+    expect(result.current[0]).toMatchObject({
+      routine: null,
+      loading: true,
+      errorKey: null,
+      inactiveNotice: null,
+      confirmDeleteVisible: false,
+    });
+
+    await act(async () => release());
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Matemática"));
+    expect(result.current[0].loading).toBe(false);
+  });
+
+  it("#468: a falha de uma ação da rotina anterior não traz os dados dela para a nova", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    let fail: () => void = () => undefined;
+    jest.spyOn(useCases, "completeOccurrence").mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new DataSourceError());
+      }),
+    );
+    const { result, rerender } = await renderHook(({ id }: { id: string }) => useRoutineDetailsViewModel(id, useCases), {
+      initialProps: { id: first.id },
+    });
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Matemática"));
+    await act(async () => result.current[1].completeAll());
+
+    await rerender({ id: second.id });
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Inglês"));
+    await act(async () => fail());
+    expect(result.current[0].routine?.title).toBe("Inglês");
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
   it("issue #210: detalhe aberto na virada do dia desmarca as tarefas e atualiza o estado de hoje (R2)", async () => {
     const { useCases, dayChange, setDay } = createUseCases("2026-11-16"); // segunda
     await useCases.createRoutine({ title: "Matemática", days: [1, 2], tasks: ["Revisar", "Resolver"] });
@@ -219,7 +280,8 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     result.current[1].handleEdit("r1");
     expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/new-routine", params: { id: "r1" } });
     result.current[1].handleDeleted("r1");
-    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routines", params: { deleted: "r1" } });
+    expect(mockNavigate).toHaveBeenLastCalledWith("/routines");
+    expect(mockRequestRoutineDeletion).toHaveBeenCalledWith("r1");
   });
 
   it("recarrega quando a tela ganha foco", async () => {

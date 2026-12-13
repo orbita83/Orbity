@@ -6,7 +6,7 @@ import { createDefaultCategories, type Category } from "@/model/entities/categor
 import type { NextActiveDay, RoutineIcon, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
 import { ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
-import { INACTIVE_NOTICE_MS, type InactiveRoutineNotice } from "./useRoutinesViewModel";
+import { INACTIVE_NOTICE_MS, requestRoutineDeletion, type InactiveRoutineNotice } from "./useRoutinesViewModel";
 
 export type RoutineTaskItem = { id: string; title: string; done: boolean };
 
@@ -128,6 +128,18 @@ export const useRoutineDetailsViewModel = (
   const latestAction = useRef(0);
   const latestLoad = useRef<Promise<RoutineDetails | null>>(Promise.resolve(null));
 
+  // A tela continua montada entre uma rotina e outra: ao trocar o `id` da rota, volta ao carregamento
+  // antes de desenhar, sem dados, erro, aviso ou confirmação da rotina anterior (#468).
+  const [shownRoutineId, setShownRoutineId] = useState(routineId);
+  if (shownRoutineId !== routineId) {
+    setShownRoutineId(routineId);
+    setRoutine(isPrototypeMode ? resolvedSource : null);
+    setErrorKey(null);
+    setInactiveNotice(null);
+    setConfirmDeleteVisible(false);
+    setLoading(routineId !== null);
+  }
+
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -231,6 +243,11 @@ export const useRoutineDetailsViewModel = (
     );
     await loadRoutineDetails(routineId);
   }, [loadRoutineDetails, routineId, useCases]);
+
+  useEffect(() => {
+    // Invalida a recuperação de uma ação da rotina anterior, que traria os dados dela para esta tela (#468).
+    latestAction.current += 1;
+  }, [routineId]);
 
   useEffect(() => {
     void reload();
@@ -405,7 +422,8 @@ export const useRoutineDetailsViewModel = (
   }, [params.from]);
 
   const handleDeleted = useCallback((id: string) => {
-    router.navigate({ pathname: "/routines", params: { deleted: id } });
+    requestRoutineDeletion(id);
+    router.navigate("/routines");
   }, []);
 
   return [
