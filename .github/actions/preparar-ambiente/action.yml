@@ -1,0 +1,19 @@
+name: Preparar ambiente
+description: Instala o Node.js, o npm do packageManager e as dependências do projeto.
+
+runs:
+  using: composite
+  steps:
+    - name: Configurar Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+
+    - name: Configurar npm do packageManager
+      shell: bash
+      run: npm install --global "$(node -p "require('./package.json').packageManager")"
+
+    - name: Instalar dependências
+      shell: bash
+      run: npm ci

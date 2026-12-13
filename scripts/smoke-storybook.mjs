@@ -10,12 +10,15 @@
  */
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+import { availableParallelism } from "node:os";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
 const root = resolve(process.argv[2] ?? "storybook-static");
 /** Tempo máximo para uma história terminar de renderizar. */
 const STORY_TIMEOUT_MS = 15000;
+/** Histórias abertas ao mesmo tempo, cada uma num contexto próprio do navegador. */
+const PARALLEL_PAGES = Math.min(4, availableParallelism());
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -53,11 +56,15 @@ const index = await (await fetch(`${base}/index.json`)).json();
 const stories = Object.values(index.entries).filter((entry) => entry.type === "story");
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
-const failures = [];
+// Indexadas pela ordem das histórias, para o relatório não depender de qual página terminou antes.
+const results = new Array(stories.length);
+let next = 0;
 
-try {
-  for (const story of stories) {
+async function openStories() {
+  const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  while (next < stories.length) {
+    const position = next++;
+    const story = stories[position];
     await page.goto(`${base}/iframe.html?id=${story.id}&viewMode=story`, { waitUntil: "load" });
     // Espera o ciclo da história terminar (renderização e play), não só o sb-show-main, que o Storybook
     // liga antes de o renderer acabar. Erros de carregamento aparecem pela tela de erro do <body>.
@@ -80,14 +87,19 @@ try {
         status === "error"
           ? ((await page.locator("#error-message").textContent().catch(() => "")) ?? "").trim()
           : `não renderizou em ${STORY_TIMEOUT_MS / 1000} s`;
-      failures.push(`${story.title} › ${story.name} (${story.id}): ${message}`);
+      results[position] = `${story.title} › ${story.name} (${story.id}): ${message}`;
     }
   }
+}
+
+try {
+  await Promise.all(Array.from({ length: PARALLEL_PAGES }, openStories));
 } finally {
   await browser.close();
   server.close();
 }
 
+const failures = results.filter(Boolean);
 if (failures.length > 0) {
   console.error(`${failures.length} de ${stories.length} histórias falharam ao abrir:`);
   for (const failure of failures) console.error(`  - ${failure}`);
