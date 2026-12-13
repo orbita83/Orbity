@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RoutineDetailsActions, RoutineDetailsState } from "../viewmodel/useRoutineDetailsViewModel";
 import { CheckCircleMark } from "./components/CheckCircle";
-import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { GradientSurface } from "./components/GradientSurface";
 import { IconTile } from "./components/IconTile";
 import { MaterialSymbol, type MaterialSymbolName } from "./components/MaterialSymbol";
@@ -23,6 +23,7 @@ import {
   formatInactiveRoutineNotice,
   formatRoutineReturn,
   formatRoutinesCopy,
+  taskCountLabel,
 } from "./routinesCopy";
 import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
@@ -505,26 +506,34 @@ export const RoutineDetailsScreenContent = ({
         </View>
       </SafeInputArea>
 
-      <ConfirmDialog
+      <DeleteConfirmSheet
         visible={confirmDeleteVisible}
-        icon="delete_outline"
-        title={formatRoutinesCopy("delete.title", { name: routine.title })}
-        message={total === 1 ? ROUTINES_COPY["delete.message.one"] : formatRoutinesCopy("delete.message.other", { n: total })}
-        cancelLabel={ROUTINES_COPY["delete.cancel"]}
-        confirmLabel={ROUTINES_COPY["delete.confirm"]}
+        title={ROUTINES_COPY["sheet.title.one"]}
+        message={
+          total === 0
+            ? ROUTINES_COPY["sheet.message.none"]
+            : total === 1
+              ? ROUTINES_COPY["sheet.message.one"]
+              : formatRoutinesCopy("sheet.message.other", { n: total })
+        }
+        items={[
+          {
+            key: routine.id,
+            title: routine.title,
+            detail: taskCountLabel(total),
+            icon: getRoutineIconSymbol(routine.icon, categories),
+            hue: getRoutineIconHue(routine.icon, categories),
+          },
+        ]}
+        itemsLabel={ROUTINES_COPY["sheet.items"]}
+        cancelLabel={ROUTINES_COPY["sheet.cancel"]}
+        confirmLabel={ROUTINES_COPY["sheet.confirm"]}
         onCancel={cancelDelete}
         onConfirm={() => {
           cancelDelete();
           onDeleted(routine.id);
         }}
-      >
-        <View style={styles.note}>
-          <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
-          <Text allowFontScaling style={styles.noteText}>
-            {ROUTINES_COPY["delete.note"]}
-          </Text>
-        </View>
-      </ConfirmDialog>
+      />
     </View>
   );
 };
@@ -697,17 +706,6 @@ const styles = StyleSheet.create({
   // Fora do dia o botão continua acionável: usa contorno tracejado e texto secundário sólido (7,80:1 / 3,46:1) em vez de opacidade reduzida.
   secondaryInactive: { borderStyle: "dashed" },
   secondaryLabelInactive: { color: theme.color["on-surface-variant"] },
-  note: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.space.md,
-    padding: theme.space.md,
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-    backgroundColor: theme.navbar.bg,
-  },
-  noteText: { ...theme.font["body-sm"], color: theme.color["on-surface"], flex: 1 },
   // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md; WCAG 1.4.1).
   alert: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   alertText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
