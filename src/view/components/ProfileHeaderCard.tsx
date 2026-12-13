@@ -62,11 +62,11 @@ export const ProfileHeaderCard = ({
       </View>
       <View style={styles.texts}>
         {hasName ? (
-          <Text allowFontScaling numberOfLines={1} style={styles.name}>
+          <Text allowFontScaling style={styles.name}>
             {name}
           </Text>
         ) : (
-          <Text allowFontScaling numberOfLines={1} style={styles.namePrompt}>
+          <Text allowFontScaling style={styles.namePrompt}>
             {EMPTY_NAME_PROMPT}
           </Text>
         )}

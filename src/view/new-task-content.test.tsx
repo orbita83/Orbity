@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { NewTaskScreenContent, type NewTaskScreenContentProps } from "@/view/new-task-content";
@@ -112,5 +113,22 @@ describe("NewTaskScreenContent", () => {
     expect(backButton).toBeTruthy();
     await fireEvent.press(backButton);
     expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("#418: container de períodos usa flexWrap wrap para não esmagar texto ampliado", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewTaskScreenContent
+          {...baseProps({
+            selectedDay: { value: "03/12/2026", offset: 0, weekday: 4, day: 3, month: 12 },
+            startMinutes: null,
+          })}
+        />
+      </SafeAreaProvider>,
+    );
+
+    const morningButton = screen.getByRole("button", { name: /Manhã/ });
+    const periodsContainer = morningButton.parent;
+    expect(StyleSheet.flatten(periodsContainer?.props.style).flexWrap).toBe("wrap");
   });
 });

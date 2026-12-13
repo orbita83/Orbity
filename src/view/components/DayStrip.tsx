@@ -79,8 +79,9 @@ export const DayStrip = ({ accessibilityLabel, chips, inset = 0 }: DayStripProps
 const styles = StyleSheet.create({
   row: { gap: theme.space.sm, paddingVertical: theme.primitive["space-4"] / 2, paddingRight: theme.space.md },
   chip: {
-    width: theme.size.dayChipWidth,
+    minWidth: theme.size.dayChipWidth,
     minHeight: theme.size.dayChipHeight,
+    paddingHorizontal: theme.space.sm,
     alignItems: "center",
     justifyContent: "center",
     gap: theme.primitive["space-4"] / 2,

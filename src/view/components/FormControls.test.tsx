@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { CategoryChooser } from "@/view/components/CategoryChooser";
 import { CheckCircle } from "@/view/components/CheckCircle";
+import { DayStrip } from "@/view/components/DayStrip";
 import { ScreenHeader } from "@/view/components/ScreenHeader";
 import { TextField } from "@/view/components/TextField";
 import { themes } from "@/view/theme/tokens";
@@ -75,6 +76,31 @@ describe("TextField", () => {
   it("repassa autoComplete para o TextInput", async () => {
     await render(<TextField label="Nome do estudante" autoComplete="name" value="" onChangeText={jest.fn()} />);
     expect(screen.getByLabelText("Nome do estudante").props.autoComplete).toBe("name");
+  });
+});
+
+describe("DayStrip", () => {
+  it("#418: chips usam minWidth sem width fixa para expandir com texto ampliado", async () => {
+    await render(
+      <DayStrip
+        accessibilityLabel="Dia"
+        chips={[
+          {
+            key: "tomorrow",
+            top: "Amanhã",
+            main: "4",
+            accessibilityLabel: "Amanhã, 4 de dezembro",
+            selected: false,
+            onPress: jest.fn(),
+          },
+        ]}
+      />,
+    );
+
+    const chip = screen.getByRole("radio", { name: "Amanhã, 4 de dezembro" });
+    const flatStyle = StyleSheet.flatten(chip.props.style);
+    expect(flatStyle.minWidth).toBe(themes.cosmic.size.dayChipWidth);
+    expect(flatStyle.width).toBeUndefined();
   });
 });
 
