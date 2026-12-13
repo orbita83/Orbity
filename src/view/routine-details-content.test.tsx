@@ -155,4 +155,37 @@ describe("RoutineDetailsScreenContent", () => {
       expect(status.props.accessibilityLiveRegion).toBe("polite");
     });
   });
+
+  describe("#494: sugestão de concluir rotina quando todas as tarefas estão marcadas", () => {
+    it("exibe aviso acolhedor com liveRegion polite e botão que conclui a rotina", async () => {
+      const props = baseProps({ suggestCompleteRoutine: true, completedCount: 2 });
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...props} />
+        </SafeAreaProvider>,
+      );
+
+      const message = screen.getByText(ROUTINES_COPY["details.suggestComplete.message"]);
+      expect(message.props.accessibilityLiveRegion).toBe("polite");
+
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.suggestComplete.action"] }));
+      expect(props.completeAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("oculta a sugestão quando suggestCompleteRoutine é falso ou quando a rotina já está concluída", async () => {
+      const view = await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ suggestCompleteRoutine: false })} />
+        </SafeAreaProvider>,
+      );
+      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
+
+      await view.rerender(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ suggestCompleteRoutine: true, doneToday: true })} />
+        </SafeAreaProvider>,
+      );
+      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
+    });
+  });
 });

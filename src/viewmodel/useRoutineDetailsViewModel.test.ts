@@ -675,3 +675,57 @@ describe("useRoutineDetailsViewModel (#504, adicionar tarefa)", () => {
     }
   });
 });
+
+describe("useRoutineDetailsViewModel (#494, sugestão de concluir rotina)", () => {
+  it("sugere concluir ao marcar a última tarefa sem concluir automaticamente (R3) e some ao desmarcar ou concluir", async () => {
+    const { useCases, dailyActivity } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Ler", "Praticar"] });
+    const { result } = await renderHook(() => useRoutineDetailsViewModel(routine.id, useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+    const [first, second] = result.current[0].routine!.tasks;
+
+    await act(async () => result.current[1].toggleTask(first.id));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(1));
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+
+    await act(async () => result.current[1].toggleTask(second.id));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(2));
+    expect(result.current[0].suggestCompleteRoutine).toBe(true);
+    // R3: marcar todas as tarefas não conclui a rotina nem registra o dia na sequência.
+    expect(result.current[0].doneToday).toBe(false);
+    expect(await dailyActivity.listDays()).toEqual([]);
+
+    // Desmarcar uma tarefa oculta a sugestão.
+    await act(async () => result.current[1].toggleTask(first.id));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(1));
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+
+    // Marcar novamente reexibe a sugestão; concluir a rotina oculta a sugestão e registra o dia.
+    await act(async () => result.current[1].toggleTask(first.id));
+    await waitFor(() => expect(result.current[0].suggestCompleteRoutine).toBe(true));
+
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+    expect((await dailyActivity.listDays()).map(String)).toEqual(["2026-11-16"]);
+  });
+
+  it("não sugere concluir para rotina sem tarefas ou fora do dia", async () => {
+    const { result: emptyResult } = await renderHook(() =>
+      useRoutineDetailsViewModel({ ...PROTOTYPE_ROUTINE_DETAILS, tasks: [], activeToday: true, doneToday: false }),
+    );
+    expect(emptyResult.current[0].suggestCompleteRoutine).toBe(false);
+
+    const { result: inactiveResult } = await renderHook(() =>
+      useRoutineDetailsViewModel({
+        ...PROTOTYPE_ROUTINE_DETAILS,
+        tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task) => ({ ...task, done: true })),
+        activeToday: false,
+        doneToday: false,
+      }),
+    );
+    expect(inactiveResult.current[0].suggestCompleteRoutine).toBe(false);
+  });
+});
