@@ -1,10 +1,10 @@
 # Botão flutuante estendido (ExtendedFab)
 
-Origem no sistema base: Material 3, Extended FAB. Situação: Adaptado. Motivo da adaptação: manter o visual do [botão primário](botao.md) do Orbity (em vez do contêiner tonal do Material) e ancorar a ação principal da lista acima da barra de abas, sempre à vista com a lista rolada (#408, decisão do operador em 11/12/2026).
+Origem no sistema base: Material 3, Extended FAB. Situação: Adaptado. Motivo da adaptação: manter o visual do [botão primário](botao.md) do Orbity (em vez do contêiner tonal do Material) e ancorar a ação principal da lista acima da barra de abas, sempre à vista com a lista rolada (#408, decisão do operador em 11/12/2026). Desde a #460, Rotinas usa o mesmo botão.
 
 ## Quando usar
 
-- Para a ação principal de uma lista longa que o estudante rola, como **Nova tarefa** na aba Tarefas.
+- Para a ação principal de uma lista longa que o estudante rola, como **Nova tarefa** na aba Tarefas e **Nova rotina** na aba Rotinas.
 - Um só por tela, no canto inferior direito.
 
 ## Quando não usar
@@ -24,7 +24,7 @@ Origem no sistema base: Material 3, Extended FAB. Situação: Adaptado. Motivo d
 
 | Variante | Uso | Tokens |
 | --- | --- | --- |
-| Estendido com ícone e texto | Nova tarefa | Os do botão primário, mais `shadow.dock` e `space.md` de afastamento |
+| Estendido com ícone e texto | Nova tarefa e Nova rotina | Os do botão primário, mais `shadow.dock` e `space.md` de afastamento |
 
 ## Estados
 
@@ -40,7 +40,7 @@ Origem no sistema base: Material 3, Extended FAB. Situação: Adaptado. Motivo d
 
 - Alvo de toque mínimo: 48 dp (`button.min-height` e `button.min-width`); a altura cresce com o texto ampliado.
 - Contraste: `button.label` sobre `button.bg`, o mesmo par do botão primário ([06-acessibilidade.md](../06-acessibilidade.md)).
-- Leitor de tela: anuncia o texto visível ("Nova tarefa") e o papel botão.
+- Leitor de tela: anuncia o texto visível ("Nova tarefa" ou "Nova rotina") e o papel botão.
 - A lista ganha `size.dock-clearance` de espaço no fim, para o último card não ficar atrás do botão. O `Snackbar` sobe acima dele enquanto ele está à vista.
 
 ## Faça e evite
