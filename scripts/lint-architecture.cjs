@@ -28,6 +28,7 @@ const PLANET_THREE_FILES = [
   "src/view/planets/planetTextures.ts",
 ];
 const PLANET_WEBVIEW_FILE = "src/view/planets/planet-scene.tsx";
+const WIDGET_DIRECTORY = "src/view/widgets/";
 const PLANET_WEBGL_TRY_FILES = [
   "src/view/planets/mountPlanetCanvas.ts",
   "src/view/planets/planetWebEntry.ts",
@@ -190,6 +191,8 @@ function checkPackage(layer, file, pkg, node) {
   // O renderizador WebGL do Cosmos é a única fronteira DOM/WebView da apresentação.
   if (layer === "view" && PLANET_THREE_FILES.includes(file) && pkg === "three") return;
   if (layer === "view" && file === PLANET_WEBVIEW_FILE && pkg === "react-native-webview") return;
+  // Restrição do ADR-0007: só os widgets da tela inicial importam react-native-android-widget.
+  if (layer === "view" && file.startsWith(WIDGET_DIRECTORY) && pkg === "react-native-android-widget") return;
   if (allowed && !allowed.includes(pkg)) {
     return `Pacote "${pkg}" fora das dependências permitidas em "${layer}/".`;
   }

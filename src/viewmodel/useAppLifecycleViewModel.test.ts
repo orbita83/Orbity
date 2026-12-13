@@ -115,6 +115,43 @@ describe("useAppLifecycleViewModel", () => {
     expect(appState.remove).toHaveBeenCalledTimes(1);
   });
 
+  it("issue #282: redesenha os widgets ao abrir e quando o app vai para o segundo plano", async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    const remove = jest.fn();
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove };
+    });
+    const refreshWidgets = jest.fn(async () => undefined);
+    const emit = (state: AppStateStatus) => listeners.forEach((listener) => listener(state));
+
+    const { unmount } = await renderHook(() => useAppLifecycleViewModel(createNotificationUseCases(), refreshWidgets));
+    expect(refreshWidgets).toHaveBeenCalledTimes(1);
+
+    await act(async () => emit("active"));
+    expect(refreshWidgets).toHaveBeenCalledTimes(1);
+
+    await act(async () => emit("background"));
+    expect(refreshWidgets).toHaveBeenCalledTimes(2);
+
+    await unmount();
+    expect(remove).toHaveBeenCalledTimes(2);
+  });
+
+  it("issue #282: uma falha ao redesenhar os widgets não derruba a raiz", async () => {
+    const refreshWidgets = jest.fn(async () => {
+      throw new Error("launcher indisponível");
+    });
+
+    const { result } = await renderHook(() => useAppLifecycleViewModel(createNotificationUseCases(), refreshWidgets));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(refreshWidgets).toHaveBeenCalledTimes(1);
+    expect(result.current).toEqual([{}, {}]);
+  });
+
   it("issue #293: reagenda como exato o lembrete futuro quando o estudante permite alarmes exatos", async () => {
     const appState = captureAppState();
     const notifications = new FakeNotificationService();

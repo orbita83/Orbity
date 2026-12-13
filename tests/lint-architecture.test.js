@@ -239,6 +239,28 @@ test("permite react-native-webview, three e try/catch apenas na fronteira WebGL 
   expect(violations.map(({ ruleId }) => ruleId)).toEqual(["ARCH-001", "ARCH-001", "ARCH-005"]);
 });
 
+test("ADR-0007: só os widgets de src/view/widgets/ importam react-native-android-widget", () => {
+  const allowed = {
+    "src/view/widgets/widgetTaskHandler.ts": `
+      import { TextWidget } from "react-native-android-widget";
+      export const render = () => TextWidget;
+    `,
+  };
+  expect(lintFixture(allowed)).toEqual({
+    ok: true,
+    violations: [],
+    checkedFiles: Object.keys(modules).length + Object.keys(allowed).length,
+  });
+
+  const { violations } = lintFixture({
+    "src/view/components/TaskCard.tsx": `
+      import { TextWidget } from "react-native-android-widget";
+      export const TaskCard = () => TextWidget;
+    `,
+  });
+  expect(violations.map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+});
+
 test("ADR-0006: só o serviço de som importa expo-audio e os sons de assets/sounds", () => {
   const allowed = {
     "src/model/services/iSoundService.ts": 'export interface ISoundService { play(effect: "coin"): Promise<void>; }',

@@ -45,6 +45,68 @@
           }
         }
       ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "OrbityFull",
+              "label": "Orbity completo",
+              "description": "Próxima tarefa, Modo Foco, sequência, estrelas e conquistas",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "OrbityTasks",
+              "label": "Orbity tarefas",
+              "description": "Próximas tarefas, com concluir sem abrir o app",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "OrbityFocus",
+              "label": "Orbity foco",
+              "description": "Modo Foco com o planeta, pausar e retomar",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "OrbityCosmos",
+              "label": "Orbity cosmos",
+              "description": "Planeta, sequência e estrelas",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "OrbityAchievements",
+              "label": "Orbity conquistas",
+              "description": "Próxima conquista e a alcançada hoje",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       "./scripts/with-android-r8.cjs"
     ],
     "experiments": {
