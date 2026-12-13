@@ -158,6 +158,7 @@ describe("useRoutinesViewModel (caso de uso)", () => {
         completedTaskCount: 0,
         activeToday: true,
         doneToday: false,
+        pinned: false,
         nextActiveDay: {
           date: LocalDate.parse("2026-11-17"),
           weekday: 2,
@@ -950,5 +951,61 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     await act(async () => focusScreen());
     await waitFor(() => expect(result.current[0].errorKey).toBeNull());
+  });
+
+  it("#497: ordena fixadas primeiro dentro de cada grupo, preservando a ordem relativa", async () => {
+    const routines = [
+      { ...PROTOTYPE_ROUTINES[1], id: "p1", title: "Pendente 1", activeToday: true, doneToday: false, pinned: false },
+      { ...PROTOTYPE_ROUTINES[2], id: "p2", title: "Pendente 2", activeToday: true, doneToday: false, pinned: true },
+      { ...PROTOTYPE_ROUTINES[1], id: "p3", title: "Pendente 3", activeToday: true, doneToday: false, pinned: true },
+      { ...PROTOTYPE_INACTIVE_ROUTINE, id: "o1", title: "Outro 1", activeToday: false, doneToday: false, pinned: false },
+      { ...PROTOTYPE_INACTIVE_ROUTINE, id: "o2", title: "Outro 2", activeToday: false, doneToday: false, pinned: true },
+      { ...PROTOTYPE_ROUTINES[0], id: "c1", title: "Concluída 1", activeToday: true, doneToday: true, pinned: false },
+      { ...PROTOTYPE_ROUTINES[0], id: "c2", title: "Concluída 2", activeToday: true, doneToday: true, pinned: true },
+    ];
+    const { result } = await renderHook(() => useRoutinesViewModel(routines));
+
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["p2", "p3", "p1"]);
+    expect(ids(result.current[0].otherDaysRoutines)).toEqual(["o2", "o1"]);
+    expect(ids(result.current[0].completedRoutines)).toEqual(["c2", "c1"]);
+
+    await act(async () => result.current[1].selectFilter("completed"));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["c2", "c1"]);
+  });
+
+  it("#497: togglePinned e togglePinSelected persistem via useCases, atualizam allSelectedPinned e tratam falha", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    expect(ids(result.current[0].visibleRoutines)).toEqual([first.id, second.id]);
+
+    // Fixar a segunda move para o topo do grupo.
+    await act(async () => result.current[1].togglePinned(second.id));
+    await waitFor(() => expect(ids(result.current[0].visibleRoutines)).toEqual([second.id, first.id]));
+    expect((await useCases.getRoutine(second.id))?.routine.pinned).toBe(true);
+
+    // Seleção mista: allSelectedPinned é false; togglePinSelected fixa todas e encerra seleção.
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    expect(result.current[0].allSelectedPinned).toBe(false);
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(result.current[0].visibleRoutines.every((item) => item.pinned)).toBe(true));
+    expect(result.current[0].selectionMode).toBe(false);
+
+    // Todas fixadas selecionadas: allSelectedPinned é true; togglePinSelected desafixa todas.
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    expect(result.current[0].allSelectedPinned).toBe(true);
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(result.current[0].visibleRoutines.every((item) => !item.pinned)).toBe(true));
+
+    // Falha ao salvar mostra error.save e recarrega o estado verdadeiro.
+    jest.spyOn(useCases, "setPinned").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].togglePinned(second.id));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines.find((item) => item.id === second.id)?.pinned).toBe(false);
   });
 });

@@ -31,11 +31,14 @@ const listProps = (overrides: Partial<RoutinesScreenContentProps> = {}): Routine
   selectFilter: jest.fn(),
   toggleCompletedGroup: jest.fn(),
   toggleDoneToday: jest.fn(),
+  togglePinned: jest.fn(),
+  togglePinSelected: jest.fn(),
   deleteRoutine: jest.fn(),
   undoDelete: jest.fn(),
   dismissDeleted: jest.fn(),
   selectionMode: false,
   selectedIds: [],
+  allSelectedPinned: false,
   pendingDelete: null,
   startSelection: jest.fn(),
   toggleSelected: jest.fn(),
@@ -78,9 +81,9 @@ describe("RoutinesScreenContent", () => {
   it("#492: mostra andamento hoje com tarefas (singular e plural) e mantém texto original fora do dia ou sem tarefas", async () => {
     const props = listProps({
       visibleRoutines: [
-        { id: "plural", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, completedTaskCount: 1, activeToday: true, doneToday: false },
-        { id: "singular", title: "Leitura", icon: "reading", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 1, completedTaskCount: 0, activeToday: true, doneToday: false },
-        { id: "vazia", title: "Alongamento", icon: "general", days: [1, 3, 5], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false },
+        { id: "plural", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, completedTaskCount: 1, activeToday: true, doneToday: false, pinned: false },
+        { id: "singular", title: "Leitura", icon: "reading", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 1, completedTaskCount: 0, activeToday: true, doneToday: false, pinned: false },
+        { id: "vazia", title: "Alongamento", icon: "general", days: [1, 3, 5], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false, pinned: false },
         PROTOTYPE_INACTIVE_ROUTINE,
       ],
     });
@@ -350,6 +353,43 @@ describe("RoutinesScreenContent", () => {
     expect(screen.getByRole("button", { name: ROUTINES_COPY["sheet.cancel"] })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["sheet.confirm"] }));
     expect(props.confirmDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("#497: mostra sinal de fixação no card, Fixar/Desafixar no menu ••• e na seleção múltipla", async () => {
+    const pinnedIngles = { ...PROTOTYPE_ROUTINES[1], pinned: true };
+    const props = listProps({
+      visibleRoutines: [pinnedIngles, PROTOTYPE_ROUTINES[2]],
+    });
+    const view = await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.getByRole("image", { name: ROUTINES_COPY["card.pinned"] })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Abrir rotina Inglês, Fixada, 1 de 2 tarefas · Seg, Qua e Sex" }),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
+    await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.unpin"] }));
+    expect(props.togglePinned).toHaveBeenCalledWith("ing");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Leitura antes de dormir" }));
+    await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.pin"] }));
+    expect(props.togglePinned).toHaveBeenCalledWith("leitura");
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...props} selectionMode selectedIds={["ing", "leitura"]} allSelectedPinned={false} />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Fixar 2 rotinas" }));
+    expect(props.togglePinSelected).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...props} selectionMode selectedIds={["ing"]} allSelectedPinned />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Desafixar 1 rotina" }));
+    expect(props.togglePinSelected).toHaveBeenCalledTimes(2);
   });
 });
 

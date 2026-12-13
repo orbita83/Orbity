@@ -11,6 +11,7 @@ const routine = (id: string, overrides: Partial<RoutineOverview> = {}): RoutineO
     title: `Rotina ${id}`,
     icon: "languages",
     days: [4],
+    pinned: false,
     createdAt: "2026-11-01T10:00:00-03:00",
     updatedAt: "2026-11-01T10:00:00-03:00",
   },

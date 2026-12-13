@@ -491,4 +491,23 @@ describe("RoutineUseCases com categorias persistidas (issue #212)", () => {
       "c-1",
     ]);
   });
+
+  it("#497: setPinned fixa e desafixa uma rotina existente e rejeita rotina inexistente ou excluída", async () => {
+    const { useCases } = setup();
+    const created = await createMath(useCases);
+    expect(created.pinned).toBe(false);
+
+    const pinned = await useCases.setPinned(created.id, true);
+    expect(pinned.pinned).toBe(true);
+    expect((await useCases.listRoutines())[0].routine.pinned).toBe(true);
+
+    const unpinned = await useCases.setPinned(created.id, false);
+    expect(unpinned.pinned).toBe(false);
+    expect((await useCases.listRoutines())[0].routine.pinned).toBe(false);
+
+    await expect(useCases.setPinned("inexistente", true)).rejects.toBeInstanceOf(ValidationError);
+
+    await useCases.deleteRoutine(created.id);
+    await expect(useCases.setPinned(created.id, true)).rejects.toBeInstanceOf(ValidationError);
+  });
 });
