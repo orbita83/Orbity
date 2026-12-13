@@ -172,6 +172,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Componentes:** Cards de turno (`radius.lg`, `elevation.card`, `space.md`, `font.title`), Botões de mover para cima (`arrow_upward`) (`color.on-surface-variant`, `space.sm`), Botão "Marcar como concluída" (`button.bg`, `button.label`, `button.radius`), Botão secundário "Desmarcar todos" (`color.action`, `font.label`, `button.radius`).
 - **Passos:**
   1. Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Fixar, Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez. Na 1.4, a seleção de rotinas usa o mesmo cabeçalho e o mesmo dock de Tarefas, só com Excluir.
+     - **Lista (#467):** a mesma de Tarefas (F5/F6): resumo no cabeçalho ("2 rotinas pendentes hoje"), busca pelo nome, filtros *Todos / Pendentes / Concluídas* e lista virtualizada. Pendentes e Concluídas valem só para as rotinas de hoje. Em Todos: as de hoje, depois **Outros dias** (`font.label`, `color.on-surface-variant`, papel de cabeçalho) e, no fim, **Concluídas (N)** recolhido. A concluída na visita atual continua riscada no lugar.
   2. Tarefas podem ser reordenadas via botão "Mover para cima" (`arrow_upward`).
   3. Conclusão pode ser individual (item a item) ou total ("Marcar como concluída").
   4. Estado concluído risca itens e exibe "Desmarcar todos" para reversão.
@@ -181,6 +182,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | :--- | :--- | :--- |
 | **Carregando** | Esqueleto (*skeleton*) estrutural dos cards da rotina, também ao passar de uma rotina para outra no detalhe, sem mostrar a anterior (#468) | `color.surface`, `radius.lg`, `motion.duration.short` |
 | **Erro** | Na falha de leitura da lista e do detalhe, cartão com a mensagem e **Tentar novamente**, sem o planeta de lista vazia; na falha ao salvar, só a mensagem (#468) | `color.error` no ícone, `color.on-surface` no texto, `color.surface-variant`, `color.border-subtle` |
+| **Lista vazia** | O planeta de Tarefas, com texto por caso: sem rotinas, "Nenhuma rotina em órbita"; busca sem resultado, "Nenhuma rotina encontrada"; Pendentes, "Nenhuma rotina pendente hoje"; Concluídas, "Nenhuma rotina concluída hoje" (#467) | Os mesmos do estado vazio de Tarefas |
 | **Vazio** | "Nenhuma tarefa nesta rotina" com atalho para adicionar | `font.body`, `button.bg`, `button.label`, `space.md` |
 | **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `strike.*`, `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 

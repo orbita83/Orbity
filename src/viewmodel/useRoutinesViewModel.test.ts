@@ -97,7 +97,7 @@ describe("useRoutinesViewModel (protótipo)", () => {
   it("#438: concluir e desmarcar não mudam a rotina de lugar", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
     const order = ids(result.current[0].visibleRoutines);
-    for (const id of ["mat", "ing", "ing"]) {
+    for (const id of ["leitura", "ing", "ing"]) {
       await act(async () => result.current[1].toggleDoneToday(id));
       expect(ids(result.current[0].visibleRoutines)).toEqual(order);
     }
@@ -107,7 +107,7 @@ describe("useRoutinesViewModel (protótipo)", () => {
     const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE]));
     expect(result.current[0].totalCount).toBe(3);
     await act(async () => result.current[1].toggleDoneToday("fds"));
-    expect(result.current[0].visibleRoutines.find((routine) => routine.id === "fds")?.doneToday).toBe(false);
+    expect(result.current[0].otherDaysRoutines.find((routine) => routine.id === "fds")?.doneToday).toBe(false);
   });
 
   it("3.4: excluir mostra o aviso e desfazer devolve a rotina ao mesmo lugar", async () => {
@@ -117,7 +117,7 @@ describe("useRoutinesViewModel (protótipo)", () => {
     expect(result.current[0].lastDeleted?.title).toBe("Inglês");
 
     await act(async () => result.current[1].undoDelete());
-    expect(ids(result.current[0].visibleRoutines)).toEqual(["mat", "ing", "leitura"]);
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["ing", "leitura"]);
     expect(result.current[0].lastDeleted).toBeNull();
   });
 
@@ -184,6 +184,8 @@ describe("useRoutinesViewModel (caso de uso)", () => {
     expect(result.current[0].doneTodayCount).toBe(0);
     expect(result.current[0].visibleRoutines).toEqual([
       expect.objectContaining({ id: "id-1", activeToday: true, doneToday: false }),
+    ]);
+    expect(result.current[0].otherDaysRoutines).toEqual([
       expect.objectContaining({ id: "id-3", activeToday: false, doneToday: false }),
     ]);
   });
@@ -343,6 +345,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
   it("3.5: seleciona, marca todas e exclui várias rotinas de uma vez, escondendo a barra de abas", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES]));
 
+    await act(async () => result.current[1].toggleCompletedGroup());
     await act(async () => result.current[1].startSelection("mat"));
     expect(result.current[0].selectionMode).toBe(true);
     expect(mockSetOptions).toHaveBeenLastCalledWith({ tabBarStyle: { display: "none" } });
@@ -355,7 +358,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     expect(result.current[0].pendingDelete?.taskCount).toBe(PROTOTYPE_ROUTINES.reduce((sum, routine) => sum + routine.taskCount, 0));
 
     await act(async () => result.current[1].confirmDelete());
-    expect(result.current[0].visibleRoutines).toHaveLength(0);
+    expect(result.current[0].routineCount).toBe(0);
     expect(result.current[0].selectionMode).toBe(false);
   });
 
@@ -370,7 +373,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     expect(result.current[0].pendingDelete).toBeNull();
     expect(result.current[0].selectionMode).toBe(false);
     expect(result.current[0].selectedIds).toEqual([]);
-    expect(result.current[0].visibleRoutines).toHaveLength(PROTOTYPE_ROUTINES.length);
+    expect(result.current[0].routineCount).toBe(PROTOTYPE_ROUTINES.length);
   });
 
   it("\"•••\" → Excluir uma rotina mantém o Desfazer", async () => {
@@ -394,7 +397,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
       const { result } = await renderHook(() => useRoutinesViewModel([PROTOTYPE_INACTIVE_ROUTINE]));
 
       await act(async () => result.current[1].toggleDoneToday(PROTOTYPE_INACTIVE_ROUTINE.id));
-      expect(result.current[0].visibleRoutines[0].doneToday).toBe(false);
+      expect(result.current[0].otherDaysRoutines[0].doneToday).toBe(false);
       expect(result.current[0].inactiveNotice).toMatchObject({
         days: PROTOTYPE_INACTIVE_ROUTINE.days,
         nonce: 1,
@@ -592,5 +595,111 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     await waitFor(() =>
       expect(result.current[0].visibleRoutines.find((r) => r.id === "id-1")?.doneToday).toBe(false),
     );
+  });
+});
+
+describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
+  const ALL = [...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE];
+
+  it("em Todos, separa hoje, outros dias e concluídas; os filtros valem só para hoje", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(ALL));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["ing", "leitura"]);
+    expect(ids(result.current[0].otherDaysRoutines)).toEqual(["fds"]);
+    expect(ids(result.current[0].completedRoutines)).toEqual(["mat"]);
+    expect(result.current[0].routineCount).toBe(4);
+
+    await act(async () => result.current[1].selectFilter("completed"));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["mat"]);
+    expect(result.current[0].otherDaysRoutines).toEqual([]);
+    expect(result.current[0].completedRoutines).toEqual([]);
+
+    await act(async () => result.current[1].selectFilter("pending"));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["ing", "leitura"]);
+    await act(async () => result.current[1].setQuery("ing"));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["ing"]);
+  });
+
+  it("a busca vale também para outros dias e para as concluídas", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(ALL));
+    await act(async () => result.current[1].setQuery("mat"));
+    expect(result.current[0].visibleRoutines).toEqual([]);
+    expect(result.current[0].otherDaysRoutines).toEqual([]);
+    expect(ids(result.current[0].completedRoutines)).toEqual(["mat"]);
+  });
+
+  it("a concluída nesta visita fica no lugar e vai para o grupo ao trocar de filtro", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(ALL));
+    await act(async () => result.current[1].toggleDoneToday("ing"));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["ing", "leitura"]);
+    expect(result.current[0].visibleRoutines[0].doneToday).toBe(true);
+
+    await act(async () => result.current[1].selectFilter("pending"));
+    await act(async () => result.current[1].selectFilter("all"));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["leitura"]);
+    expect(ids(result.current[0].completedRoutines)).toEqual(["mat", "ing"]);
+  });
+
+  it("se reabrir uma concluída falhar, ela volta para o grupo", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    await useCases.completeOccurrence(routine.id);
+    jest.spyOn(useCases, "reopenOccurrence").mockRejectedValue(new DataSourceError());
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]));
+
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]);
+    expect(result.current[0].visibleRoutines).toEqual([]);
+  });
+
+  it("Selecionar todas inclui outros dias e, com o grupo aberto, as concluídas", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(ALL));
+    await act(async () => result.current[1].startSelection("ing"));
+    await act(async () => result.current[1].toggleSelectAll());
+    expect(result.current[0].selectedIds).toEqual(["ing", "leitura", "fds"]);
+    expect(result.current[0].allSelected).toBe(true);
+    await act(async () => result.current[1].toggleCompletedGroup());
+    expect(result.current[0].allSelected).toBe(false);
+    await act(async () => result.current[1].toggleSelectAll());
+    expect(result.current[0].selectedIds).toEqual(["ing", "leitura", "fds", "mat"]);
+  });
+
+  it("voltar à aba só relê quando houve gravação, mudou o dia ou a leitura falhou", async () => {
+    const { useCases, dayChange } = createUseCases();
+    let version = 1;
+    useCases.dataVersion = () => version;
+    const list = jest.spyOn(useCases, "listRoutines");
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    const reads = list.mock.calls.length;
+
+    await act(async () => focusScreen());
+    expect(list).toHaveBeenCalledTimes(reads);
+    version = 2;
+    await act(async () => focusScreen());
+    expect(list).toHaveBeenCalledTimes(reads + 1);
+    await act(async () => dayChange.emitDayChange(LocalDate.parse("2026-11-17")));
+    expect(list).toHaveBeenCalledTimes(reads + 2);
+
+    list.mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].reload());
+    expect(result.current[0].errorKey).toBe("error.load");
+    await act(async () => focusScreen());
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("o aviso de falha ao salvar sai ao voltar para a aba, mesmo sem gravação nova", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    useCases.dataVersion = () => 1;
+    jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new DataSourceError());
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await act(async () => focusScreen());
+    await waitFor(() => expect(result.current[0].errorKey).toBeNull());
   });
 });

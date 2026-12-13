@@ -19,7 +19,12 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 const noop = () => undefined;
 
 const baseArgs: RoutinesScreenContentProps = {
-  visibleRoutines: [...PROTOTYPE_ROUTINES],
+  visibleRoutines: PROTOTYPE_ROUTINES.slice(1),
+  otherDaysRoutines: [],
+  completedRoutines: [PROTOTYPE_ROUTINES[0]],
+  completedExpanded: false,
+  filter: "all",
+  routineCount: 3,
   totalCount: 3,
   doneTodayCount: 1,
   query: "",
@@ -27,6 +32,8 @@ const baseArgs: RoutinesScreenContentProps = {
   loading: false,
   errorKey: null,
   setQuery: fn(),
+  selectFilter: fn(),
+  toggleCompletedGroup: fn(),
   toggleDoneToday: fn(),
   deleteRoutine: fn(),
   undoDelete: fn(),
@@ -76,10 +83,10 @@ export const ListaLonga: Story = {
     ).flat(),
   },
 };
-export const Vazia: Story = { name: "3 · Sem rotinas", args: { visibleRoutines: [], totalCount: 0, doneTodayCount: 0 } };
+export const Vazia: Story = { name: "3 · Sem rotinas", args: { visibleRoutines: [], completedRoutines: [], routineCount: 0, totalCount: 0, doneTodayCount: 0 } };
 export const RotinaExcluida: Story = {
   name: "3.4 · Rotina excluída",
-  args: { visibleRoutines: PROTOTYPE_ROUTINES.slice(1), totalCount: 2, doneTodayCount: 0, lastDeleted: PROTOTYPE_ROUTINES[0] },
+  args: { completedRoutines: [], routineCount: 2, totalCount: 2, doneTodayCount: 0, lastDeleted: PROTOTYPE_ROUTINES[0] },
 };
 
 const InteractiveList = () => {
@@ -90,15 +97,24 @@ export const Interativa: Story = { name: "Interativa · busca e conclusão", ren
 
 export const ForaDoDia: Story = {
   name: "3 · Rotina fora do dia (R6)",
-  args: { visibleRoutines: [...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE] },
+  args: { otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE], routineCount: 4 },
+};
+/** #467: o grupo "Concluídas (N)" aberto, depois de "Outros dias". */
+export const ConcluidasAbertas: Story = {
+  name: "3 · Concluídas abertas (#467)",
+  args: { otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE], routineCount: 4, completedExpanded: true },
+};
+export const SemPendentes: Story = {
+  name: "3 · Filtro Pendentes vazio (#467)",
+  args: { visibleRoutines: [], completedRoutines: [], filter: "pending", totalCount: 1 },
 };
 
 export const ErroAoCarregar: Story = {
   name: "3 · Erro ao carregar",
-  args: { visibleRoutines: [], totalCount: 0, doneTodayCount: 0, errorKey: "error.load" },
+  args: { visibleRoutines: [], completedRoutines: [], routineCount: 0, totalCount: 0, doneTodayCount: 0, errorKey: "error.load" },
 };
 export const ErroAoSalvar: Story = { name: "3 · Erro ao salvar", args: { errorKey: "error.save" } };
-export const Carregando: Story = { name: "3 · Carregando (esqueleto)", args: { visibleRoutines: [], loading: true } };
+export const Carregando: Story = { name: "3 · Carregando (esqueleto)", args: { visibleRoutines: [], completedRoutines: [], routineCount: 0, loading: true } };
 
 /** Rotina que a história de edição carrega pelo dublê. */
 const STORY_AT = "2026-11-16T08:00:00-03:00";

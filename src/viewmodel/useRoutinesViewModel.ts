@@ -25,6 +25,9 @@ export type InactiveRoutineNotice = {
 
 export type RoutinesErrorKey = "error.load" | "error.save";
 
+/** Filtros da lista, como em Tarefas. Pendentes e Concluídas valem para as rotinas de hoje (#467). */
+export type RoutineFilter = "all" | "pending" | "completed";
+
 /** Rotina como a lista a apresenta (view data preparada pela ViewModel). */
 export type RoutineListItem = {
   id: string;
@@ -42,7 +45,20 @@ export type RoutineListItem = {
 };
 
 export type RoutinesState = {
+  /**
+   * Rotinas de hoje no filtro e na busca atuais. Em "Todos", só as pendentes e as concluídas nesta visita;
+   * as demais concluídas ficam no grupo (#467).
+   */
   visibleRoutines: RoutineListItem[];
+  /** Rotinas que não são de hoje, sob "Outros dias"; vazio nos filtros Pendentes e Concluídas. */
+  otherDaysRoutines: RoutineListItem[];
+  /** Grupo "Concluídas (N)" no fim de "Todos"; vazio nos outros filtros. */
+  completedRoutines: RoutineListItem[];
+  /** O grupo de concluídas está aberto (começa fechado). */
+  completedExpanded: boolean;
+  filter: RoutineFilter;
+  /** Todas as rotinas, de qualquer dia e sem filtro: distingue a lista vazia de um filtro sem resultado. */
+  routineCount: number;
   /** Rotinas de hoje: base do resumo "X de Y concluídas" (R6). */
   totalCount: number;
   doneTodayCount: number;
@@ -72,6 +88,9 @@ export type RoutinesState = {
 
 export type RoutinesActions = {
   setQuery: (query: string) => void;
+  selectFilter: (filter: RoutineFilter) => void;
+  /** Abre ou fecha o grupo "Concluídas (N)" de "Todos". */
+  toggleCompletedGroup: () => void;
   toggleDoneToday: (id: string) => void;
   deleteRoutine: (id: string) => void;
   undoDelete: () => void;
@@ -109,7 +128,7 @@ const toListItem = ({ routine, taskCount, activeToday, doneToday, nextActiveDay 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
 /**
- * Estado da lista de Rotinas: busca, conclusão do dia e exclusão com desfazer, pelo `IRoutineUseCases`.
+ * Estado da lista de Rotinas: busca, filtros, conclusão do dia e exclusão com desfazer, pelo `IRoutineUseCases`.
  * Com um array, funciona só em memória (histórias do Storybook e testes de apresentação).
  * Cuida também da navegação: recarrega ao ganhar foco, conclui a exclusão confirmada no detalhe
  * (`/routines?deleted=<id>`, com "Desfazer" do protótipo 3.4) e abre o detalhe e a Nova rotina.
@@ -124,6 +143,10 @@ export const useRoutinesViewModel = (
   const [routines, setRoutines] = useState<RoutineListItem[]>(() => (isPrototypeMode ? [...source] : []));
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<RoutineFilter>("all");
+  const [completedExpanded, setCompletedExpanded] = useState(false);
+  // Concluídas nesta visita: ficam no lugar, riscadas, até sair da aba ou trocar de filtro (como em Tarefas, #406).
+  const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
   const [lastDeleted, setLastDeleted] = useState<{ item: RoutineListItem; index: number } | null>(null);
   const [inactiveNotice, setInactiveNotice] = useState<InactiveRoutineNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
@@ -132,6 +155,10 @@ export const useRoutinesViewModel = (
   const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
+  // Versão dos dados na última leitura: voltar à aba sem gravações no meio não relê o banco (#467).
+  const lastReadVersion = useRef<number | undefined>(undefined);
+  // Muda ao sair da aba ou trocar de filtro: uma falha que responde depois não mexe na nova visita.
+  const visit = useRef(0);
   const latestActionByRoutine = useRef<Map<string, number>>(new Map());
   const latestLoad = useRef<Promise<RoutineListItem[] | null>>(Promise.resolve(null));
 
@@ -159,6 +186,7 @@ export const useRoutinesViewModel = (
   const loadRoutines = useCallback((): Promise<RoutineListItem[] | null> => {
     if (isPrototypeMode) return Promise.resolve(null);
     const request = ++latestRequest.current;
+    lastReadVersion.current = useCases.dataVersion?.();
     const promise = Promise.all([
       useCases.listRoutines(),
       useCases.listCategories(),
@@ -176,6 +204,7 @@ export const useRoutinesViewModel = (
       () => {
         if (!mounted.current) return null;
         if (request !== latestRequest.current) return latestLoad.current;
+        lastReadVersion.current = undefined;
         setErrorKey("error.load");
         setLoading(false);
         return null;
@@ -229,7 +258,10 @@ export const useRoutinesViewModel = (
           }
           setErrorKey("error.save");
           return reload().then(() => {
-            if (mounted.current && isCurrentRoutineAction(targetRoutineId, actionId)) setErrorKey("error.save");
+            if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
+            setErrorKey("error.save");
+            // O aviso sai ao voltar para a aba: sem versão lida, a lista é relida mesmo sem gravação nova.
+            lastReadVersion.current = undefined;
           });
         },
       );
@@ -237,10 +269,41 @@ export const useRoutinesViewModel = (
     [bumpRoutineAction, isCurrentRoutineAction, loadRoutines, reload, showInactiveNotice],
   );
 
-  const visibleRoutines = useMemo(() => {
+  // Hoje primeiro, depois os outros dias e, no fim, as concluídas; dentro de cada parte, a ordem de criação (#467).
+  const { visibleRoutines, otherDaysRoutines, completedRoutines } = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
-    return term === "" ? routines : routines.filter((routine) => routine.title.toLocaleLowerCase("pt-BR").includes(term));
-  }, [query, routines]);
+    const found = term === "" ? routines : routines.filter((routine) => routine.title.toLocaleLowerCase("pt-BR").includes(term));
+    const today = found.filter((routine) => routine.activeToday);
+    if (filter !== "all") {
+      const done = filter === "completed";
+      return { visibleRoutines: today.filter((routine) => routine.doneToday === done), otherDaysRoutines: [], completedRoutines: [] };
+    }
+    const inPlace = (routine: RoutineListItem) => !routine.doneToday || justCompletedIds.includes(routine.id);
+    return {
+      visibleRoutines: today.filter(inPlace),
+      otherDaysRoutines: found.filter((routine) => !routine.activeToday),
+      completedRoutines: today.filter((routine) => !inPlace(routine)),
+    };
+  }, [filter, justCompletedIds, query, routines]);
+
+  const endVisit = useCallback(() => {
+    visit.current += 1;
+    setJustCompletedIds([]);
+  }, []);
+  const selectFilter = useCallback(
+    (next: RoutineFilter) => {
+      endVisit();
+      setFilter(next);
+    },
+    [endVisit],
+  );
+  const toggleCompletedGroup = useCallback(() => setCompletedExpanded((current) => !current), []);
+  const rememberCompletion = useCallback((id: string, completed: boolean) => {
+    setJustCompletedIds((current) => {
+      const others = current.filter((item) => item !== id);
+      return completed ? [...others, id] : others;
+    });
+  }, []);
 
   const toggleDoneToday = useCallback(
     (id: string) => {
@@ -252,10 +315,22 @@ export const useRoutinesViewModel = (
       }
       // Resposta imediata na tela; o caso de uso confirma em seguida.
       setRoutines((current) => current.map((routine) => (routine.id === id ? { ...routine, doneToday: !routine.doneToday } : routine)));
+      const wasJustCompleted = justCompletedIds.includes(id);
+      rememberCompletion(id, !target.doneToday);
       if (isPrototypeMode) return;
-      runAction(() => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)), id, true);
+      const startedIn = visit.current;
+      const save = async () => {
+        try {
+          await (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id));
+        } catch (error) {
+          // Volta ao grupo de antes: reabrir uma concluída que falha não a deixa na lista principal.
+          if (mounted.current && startedIn === visit.current) rememberCompletion(id, wasJustCompleted);
+          throw error;
+        }
+      };
+      runAction(save, id, true);
     },
-    [isPrototypeMode, routines, runAction, showInactiveNotice, useCases],
+    [isPrototypeMode, justCompletedIds, rememberCompletion, routines, runAction, showInactiveNotice, useCases],
   );
 
   const deleteRoutine = useCallback(
@@ -301,11 +376,15 @@ export const useRoutinesViewModel = (
     return () => clearTimeout(timer);
   }, [inactiveNotice, lastDeleted]);
 
-  // Recarrega ao voltar para a aba, para refletir o que mudou no detalhe ou em Nova rotina.
+  // Recarrega ao voltar para a aba, para refletir o que mudou no detalhe ou em Nova rotina. Sem gravações desde
+  // a última leitura, a lista já está em dia (#467); a virada do dia recarrega por `subscribeDayChange`.
   useFocusEffect(
     useCallback(() => {
-      void reload();
-    }, [reload]),
+      const version = useCases.dataVersion?.();
+      if (version === undefined || version !== lastReadVersion.current) void reload();
+      // Ao sair da aba, as concluídas desta visita vão para o grupo "Concluídas".
+      return endVisit;
+    }, [endVisit, reload, useCases]),
   );
 
   // A exclusão confirmada no detalhe volta para cá com `?deleted=<id>`: ao ganhar foco, exclui,
@@ -334,13 +413,18 @@ export const useRoutinesViewModel = (
     setSelectedIds(null);
     setDeleteIds(null);
   }, []);
+  // Selecionar todas vale para o que está à vista: com o grupo aberto, as concluídas entram.
+  const selectableRoutines = useMemo(
+    () => [...visibleRoutines, ...otherDaysRoutines, ...(completedExpanded ? completedRoutines : [])],
+    [completedExpanded, completedRoutines, otherDaysRoutines, visibleRoutines],
+  );
   const allSelected = useMemo(
-    () => visibleRoutines.length > 0 && visibleRoutines.every((routine) => (selectedIds ?? []).includes(routine.id)),
-    [selectedIds, visibleRoutines],
+    () => selectableRoutines.length > 0 && selectableRoutines.every((routine) => (selectedIds ?? []).includes(routine.id)),
+    [selectedIds, selectableRoutines],
   );
   const toggleSelectAll = useCallback(
-    () => setSelectedIds(allSelected ? [] : visibleRoutines.map((routine) => routine.id)),
-    [allSelected, visibleRoutines],
+    () => setSelectedIds(allSelected ? [] : selectableRoutines.map((routine) => routine.id)),
+    [allSelected, selectableRoutines],
   );
 
   const requestDelete = useCallback(
@@ -416,6 +500,11 @@ export const useRoutinesViewModel = (
   return [
     {
       visibleRoutines,
+      otherDaysRoutines,
+      completedRoutines,
+      completedExpanded,
+      filter,
+      routineCount: routines.length,
       totalCount: today.length,
       doneTodayCount: today.filter((routine) => routine.doneToday).length,
       query,
@@ -431,6 +520,8 @@ export const useRoutinesViewModel = (
     },
     {
       setQuery,
+      selectFilter,
+      toggleCompletedGroup,
       toggleDoneToday,
       deleteRoutine,
       undoDelete,
