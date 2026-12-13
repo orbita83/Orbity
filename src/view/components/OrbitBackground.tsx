@@ -23,7 +23,8 @@ const GLOW = { rx: 288, ry: 320, fadeAt: 0.7 };
 /**
  * Fundo das telas (#373): órbitas de missão paradas, com dois astros no caminho e um brilho suave no canto.
  * Substitui o céu animado, que lia como noite e descanso; o céu fica só na sessão de foco.
- * Decorativo e estático: fora da árvore de acessibilidade, sem receber toques e sem movimento.
+ * Decorativo e estático: fora da árvore de acessibilidade, sem receber toques e sem movimento. O texto
+ * rola por cima dele, por isso os astros ficam esmaecidos (`orbit.bodyOpacity`) e nunca derrubam o contraste.
  * Fica como primeiro filho da raiz da tela, que mantém o fundo `color.surface`.
  */
 export const OrbitBackground = () => (
@@ -84,8 +85,8 @@ export const OrbitBackground = () => (
           vectorEffect="non-scaling-stroke"
         />
       </G>
-      <Circle cx={BODIES.planet.x} cy={BODIES.planet.y} r={BODIES.planet.r} fill={orbit.planet} />
-      <Circle cx={BODIES.moon.x} cy={BODIES.moon.y} r={BODIES.moon.r} fill={orbit.moon} />
+      <Circle cx={BODIES.planet.x} cy={BODIES.planet.y} r={BODIES.planet.r} fill={orbit.planet} fillOpacity={orbit.bodyOpacity} />
+      <Circle cx={BODIES.moon.x} cy={BODIES.moon.y} r={BODIES.moon.r} fill={orbit.moon} fillOpacity={orbit.bodyOpacity} />
       <Ellipse
         cx={LOWER_ORBIT.x}
         cy={LOWER_ORBIT.y}

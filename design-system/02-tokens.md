@@ -225,6 +225,7 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `orbit.line-outer`, `orbit.line-middle` | `cosmicTokens.color.cardBorder` (`#232044`), `cosmicTokens.color.sheetBorder` (`#373064`) | Órbitas externa e do meio do fundo de órbitas, traço `border.width-thin` (#373) | Novo (1.4) |
 | `orbit.line-inner` | `color.border-control` (`#7A70B8`) a 0,45, tracejado `3 6` | Órbita interna, tracejada (#373) | Novo (1.4) |
 | `orbit.planet`, `orbit.moon` | `color.focus` (`#D4A3FF`), `cosmicTokens.color.streakFlame` (`#FFB52E`) | Os dois astros parados nas órbitas (#373) | Novo (1.4) |
+| `orbit.body-opacity` | 0,3 | Opacidade dos dois astros. Eles ficam parados enquanto o texto rola e crescem em telas largas e em paisagem; a 0,3, o texto que passa por cima mantém 4,5:1 mesmo no pico do brilho (#508) | Novo (1.4) |
 | `cosmicTokens.color.text` | `#FAF9FF` | Texto principal e texto claro da ação | Adaptado |
 | `cosmicTokens.color.muted` | `#BBB6E3` | Texto secundário | Adaptado |
 | `cosmicTokens.color.inactive` | `#9990CB` | Navegação inativa e chevrons | Adaptado |
@@ -251,7 +252,7 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `cosmicTokens.planet.ringHighlight` | `#E8B5FF` | Realce do anel | Adaptado |
 | `cosmicTokens.planet.glow` | `#8236D9` | Brilho decorativo | Adaptado |
 
-No código, `orbitBackgroundTokens` exporta os tokens `orbit.*` (`glow`, `glowOpacity`, `lineOuter`, `lineMiddle`, `lineInner`, `lineInnerOpacity`, `lineInnerDash`, `planet` e `moon`). `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore`, `achievementPendingIcon` e `achievementPendingBorder`, e `planetColors` exporta as camadas do planeta com os nomes desta tabela. Nas linhas com dois nomes, ambos pertencem ao mesmo grupo `cosmicTokens.color`. Os nomes para hover, conquistas pendentes e camadas do planeta formalizam papéis descritos no protótipo, sem afirmar sua implementação.
+No código, `orbitBackgroundTokens` exporta os tokens `orbit.*` (`glow`, `glowOpacity`, `lineOuter`, `lineMiddle`, `lineInner`, `lineInnerOpacity`, `lineInnerDash`, `planet`, `moon` e `bodyOpacity`). `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore`, `achievementPendingIcon` e `achievementPendingBorder`, e `planetColors` exporta as camadas do planeta com os nomes desta tabela. Nas linhas com dois nomes, ambos pertencem ao mesmo grupo `cosmicTokens.color`. Os nomes para hover, conquistas pendentes e camadas do planeta formalizam papéis descritos no protótipo, sem afirmar sua implementação.
 
 **Lacunas:** o estado pressionado da ação cósmica foi resolvido na 1.2 por escala e opacidade (ver Movimento). O estado desabilitado ainda precisa de validação visual e de contraste. Os gradientes de ação, painel, card e progresso estão exportados em `cosmicGradients`, mas ainda não são desenhados pelos componentes. O teste `tests/ods-theme.test.cjs` amostra os gradientes de ação e de progresso; os de painel e card não carregam texto direto.
 

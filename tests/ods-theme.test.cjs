@@ -221,6 +221,18 @@ for (const [label, foreground, minimum] of [
   const ratio = contrast(foreground, glowPeak);
   assert.ok(ratio >= minimum, `Fundo de órbitas, ${label}: ${ratio}`);
 }
+// Os astros ficam parados enquanto o texto rola e crescem em telas largas (#508): o texto que passa por
+// cima deles, mesmo no pico do brilho, continua acima de 4,5:1.
+for (const body of [orbitBackgroundTokens.planet, orbitBackgroundTokens.moon]) {
+  const underText = mix(glowPeak, body, orbitBackgroundTokens.bodyOpacity);
+  for (const [label, foreground] of [
+    ['texto principal', themes.cosmic.color['on-surface']],
+    ['texto secundário', themes.cosmic.color['on-surface-variant']],
+  ]) {
+    const ratio = contrast(foreground, underText);
+    assert.ok(ratio >= 4.5, `Fundo de órbitas, ${label} sobre o astro ${body}: ${ratio}`);
+  }
+}
 assert.equal(orbitBackgroundTokens.lineOuter, '#232044');
 assert.equal(orbitBackgroundTokens.planet, themes.cosmic.color.focus);
 console.log(`Fundo de órbitas, texto secundário no pico do brilho: ${contrast(themes.cosmic.color['on-surface-variant'], glowPeak).toFixed(4)}:1`);

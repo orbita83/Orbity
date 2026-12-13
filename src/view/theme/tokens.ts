@@ -111,6 +111,9 @@ export const orbitBackgroundTokens = {
   lineInnerDash: "3 6",
   planet: cosmicColors.focus,
   moon: cosmicColors.streakFlame,
+  // Os astros ficam fixos enquanto o conteúdo rola e crescem com o `slice` em telas largas: a 0,3, qualquer
+  // texto que passe sobre eles mantém 4,5:1, mesmo no pico do brilho (#508).
+  bodyOpacity: 0.3,
 } as const;
 
 // Moeda (02-tokens.md, "Moeda (1.4)"): a estrela que se ganha e se gasta. Decorativa: o valor fica em texto.
