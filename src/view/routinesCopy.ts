@@ -41,6 +41,7 @@ export const ROUTINES_COPY = {
   "card.options": "Opções da rotina {name}",
   "card.options.hint": "Abre o menu com Editar e Excluir",
   "menu.edit": "Editar",
+  "menu.duplicate": "Duplicar",
   "menu.delete": "Excluir",
   "selection.word.one": "selecionada",
   "selection.word.other": "selecionadas",

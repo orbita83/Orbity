@@ -39,8 +39,8 @@ const theme = themes.cosmic;
 
 export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice"> &
   Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice">> &
-  Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice"> &
-  Partial<Pick<RoutinesActions, "dismissInactiveNotice">> & {
+  Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice" | "duplicateRoutine"> &
+  Partial<Pick<RoutinesActions, "dismissInactiveNotice" | "duplicateRoutine">> & {
     onCreateRoutine: () => void;
     onOpenRoutine: (id: string) => void;
     /** "•••" → Editar. */
@@ -234,6 +234,7 @@ export const RoutinesScreenContent = ({
   toggleCompletedGroup,
   reload,
   toggleDoneToday,
+  duplicateRoutine,
   undoDelete,
   selectionMode,
   selectedIds,
@@ -430,6 +431,12 @@ export const RoutinesScreenContent = ({
           menuRoutine
             ? [
                 { id: "edit", label: ROUTINES_COPY["menu.edit"], icon: "edit", onPress: () => onEditRoutine?.(menuRoutine.id) },
+                {
+                  id: "duplicate",
+                  label: ROUTINES_COPY["menu.duplicate"],
+                  icon: "content_copy",
+                  onPress: () => duplicateRoutine?.(menuRoutine.id),
+                },
                 {
                   id: "delete",
                   label: ROUTINES_COPY["menu.delete"],

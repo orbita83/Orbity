@@ -96,6 +96,8 @@ export type RoutinesActions = {
   /** Abre ou fecha o grupo "Concluídas (N)" de "Todos". */
   toggleCompletedGroup: () => void;
   toggleDoneToday: (id: string) => void;
+  /** "•••" → Duplicar: cria uma cópia da rotina sem levar marcações nem conclusão de hoje (#496). */
+  duplicateRoutine: (id: string) => void;
   deleteRoutine: (id: string) => void;
   undoDelete: () => void;
   dismissDeleted: () => void;
@@ -368,6 +370,25 @@ export const useRoutinesViewModel = (
     [isPrototypeMode, justCompletedIds, rememberCompletion, routines, runAction, showInactiveNotice, useCases],
   );
 
+  const duplicateRoutine = useCallback(
+    (id: string) => {
+      const target = routines.find((routine) => routine.id === id);
+      if (!target) return;
+      if (isPrototypeMode) {
+        const copy: RoutineListItem = {
+          ...target,
+          id: `${target.id}-copy-${Date.now()}`,
+          title: `${target.title} (cópia)`,
+          doneToday: false,
+        };
+        setRoutines((current) => [...current, copy]);
+        return;
+      }
+      runAction(() => useCases.duplicateRoutine(id), id);
+    },
+    [isPrototypeMode, routines, runAction, useCases],
+  );
+
   const deleteRoutine = useCallback(
     (id: string) => {
       const index = routines.findIndex((routine) => routine.id === id);
@@ -607,6 +628,7 @@ export const useRoutinesViewModel = (
       selectFilter,
       toggleCompletedGroup,
       toggleDoneToday,
+      duplicateRoutine,
       deleteRoutine,
       undoDelete,
       dismissDeleted,

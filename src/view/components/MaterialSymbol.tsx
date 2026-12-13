@@ -51,6 +51,7 @@ export type MaterialSymbolName =
   | "push_pin"
   | "done_all"
   | "edit"
+  | "content_copy"
   | "calendar_today"
   | "schedule"
   | "label"
@@ -75,6 +76,12 @@ const SYMBOL_PATHS: Record<
   { outlined: string; filled: string }
 > = {
   info: { outlined: "M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z", filled: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z" },
+  content_copy: {
+    outlined:
+      "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+    filled:
+      "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2z",
+  },
   category: { outlined: "M12 2 6.5 11h11L12 2zM3 13h8v8H3v-8zm14.5 0a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z", filled: "M12 2 6.5 11h11L12 2zM3 13h8v8H3v-8zm14.5 0a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" },
 
   home: {
