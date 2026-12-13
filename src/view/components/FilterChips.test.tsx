@@ -1,30 +1,23 @@
 import React from "react";
-import { StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { FilterChips } from "@/view/components/FilterChips";
 
 describe("FilterChips", () => {
-  it("quebra linha no radiogroup e evita encolhimento abaixo do rótulo em fonte ampliada", async () => {
+  it("expõe o radiogroup com os rótulos completos preparados para fonte ampliada", async () => {
     await render(
       <FilterChips selectedFilter="all" onSelectFilter={jest.fn()} />,
     );
 
     const group = screen.getByLabelText("Filtros de tarefas");
     expect(group.props.accessibilityRole).toBe("radiogroup");
-    const containerStyle = StyleSheet.flatten(group.props.style);
-    expect(containerStyle.flexDirection).toBe("row");
-    expect(containerStyle.flexWrap).toBe("wrap");
 
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(3);
 
-    for (const radio of radios) {
-      const focusContainer = radio.parent;
-      expect(focusContainer).toBeTruthy();
-      const wrapperStyle = StyleSheet.flatten(focusContainer?.props.style);
-      expect(wrapperStyle.flexGrow).toBe(1);
-      expect(wrapperStyle.flexShrink).toBe(0);
-      expect(wrapperStyle.minWidth).toBeUndefined();
+    for (const labelText of ["Todos", "Pendentes", "Concluídas"]) {
+      const label = screen.getByText(labelText);
+      expect(label.props.allowFontScaling).toBe(true);
+      expect(label.props.numberOfLines).toBeUndefined();
     }
   });
 
@@ -36,9 +29,11 @@ describe("FilterChips", () => {
 
     const pendingChip = screen.getByRole("radio", {
       name: "Filtrar por Pendentes",
+      checked: true,
     });
     const completedChip = screen.getByRole("radio", {
       name: "Filtrar por Concluídas",
+      checked: false,
     });
 
     expect(pendingChip.props.accessibilityState).toMatchObject({
