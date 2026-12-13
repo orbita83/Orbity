@@ -22,6 +22,10 @@ export type TextFieldProps = {
   keyboardType?: TextInputProps["keyboardType"];
   readonly autoComplete?: TextInputProps["autoComplete"];
   maxLength?: TextInputProps["maxLength"];
+  /** Abre o teclado ao aparecer: só quando o campo surge por um toque do estudante. */
+  autoFocus?: boolean;
+  /** "submit" mantém o teclado aberto ao confirmar, para digitar vários itens seguidos. */
+  submitBehavior?: TextInputProps["submitBehavior"];
   testID?: string;
   /** Botão acessório à direita do campo (ex.: abrir seletor de data/hora sem impedir digitação). */
   trailingIcon?: MaterialSymbolName;
@@ -45,6 +49,8 @@ export const TextField = ({
   keyboardType,
   autoComplete,
   maxLength,
+  autoFocus,
+  submitBehavior,
   testID,
   trailingIcon,
   trailingLabel,
@@ -72,6 +78,8 @@ export const TextField = ({
       keyboardType={keyboardType}
       autoComplete={autoComplete}
       maxLength={maxLength}
+      autoFocus={autoFocus}
+      submitBehavior={submitBehavior}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={[

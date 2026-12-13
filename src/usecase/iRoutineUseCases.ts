@@ -33,6 +33,8 @@ export interface IRoutineUseCases {
   reopenOccurrence(id: string): Promise<RoutineDetails>;
   /** Marca ou desmarca uma tarefa só hoje, sem registrar o dia nem reabrir a ocorrência (R3). */
   toggleRoutineTask(routineId: string, taskId: string): Promise<RoutineDetails>;
+  /** Adiciona uma tarefa no fim da rotina, desmarcada, em qualquer dia; não muda a ocorrência nem a sequência (R12, #504). */
+  addRoutineTask(routineId: string, title: string): Promise<RoutineDetails>;
   /** Sobe a tarefa uma posição (alça do protótipo 3.2). */
   moveRoutineTaskUp(routineId: string, index: number): Promise<RoutineDetails>;
   /** Inscreve um ouvinte para recarregar as rotinas na virada do dia local (issue #210). */
