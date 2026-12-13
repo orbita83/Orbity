@@ -35,8 +35,10 @@ export class MemoryFocusSessionDataSource implements IFocusSessionDataSource {
     };
   }
 
-  async save(session: FocusSession): Promise<void> {
+  async save(session: FocusSession): Promise<boolean> {
+    if (this.sessions.get(session.id)?.status === "ended" && session.status !== "ended") return false;
     this.sessions.set(session.id, Object.freeze({ ...session }));
+    return true;
   }
 
   async endActiveByTarget(targetKind: FocusTargetKind, targetId: string, nowIso: string): Promise<boolean> {

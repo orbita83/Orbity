@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AchievementDefinition } from "@/model/entities/achievement";
 import type { UnlockedWorldEvent } from "@/model/entities/cosmos";
-import { ACHIEVEMENTS_COPY, ACHIEVEMENT_ICON_SYMBOLS, formatAchievementsCopy, formatStars } from "../achievementsCopy";
+import { ACHIEVEMENTS_COPY, ACHIEVEMENT_ICON_SYMBOLS, formatAchievementsCopy } from "../achievementsCopy";
+import { formatStardust } from "../stardustCopy";
 import { planetImages } from "../planetImages";
 import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
 import { AchievementBadge } from "./AchievementBadge";
@@ -26,7 +27,7 @@ export type AchievementToastProps = {
 
 /**
  * Toast global de conquista ou planeta desbloqueado (toast-conquista.md): cartão escuro que desliza
- * do topo, com a medalha ou imagem circular do planeta, título, nome e recompensa em estrelas. Com
+ * do topo, com a medalha ou imagem circular do planeta, título, nome e recompensa em poeira estelar. Com
  * movimento reduzido, só aparece e some (opacidade). É anunciado de forma educada pelo leitor de tela.
  */
 export const AchievementToast = ({
@@ -60,8 +61,8 @@ export const AchievementToast = ({
       : ACHIEVEMENTS_COPY["toast.title"];
   const title = planet ? planet.world.name : achievement!.title;
   const rewardText = planet
-    ? `+${planet.bonus} ${planet.bonus === 1 ? "estrela bônus" : "estrelas bônus"}`
-    : formatAchievementsCopy("toast.reward", { stars: formatStars(achievement!.reward) });
+    ? `+${formatStardust(planet.bonus)} de bônus`
+    : formatAchievementsCopy("toast.reward", { amount: formatStardust(achievement!.reward) });
   const accessibilityLabel = planet
     ? `${heading} ${title}. ${rewardText}. Toque para fechar.`
     : formatAchievementsCopy("toast.label", {
@@ -150,6 +151,6 @@ const styles = StyleSheet.create({
   heading: { ...theme.font.label, color: theme.color.focus },
   title: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   reward: { flexDirection: "row", alignItems: "center", gap: theme.primitive["space-4"] },
-  rewardLabel: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
+  rewardLabel: { ...theme.font.caption, color: theme.color["on-surface-variant"], flexShrink: 1 },
   queue: { ...theme.font.caption, color: cosmicColors.inactive, alignSelf: "flex-start" },
 });

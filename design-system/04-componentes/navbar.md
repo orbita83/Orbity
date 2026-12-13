@@ -89,7 +89,7 @@ As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica
 
 ## Código
 
-A implementação está em [src/view/components/NavBar.tsx](../../src/view/components/NavBar.tsx) e pode ser visualizada e inspecionada nas [histórias do Storybook](../../src/view/components/NavBar.stories.tsx). Execute `npm run storybook`, abra o navegador e utilize as teclas `Tab` e `Shift+Tab` para testar o foco, ou alterne o tema na barra de ferramentas.
+A implementação está em [src/view/components/NavBar.tsx](../../src/view/components/NavBar.tsx) e pode ser visualizada e inspecionada nas [histórias do Storybook](../../src/view/components/NavBar.stories.tsx). Execute `npm run storybook:dev`, abra o navegador e utilize as teclas `Tab` e `Shift+Tab` para testar o foco, ou alterne o tema na barra de ferramentas.
 
 Trecho ilustrativo do componente:
 

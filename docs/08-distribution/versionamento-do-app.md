@@ -55,8 +55,8 @@ A versão `0.1.0` representa a primeira versão estável oficial do aplicativo r
 Comandos para consultar ou ressincronizar manualmente o `versionCode` remoto (como proprietário Expo):
 
 ```bash
-npx --no-install eas-cli build:version:get --platform android --profile production
-npx --no-install eas-cli build:version:set --platform android --profile production
+npx eas-cli@27.11.0 build:version:get --platform android --profile production
+npx eas-cli@27.11.0 build:version:set --platform android --profile production
 ```
 
 ## 5. Como atualizar as versões
@@ -76,7 +76,7 @@ Os identificadores públicos de versão (`versionName`) são controlados manualm
 
    ```bash
    npx expo config --type public
-   npx --no-install eas-cli build:version:get --platform android --profile production
+   npx eas-cli@27.11.0 build:version:get --platform android --profile production
    ```
 
 **Nova build da mesma versão** (por exemplo, para corrigir uma build de loja ou gerar novo AAB): basta solicitar um novo build `production`; o EAS incrementa o `versionCode` remoto automaticamente em `+1`. Use `eas build:version:set` apenas se houver necessidade de ressincronização manual com o Play Console.

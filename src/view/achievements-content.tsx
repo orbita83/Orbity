@@ -21,8 +21,8 @@ import {
   formatCollectAnnouncement,
   formatConquests,
   formatPendingBanner,
-  formatStars,
 } from "./achievementsCopy";
+import { formatStardust } from "./stardustCopy";
 import { AchievementDetailDialog } from "./components/AchievementDetailDialog";
 import { AchievementListItem } from "./components/AchievementListItem";
 import { CoinBalance } from "./components/CoinBalance";
@@ -34,7 +34,7 @@ import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
-import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
+import { cosmicColors, themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
 
@@ -195,7 +195,7 @@ export const AchievementsScreenContent = ({
               theme={theme}
               label={ACHIEVEMENTS_COPY["collect.all"]}
               accessibilityLabel={formatAchievementsCopy("collect.allA11y", {
-                stars: formatStars(pendingStars),
+                amount: formatStardust(pendingStars),
                 count: formatConquests(pendingCount),
               })}
               busy={collecting === "all"}
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   searchFocused: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.focus },

@@ -10,36 +10,36 @@ Os requisitos são organizados por categoria, com seus respectivos arquivos de e
 
 | Categoria | Diretório | Identificação |
 | --- | --- | --- |
-| Requisitos Funcionais (RF) | [`functional/`](./functional/) | `RF-XXXX` |
+| Requisitos Funcionais (RF) | [`functional/`](./) | `RF-XXXX` |
 
-Os requisitos funcionais seguem o modelo definido em [`RF.template.md`](../07-templates/RF.template.md).
+Os requisitos funcionais seguem o modelo definido em [`RF.template.md`](../../07-templates/RF.template.md).
 
 ## 2. Catálogo de Requisitos Funcionais
 
 | ID | Requisito | Descrição |
 | --- | --- | --- |
-| [RF-0001](./functional/RF-0001.md) | Criar tarefa | Permitir a criação de tarefas para organização de atividades pessoais e acadêmicas. |
-| [RF-0002](./functional/RF-0002.md) | Consultar tarefas | Permitir a consulta e o acompanhamento das tarefas cadastradas. |
-| [RF-0003](./functional/RF-0003.md) | Editar tarefa | Permitir a atualização das informações de tarefas existentes. |
-| [RF-0004](./functional/RF-0004.md) | Excluir tarefa | Permitir a exclusão de tarefas cadastradas. |
-| [RF-0005](./functional/RF-0005.md) | Concluir tarefa | Permitir marcar tarefas pendentes como concluídas. |
-| [RF-0006](./functional/RF-0006.md) | Reabrir tarefa | Permitir retornar tarefas concluídas à condição de pendentes. |
-| [RF-0007](./functional/RF-0007.md) | Criar rotina | Permitir criar rotinas recorrentes compostas por tarefas. |
-| [RF-0008](./functional/RF-0008.md) | Consultar rotinas | Permitir consultar rotinas e suas tarefas associadas. |
-| [RF-0009](./functional/RF-0009.md) | Editar rotina | Permitir atualizar informações e tarefas de uma rotina. |
-| [RF-0010](./functional/RF-0010.md) | Excluir rotina | Permitir excluir rotinas cadastradas. |
-| [RF-0011](./functional/RF-0011.md) | Concluir ocorrência de rotina | Permitir registrar a conclusão de uma rotina em determinado dia. |
-| [RF-0012](./functional/RF-0012.md) | Selecionar dias ativos da rotina | Permitir configurar os dias da semana de realização de uma rotina. |
-| [RF-0013](./functional/RF-0013.md) | Agendar tarefa | Permitir definir datas e horários de início e término de tarefas. |
-| [RF-0014](./functional/RF-0014.md) | Registrar atividade diária | Registrar os dias com conclusão de tarefas ou ocorrências de rotinas. |
-| [RF-0015](./functional/RF-0015.md) | Gerenciar sequência diária | Gerenciar a sequência de dias consecutivos com atividade registrada. |
-| [RF-0016](./functional/RF-0016.md) | Visualizar sequência diária | Permitir consultar a quantidade atual de dias consecutivos com atividade registrada. |
-| [RF-0017](./functional/RF-0017.md) | Desbloquear estrelas | Conceder e acumular estrelas pelo aumento da sequência diária ou desbloqueio de conquistas. |
-| [RF-0018](./functional/RF-0018.md) | Completar constelações e equipar planetas | Permitir acender estrelas com o saldo, completar constelações e equipar o planeta liberado. |
-| [RF-0019](./functional/RF-0019.md) | Selecionar duração da sessão do modo foco | Permitir escolher a duração da sessão do modo foco entre valores pré-definidos de 5 a 30 minutos. |
-| [RF-0020](./functional/RF-0020.md) | Gerenciar categorias de estudo | Permitir listar, criar, renomear, trocar o ícone e excluir categorias de estudo. |
-| [RF-0021](./functional/RF-0021.md) | Notificar tarefa agendada | Notificar localmente o estudante no horário de início das tarefas avulsas agendadas. |
-| [RF-0022](./functional/RF-0022.md) | Exibir órbitas diárias no planeta da tela inicial | Exibir de 0 a 3 órbitas diárias ao redor do planeta conforme os tipos de atividade concluídos no dia. |
+| [RF-0001](./RF-0001.md) | Criar tarefa | Permitir a criação de tarefas para organização de atividades pessoais e acadêmicas. |
+| [RF-0002](./RF-0002.md) | Consultar tarefas | Permitir a consulta e o acompanhamento das tarefas cadastradas. |
+| [RF-0003](./RF-0003.md) | Editar tarefa | Permitir a atualização das informações de tarefas existentes. |
+| [RF-0004](./RF-0004.md) | Excluir tarefa | Permitir a exclusão de tarefas cadastradas. |
+| [RF-0005](./RF-0005.md) | Concluir tarefa | Permitir marcar tarefas pendentes como concluídas. |
+| [RF-0006](./RF-0006.md) | Reabrir tarefa | Permitir retornar tarefas concluídas à condição de pendentes. |
+| [RF-0007](./RF-0007.md) | Criar rotina | Permitir criar rotinas recorrentes compostas por tarefas. |
+| [RF-0008](./RF-0008.md) | Consultar rotinas | Permitir consultar rotinas e suas tarefas associadas. |
+| [RF-0009](./RF-0009.md) | Editar rotina | Permitir atualizar informações e tarefas de uma rotina. |
+| [RF-0010](./RF-0010.md) | Excluir rotina | Permitir excluir rotinas cadastradas. |
+| [RF-0011](./RF-0011.md) | Concluir ocorrência de rotina | Permitir registrar a conclusão de uma rotina em determinado dia. |
+| [RF-0012](./RF-0012.md) | Selecionar dias ativos da rotina | Permitir configurar os dias da semana de realização de uma rotina. |
+| [RF-0013](./RF-0013.md) | Agendar tarefa | Permitir definir datas e horários de início e término de tarefas. |
+| [RF-0014](./RF-0014.md) | Registrar atividade diária | Registrar os dias com conclusão de tarefas ou ocorrências de rotinas. |
+| [RF-0015](./RF-0015.md) | Gerenciar sequência diária | Gerenciar a sequência de dias consecutivos com atividade registrada. |
+| [RF-0016](./RF-0016.md) | Visualizar sequência diária | Permitir consultar a quantidade atual de dias consecutivos com atividade registrada. |
+| [RF-0017](./RF-0017.md) | Ganhar poeira estelar | Conceder e acumular poeira estelar pelo aumento da sequência diária ou desbloqueio de conquistas. |
+| [RF-0018](./RF-0018.md) | Completar constelações e equipar planetas | Permitir acender estrelas com o saldo, completar constelações e equipar o planeta liberado. |
+| [RF-0019](./RF-0019.md) | Selecionar duração da sessão do modo foco | Permitir escolher a duração da sessão do modo foco entre valores pré-definidos de 5 a 30 minutos. |
+| [RF-0020](./RF-0020.md) | Gerenciar categorias de estudo | Permitir listar, criar, renomear, trocar o ícone e excluir categorias de estudo. |
+| [RF-0021](./RF-0021.md) | Notificar tarefa agendada | Notificar localmente o estudante no horário de início das tarefas avulsas agendadas. |
+| [RF-0022](./RF-0022.md) | Exibir órbitas diárias no planeta da tela inicial (suspenso) | Exibir de 0 a 3 órbitas diárias ao redor do planeta conforme os tipos de atividade concluídos no dia. |
 
 ## 3. Rastreabilidade
 

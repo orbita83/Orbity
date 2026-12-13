@@ -2,6 +2,7 @@ import { useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { CosmicSkyCanvas } from "./CosmicSkyCanvas";
+import { useScreenFocused } from "./ScreenFocus";
 
 export type CosmicSkyProps = {
   /** Brilho de fundo da Tela Inicial (radial do painel para o fundo, como no protótipo). */
@@ -18,6 +19,8 @@ export type CosmicSkyProps = {
 export const CosmicSky = ({ glow = false, reduceMotion }: CosmicSkyProps) => {
   const systemReduceMotion = useReduceMotion();
   const isReduced = reduceMotion ?? systemReduceMotion;
+  // Fora de foco (a aba continua montada), o céu para e não gera quadros novos (#397).
+  const focused = useScreenFocused();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -32,8 +35,9 @@ export const CosmicSky = ({ glow = false, reduceMotion }: CosmicSkyProps) => {
       accessibilityElementsHidden
       style={StyleSheet.absoluteFill}
       onLayout={onLayout}
+      testID="cosmic-sky"
     >
-      {frame.width > 0 ? <CosmicSkyCanvas width={frame.width} height={frame.height} animate={!isReduced} glow={glow} /> : null}
+      {frame.width > 0 ? <CosmicSkyCanvas width={frame.width} height={frame.height} animate={!isReduced && focused} glow={glow} /> : null}
     </View>
   );
 };

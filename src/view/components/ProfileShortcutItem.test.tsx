@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { ProfileShortcutItem } from "./ProfileShortcutItem";
 import { themes } from "../theme/tokens";
 
@@ -91,5 +92,21 @@ describe("ProfileShortcutItem", () => {
     await render(<ProfileShortcutItem {...shortcutProps} loading />);
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByLabelText("Carregando atalho Conquistas").props.accessibilityState.busy).toBe(true);
+  });
+
+  it("#423: com reduce motion ativo, pressionar mantém opacidade sem escala", async () => {
+    const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    try {
+      await render(<ProfileShortcutItem {...shortcutProps} />);
+      const link = screen.getByRole("link", { name: "Conquistas" });
+      await fireEvent(link, "responderGrant", createTouchEvent());
+      const card = link.children[0];
+      if (typeof card === "string") throw new Error("Expected card element");
+      const style = StyleSheet.flatten(card.props.style);
+      expect(style.opacity).toBe(theme.motion.opacityPressed);
+      expect(style.transform).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

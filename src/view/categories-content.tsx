@@ -26,6 +26,7 @@ import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { TextField } from "./components/TextField";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { useReduceMotion } from "./theme/useReduceMotion";
 import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
@@ -110,6 +111,7 @@ export const CategoriesScreenContent = ({
   confirmDelete,
 }: CategoriesScreenContentProps) => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const isEditing = editingId !== null;
   const deletingName = deletingCategory
     ? getCategoryLabel(deletingCategory.id, deletingCategory.name)
@@ -190,7 +192,7 @@ export const CategoriesScreenContent = ({
       <Modal
         visible={formVisible}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? "none" : "fade"}
         supportedOrientations={["portrait", "landscape"]}
         onRequestClose={submitting ? () => undefined : closeForm}
         statusBarTranslucent
@@ -221,6 +223,7 @@ export const CategoriesScreenContent = ({
                 accessibilityLabel={CATEGORIES_COPY["form.close"]}
                 accessibilityHint={CATEGORIES_COPY["form.closeHint"]}
                 disabled={submitting}
+                accessibilityState={{ disabled: submitting }}
                 onPress={closeForm}
                 style={({ pressed }) => [styles.modalClose, pressed && styles.pressed]}
               >
@@ -294,12 +297,15 @@ export const CategoriesScreenContent = ({
                 accessibilityRole="button"
                 accessibilityLabel={CATEGORIES_COPY["form.cancel"]}
                 disabled={submitting}
+                accessibilityState={{ disabled: submitting }}
                 onPress={closeForm}
-                style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
+                style={styles.secondaryButton}
               >
-                <Text allowFontScaling style={styles.secondaryLabel}>
-                  {CATEGORIES_COPY["form.cancel"]}
-                </Text>
+                {({ pressed }) => (
+                  <Text allowFontScaling style={[styles.secondaryLabel, pressed && styles.pressed]}>
+                    {CATEGORIES_COPY["form.cancel"]}
+                  </Text>
+                )}
               </Pressable>
             </View>
           </View>
@@ -366,7 +372,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   empty: {
@@ -475,7 +481,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   pressed: { opacity: theme.motion.opacityPressed },

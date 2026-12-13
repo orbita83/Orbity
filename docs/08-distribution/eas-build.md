@@ -23,19 +23,19 @@ Enquanto o projeto pertencer a uma conta individual, somente o proprietário exe
 
 ## EAS CLI
 
-O projeto fixa o EAS CLI como dependência de desenvolvimento. Use a versão local do projeto, em vez de depender de uma instalação global:
+O EAS CLI não fica nas dependências do projeto, como recomenda o `expo-doctor` (#385). Use sempre a versão fixada pelo `npx`, a mesma do workflow de build:
 
 ```bash
-npx eas-cli --version
+npx eas-cli@27.11.0 --version
 ```
 
-`package.json` fixa a versão local em `27.11.0`. Já `cli.version` em `eas.json` é uma faixa semântica de compatibilidade mínima, não um segundo pin: `>= 27.5.0` aceita essa versão e versões futuras. A faixa não atualiza o CLI instalado pelo projeto; para usar outra versão local, atualize a dependência e o lockfile deliberadamente.
+A versão `27.11.0` fica nos comandos desta documentação e na variável `EAS_CLI_VERSION` do workflow (`.github/workflows/eas-build.yml`). Já `cli.version` em `eas.json` é uma faixa semântica de compatibilidade mínima, não um segundo pin: `>= 27.5.0` aceita essa versão e versões futuras.
 
 Autentique-se somente com a conta Expo autorizada:
 
 ```bash
-npx eas-cli login
-npx eas-cli whoami
+npx eas-cli@27.11.0 login
+npx eas-cli@27.11.0 whoami
 ```
 
 Não compartilhe credenciais nem grave `EXPO_TOKEN`, senhas ou sessões nos arquivos do repositório. Para CI, o token é fornecido como secret de environment do GitHub ao workflow **EAS Build Android**, conforme [`build-sob-demanda.md`](./build-sob-demanda.md#62-expo_token).
@@ -55,17 +55,17 @@ O perfil `development` requer `expo-dev-client` (`~58.0.22`, versão compatível
 Com a conta Expo autorizada autenticada, estes comandos validam a configuração resolvida sem iniciar builds:
 
 ```bash
-npx eas-cli config --platform android --profile development --json --non-interactive
-npx eas-cli config --platform android --profile preview --json --non-interactive
-npx eas-cli config --platform android --profile production --json --non-interactive
+npx eas-cli@27.11.0 config --platform android --profile development --json --non-interactive
+npx eas-cli@27.11.0 config --platform android --profile preview --json --non-interactive
+npx eas-cli@27.11.0 config --platform android --profile production --json --non-interactive
 ```
 
 Os comandos previstos para solicitar cada perfil são:
 
 ```bash
-npx eas-cli build --platform android --profile development
-npx eas-cli build --platform android --profile preview
-npx eas-cli build --platform android --profile production
+npx eas-cli@27.11.0 build --platform android --profile development
+npx eas-cli@27.11.0 build --platform android --profile preview
+npx eas-cli@27.11.0 build --platform android --profile production
 ```
 
 Esses comandos não foram executados na T0011; a execução e as evidências da T0012 estão em [`assinatura-e-builds-android.md`](./assinatura-e-builds-android.md). O perfil production prepara um artefato para distribuição, mas não submete nem publica na loja.
@@ -80,8 +80,8 @@ Esses comandos não foram executados na T0011; a execução e as evidências da 
 Para consultar ou ressincronizar o `versionCode` remoto (como proprietário Expo):
 
 ```bash
-npx --no-install eas-cli build:version:get --platform android --profile production
-npx --no-install eas-cli build:version:set --platform android --profile production
+npx eas-cli@27.11.0 build:version:get --platform android --profile production
+npx eas-cli@27.11.0 build:version:set --platform android --profile production
 ```
 
 Veja os detalhes em [`versionamento-do-app.md`](./versionamento-do-app.md).

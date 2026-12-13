@@ -113,11 +113,16 @@ describe("TasksScreenContent", () => {
     expect(screen.queryByRole("button", { name: TASKS_COPY.new })).toBeNull();
   });
 
-  it("#406: em Todos, só com concluídas no grupo, mostra a mensagem de em dia", async () => {
+  it("#459: em Todos, só com concluídas no grupo, mostra o grupo e o resumo sem o planeta", async () => {
     const done = PROTOTYPE_TASKS.filter((task) => task.completed);
-    await renderInSafeArea(<TasksScreenContent {...listProps({ visibleTasks: [], completedTasks: done, pendingCount: 0 })} />);
+    await renderInSafeArea(
+      <TasksScreenContent {...listProps({ visibleTasks: [], completedTasks: done, pendingCount: 0, totalCount: done.length })} />,
+    );
 
-    expect(screen.getByText(TASKS_COPY["empty.pending.title"])).toBeTruthy();
+    expect(screen.getByRole("button", { name: `Concluídas, ${done.length}` })).toBeTruthy();
+    expect(screen.getByText(TASKS_COPY["summary.allDone"])).toBeTruthy();
+    expect(screen.queryByText(TASKS_COPY["empty.pending.title"])).toBeNull();
+    expect(screen.queryByText(TASKS_COPY["empty.title"])).toBeNull();
   });
 
   it("#25: mostra a tag de categoria antes do prazo, separada dele, só nas tarefas com categoria", async () => {
@@ -564,5 +569,12 @@ describe("NewTaskScreenContent", () => {
     expect(screen.getByRole("radio", { name: "Física" }).props.accessibilityState.checked).toBe(true);
     expect(screen.getByRole("radio", { name: "Violão" })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "Idiomas" })).toBeNull();
+  });
+
+  it("#423: TaskCard mantém espaçamento mínimo de 8 dp entre alvos adjacentes", async () => {
+    await renderInSafeArea(<TasksScreenContent {...listProps()} />);
+    const [checkCircle] = screen.getAllByRole("checkbox", { name: /Concluir tarefa/ });
+    const cardContainer = checkCircle.parent;
+    expect(StyleSheet.flatten(cardContainer?.props.style).gap).toBe(themes.cosmic.space.sm);
   });
 });

@@ -67,6 +67,15 @@ export default meta;
 type Story = StoryObj<RoutinesScreenContentProps>;
 
 export const Lista: Story = { name: "3 · Rotinas" };
+/** #460: com a lista longa, "Nova rotina" continua à vista e o último card não fica atrás dela. */
+export const ListaLonga: Story = {
+  name: "3 · Lista longa com o botão flutuante (#460)",
+  args: {
+    visibleRoutines: Array.from({ length: 4 }, (_, round) =>
+      PROTOTYPE_ROUTINES.map((routine) => ({ ...routine, id: `${routine.id}-${round}` })),
+    ).flat(),
+  },
+};
 export const Vazia: Story = { name: "3 · Sem rotinas", args: { visibleRoutines: [], totalCount: 0, doneTodayCount: 0 } };
 export const RotinaExcluida: Story = {
   name: "3.4 · Rotina excluída",
@@ -84,6 +93,10 @@ export const ForaDoDia: Story = {
   args: { visibleRoutines: [...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE] },
 };
 
+export const ErroAoCarregar: Story = {
+  name: "3 · Erro ao carregar",
+  args: { visibleRoutines: [], totalCount: 0, doneTodayCount: 0, errorKey: "error.load" },
+};
 export const ErroAoSalvar: Story = { name: "3 · Erro ao salvar", args: { errorKey: "error.save" } };
 export const Carregando: Story = { name: "3 · Carregando (esqueleto)", args: { visibleRoutines: [], loading: true } };
 

@@ -10,21 +10,19 @@ import type { IClockService } from "@/model/services/iClockService";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINES } from "@/view/__fixtures__/routines.fixture";
-import { INACTIVE_NOTICE_MS, UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
+import { INACTIVE_NOTICE_MS, requestRoutineDeletion, UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
 const mockNavigate = jest.fn();
 const mockSetOptions = jest.fn();
 const mockNavigation = { setOptions: mockSetOptions };
-const mockSetParams = jest.fn();
 let mockParams: Record<string, string | undefined> = {};
 const mockFocusCallbacks = new Set<() => void>();
 jest.mock("expo-router", () => ({
   useNavigation: () => mockNavigation,
   router: {
     navigate: (...args: unknown[]) => mockNavigate(...args),
-    setParams: (...args: unknown[]) => mockSetParams(...args),
   },
   // Registra o efeito de foco enquanto o hook está montado; `focusScreen()` simula a tela ganhando foco.
   useFocusEffect: (callback: () => void | (() => void)) => {
@@ -47,6 +45,7 @@ const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
 
 beforeEach(() => {
   mockParams = {};
+  requestRoutineDeletion(null);
   mockFocusCallbacks.clear();
 });
 
@@ -92,6 +91,15 @@ describe("useRoutinesViewModel (protótipo)", () => {
     expect(result.current[0].doneTodayCount).toBe(1);
     await act(async () => result.current[1].toggleDoneToday("ing"));
     expect(result.current[0].doneTodayCount).toBe(2);
+  });
+
+  it("#438: concluir e desmarcar não mudam a rotina de lugar", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
+    const order = ids(result.current[0].visibleRoutines);
+    for (const id of ["mat", "ing", "ing"]) {
+      await act(async () => result.current[1].toggleDoneToday(id));
+      expect(ids(result.current[0].visibleRoutines)).toEqual(order);
+    }
   });
 
   it("R6: o resumo conta só as rotinas de hoje, e a de outro dia não conclui", async () => {
@@ -247,16 +255,77 @@ describe("useRoutinesViewModel (navegação)", () => {
     expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: PROTOTYPE_ROUTINES[0].id, from: "routines" } });
   });
 
-  it("conclui a exclusão confirmada no detalhe (?deleted=) e limpa o parâmetro da rota", async () => {
-    const target = PROTOTYPE_ROUTINES[0];
-    mockParams = { deleted: target.id };
+  it("conclui a exclusão confirmada no detalhe uma única vez", async () => {
+    const target = PROTOTYPE_ROUTINES[1];
+    requestRoutineDeletion(target.id);
     const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
     await act(async () => {
       focusScreen();
     });
     await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(target.id));
     expect(ids(result.current[0].visibleRoutines)).not.toContain(target.id);
-    expect(mockSetParams).toHaveBeenCalledWith({ deleted: undefined });
+
+    // O pedido já foi atendido: desfazer e voltar à aba não exclui de novo.
+    await act(async () => result.current[1].undoDelete());
+    await act(async () => focusScreen());
+    expect(ids(result.current[0].visibleRoutines)).toContain(target.id);
+  });
+
+  it("ignora um link externo com ?deleted= (#475)", async () => {
+    mockParams = { deleted: PROTOTYPE_ROUTINES[1].id };
+    const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
+    await act(async () => focusScreen());
+    expect(result.current[0].lastDeleted).toBeNull();
+    expect(ids(result.current[0].visibleRoutines)).toContain(PROTOTYPE_ROUTINES[1].id);
+  });
+
+  describe("exclusão vinda do detalhe com a aba ainda não visitada (#463)", () => {
+    it("espera a primeira leitura, exclui e oferece Desfazer", async () => {
+      const { useCases } = createUseCases();
+      const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+      const listed = await useCases.listRoutines();
+      let finishReading: () => void = () => undefined;
+      const reading = new Promise<typeof listed>((resolve) => {
+        finishReading = () => resolve(listed);
+      });
+      const list = jest.spyOn(useCases, "listRoutines").mockReturnValue(reading);
+
+      requestRoutineDeletion(routine.id);
+      const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+      await act(async () => focusScreen());
+      expect(result.current[0].loading).toBe(true);
+      expect(result.current[0].lastDeleted).toBeNull();
+
+      await act(async () => finishReading());
+      list.mockRestore();
+      // O efeito de foco roda de novo quando a lista chega.
+      await act(async () => focusScreen());
+
+      await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(routine.id));
+      await waitFor(async () => expect(await useCases.listRoutines()).toHaveLength(0));
+
+      await act(async () => result.current[1].undoDelete());
+      await waitFor(async () => expect(await useCases.listRoutines()).toHaveLength(1));
+    });
+
+    it("se a leitura falhar, guarda o pedido e exclui quando a lista volta a ser lida", async () => {
+      const { useCases } = createUseCases();
+      const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+      const list = jest.spyOn(useCases, "listRoutines").mockRejectedValue(new DataSourceError());
+
+      requestRoutineDeletion(routine.id);
+      const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+      await act(async () => focusScreen());
+      await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+      await act(async () => focusScreen());
+      expect(result.current[0].lastDeleted).toBeNull();
+
+      list.mockRestore();
+      await act(async () => result.current[1].reload());
+      await act(async () => focusScreen());
+      await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(routine.id));
+      await waitFor(async () => expect(await useCases.listRoutines()).toHaveLength(0));
+    });
   });
 
   it("recarrega a lista quando a aba ganha foco", async () => {
@@ -317,7 +386,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
   it("\"•••\" → Editar abre o formulário da rotina", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES]));
     result.current[1].handleEditRoutine("mat");
-    expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/new-routine", params: { id: "mat" } });
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/new-routine", params: { id: "mat", from: "routines" } });
   });
 
   it("issue #344: tocar numa rotina fora do dia exibe aviso temporário sem concluir", async () => {
@@ -524,5 +593,132 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     await waitFor(() =>
       expect(result.current[0].visibleRoutines.find((r) => r.id === "id-1")?.doneToday).toBe(false),
     );
+  });
+
+  it("#464: exclusão em lote exibe aviso com contagem e undoDelete restaura todas na ordem original", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const r2 = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const r3 = await useCases.createRoutine({ title: "Física", days: [1], tasks: [] });
+    const restoreSpy = jest.spyOn(useCases, "restoreRoutine");
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(3));
+    const initialOrder = result.current[0].visibleRoutines.map((r) => r.id);
+
+    await act(async () => result.current[1].startSelection(r1.id));
+    await act(async () => result.current[1].toggleSelected(r3.id));
+    await act(async () => result.current[1].requestDelete());
+    await act(async () => result.current[1].confirmDelete());
+
+    expect(result.current[0].deletedRoutinesNotice).toEqual({ count: 2, title: undefined });
+    expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r2.id]);
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].lastDeleted).toBeNull());
+    expect(result.current[0].deletedRoutinesNotice).toBeNull();
+    expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual(initialOrder);
+    expect(restoreSpy).toHaveBeenCalledTimes(2);
+    expect(restoreSpy).toHaveBeenCalledWith(r1.id);
+    expect(restoreSpy).toHaveBeenCalledWith(r3.id);
+  });
+
+  it("#481: falha parcial na restauração em lote mantém em lastDeleted apenas a rotina que falhou e permite nova tentativa", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const r2 = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const r3 = await useCases.createRoutine({ title: "Física", days: [1], tasks: [] });
+    const originalRestore = useCases.restoreRoutine.bind(useCases);
+    let failR3 = true;
+    const restoreSpy = jest.spyOn(useCases, "restoreRoutine").mockImplementation(async (id) => {
+      if (id === r3.id && failR3) {
+        throw new DataSourceError();
+      }
+      return originalRestore(id);
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(3));
+
+    await act(async () => result.current[1].startSelection(r1.id));
+    await act(async () => result.current[1].toggleSelected(r3.id));
+    await act(async () => result.current[1].requestDelete());
+    await act(async () => result.current[1].confirmDelete());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r2.id]));
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r1.id, r2.id]));
+    expect(result.current[0].lastDeleted?.id).toBe(r3.id);
+    expect(result.current[0].deletedRoutinesNotice).toEqual({ count: 1, title: r3.title });
+
+    failR3 = false;
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].lastDeleted).toBeNull());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r1.id, r2.id, r3.id]));
+    expect(restoreSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("#481: falha na restauração de rotina única mantém lastDeleted para nova tentativa", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const restoreSpy = jest.spyOn(useCases, "restoreRoutine").mockRejectedValueOnce(new DataSourceError());
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(1));
+
+    await act(async () => result.current[1].deleteRoutine(r1.id));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(0));
+    expect(result.current[0].lastDeleted?.id).toBe(r1.id);
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(0));
+    expect(result.current[0].lastDeleted?.id).toBe(r1.id);
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].lastDeleted).toBeNull());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r1.id]));
+    expect(restoreSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("#481: excluir outra rotina (inclusive mesmo ID) durante undoDelete em lote preserva o novo lastDeleted", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const r2 = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const r3 = await useCases.createRoutine({ title: "Física", days: [1], tasks: [] });
+
+    let resolveRestoreR1: (() => void) | undefined;
+    const originalRestore = useCases.restoreRoutine.bind(useCases);
+    jest.spyOn(useCases, "restoreRoutine").mockImplementation(async (id) => {
+      if (id === r1.id && !resolveRestoreR1) {
+        await new Promise<void>((resolve) => {
+          resolveRestoreR1 = resolve;
+        });
+      }
+      return originalRestore(id);
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(3));
+
+    await act(async () => result.current[1].startSelection(r1.id));
+    await act(async () => result.current[1].toggleSelected(r2.id));
+    await act(async () => result.current[1].requestDelete());
+    await act(async () => result.current[1].confirmDelete());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r3.id]));
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(resolveRestoreR1).toBeDefined());
+
+    // Enquanto r1 e r2 estão restaurando, usuário exclui novamente r1 (mesmo ID)
+    await act(async () => result.current[1].deleteRoutine(r1.id));
+    expect(result.current[0].lastDeleted?.id).toBe(r1.id);
+
+    await act(async () => {
+      resolveRestoreR1?.();
+    });
+    await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(r1.id));
+    expect(result.current[0].deletedRoutinesNotice).toEqual({ count: 1, title: r1.title });
   });
 });

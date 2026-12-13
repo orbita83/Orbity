@@ -10,6 +10,7 @@ import { PrimaryButton } from "./components/PrimaryButton";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SecondaryButton } from "./components/SecondaryButton";
 import { SkeletonCards } from "./components/SkeletonCards";
+import { StrikeText } from "./components/StrikeText";
 import { TextButton } from "./components/TextButton";
 import { NO_CATEGORY_SYMBOL, getCategoryHue, resolveCategoryDisplay } from "./categoryCopy";
 import { TASKS_COPY, formatDuration, formatMomentDay, formatMomentDayLong, formatTasksCopy } from "./tasksCopy";
@@ -66,16 +67,13 @@ export const TaskDetailsScreenContent = ({
             <SkeletonCards count={2} accessibilityLabel={TASKS_COPY["details.loading"]} />
           </View>
         ) : errorKey ? (
-          <View
-            accessible
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={[styles.missing, horizontalMissingInsets]}
-          >
-            <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
-            <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
-              {TASKS_COPY[errorKey]}
-            </Text>
+          <View style={[styles.missing, horizontalMissingInsets]}>
+            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.missingAlert}>
+              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+              <Text allowFontScaling style={[styles.cardTitle, styles.centered]}>
+                {TASKS_COPY[errorKey]}
+              </Text>
+            </View>
             {reload ? (
               <View style={styles.retryAction}>
                 <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
@@ -121,13 +119,12 @@ export const TaskDetailsScreenContent = ({
             <StatusPill completed={task.completed} />
           </View>
           <View style={styles.summaryText}>
-            <Text
+            <StrikeText
               accessibilityRole="header"
-              allowFontScaling
+              text={task.title}
+              struck={task.completed}
               style={[styles.title, task.completed && styles.titleDone]}
-            >
-              {task.title}
-            </Text>
+            />
             {task.description ? (
               <Text allowFontScaling style={styles.description}>
                 {task.description}
@@ -300,6 +297,10 @@ const styles = StyleSheet.create({
     gap: theme.primitive["space-4"],
     padding: theme.space.lg,
   },
+  missingAlert: {
+    alignItems: "center",
+    gap: theme.primitive["space-4"],
+  },
   retryAction: { alignSelf: "stretch", marginTop: theme.space.sm },
   cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   edit: { paddingHorizontal: theme.space.md },
@@ -323,7 +324,6 @@ const styles = StyleSheet.create({
   title: { ...theme.font.title, color: theme.color["on-surface"] },
   titleDone: {
     color: theme.color["on-surface-variant"],
-    textDecorationLine: "line-through",
   },
   description: { ...theme.font.body, color: theme.color["on-surface-variant"] },
   pill: {

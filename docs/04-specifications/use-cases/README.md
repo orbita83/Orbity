@@ -12,7 +12,7 @@ Este catálogo reúne os casos de uso (`UC`) do Orbity, que descrevem as intera�
 | UC-0006 | Consultar rotinas | — | [UC-0006-consultar-rotinas.md](UC-0006-consultar-rotinas.md) |
 | UC-0007 | Editar rotina | — | [UC-0007-editar-rotina.md](UC-0007-editar-rotina.md) |
 | UC-0008 | Concluir rotina | — | [UC-0008-concluir-rotina.md](UC-0008-concluir-rotina.md) |
-| UC-0009 | Consultar tela inicial | — | [UC-0009-consultar-tela-inicial.md](UC-0009-consultar-tela-inicial.md) |
+| UC-0009 | Consultar tela inicial | [RF-0016](../../02-requirements/functional/RF-0016.md), [RF-0018](../../02-requirements/functional/RF-0018.md) | [UC-0009-consultar-tela-inicial.md](UC-0009-consultar-tela-inicial.md) |
 | UC-0010 | Iniciar modo foco | — | [UC-0010-iniciar-modo-foco.md](UC-0010-iniciar-modo-foco.md) |
 | UC-0011 | Atualizar sequência de estudos | — | [UC-0011-atualizar-sequencia-estudos.md](UC-0011-atualizar-sequencia-estudos.md) |
 | UC-0012 | Explorar constelação | — | [UC-0012-explorar-constelacao.md](UC-0012-explorar-constelacao.md) |

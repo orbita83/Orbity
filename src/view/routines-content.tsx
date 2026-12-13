@@ -8,6 +8,7 @@ import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { IconTile } from "./components/IconTile";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
+import { ExtendedFab } from "./components/ExtendedFab";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
 import { PrimaryButton } from "./components/PrimaryButton";
@@ -28,12 +29,13 @@ import { CosmicSky } from "./components/CosmicSky";
 import { GradientSurface } from "./components/GradientSurface";
 import { SelectedCardSurface } from "./components/SelectedCardSurface";
 import { SelectionMark } from "./components/SelectionMark";
+import { StrikeText } from "./components/StrikeText";
 import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
 
-export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice"> &
-  Partial<Pick<RoutinesState, "inactiveNotice">> &
+export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice"> &
+  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice">> &
   Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice"> &
   Partial<Pick<RoutinesActions, "dismissInactiveNotice">> & {
     onCreateRoutine: () => void;
@@ -98,9 +100,11 @@ const RoutineCard = ({
     <>
       <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
       <View style={styles.cardText}>
-        <Text allowFontScaling style={[styles.cardTitle, routine.doneToday && styles.done]}>
-          {routine.title}
-        </Text>
+        <StrikeText
+          text={routine.title}
+          struck={routine.doneToday}
+          style={[styles.cardTitle, routine.doneToday && styles.done]}
+        />
         <Text allowFontScaling style={styles.muted}>
           {detail}
         </Text>
@@ -182,11 +186,13 @@ export const RoutinesScreenContent = ({
   doneTodayCount,
   query,
   lastDeleted,
+  deletedRoutinesNotice,
   inactiveNotice = null,
   categories,
   loading,
   errorKey,
   setQuery,
+  reload,
   toggleDoneToday,
   undoDelete,
   selectionMode,
@@ -215,6 +221,10 @@ export const RoutinesScreenContent = ({
   // Muda a cada mudança na seleção: o número e as marcas preenchidas pulam (motion.selection.pop).
   const selectionKey = selectedIds.join(",");
   const deleteTasks = pendingDelete?.taskCount ?? 0;
+  const [fabHeight, setFabHeight] = useState(0);
+  // Com o botão flutuante à vista, os avisos ficam acima dele.
+  const noticeBottom = theme.space.md + (selectionMode ? 0 : fabHeight + theme.space.sm);
+  const deletedNotice = deletedRoutinesNotice ?? (lastDeleted ? { count: 1, title: lastDeleted.title } : null);
 
   return (
     <View style={styles.screen}>
@@ -231,11 +241,14 @@ export const RoutinesScreenContent = ({
       ) : null}
       <ScrollView
         style={styles.scroll}
+        // Com o teclado da busca aberto, o primeiro toque já abre ou conclui a rotina (#468).
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           {
             paddingTop: selectionMode ? theme.space.sm : insets.top + theme.primitive["space-32"],
-            ...(selectionMode ? { paddingBottom: theme.size.dockClearance + insets.bottom } : null),
+            // #460: espaço no fim para o último card não ficar atrás do botão flutuante (ou do dock da seleção).
+            paddingBottom: theme.size.dockClearance + (selectionMode ? insets.bottom : 0),
             paddingLeft: theme.space.md + insets.left,
             paddingRight: theme.space.md + insets.right,
           },
@@ -267,13 +280,6 @@ export const RoutinesScreenContent = ({
             style={styles.searchInput}
           />
         </View>
-
-        <PrimaryButton
-          theme={theme}
-          label={ROUTINES_COPY.new}
-          icon={<MaterialSymbol name="add" color={theme.button.label} size={theme.navbar.iconSize} />}
-          onPress={onCreateRoutine}
-        />
           </>
         )}
 
@@ -284,11 +290,17 @@ export const RoutinesScreenContent = ({
             </Text>
           </View>
           {errorKey ? (
-            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
-              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
-              <Text allowFontScaling style={styles.alertText}>
-                {ROUTINES_COPY[errorKey]}
-              </Text>
+            <View style={styles.errorCard}>
+              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorHeader}>
+                <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+                <Text allowFontScaling style={styles.errorText}>
+                  {ROUTINES_COPY[errorKey]}
+                </Text>
+              </View>
+              {/* O botão só relê a lista: numa falha ao salvar, ele prometeria repetir a gravação. */}
+              {errorKey === "error.load" ? (
+                <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+              ) : null}
             </View>
           ) : null}
           {loading && visibleRoutines.length === 0 ? <SkeletonCards accessibilityLabel={ROUTINES_COPY.loading} /> : null}
@@ -307,7 +319,8 @@ export const RoutinesScreenContent = ({
               onToggleSelected={() => toggleSelected(routine.id)}
             />
           ))}
-          {visibleRoutines.length === 0 && !loading ? (
+          {/* Numa falha de leitura não se sabe se há rotinas: o planeta de lista vazia não aparece (#468). */}
+          {visibleRoutines.length === 0 && !loading && !errorKey ? (
             <EmptyOrbitState
               title={searching ? ROUTINES_COPY["noResults.title"] : ROUTINES_COPY["empty.title"]}
               message={searching ? ROUTINES_COPY["noResults.message"] : ROUTINES_COPY["empty.message"]}
@@ -315,6 +328,17 @@ export const RoutinesScreenContent = ({
           ) : null}
         </View>
       </ScrollView>
+
+      {selectionMode ? null : (
+        <ExtendedFab
+          theme={theme}
+          testID="routines-new-fab"
+          label={ROUTINES_COPY.new}
+          icon={<MaterialSymbol name="add" color={theme.button.label} size={theme.navbar.iconSize} />}
+          onPress={onCreateRoutine}
+          onLayout={(event) => setFabHeight(event.nativeEvent.layout.height)}
+        />
+      )}
 
       {selectionMode ? (
         <ContextualActionBar
@@ -381,18 +405,23 @@ export const RoutinesScreenContent = ({
         onConfirm={confirmDelete}
       />
 
-      {lastDeleted ? (
+      {deletedNotice ? (
         <View
           style={[
             styles.snackbar,
             {
+              bottom: noticeBottom,
               left: theme.space.md + insets.left,
               right: theme.space.md + insets.right,
             },
           ]}
         >
           <Snackbar
-            message={formatRoutinesCopy("deleted.message", { name: lastDeleted.title })}
+            message={
+              deletedNotice.count === 1 && deletedNotice.title
+                ? formatRoutinesCopy("deleted.message", { name: deletedNotice.title })
+                : formatRoutinesCopy("undo.deletedMany", { count: deletedNotice.count })
+            }
             actionLabel={ROUTINES_COPY["deleted.undo"]}
             onAction={undoDelete}
           />
@@ -402,6 +431,7 @@ export const RoutinesScreenContent = ({
           style={[
             styles.snackbar,
             {
+              bottom: noticeBottom,
               left: theme.space.md + insets.left,
               right: theme.space.md + insets.right,
             },
@@ -420,7 +450,7 @@ export const RoutinesScreenContent = ({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.surface },
   scroll: { flex: 1 },
-  content: { gap: theme.space.md, paddingHorizontal: theme.space.md, paddingBottom: theme.space.lg },
+  content: { gap: theme.space.md, paddingHorizontal: theme.space.md },
   heading: { gap: theme.primitive["space-4"] },
   title: { ...theme.font.title, color: theme.color["on-surface"] },
   muted: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
@@ -433,7 +463,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   searchFocused: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.focus },
@@ -466,10 +496,18 @@ const styles = StyleSheet.create({
   cardMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: theme.space.md, borderRadius: theme.radius.md },
   cardText: { flex: 1, minWidth: 0 },
   cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
-  done: { textDecorationLine: "line-through" },
+  done: { color: theme.color["on-surface-variant"] },
   pressed: { opacity: theme.motion.opacityPressed },
-  snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md, bottom: theme.space.md },
-  // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md, F4/F7; WCAG 1.4.1).
-  alert: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  alertText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
+  snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md },
+  // Cartão de erro igual ao de Tarefas: ícone em color.error e texto em color.on-surface (WCAG 1.4.1).
+  errorCard: {
+    gap: theme.space.md,
+    padding: theme.space.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-subtle"],
+    backgroundColor: theme.color["surface-variant"],
+  },
+  errorHeader: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  errorText: { ...theme.font.body, color: theme.color["on-surface"], flex: 1 },
 });

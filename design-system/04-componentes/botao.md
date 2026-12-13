@@ -7,7 +7,7 @@ Aplicação no Orbity: o componente corresponde à ação “+ Nova tarefa” do
 ## Quando usar
 
 - Use para a ação principal da tela, como abrir o formulário de nova tarefa.
-- Na lista de tarefas, “Nova tarefa” é o [botão flutuante estendido](botao-flutuante.md) desde a #408, que usa este botão com a sombra `shadow.dock`.
+- Nas listas, “Nova tarefa” (#408) e “Nova rotina” (#460) são o [botão flutuante estendido](botao-flutuante.md), que usa este botão com a sombra `shadow.dock`.
 - Execute a ação somente após a ativação pelo estudante.
 
 ## Quando não usar
@@ -106,12 +106,12 @@ Os cálculos e as regras completas estão em [06-acessibilidade.md](../06-acessi
 ## Reflexo laminado (1.4)
 
 - Prop `shine` do `PrimaryButton`: uma faixa clara inclinada (`effect.shine.*`: `color.on-surface` a 12% no pico, 45% da largura, 20°) atravessa o botão a cada 3,6 s, atrás do rótulo. `shineDelay` desencontra botões vizinhos. Nos botões de criar e salvar dos formulários (Nova tarefa, Nova rotina), a passagem é mais espaçada: a cada 6 s (`effect.shine.period-form`), começando 0,4 s depois de abrir.
-- Só no botão principal da tela (Iniciar foco na Tela Inicial e na configuração do Modo Foco, Criar tarefa, Criar rotina, Salvar e Marcar como concluída nos detalhes da tarefa e da rotina, estes no ritmo de formulário) e nos botões de coletar estrelas ([moeda.md](moeda.md)). Não use em botões secundários nem em vários botões da mesma tela.
+- Só no botão principal da tela (Iniciar foco na Tela Inicial e na configuração do Modo Foco, Criar tarefa, Criar rotina, Salvar e Marcar como concluída nos detalhes da tarefa e da rotina, estes no ritmo de formulário) e nos botões de coletar poeira estelar ([moeda.md](moeda.md)). Não use em botões secundários nem em vários botões da mesma tela.
 - No pior instante, o rótulo `#FAF9FF` sobre `color.action` fica em 4,61:1 (AA). Desabilitado ou com movimento reduzido, o reflexo não aparece.
 
 ## Código
 
-A implementação está em [PrimaryButton.tsx](../../src/view/components/PrimaryButton.tsx) e pode ser visualizada pelas [histórias do Storybook](../../src/view/components/PrimaryButton.stories.tsx). Execute `npm run storybook`, abra `http://localhost:6006` e use Tab para inspecionar o foco.
+A implementação está em [PrimaryButton.tsx](../../src/view/components/PrimaryButton.tsx) e pode ser visualizada pelas [histórias do Storybook](../../src/view/components/PrimaryButton.stories.tsx). Execute `npm run storybook:dev`, abra `http://localhost:6006` e use Tab para inspecionar o foco.
 
 Trecho real da variante com texto:
 

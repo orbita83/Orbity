@@ -33,6 +33,19 @@ describe("ExpoAudioSoundService", () => {
     expect(player.play).toHaveBeenCalledTimes(2);
   });
 
+  it("cada efeito tem o próprio player, com a configuração de áudio compartilhada", async () => {
+    const { audio, player, load } = createModule();
+    const service = new ExpoAudioSoundService(load);
+
+    await service.play("coin");
+    await service.play("achievement");
+    await service.play("achievement");
+
+    expect(audio.createAudioPlayer).toHaveBeenCalledTimes(2);
+    expect(audio.setAudioModeAsync).toHaveBeenCalledTimes(1);
+    expect(player.play).toHaveBeenCalledTimes(3);
+  });
+
   it("se a configuração do áudio falha, não toca e tenta configurar de novo na próxima vez", async () => {
     const { audio, player, load } = createModule();
     audio.setAudioModeAsync.mockRejectedValueOnce(new Error("falha nativa"));

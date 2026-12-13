@@ -30,7 +30,7 @@ Decisões técnicas:
 - **Plataforma:** fixa em Android (`--platform android`).
 - **Referências permitidas:** `development` e `main`. Outras branches e tags são recusadas pelo job `authorize`.
 - **Permissões do GitHub:** somente `contents: read`; o checkout não guarda credenciais (`persist-credentials: false`).
-- **EAS CLI:** a versão local fixada no `package.json` (`npx --no-install eas-cli`), instalada por `npm ci` a partir do lockfile, no Node.js do `.nvmrc` e no npm do `packageManager` (os mesmos do CI). O build no servidor do EAS usa o Node.js fixado no perfil `base` do `eas.json`, herdado pelos três perfis.
+- **EAS CLI:** a versão fixada na variável `EAS_CLI_VERSION` do workflow (`27.11.0`), instalada globalmente no job depois do `npm ci`, no Node.js do `.nvmrc` e no npm do `packageManager` (os mesmos do CI). O build no servidor do EAS usa o Node.js fixado no perfil `base` do `eas.json`, herdado pelos três perfis.
 - **Assinatura:** `--freeze-credentials` impede que o build crie ou altere credenciais. O build usa o keystore remoto da T0012 e falha se ele não estiver disponível.
 - **Versão:** `versionName` (`expo.version`) continua lido manualmente do `app.json` sem alteração pelo workflow. Já o `versionCode` é gerenciado remotamente pelo EAS (`appVersionSource: remote`): builds `production` incrementam automaticamente `+1` (`autoIncrement: true`), enquanto `development` e `preview` reutilizam o `versionCode` remoto atual. Os valores efetivos (`appVersion` e `appBuildVersion`) são registrados no resumo da execução.
 - **Concorrência:** execuções com a mesma referência e o mesmo perfil entram em fila, em vez de rodar em paralelo.
@@ -108,7 +108,7 @@ O link direto do arquivo **não** é registrado nos logs nem no resumo: o reposi
 | Verificar EXPO_TOKEN | `O secret EXPO_TOKEN não está configurado` | Secret ausente no environment, ou criado só como secret do repositório | [Seção 6.2](#62-expo_token) |
 | Conferir conta e projeto EAS | `Falha na autenticação com o EAS` | Token inválido, expirado ou revogado | Gerar um novo token e substituir o secret |
 | Conferir conta e projeto EAS | `O EXPO_TOKEN pertence à conta ...` | Token de outra conta Expo | Usar um token da conta proprietária (`expo.owner` do `app.json`) |
-| Solicitar build | Erro sobre credenciais | Keystore remoto ausente ou alterado | Conferir com `npx eas-cli credentials -p android` ([T0012](./assinatura-e-builds-android.md#32-configuração-adotada)) |
+| Solicitar build | Erro sobre credenciais | Keystore remoto ausente ou alterado | Conferir com `npx eas-cli@27.11.0 credentials -p android` ([T0012](./assinatura-e-builds-android.md#32-configuração-adotada)) |
 | Solicitar build | Erro de cota ou plano | Cota mensal do EAS esgotada | Aguardar a renovação ou avaliar o plano com o proprietário |
 | Verificar resultado da compilação | `O build terminou com status ERRORED` | Falha na compilação remota | Abrir a página do build no EAS e ver a etapa destacada em vermelho |
 | Job cancelado por tempo | — | Fila do EAS acima de 180 min | O build pode continuar no EAS; conferir pelo link do resumo |
@@ -150,7 +150,7 @@ Se um environment não existir, o GitHub o cria **sem proteções** na primeira 
 
 | Tarefa | Como fazer |
 | ------ | ---------- |
-| Atualizar o EAS CLI | Atualizar `eas-cli` no `package.json` e o lockfile em um PR próprio; se necessário, ajustar `cli.version` do `eas.json` ([`eas-build.md`](./eas-build.md#eas-cli)). O workflow usa a versão do lockfile automaticamente. |
+| Atualizar o EAS CLI | Em um PR próprio, trocar `EAS_CLI_VERSION` no workflow e a versão dos comandos `npx eas-cli@…` na documentação; se necessário, ajustar `cli.version` do `eas.json` ([`eas-build.md`](./eas-build.md#eas-cli)). |
 | Adicionar ou alterar perfil | Após aprovação da equipe, alterar o `eas.json` e a lista `options` e o `case` do job `authorize` no mesmo PR, atualizando a tabela da [Seção 4.1](#41-escolher-o-perfil). |
 | Alterar referências permitidas | Alterar o `case` do job `authorize` e as *deployment branches* dos environments em conjunto. |
 | Atualizar Node.js ou actions | Manter alinhado ao [`ci.yml`](../../.github/workflows/ci.yml). O Node.js e o npm vêm do `.nvmrc` e do `packageManager`; ao trocar de versão, atualizar também o `node` do perfil `base` do `eas.json` ([`CONTRIBUTING.md` — Seção 2.2](../../CONTRIBUTING.md#22-preparação-da-branch)). |

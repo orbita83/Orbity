@@ -40,12 +40,8 @@ export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice" | "c
     onOpenTask?: (id: string) => void;
   };
 
-// Estado vazio por filtro (ODS 1.3): sem registros, só pendentes ou só concluídas. Em "Todos" com só
-// concluídas (no grupo recolhido), vale a mensagem de "em dia" das pendentes (#406).
+// Estado vazio por filtro (ODS 1.3): sem registros, sem pendentes ou sem concluídas.
 const emptyCopyOf = (filter: TaskFilter, totalCount: number) => {
-  if (filter === "all" && totalCount > 0) {
-    return { title: TASKS_COPY["empty.pending.title"], message: TASKS_COPY["empty.pending.message"] };
-  }
   if (totalCount === 0 || filter === "all") return { title: TASKS_COPY["empty.title"], message: TASKS_COPY["empty.message"] };
   return filter === "pending"
     ? { title: TASKS_COPY["empty.pending.title"], message: TASKS_COPY["empty.pending.message"] }
@@ -154,7 +150,8 @@ export const TasksScreenContent = ({
       onToggleSelected={() => toggleSelected(task.id)}
     />
   );
-  const showEmpty = !loading && visibleTasks.length === 0 && !errorKey;
+  // O planeta é só para a lista vazia: com o grupo de concluídas à vista, ele não aparece.
+  const showEmpty = !loading && visibleTasks.length === 0 && completedTasks.length === 0 && !errorKey;
   const rows: ListRow[] = [
     ...visibleTasks.map((task): ListRow => ({ kind: "task", key: task.id, task })),
     ...(showEmpty ? [{ kind: "empty", key: "empty" } as const] : []),

@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
+import { router, useFocusEffect, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackHandler } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
@@ -41,6 +41,8 @@ export type RoutineListItem = {
   nextActiveDay?: NextActiveDay;
 };
 
+export type DeletedRoutinesNotice = { count: number; title?: string };
+
 export type RoutinesState = {
   visibleRoutines: RoutineListItem[];
   /** Rotinas de hoje: base do resumo "X de Y concluídas" (R6). */
@@ -49,6 +51,8 @@ export type RoutinesState = {
   query: string;
   /** Última rotina excluída, enquanto o aviso com "Desfazer" está na tela. */
   lastDeleted: RoutineListItem | null;
+  /** Aviso de exclusão (1 ou várias rotinas) enquanto "Desfazer" está na tela (#464). */
+  deletedRoutinesNotice: DeletedRoutinesNotice | null;
   /** Aviso exibido quando o estudante toca num controle de rotina fora do dia (issue #344). */
   inactiveNotice: InactiveRoutineNotice | null;
   /** Categorias salvas no DataSource para resolver o ícone de cada rotina (issue #213). */
@@ -108,11 +112,19 @@ const toListItem = ({ routine, taskCount, activeToday, doneToday, nextActiveDay 
 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
+/** Exclusão confirmada no detalhe, à espera da lista. Fica em memória para um link externo não conseguir pedi-la (#475). */
+let pendingDeletionId: string | null = null;
+
+/** O detalhe registra aqui a exclusão que o estudante confirmou; a lista a conclui ao ganhar foco. */
+export const requestRoutineDeletion = (id: string | null): void => {
+  pendingDeletionId = id;
+};
+
 /**
  * Estado da lista de Rotinas: busca, conclusão do dia e exclusão com desfazer, pelo `IRoutineUseCases`.
  * Com um array, funciona só em memória (histórias do Storybook e testes de apresentação).
  * Cuida também da navegação: recarrega ao ganhar foco, conclui a exclusão confirmada no detalhe
- * (`/routines?deleted=<id>`, com "Desfazer" do protótipo 3.4) e abre o detalhe e a Nova rotina.
+ * (`requestRoutineDeletion`, com "Desfazer" do protótipo 3.4) e abre o detalhe e a Nova rotina.
  */
 export const useRoutinesViewModel = (
   source?: IRoutineUseCases | readonly RoutineListItem[],
@@ -124,7 +136,7 @@ export const useRoutinesViewModel = (
   const [routines, setRoutines] = useState<RoutineListItem[]>(() => (isPrototypeMode ? [...source] : []));
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [query, setQuery] = useState("");
-  const [lastDeleted, setLastDeleted] = useState<{ item: RoutineListItem; index: number } | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<{ item: RoutineListItem; index: number }[] | null>(null);
   const [inactiveNotice, setInactiveNotice] = useState<InactiveRoutineNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<RoutinesErrorKey | null>(null);
@@ -264,7 +276,7 @@ export const useRoutinesViewModel = (
       if (index < 0) return;
       bumpRoutineAction(id);
       setInactiveNotice(null);
-      setLastDeleted({ item: routines[index], index });
+      setLastDeleted([{ item: routines[index], index }]);
       setRoutines(routines.filter((routine) => routine.id !== id));
       if (isPrototypeMode) return;
       runAction(() => useCases.deleteRoutine(id), id);
@@ -273,16 +285,51 @@ export const useRoutinesViewModel = (
   );
 
   const undoDelete = useCallback(() => {
-    if (!lastDeleted) return;
+    if (!lastDeleted || lastDeleted.length === 0) return;
+    const entries = [...lastDeleted].sort((a, b) => a.index - b.index);
     setRoutines((current) => {
       const next = [...current];
-      next.splice(Math.min(lastDeleted.index, next.length), 0, lastDeleted.item);
+      for (const entry of entries) {
+        if (!next.some((existing) => existing.id === entry.item.id)) {
+          next.splice(Math.min(entry.index, next.length), 0, entry.item);
+        }
+      }
       return next;
     });
-    setLastDeleted(null);
-    if (isPrototypeMode) return;
-    runAction(() => useCases.restoreRoutine(lastDeleted.item.id), lastDeleted.item.id);
-  }, [isPrototypeMode, lastDeleted, runAction, useCases]);
+    if (isPrototypeMode) {
+      setLastDeleted(null);
+      return;
+    }
+    if (entries.length === 1) {
+      const target = entries[0];
+      runAction(async () => {
+        await useCases.restoreRoutine(target.item.id);
+        if (!mounted.current) return;
+        setLastDeleted((current) => {
+          if (!current) return null;
+          const remaining = current.filter((entry) => entry !== target);
+          return remaining.length > 0 ? remaining : null;
+        });
+      }, target.item.id);
+      return;
+    }
+    for (const entry of entries) bumpRoutineAction(entry.item.id);
+    runAction(async () => {
+      const results = await Promise.allSettled(entries.map((entry) => useCases.restoreRoutine(entry.item.id)));
+      const succeededEntries = new Set(entries.filter((_, index) => results[index]?.status === "fulfilled"));
+      if (mounted.current) {
+        setLastDeleted((current) => {
+          if (!current) return null;
+          const remaining = current.filter((entry) => !succeededEntries.has(entry));
+          return remaining.length > 0 ? remaining : null;
+        });
+      }
+      const firstRejected = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+      if (firstRejected) {
+        throw firstRejected.reason;
+      }
+    });
+  }, [bumpRoutineAction, isPrototypeMode, lastDeleted, runAction, useCases]);
 
   const dismissDeleted = useCallback(() => setLastDeleted(null), []);
   const dismissInactiveNotice = useCallback(() => setInactiveNotice(null), []);
@@ -308,15 +355,18 @@ export const useRoutinesViewModel = (
     }, [reload]),
   );
 
-  // A exclusão confirmada no detalhe volta para cá com `?deleted=<id>`: ao ganhar foco, exclui,
-  // mostra o aviso com "Desfazer" e tira o parâmetro da rota.
-  const { deleted } = useLocalSearchParams<{ deleted?: string }>();
+  // A exclusão confirmada no detalhe chega por `requestRoutineDeletion`: ao ganhar foco, exclui e mostra
+  // o aviso com "Desfazer". Com a aba ainda não visitada, a lista não foi lida: o pedido espera a leitura
+  // (ou a próxima, se ela falhar) em vez de se perder (#463).
+  const listUnread = loading || errorKey === "error.load";
   useFocusEffect(
     useCallback(() => {
-      if (!deleted) return;
-      deleteRoutine(deleted);
-      router.setParams({ deleted: undefined });
-    }, [deleteRoutine, deleted]),
+      const id = pendingDeletionId;
+      if (id === null) return;
+      if (listUnread && !routines.some((routine) => routine.id === id)) return;
+      requestRoutineDeletion(null);
+      deleteRoutine(id);
+    }, [deleteRoutine, listUnread, routines]),
   );
 
   const selectionMode = selectedIds !== null;
@@ -362,12 +412,17 @@ export const useRoutinesViewModel = (
       deleteRoutine(ids[0]);
       return;
     }
-    setLastDeleted(null);
+    const deletedEntries = routines
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => ids.includes(item.id));
+    if (deletedEntries.length === 0) return;
+    setInactiveNotice(null);
+    setLastDeleted(deletedEntries);
     for (const id of ids) bumpRoutineAction(id);
     setRoutines((current) => current.filter((routine) => !ids.includes(routine.id)));
     if (isPrototypeMode) return;
     runAction(() => Promise.all(ids.map((id) => useCases.deleteRoutine(id))));
-  }, [bumpRoutineAction, deleteIds, deleteRoutine, isPrototypeMode, runAction, useCases]);
+  }, [bumpRoutineAction, deleteIds, deleteRoutine, isPrototypeMode, routines, runAction, useCases]);
 
   const pendingDelete = useMemo(() => {
     if (!deleteIds) return null;
@@ -397,7 +452,8 @@ export const useRoutinesViewModel = (
   }, [cancelSelection, selectionMode]);
 
   const handleEditRoutine = useCallback((id: string) => {
-    router.navigate({ pathname: "/new-routine", params: { id } });
+    // `from` faz o formulário voltar para a lista ao fechar (#461).
+    router.navigate({ pathname: "/new-routine", params: { id, from: "routines" } });
   }, []);
 
   const handleCreateRoutine = useCallback(() => {
@@ -408,6 +464,14 @@ export const useRoutinesViewModel = (
     router.navigate({ pathname: "/routine-details", params: { id, from: "routines" } });
   }, []);
 
+  const deletedRoutinesNotice = useMemo<DeletedRoutinesNotice | null>(() => {
+    if (!lastDeleted || lastDeleted.length === 0) return null;
+    return {
+      count: lastDeleted.length,
+      title: lastDeleted.length === 1 ? lastDeleted[0].item.title : undefined,
+    };
+  }, [lastDeleted]);
+
   const today = routines.filter((routine) => routine.activeToday);
   return [
     {
@@ -415,7 +479,8 @@ export const useRoutinesViewModel = (
       totalCount: today.length,
       doneTodayCount: today.filter((routine) => routine.doneToday).length,
       query,
-      lastDeleted: lastDeleted?.item ?? null,
+      lastDeleted: lastDeleted?.[0]?.item ?? null,
+      deletedRoutinesNotice,
       inactiveNotice,
       categories,
       loading,

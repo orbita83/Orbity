@@ -48,7 +48,7 @@ import {
   formatDuration,
   formatTasksCopy,
 } from "./tasksCopy";
-import { categoryColors, cosmicBorders, cosmicColors, themes, type CategoryHue } from "./theme/tokens";
+import { categoryColors, cosmicColors, themes, type CategoryHue } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
@@ -323,8 +323,7 @@ export const NewTaskScreenContent = ({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={editing ? TASKS_COPY["form.editTitle"] : TASKS_COPY["form.title"]}
-        variant="close"
-        subtle
+        variant="back"
         backLabel={editing ? TASKS_COPY["form.editClose"] : TASKS_COPY["form.close"]}
         onBack={onClose}
         insetLeft={insets.left}
@@ -487,22 +486,27 @@ export const NewTaskScreenContent = ({
 
           {descriptionOpen ? (
             <EnterTransition>
-              <TextInput
-                accessibilityLabel={TASKS_COPY["form.description"]}
-                value={fields.description}
-                onChangeText={(value) => setField("description", value)}
-                placeholder={TASKS_COPY["form.description.placeholder"]}
-                placeholderTextColor={cosmicColors.inactive}
-                selectionColor={cosmicColors.focus}
-                cursorColor={cosmicColors.focus}
-                autoFocus={focusDescription}
-                onFocus={() => setDescriptionFocused(true)}
-                onBlur={() => setDescriptionFocused(false)}
-                multiline
-                textAlignVertical="top"
-                allowFontScaling
-                style={[styles.description, descriptionFocused && styles.descriptionFocused]}
-              />
+              <View style={styles.descriptionGroup}>
+                <Text allowFontScaling style={styles.descriptionLabel}>
+                  {TASKS_COPY["form.description"]}
+                </Text>
+                <TextInput
+                  accessibilityLabel={TASKS_COPY["form.description"]}
+                  value={fields.description}
+                  onChangeText={(value) => setField("description", value)}
+                  placeholder={TASKS_COPY["form.description.placeholder"]}
+                  placeholderTextColor={cosmicColors.inactive}
+                  selectionColor={cosmicColors.focus}
+                  cursorColor={cosmicColors.focus}
+                  autoFocus={focusDescription}
+                  onFocus={() => setDescriptionFocused(true)}
+                  onBlur={() => setDescriptionFocused(false)}
+                  multiline
+                  textAlignVertical="top"
+                  allowFontScaling
+                  style={[styles.description, descriptionFocused && styles.descriptionFocused]}
+                />
+              </View>
             </EnterTransition>
           ) : (
             <TextButton label={TASKS_COPY["form.description.add"]} icon="add" onPress={handleOpenDescription} style={styles.addDescription} />
@@ -610,10 +614,10 @@ const styles = StyleSheet.create({
   summary: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   summaryActive: { color: cosmicColors.focus },
   clearTime: { marginVertical: -(theme.space.sm + theme.primitive["space-4"]), marginRight: -theme.space.sm },
-  periods: { flexDirection: "row", gap: theme.space.sm },
+  periods: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
   period: {
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
+    minWidth: theme.size.dayChipWidth * 2,
     minHeight: theme.size.dayChipHeight,
     alignItems: "center",
     justifyContent: "center",
@@ -621,7 +625,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space.sm,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   periodOther: { borderStyle: "dashed", borderColor: theme.color["border-control"], backgroundColor: "transparent" },
@@ -673,7 +677,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.target.minSize / 2,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   durationSelected: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.action, backgroundColor: theme.color["action-subtle"] },
   durationLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },
@@ -681,6 +685,8 @@ const styles = StyleSheet.create({
   reminder: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   reminderText: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"], flexShrink: 1 },
   addDescription: { alignSelf: "flex-start", marginLeft: -theme.space.sm },
+  descriptionGroup: { gap: theme.space.sm },
+  descriptionLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   description: {
     ...theme.font.body,
     minHeight: theme.size.dialogIcon,
@@ -688,7 +694,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.color["surface-variant"],
     color: theme.color["on-surface"],
   },

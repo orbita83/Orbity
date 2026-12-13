@@ -22,6 +22,9 @@ Origem no sistema base: Material 3, Checkbox. Situação: Adaptado (1.2). Motivo
 | --- | --- | --- |
 | Pendente | Item a fazer | Borda `color.action` |
 | Concluído | Item feito | Preenchimento `color.action` e `check` |
+| Fora do dia | Rotina que não é de hoje: o toque explica por que ela não pode ser concluída | Borda tracejada em `color.border-control` |
+
+O traço acompanha os dias da rotina: contínuo quando hoje é um deles, tracejado quando não é. Ele muda assim que a rotina é editada ou o dia vira.
 
 ## Estados
 

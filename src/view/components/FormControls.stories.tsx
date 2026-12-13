@@ -51,12 +51,13 @@ const InteractiveCheck = ({ initial }: { initial: boolean }) => {
 };
 
 export const CirculoDeConcluir: Story = {
-  name: "CheckCircle · pendente e concluído",
+  name: "CheckCircle · pendente, concluído e fora do dia",
   render: () => (
     <Frame>
       <View style={styles.row}>
         <InteractiveCheck initial={false} />
         <InteractiveCheck initial />
+        <CheckCircle checked={false} inactive onToggle={fn()} accessibilityLabel="Concluir rotina fora do dia" />
       </View>
     </Frame>
   ),

@@ -183,7 +183,7 @@ const createStyles = (theme: OrbityTheme, completed: boolean) =>
       borderRadius: theme.radius.lg,
       borderWidth: theme.border.widthThin,
       flexDirection: "row",
-      gap: theme.primitive["space-4"],
+      gap: theme.space.sm,
       overflow: "hidden",
       paddingHorizontal: theme.primitive["space-4"],
       paddingVertical: theme.space.sm,
@@ -213,7 +213,7 @@ const createStyles = (theme: OrbityTheme, completed: boolean) =>
       flexWrap: "wrap",
       rowGap: theme.primitive["space-4"],
     },
-    // Concluída: título em on-surface-variant e risco de 2 dp desenhado pelo StrikeText (#404).
+    // Concluída: título em on-surface-variant e risco desenhado pelo StrikeText (#404).
     title: {
       ...theme.font.body,
       color: completed ? theme.color["on-surface-variant"] : theme.color["on-surface"],

@@ -29,7 +29,7 @@ import {
   weekdayLetter,
   weekdayLong,
 } from "./routinesCopy";
-import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
+import { cosmicColors, themes } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
@@ -42,10 +42,10 @@ const STEP_MARK = SMALL_ICON;
 const ADD_BUTTON = theme.space.lg;
 
 export type NewRoutineScreenContentProps = NewRoutineState &
-  Omit<NewRoutineActions, "handleLeave"> & {
-    /** Sai sem salvar: volta para a lista (criação) ou para o detalhe (edição). */
+  Omit<NewRoutineActions, "handleLeave" | "handleFinish"> & {
+    /** Sai do formulário, sem salvar ou pelo ✕ do aviso de sucesso: volta para a tela de origem. */
     onBack: () => void;
-    /** Fecha o "Rotina criada!"/"Rotina atualizada!" e volta (05-padroes.md, F7, passo 4). */
+    /** Botão do aviso de sucesso: "Ver minhas rotinas" ou "Ver rotina" (05-padroes.md, F7, passo 4). */
     onFinish: () => void;
   };
 
@@ -115,8 +115,7 @@ export const NewRoutineScreenContent = ({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={editing ? ROUTINES_COPY["form.editTitle"] : ROUTINES_COPY["form.title"]}
-        variant="close"
-        subtle
+        variant="back"
         backLabel={editing ? ROUTINES_COPY["form.editBack"] : ROUTINES_COPY["form.back"]}
         onBack={leave}
         insetLeft={insets.left}
@@ -298,22 +297,27 @@ export const NewRoutineScreenContent = ({
 
               {descriptionOpen ? (
                 <EnterTransition>
-                  <TextInput
-                    accessibilityLabel={ROUTINES_COPY["form.description"]}
-                    value={description}
-                    onChangeText={setDescription}
-                    placeholder={ROUTINES_COPY["form.description.placeholder"]}
-                    placeholderTextColor={cosmicColors.inactive}
-                    selectionColor={cosmicColors.focus}
-                    cursorColor={cosmicColors.focus}
-                    autoFocus={focusDescription}
-                    onFocus={() => setDescriptionFocused(true)}
-                    onBlur={() => setDescriptionFocused(false)}
-                    multiline
-                    textAlignVertical="top"
-                    allowFontScaling
-                    style={[styles.description, descriptionFocused && styles.descriptionFocused]}
-                  />
+                  <View style={styles.descriptionGroup}>
+                    <Text allowFontScaling style={styles.descriptionLabel}>
+                      {ROUTINES_COPY["form.description"]}
+                    </Text>
+                    <TextInput
+                      accessibilityLabel={ROUTINES_COPY["form.description"]}
+                      value={description}
+                      onChangeText={setDescription}
+                      placeholder={ROUTINES_COPY["form.description.placeholder"]}
+                      placeholderTextColor={cosmicColors.inactive}
+                      selectionColor={cosmicColors.focus}
+                      cursorColor={cosmicColors.focus}
+                      autoFocus={focusDescription}
+                      onFocus={() => setDescriptionFocused(true)}
+                      onBlur={() => setDescriptionFocused(false)}
+                      multiline
+                      textAlignVertical="top"
+                      allowFontScaling
+                      style={[styles.description, descriptionFocused && styles.descriptionFocused]}
+                    />
+                  </View>
                 </EnterTransition>
               ) : (
                 <TextButton
@@ -367,7 +371,8 @@ export const NewRoutineScreenContent = ({
             <IconTile icon={currentIcon.symbol} hue={currentIcon.hue} size="xl" />
           </EnterTransition>
         }
-        onClose={onFinish}
+        onClose={onBack}
+        onAction={onFinish}
       />
       {/* Variante Descarte do Modal (1.4): sem ícone e sem ✕; "Continuar editando" e o voltar fecham. */}
       <ConfirmDialog
@@ -427,7 +432,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.sm + theme.primitive["space-4"],
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   chipOn: { borderColor: theme.color.action, backgroundColor: theme.color["action-subtle"] },
   chipLabel: { ...theme.font.label, color: theme.color["on-surface"] },
@@ -471,6 +476,8 @@ const styles = StyleSheet.create({
   },
   addInput: { ...theme.font.body, flex: 1, minWidth: 0, minHeight: theme.target.minSize, padding: 0, color: theme.color["on-surface"] },
   addDescription: { alignSelf: "flex-start", marginLeft: -theme.space.sm },
+  descriptionGroup: { gap: theme.space.sm },
+  descriptionLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   description: {
     ...theme.font.body,
     minHeight: theme.size.dialogIcon,
@@ -478,7 +485,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.color["surface-variant"],
     color: theme.color["on-surface"],
   },

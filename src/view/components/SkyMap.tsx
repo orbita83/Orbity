@@ -82,9 +82,9 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
-      scale.value = withTiming(1);
-      x.value = withTiming(0);
-      y.value = withTiming(0);
+      scale.value = reduceMotion ? 1 : withTiming(1);
+      x.value = reduceMotion ? 0 : withTiming(0);
+      y.value = reduceMotion ? 0 : withTiming(0);
       savedScale.value = 1;
       savedX.value = 0;
       savedY.value = 0;

@@ -20,7 +20,10 @@ export interface ITaskUseCases {
   createTask(input: CreateTaskInput): Promise<Task>;
   /** @throws {ValidationError} Com `field: "title"` quando o título está em branco. */
   updateTask(input: UpdateTaskInput): Promise<Task>;
+  /** Responde logo depois de gravar; conquistas e lembrete seguem em fila (#398). */
   toggleTaskCompletion(id: string): Promise<Task>;
+  /** Espera as conquistas e os lembretes em fila terminarem. Opcional para dublês de teste. */
+  whenSideEffectsSettled?(): Promise<void>;
   togglePinTasks(ids: readonly string[]): Promise<Task[]>;
   deleteTasks(ids: readonly string[]): Promise<void>;
   /** Sincroniza os lembretes agendados no sistema com as tarefas avulsas abertas que possuem horário futuro (RF-0021, RN-0011). */

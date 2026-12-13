@@ -149,6 +149,23 @@ describe("ConfirmDialog", () => {
 });
 
 describe("SuccessDialog", () => {
+  it("#461: com onAction, a ação principal não fecha pelo onClose; sem ela, as duas saídas fecham", async () => {
+    const onClose = jest.fn();
+    const onAction = jest.fn();
+    const props = { visible: true, title: "Rotina atualizada!", message: "As alterações foram salvas.", actionLabel: "Ver rotina", onClose };
+    const view = await render(<SuccessDialog {...props} onAction={onAction} />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Ver rotina" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await view.rerender(<SuccessDialog {...props} />);
+    await fireEvent.press(screen.getByRole("button", { name: "Ver rotina" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   it("suporta orientação retrato e paisagem com rolagem interna", async () => {
     await render(
       <SuccessDialog

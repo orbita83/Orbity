@@ -20,6 +20,7 @@ export type TextFieldProps = {
   multiline?: boolean;
   onSubmitEditing?: () => void;
   keyboardType?: TextInputProps["keyboardType"];
+  readonly autoComplete?: TextInputProps["autoComplete"];
   maxLength?: TextInputProps["maxLength"];
   testID?: string;
   /** Botão acessório à direita do campo (ex.: abrir seletor de data/hora sem impedir digitação). */
@@ -42,6 +43,7 @@ export const TextField = ({
   multiline = false,
   onSubmitEditing,
   keyboardType,
+  autoComplete,
   maxLength,
   testID,
   trailingIcon,
@@ -68,6 +70,7 @@ export const TextField = ({
       textAlignVertical={multiline ? "top" : "center"}
       onSubmitEditing={onSubmitEditing}
       keyboardType={keyboardType}
+      autoComplete={autoComplete}
       maxLength={maxLength}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}

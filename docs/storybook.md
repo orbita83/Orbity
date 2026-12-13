@@ -7,8 +7,10 @@ O Storybook do Orbity renderiza os componentes React Native no navegador usando
 
 ```sh
 npm ci
-npm run storybook
+npm run storybook:dev
 ```
+
+O script se chama `storybook:dev`, e não `storybook`, porque o `expo-doctor` acusa conflito entre um script e um binário de mesmo nome em `node_modules/.bin` (#385).
 
 Abra `http://localhost:6006`. Selecione **Design System → Botão primário**.
 O comando abre o navegador automaticamente. Mantenha o terminal em execução
@@ -26,7 +28,7 @@ npm run build-storybook
 
 A saída fica em `storybook-static/` e não deve ser versionada.
 O workflow de CI também executa esse comando em Pull Requests destinados à
-`development`; uma falha no catálogo faz o job `validate` falhar. Tornar esse
+`development`; uma falha no catálogo faz o job `storybook` e, com ele, o `validate` falharem. Tornar esse
 status obrigatório para o merge é uma configuração administrativa da proteção
 da branch `development`.
 
@@ -71,3 +73,13 @@ concluído.
 
 O catálogo web permite revisar a apresentação, mas a validação de comportamento
 e acessibilidade no Android/iOS deve ocorrer no aplicativo nativo.
+
+## Teste de fumaça
+
+`npm run test:storybook` abre cada história do build estático num Chromium e falha se alguma quebrar ao abrir (#403). O CI roda esse passo depois do `build-storybook`, no job `storybook`, abrindo até quatro histórias ao mesmo tempo. Para rodar localmente:
+
+```sh
+npx playwright install chromium   # só na primeira vez; no Linux, use --with-deps
+npm run build-storybook
+npm run test:storybook
+```

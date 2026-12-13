@@ -13,6 +13,19 @@ Aprovada pelo operador com a página 0.4 do protótipo. Só a apresentação mud
 - **Configuração:** um card com a atividade numa linha que abre o seletor (`TaskPickerModal`, itens `radio`), a duração num passo −/+ sobre `FOCUS_DURATIONS` (papel `adjustable`, ações de aumentar e diminuir) e o rendimento por bloco com a moeda. O botão **Iniciar foco** tem o reflexo laminado.
 - **Sessão:** a barra do ciclo usa `ChargeBar` (`effect.charge.*`, versão calma) e o aviso de pausa ou de ciclo concluído fica num espaço de altura fixa, para nada saltar.
 
+## Atualização #433: sair pausa o foco (12/12/2026)
+
+Pedida pelo operador. Substitui a contagem do foco em segundo plano (parte da CUJ 2); o cálculo por `cycleEndsAt` continua valendo para as pausas e para a tela aberta.
+
+- **Regra:** `shouldPauseOnLeave` (domínio) vale só para a fase de foco em execução e com tempo restante. Pausas curta e longa continuam contando, com o aviso `focus-cycle-end`.
+- **Voltar (cabeçalho ou Android):** abre o `ConfirmDialog` "Sair do Modo Foco?". **Pausar e sair** salva a pausa antes de navegar; se a gravação falhar, a tela fica aberta com o erro. **Continuar focando** fecha o aviso, e o ciclo não para enquanto ele está aberto.
+- **Saídas sem confirmação:** `AppState` em `background` (inclui o bloqueio da tela, que o `AppState` não distingue de sair do app) e perda de foco da rota pausam direto. Um comando que termina depois da saída também deixa o foco pausado.
+- **Comando em andamento:** a saída vira uma pausa devida com o instante dela (`pauseSession(at)`), que sobrevive à volta ao app até o comando terminar. A exceção é a ida a `background` causada pelo pedido de permissão do sistema: o caso de uso informa que ele está aberto (`isRequestingPermission`), e a volta dele não deve pausa; uma saída real durante a gravação do início pausa. Antes do primeiro carregamento, a pausa devida também espera o snapshot mostrar se havia foco em andamento. O voltar tocado durante um comando ou antes do primeiro carregamento espera o resultado dele e o da pausa devida, e só sai com a sessão salva. **Pausar e sair** não navega se outra tela já tiver sido aberta enquanto a pausa era salva.
+- **Falha ao salvar:** há uma tentativa por saída. Se ela falhar com o estudante fora, é refeita na volta com o instante original; se falhar com a tela visível, o erro aparece e ele decide. Uma nova saída enquanto a primeira pausa é gravada mantém o instante da primeira.
+- **Encerramento vence:** o data source ignora `running` ou `paused` gravados sobre uma sessão encerrada, para uma pausa atrasada não desfazer a EC-0008, e devolve `false`. O caso de uso então falha como sem sessão ativa, sem anunciar nem agendar a transição.
+- **Tela acesa (#335):** na volta, a sessão está pausada; a tela só volta a ficar acesa quando o estudante retoma.
+- **Limite:** se o sistema encerrar o processo antes de a pausa ser salva, a sessão segue como em execução e o tempo é recalculado por `cycleEndsAt`.
+
 ## Overview
 
 O Modo Foco deixa de ser apenas uma trava estática no painel da Tela Inicial e passa a contar o tempo de verdade por meio de um cronômetro pomodoro persistido em SQLite (migração **v7**). Toda sessão exige vínculo obrigatório com uma tarefa avulsa ou rotina ativa ([RN-0001](../02-requirements/business-rules/RN-0001.md)), usa as durações de foco de 5 a 30 minutos e o bloco de 45 minutos ([RF-0019](../02-requirements/functional/RF-0019.md)), alterna com pausas curtas (5 min) e longas (15 min a cada 4 ciclos), agenda aviso local de término de ciclo (`focus-cycle-end`) e evolui os atributos visuais do planeta durante o foco ([RN-0006](../02-requirements/business-rules/RN-0006.md)).
@@ -49,7 +62,7 @@ Em `tela-inicial-base.md`, o motor da sessão de foco foi adiado porque Tarefas,
 ## Critical User Journeys
 
 - **CUJ 1 (Foco completo e pausas):** O estudante toca em `"Iniciar foco"` na Home, escolhe a tarefa `"Estudar Cálculo"` e `15 min`, inicia a sessão, vê o planeta ganhar atributos conforme o foco avança e, ao fim dos 15 min, transita para a pausa curta de 5 min.
-- **CUJ 2 (Segundo plano e reabertura):** Com 10 min restantes, o estudante bloqueia o aparelho por 6 min (ou fecha e reabre o app). Ao voltar, o cronômetro exibe `04:00` restantes calculados por `cycleEndsAt`. Se os 10 min se esgotarem em segundo plano, a notificação local `"focus-cycle-end"` avisa o fim do ciclo.
+- **CUJ 2 (Segundo plano e reabertura; no foco, substituída pela #433):** Com 10 min restantes, o estudante bloqueia o aparelho por 6 min (ou fecha e reabre o app). Ao voltar, o cronômetro exibe `04:00` restantes calculados por `cycleEndsAt`. Se os 10 min se esgotarem em segundo plano, a notificação local `"focus-cycle-end"` avisa o fim do ciclo.
 - **CUJ 3 (Pausar, retomar e encerrar sem punição):** O estudante pausa a sessão (cancelando a notificação agendada), retoma minutos depois (recalculando `cycleEndsAt`) e decide encerrar antes do fim. A sessão fecha com mensagem acolhedora, o planeta volta ao estado normal da sequência e o card **Última sessão** mostra os minutos efetivamente focados.
 
 ## Technical Plan
@@ -117,7 +130,7 @@ Este complemento estende o comportamento entregue pela #217 e segue a [ADR-0005]
 | Rota perdeu foco, app não está ativo ou consumidor desmontou | Liberar |
 | Retorno à tela/app ou retomada do estudo | Reconciliar sessão e relógio; ativar somente se elegível |
 
-Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsAt` ao retornar. O recurso não acorda a tela nem mantém CPU em execução em segundo plano. Não há preferência global persistida, mudança de banco, alteração de durações ou concessão de progresso. O consumo adicional de bateria fica restrito ao estudo ativo visível.
+Bloquear o aparelho manualmente continua permitido: o foco em andamento pausa com o tempo que falta (#433), e as pausas curta e longa continuam contando por `cycleEndsAt`. O recurso não acorda a tela nem mantém CPU em execução em segundo plano. Não há preferência global persistida, mudança de banco, alteração de durações ou concessão de progresso. O consumo adicional de bateria fica restrito ao estudo ativo visível.
 
 ### Plano por camada
 
@@ -126,7 +139,7 @@ Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsA
 - **Use Case:** `IFocusScreenUseCases` / `FocusScreenUseCases`, injetados com serviço e relógio. Uma sincronização recebe sessão, contexto de visibilidade e identificador do consumidor; decide a elegibilidade e devolve resultado puro de disponibilidade. A liberação de limpeza é incondicional e tem tratamento de falha sem rejeição não observada. Não depende da classe concreta de `FocusUseCases`.
 - **DI:** registrar serviço e caso de uso no container, sem efeito nativo no construtor/importação. Declarar diretamente a dependência compatível com SDK 58 e manter o lockfile sincronizado na implementação.
 - **ViewModel:** `useFocusSessionViewModel` resolve o novo contrato, com substituição por parâmetro para testes. Mantém um identificador por montagem e acompanha foco da rota, `AppState`, sessão e elegibilidade. Ao perder visibilidade, invalida pedidos de carregamento capazes de reativar a tela e solicita liberação. No retorno, aguarda a reconciliação do snapshot antes de ativar. A troca de callbacks/listeners não deve criar consumidores ou ativações extras.
-- **View:** continua consumindo estado e ações. Se a integração estiver indisponível e a tela visível, um aviso discreto e dispensável (`notice.keepAwake` em `focusCopy.ts`, no palco da sessão ativa) informa que o cronômetro continua funcionando: "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Seu cronômetro continua contando normalmente." Sem modal bloqueante ou anúncio contínuo. Sem novo controle de configuração neste corte.
+- **View:** continua consumindo estado e ações. Se a integração estiver indisponível e a tela visível, um aviso discreto e dispensável (`notice.keepAwake` em `focusCopy.ts`, no palco da sessão ativa) informa que a tela pode apagar e que isso pausa o foco (texto da #433): "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Se isso acontecer, seu foco pausa e o tempo que falta fica guardado." Sem modal bloqueante ou anúncio contínuo. Sem novo controle de configuração neste corte.
 
 ### Concorrência e tratamento de falhas
 
@@ -141,7 +154,7 @@ Bloquear o aparelho manualmente continua permitido, e a contagem usa `cycleEndsA
 
 - **Estudo visível:** iniciar foco e aguardar além do tempo de suspensão configurado; a tela permanece acesa. Pausar ou concluir o ciclo permite a suspensão normal.
 - **Saída e retorno:** sair da rota ou ir para segundo plano libera o recurso; retornar recarrega a sessão e ativa somente se ainda houver estudo em execução e tempo restante.
-- **Bloqueio manual:** bloquear e desbloquear o aparelho não altera o tempo persistido; retorno após expiração não reativa o recurso.
+- **Bloqueio manual:** com 10 minutos de foco restantes, bloquear e desbloquear o aparelho deixa a sessão pausada com os mesmos 10 minutos, e o recurso só volta ao retomar (#433). Numa pausa curta ou longa, a contagem segue por `cycleEndsAt`. Caso à parte: se o sistema encerrar o processo antes de a pausa ser salva, a sessão continua em execução, o tempo é recalculado por `cycleEndsAt` e o retorno após a expiração não reativa o recurso.
 - **Falha e corrida:** simular ativação pendente, saída e conclusão tardia; confirmar liberação final. Simular falhas de ativação/liberação e consumidor novo sobreposto, preservando contagem e tags independentes. Simular falha na liberação de A, desmontagem de A e ativação de B: verificar a ordem liberação pendente de A → ativação de B. Se a limpeza de A falhar novamente, B recebe indisponibilidade, sem ativação nativa nem perda do registro pendente; uma solicitação posterior pode recuperar. Uma intenção ativa de terceiro não é liberada pela limpeza.
 
 Testar adapter com SDK controlado por dublê, Use Case com relógio falso e ViewModel com foco/AppState simulados. Cobrir todas as linhas da tabela, limpeza/desmontagem, rejeições, nova montagem e retorno com sessão expirada. A sequência mínima de validação segue AGENTS.md: lint, typecheck, Jest e arquitetura; Storybook e skills ODS se houver alteração de tela/componente, além dos demais checks condicionais.

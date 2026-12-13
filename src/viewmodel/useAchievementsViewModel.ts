@@ -2,10 +2,13 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
-import type { AchievementProgress } from "@/model/entities/achievement";
+import { pendingStarsOf, type AchievementProgress } from "@/model/entities/achievement";
 import { SchemaVersionError } from "@/model/errors";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
+
+/** A View usa a regra do domínio pela ViewModel. */
+export { pendingStarsOf };
 
 export type AchievementsErrorKey = "error.persistence" | "error.schema";
 
@@ -19,10 +22,6 @@ export type AchievementCollect = {
   /** Muda a cada coleta, para a tela disparar a animação mesmo com o mesmo valor. */
   readonly key: number;
 };
-
-/** Estrelas que faltam coletar de uma conquista (0 se bloqueada ou já coletada). */
-export const pendingStarsOf = (item: AchievementProgress): number =>
-  item.unlocked ? Math.max(item.definition.reward - item.collected, 0) : 0;
 
 export type AchievementsState = {
   loading: boolean;

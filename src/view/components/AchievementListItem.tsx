@@ -6,8 +6,8 @@ import {
   ACHIEVEMENT_ICON_SYMBOLS,
   formatAchievementProgress,
   formatAchievementsCopy,
-  formatStars,
 } from "../achievementsCopy";
+import { formatStardust } from "../stardustCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { AchievementBadge } from "./AchievementBadge";
@@ -51,7 +51,7 @@ export const AchievementListItem = forwardRef<ComponentRef<typeof View>, Achieve
   const reduceMotion = useReduceMotion();
   const { definition, current, unlocked, collected } = item;
   const progress = formatAchievementProgress(definition.metric, current, definition.target);
-  const reward = formatAchievementsCopy("reward.a11y", { stars: formatStars(definition.reward) });
+  const reward = formatAchievementsCopy("reward.a11y", { amount: formatStardust(definition.reward) });
   const label = `${
     unlocked
       ? formatAchievementsCopy("badge.unlocked", { title: definition.title, date: unlockedOn ?? "" })

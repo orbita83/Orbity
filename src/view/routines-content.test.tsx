@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
@@ -53,7 +53,11 @@ describe("RoutinesScreenContent", () => {
     expect(screen.queryByText("1 de 3 concluídas")).toBeNull();
     expect(screen.getByText("2 tarefas · Seg, Qua e Sex")).toBeTruthy();
 
-    await fireEvent.changeText(screen.getByLabelText(ROUTINES_COPY.search), "ing");
+    const searchInput = screen.getByLabelText(ROUTINES_COPY.search);
+    expect(StyleSheet.flatten(searchInput.parent?.props.style).borderColor).toBe(
+      themes.cosmic.color["border-control"],
+    );
+    await fireEvent.changeText(searchInput, "ing");
     expect(props.setQuery).toHaveBeenCalledWith("ing");
 
     await fireEvent.press(screen.getByRole("link", { name: "Abrir rotina Inglês, 2 tarefas · Seg, Qua e Sex" }));
@@ -63,6 +67,34 @@ describe("RoutinesScreenContent", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY.new }));
     expect(props.onCreateRoutine).toHaveBeenCalledTimes(1);
+  });
+
+  it("#460: Nova rotina flutua sobre a lista, com espaço no fim, e some na seleção múltipla", async () => {
+    const view = await inSafeArea(<RoutinesScreenContent {...listProps()} />);
+    const fab = screen.getByTestId("routines-new-fab");
+    expect(StyleSheet.flatten(fab.props.style)).toMatchObject({ position: "absolute", bottom: themes.cosmic.space.md });
+    expect(within(fab).getByRole("button", { name: ROUTINES_COPY.new })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: ROUTINES_COPY.new })).toHaveLength(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...listProps({ selectionMode: true, selectedIds: ["ing"] })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByTestId("routines-new-fab")).toBeNull();
+  });
+
+  it.each([
+    ["rotina excluída", { lastDeleted: PROTOTYPE_ROUTINES[0] }, "Rotina Matemática excluída."],
+    ["rotina fora do dia", { inactiveNotice: { days: [], nonce: 1 } }, ROUTINES_COPY["inactive.notice.fallback"]],
+  ])("#460: o aviso de %s fica acima do botão flutuante", async (_name, overrides, message) => {
+    await inSafeArea(<RoutinesScreenContent {...listProps(overrides)} />);
+    await fireEvent(screen.getByTestId("routines-new-fab"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 180, height: 56 } } });
+
+    const { space } = themes.cosmic;
+    let node = screen.getByText(message).parent;
+    while (node && StyleSheet.flatten(node.props.style)?.position !== "absolute") node = node.parent;
+    expect(StyleSheet.flatten(node?.props.style).bottom).toBe(space.md + 56 + space.sm);
   });
 
   it("busca sem resultado e lista vazia têm mensagens próprias", async () => {
@@ -82,6 +114,15 @@ describe("RoutinesScreenContent", () => {
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
     expect(screen.getByText("Rotina Matemática excluída.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["deleted.undo"] }));
+    expect(props.undoDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("#464: exclusão em lote exibe contagem plural e Desfazer", async () => {
+    const props = listProps({ deletedRoutinesNotice: { count: 2 } });
+    await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.getByText("2 rotinas excluídas.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["deleted.undo"] }));
     expect(props.undoDelete).toHaveBeenCalledTimes(1);
   });
@@ -121,6 +162,22 @@ describe("RoutinesScreenContent", () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
+  });
+
+  it("#468: na falha de leitura sem rotinas, oferece Tentar novamente e não diz que a lista está vazia", async () => {
+    const props = listProps({ visibleRoutines: [], totalCount: 0, doneTodayCount: 0, errorKey: "error.load" });
+    await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
+    expect(screen.queryByText(ROUTINES_COPY["empty.title"])).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["error.retry"] }));
+    expect(props.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("#468: na falha ao salvar, mostra a mensagem sem Tentar novamente, que só releria a lista", async () => {
+    await inSafeArea(<RoutinesScreenContent {...listProps({ errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.save"]);
+    expect(screen.queryByRole("button", { name: ROUTINES_COPY["error.retry"] })).toBeNull();
   });
 
   it("issue #210: mostra quando a rotina volta tanto fora do dia quanto concluída hoje, acessível ao leitor de tela", async () => {
@@ -358,6 +415,16 @@ describe("NewRoutineScreenContent", () => {
     expect(screen.getByRole("header", { name: ROUTINES_COPY["updated.title"] })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["updated.action"] }));
     expect(props.onFinish).toHaveBeenCalledTimes(1);
+    expect(props.onBack).not.toHaveBeenCalled();
+  });
+
+  it("#461: o ✕ de Rotina atualizada! só fecha, sem abrir a rotina", async () => {
+    const props = formProps({ editing: true, created: true });
+    await inSafeArea(<NewRoutineScreenContent {...props} />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+    expect(props.onFinish).not.toHaveBeenCalled();
   });
 
   it("#137: carregando a rotina a editar, mostra o esqueleto e bloqueia o envio", async () => {
@@ -588,5 +655,14 @@ describe("RoutineDetailsScreenContent", () => {
     expect(undoBtn.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
     await fireEvent.press(undoBtn);
     expect(props.undoAll).toHaveBeenCalledTimes(1);
+
+    // A rotina passa a ser de hoje: o traço contínuo é explícito, para o Android trocar o desenho (#462).
+    await screen.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...props} routine={{ ...PROTOTYPE_ROUTINE_DETAILS, activeToday: true, doneToday: true }} />
+      </SafeAreaProvider>,
+    );
+    const activeBtn = screen.getByRole("button", { name: ROUTINES_COPY["details.undoAll"] });
+    expect(StyleSheet.flatten(activeBtn.props.style).borderStyle).toBe("solid");
   });
 });

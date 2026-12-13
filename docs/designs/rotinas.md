@@ -48,7 +48,7 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 - **R7 — Excluir com "Desfazer":**
   - A exclusão é um *soft delete*: `routines.deleted_at` recebe a data, e "Desfazer" limpa esse campo.
   - Rotinas excluídas não aparecem na lista nem no detalhe, e não liberam o Modo Foco.
-  - Ocorrências e dias registrados não mudam: "Sua sequência, suas estrelas e suas conquistas continuam do mesmo jeito".
+  - Ocorrências e dias registrados não mudam: "Sua sequência, sua poeira estelar e suas conquistas continuam do mesmo jeito".
   - A remoção física fica para depois.
 - **R8 — Ícone (a lista de categorias passou a ser persistida na issue #212, ver [categorias.md](categorias.md)):** o UC-0005 fala em "categoria (opcional)", e o protótipo 3.1 usa o ícone, com "Geral" como padrão. Desde a issue #159, o domínio guarda um id, e não o nome do ícone: `RoutineIcon = "general" | TaskCategoryId` (`ROUTINE_ICONS`, com `DEFAULT_ROUTINE_ICON = "general"`). Os ids são os mesmos das categorias de tarefa (`tarefas.md`, T3), mais "general". O símbolo do Material Symbols e o rótulo de cada id ficam em `src/view/routinesCopy.ts` (`ROUTINE_ICON_SYMBOLS` e `ROUTINE_ICON_LABELS`), e os rótulos da rotina podem continuar diferentes dos da categoria (ex.: "Livro" e "Leitura" para `reading`). A migração v4 converte os ícones já gravados (`track_changes` → `general`, `menu_book` → `reading`, `calculate` → `mathematics`, `translate` → `languages`, `science` → `science`, `code` → `programming` e `music_note` → `music`).
 - **R9 — Modo Foco:** há alvo quando existe ao menos uma tarefa avulsa **ou** uma rotina não excluída (RN-0001). O `TaskActivityDataSource` passa a receber o DataSource de rotinas.
@@ -120,7 +120,7 @@ No detalhe, o estudante toca em "Editar", troca o nome, remove uma tarefa e adic
 - `RoutineListItem` e `RoutineDetails` ganham `activeToday`, e o detalhe ganha `doneToday`, vindo da ocorrência e não de "todas as tarefas marcadas".
 - `RoutineDetailsScreen` lê o `id` da rota. As telas recarregam ao ganhar foco (`useFocusEffect`), como em Tarefas (T6).
 - **ODS 1.2.0:** depois de criar, "Rotina criada!" (`SuccessDialog`, passo 4 do F7); esqueleto dos cards ao carregar (`SkeletonCards`, F8); barra de progresso do detalhe com contador e porcentagem fora da barra (`barra-progresso.md`); estado vazio "Nenhuma tarefa nesta rotina" (F8), com o atalho "Adicionar tarefas" para a edição (R11).
-- **Edição (R11):** `useNewRoutineViewModel(useCases, routineId)` carrega a rotina e ganha `editing`, `loading`, `discardVisible`, `requestLeave` e `cancelLeave`. O formulário troca o título, o botão e a mensagem de sucesso ("Rotina atualizada!"), e usa a variante Confirmação do modal para "Descartar alterações?". `NewRoutineScreen` volta para o detalhe ao sair ou salvar.
+- **Edição (R11):** `useNewRoutineViewModel(useCases, routineId)` carrega a rotina e ganha `editing`, `loading`, `discardVisible`, `requestLeave` e `cancelLeave`. O formulário troca o título, o botão e a mensagem de sucesso ("Rotina atualizada!"), e usa a variante Confirmação do modal para "Descartar alterações?". Ao sair ou fechar o aviso no ✕, `NewRoutineScreen` volta para a tela em que a edição começou (a lista, com `from=routines`, ou o detalhe); "Ver rotina" abre o detalhe (issue #461).
 
 ## Alternatives Considered
 

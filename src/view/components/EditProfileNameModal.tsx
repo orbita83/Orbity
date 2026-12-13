@@ -65,6 +65,7 @@ export const EditProfileNameModal = ({
               accessibilityLabel="Fechar modal de edição"
               accessibilityHint="Fecha sem salvar"
               disabled={saving}
+              accessibilityState={{ disabled: saving }}
               onPress={onClose}
               style={({ pressed }) => [
                 styles.close,
@@ -80,6 +81,7 @@ export const EditProfileNameModal = ({
             <TextField
               label="Nome do estudante"
               requirement="required"
+              autoComplete="name"
               value={name}
               onChangeText={(value) => onChangeName(value.slice(0, MAX_NAME_LENGTH))}
               placeholder="Digite seu nome"
@@ -105,6 +107,7 @@ export const EditProfileNameModal = ({
               accessibilityRole="button"
               accessibilityLabel="Cancelar edição do nome"
               disabled={saving}
+              accessibilityState={{ disabled: saving }}
               onPress={onClose}
               style={({ pressed }) => [styles.secondary, pressed && !reduceMotion && styles.pressedScale]}
             >

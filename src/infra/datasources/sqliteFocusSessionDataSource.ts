@@ -111,10 +111,10 @@ export class SqliteFocusSessionDataSource implements IFocusSessionDataSource {
     }
   }
 
-  async save(session: FocusSession): Promise<void> {
+  async save(session: FocusSession): Promise<boolean> {
     try {
       const executor = await this.provider.get();
-      await executor.run(
+      const written = await executor.all<{ id: string }>(
         `INSERT INTO focus_sessions (
           id,
           target_kind,
@@ -148,7 +148,9 @@ export class SqliteFocusSessionDataSource implements IFocusSessionDataSource {
           accumulated_focus_ms = excluded.accumulated_focus_ms,
           started_at = excluded.started_at,
           ended_at = excluded.ended_at,
-          updated_at = excluded.updated_at`,
+          updated_at = excluded.updated_at
+        WHERE focus_sessions.status <> 'ended' OR excluded.status = 'ended'
+        RETURNING id`,
         [
           session.id,
           session.targetKind,
@@ -168,6 +170,7 @@ export class SqliteFocusSessionDataSource implements IFocusSessionDataSource {
           session.updatedAt,
         ],
       );
+      return written.length > 0;
     } catch (error) {
       throw toDataSourceError(error);
     }

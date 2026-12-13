@@ -16,6 +16,7 @@ const meta = {
     reduceMotion: false,
     active: true,
     onSelectStar: fn(),
+    starLabel: (star, isLit) => `${star.name}, ${isLit ? "acesa" : "apagada"}`,
   },
   parameters: {
     cosmicHome: true,

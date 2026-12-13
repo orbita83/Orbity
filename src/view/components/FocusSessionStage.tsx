@@ -218,7 +218,7 @@ export const FocusSessionStage = ({
           <Text
             testID="focus-timer-display"
             accessibilityRole="timer"
-            accessibilityLabel={FOCUS_COPY["session.timerA11y"]}
+            accessibilityLabel={`${FOCUS_COPY["session.timerA11y"]}: ${timerLabel}`}
             allowFontScaling
             style={styles.timerDisplay}
           >
@@ -287,7 +287,7 @@ export const FocusSessionStage = ({
         </View>
 
         {errorKey === "error.action" ? (
-          <View accessibilityRole="alert" style={styles.inlineErrorBox}>
+          <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.inlineErrorBox}>
             <MaterialSymbol
               name="error"
               color={theme.color.error}
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space.sm,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: cosmicColors.sheet,
   },
   noticeDismissLabel: {
@@ -612,7 +612,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: cosmicColors.sheet,
   },
   pressedOpacity: {

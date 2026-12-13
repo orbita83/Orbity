@@ -34,6 +34,8 @@ Oculte camadas decorativas do leitor de tela e exponha contagem e ação por nom
 
 ## Órbitas diárias ao redor do planeta (RN-0012, RF-0022)
 
+> **Suspenso em 12/12/2026 (#448):** fora da versão atual do aplicativo. O planeta saiu da tela inicial na 1.4, e as órbitas diárias não foram implementadas. A especificação fica guardada como referência.
+
 Além do anel decorativo base do planeta — que **permanece sempre visível** em todos os estados —, o visualizador pode exibir de **0 a 3 órbitas diárias** que giram ao redor do planeta conforme a variedade de tipos de atividade concluídos no dia civil local ([RN-0012](../../docs/02-requirements/business-rules/RN-0012.md), [RF-0022](../../docs/02-requirements/functional/RF-0022.md)):
 
 1. **Tarefa avulsa concluída** (pelo menos 1 no dia → 1 órbita);
