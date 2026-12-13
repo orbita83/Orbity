@@ -1,5 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import type { NextActiveDay, RoutineIcon, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
@@ -322,6 +323,22 @@ export const useRoutineDetailsViewModel = (
   const handleBack = useCallback(() => {
     router.navigate(returnTo);
   }, [returnTo]);
+
+  // No Android, o botão voltar fecha a confirmação de exclusão ou volta para a tela de origem.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== "android") return;
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (confirmDeleteVisible) {
+          setConfirmDeleteVisible(false);
+          return true;
+        }
+        handleBack();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [confirmDeleteVisible, handleBack]),
+  );
 
   const handleEdit = useCallback((id: string) => {
     // Leva a origem junto: ao fechar a edição, o detalhe ainda volta para a Início quando veio de lá.

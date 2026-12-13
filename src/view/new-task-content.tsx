@@ -323,8 +323,7 @@ export const NewTaskScreenContent = ({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={editing ? TASKS_COPY["form.editTitle"] : TASKS_COPY["form.title"]}
-        variant="close"
-        subtle
+        variant="back"
         backLabel={editing ? TASKS_COPY["form.editClose"] : TASKS_COPY["form.close"]}
         onBack={onClose}
         insetLeft={insets.left}

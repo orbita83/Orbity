@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
@@ -85,6 +85,34 @@ describe("NewTaskScreenContent", () => {
 
     expect(screen.queryByText(TASKS_COPY["form.description"])).toBeNull();
     expect(screen.getByRole("button", { name: TASKS_COPY["form.description.add"] })).toBeTruthy();
+  });
+
+  it("exibe 'Voltar sem criar' ao criar e chama onClose ao tocar no botão de voltar", async () => {
+    const props = baseProps({ editing: false });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewTaskScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const backButton = screen.getByRole("button", { name: "Voltar sem criar" });
+    expect(backButton).toBeTruthy();
+    await fireEvent.press(backButton);
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("exibe 'Voltar sem salvar' ao editar e chama onClose ao tocar no botão de voltar", async () => {
+    const props = baseProps({ editing: true });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewTaskScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const backButton = screen.getByRole("button", { name: "Voltar sem salvar" });
+    expect(backButton).toBeTruthy();
+    await fireEvent.press(backButton);
+    expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
   it("#418: container de períodos usa flexWrap wrap para não esmagar texto ampliado", async () => {
