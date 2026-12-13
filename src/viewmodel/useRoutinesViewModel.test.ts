@@ -593,4 +593,131 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
       expect(result.current[0].visibleRoutines.find((r) => r.id === "id-1")?.doneToday).toBe(false),
     );
   });
+
+  it("#464: exclusão em lote exibe aviso com contagem e undoDelete restaura todas na ordem original", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const r2 = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const r3 = await useCases.createRoutine({ title: "Física", days: [1], tasks: [] });
+    const restoreSpy = jest.spyOn(useCases, "restoreRoutine");
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(3));
+    const initialOrder = result.current[0].visibleRoutines.map((r) => r.id);
+
+    await act(async () => result.current[1].startSelection(r1.id));
+    await act(async () => result.current[1].toggleSelected(r3.id));
+    await act(async () => result.current[1].requestDelete());
+    await act(async () => result.current[1].confirmDelete());
+
+    expect(result.current[0].deletedRoutinesNotice).toEqual({ count: 2, title: undefined });
+    expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r2.id]);
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].lastDeleted).toBeNull());
+    expect(result.current[0].deletedRoutinesNotice).toBeNull();
+    expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual(initialOrder);
+    expect(restoreSpy).toHaveBeenCalledTimes(2);
+    expect(restoreSpy).toHaveBeenCalledWith(r1.id);
+    expect(restoreSpy).toHaveBeenCalledWith(r3.id);
+  });
+
+  it("#481: falha parcial na restauração em lote mantém em lastDeleted apenas a rotina que falhou e permite nova tentativa", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const r2 = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const r3 = await useCases.createRoutine({ title: "Física", days: [1], tasks: [] });
+    const originalRestore = useCases.restoreRoutine.bind(useCases);
+    let failR3 = true;
+    const restoreSpy = jest.spyOn(useCases, "restoreRoutine").mockImplementation(async (id) => {
+      if (id === r3.id && failR3) {
+        throw new DataSourceError();
+      }
+      return originalRestore(id);
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(3));
+
+    await act(async () => result.current[1].startSelection(r1.id));
+    await act(async () => result.current[1].toggleSelected(r3.id));
+    await act(async () => result.current[1].requestDelete());
+    await act(async () => result.current[1].confirmDelete());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r2.id]));
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r1.id, r2.id]));
+    expect(result.current[0].lastDeleted?.id).toBe(r3.id);
+    expect(result.current[0].deletedRoutinesNotice).toEqual({ count: 1, title: r3.title });
+
+    failR3 = false;
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].lastDeleted).toBeNull());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r1.id, r2.id, r3.id]));
+    expect(restoreSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("#481: falha na restauração de rotina única mantém lastDeleted para nova tentativa", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const restoreSpy = jest.spyOn(useCases, "restoreRoutine").mockRejectedValueOnce(new DataSourceError());
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(1));
+
+    await act(async () => result.current[1].deleteRoutine(r1.id));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(0));
+    expect(result.current[0].lastDeleted?.id).toBe(r1.id);
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(0));
+    expect(result.current[0].lastDeleted?.id).toBe(r1.id);
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(result.current[0].lastDeleted).toBeNull());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r1.id]));
+    expect(restoreSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("#481: excluir outra rotina (inclusive mesmo ID) durante undoDelete em lote preserva o novo lastDeleted", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const r2 = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const r3 = await useCases.createRoutine({ title: "Física", days: [1], tasks: [] });
+
+    let resolveRestoreR1: (() => void) | undefined;
+    const originalRestore = useCases.restoreRoutine.bind(useCases);
+    jest.spyOn(useCases, "restoreRoutine").mockImplementation(async (id) => {
+      if (id === r1.id && !resolveRestoreR1) {
+        await new Promise<void>((resolve) => {
+          resolveRestoreR1 = resolve;
+        });
+      }
+      return originalRestore(id);
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(3));
+
+    await act(async () => result.current[1].startSelection(r1.id));
+    await act(async () => result.current[1].toggleSelected(r2.id));
+    await act(async () => result.current[1].requestDelete());
+    await act(async () => result.current[1].confirmDelete());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r3.id]));
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(resolveRestoreR1).toBeDefined());
+
+    // Enquanto r1 e r2 estão restaurando, usuário exclui novamente r1 (mesmo ID)
+    await act(async () => result.current[1].deleteRoutine(r1.id));
+    expect(result.current[0].lastDeleted?.id).toBe(r1.id);
+
+    await act(async () => {
+      resolveRestoreR1?.();
+    });
+    await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(r1.id));
+    expect(result.current[0].deletedRoutinesNotice).toEqual({ count: 1, title: r1.title });
+  });
 });
