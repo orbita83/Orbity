@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { TaskDetailsScreenContent, type TaskDetailsScreenContentProps } from "@/view/task-details-content";
+import { TASKS_COPY } from "@/view/tasksCopy";
 import type { TaskDetails } from "@/viewmodel/useTaskDetailsViewModel";
 
 const metrics = {
@@ -94,5 +95,17 @@ describe("TaskDetailsScreenContent (protótipo 0.4)", () => {
   it("sem a tarefa, mostra o aviso de não encontrada", async () => {
     await renderDetails({ task: null });
     expect(screen.getByText("Tarefa não encontrada")).toBeTruthy();
+  });
+
+  it("com erro, exibe alerta sem engolir o botão Tentar novamente e aciona reload", async () => {
+    const props = await renderDetails({ task: null, errorKey: "error.load" });
+
+    const alert = screen.getByRole("alert");
+    expect(alert.props.accessibilityLiveRegion).toBe("polite");
+    expect(alert).toHaveTextContent(TASKS_COPY["error.load"]);
+    expect(alert).not.toHaveTextContent(TASKS_COPY["error.retry"]);
+
+    await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY["error.retry"] }));
+    expect(props.reload).toHaveBeenCalledTimes(1);
   });
 });

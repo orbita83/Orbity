@@ -97,6 +97,7 @@
 | `size.selection-mark` | 28 dp (✓ de 18 dp) | Marca de seleção dos cards | Novo (1.4) |
 | `size.dock-action` | 56 dp | Altura dos botões do dock da seleção | Novo (1.4) |
 | `size.dock-clearance` | 112 dp | Espaço no fim da lista para o dock não cobrir o último card | Novo (1.4) |
+| `strike.width` / `strike.color` | 3 dp / `color.on-surface` | Risco do título de tarefa ou rotina concluída, igual em todas as telas (`StrikeText`, #435) | Novo (1.4) |
 | `size.achievement-badge` | 60 dp | Caixa da conquista no painel      | Novo (1.2) |
 | `size.achievement-badge-list` | 56 dp | Caixa da conquista na lista da tela Conquistas (#216) | Novo (1.4, proposta) |
 | `size.achievement-medal` | 120 dp | Medalha da conquista no toast ampliado e no detalhe (#216, #333) | Novo (1.4, proposta) |
@@ -163,6 +164,9 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
 | `motion.ambient.shooting-duration` | 1,1 s              | Tempo de uma estrela cadente atravessar a tela | Novo (1.4, proposta) |
 | `motion.toast.visible` | 4 s                            | Tempo visível de cada toast de conquista na fila (#216); a entrada e a saída usam `motion.duration.medium` | Novo (1.4, proposta) |
+| `motion.toast.guideVisible` | 8 s                       | Tempo visível do [toast guia](04-componentes/toast-guia.md) do Cosmos, que traz uma demonstração em loop | Novo (1.4) |
+| `motion.ship.*`        | descida de 4 s (`motion.ship.flight`, `motion.easing.standard`); uma volta do disco a cada 2,4 s (`motion.ship.spin`, linear, contínua) | Descida e giro do disco da [nave de ajuda](04-componentes/nave-ajuda.md) do Cosmos | Novo (1.4) |
+| `motion.guide.*`       | volta de 2,4 s (`motion.guide.loop`), toque do dedo a 0,85× (`motion.guide.tapScale`) | Demonstração em loop do [toast guia](04-componentes/toast-guia.md) | Novo (1.4) |
 | `motion.coin.flight`   | 760 ms, `cubic-bezier(0.55, 0, 0.3, 1)`, 70 ms entre moedas | Moedas que voam do botão Coletar até o saldo (até 6 por coleta) | Novo (1.4) |
 | `motion.coin.bump`     | 480 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, escala 1,2 | Pulo do saldo e do contador quando o valor muda | Novo (1.4) |
 | `motion.week.float`    | 3,2 s, `ease-in-out`, 4 dp, 0,18 s entre os dias | Onda suave da semana da sequência na Tela Inicial | Novo (1.4) |
@@ -173,6 +177,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.selection.pop` | 280 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,4 | Pulo do número e das marcas a cada mudança na seleção | Novo (1.4) |
 | `motion.selection.card` | 200 ms, `motion.easing.standard` | Troca de fundo e borda do card ao selecionar | Novo (1.4) |
 | `motion.pop`           | 360 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,4 | Dia estudado da semana ao entrar (200 ms + 50 ms por dia) e ✓ do círculo de concluir em "Para hoje" | Novo (1.4) |
+| `motion.unlock.*`      | balanço de 14° (`motion.duration.short` por lado), cadeado a 1,6× ao sumir, pulo do planeta a 1,2× | Revelação do planeta no preview do Cosmos ao completar a constelação ([grafo-constelacao.md](04-componentes/grafo-constelacao.md#meus-astros)) | Novo (1.4) |
 | `motion.flame.flicker` | 1,8 s, `ease-in-out`, contínua; escala até 1,05 × 0,96 e giro de ±2°, com a base fixa | Chama da sequência quando há dias de sequência | Novo (1.4) |
 | `motion.ring.fill`     | 800 ms, `motion.easing.standard` | Preenchimento do anel de progresso quando o valor muda | Novo (1.4) |
 | `motion.bar.fill`      | 500 ms, `motion.easing.standard` | Barra curta da próxima conquista na Tela Inicial | Novo (1.4) |

@@ -12,14 +12,14 @@ export const FOCUS_COPY = {
   "error.action": "Não foi possível atualizar a sessão agora. Tente novamente.",
   "error.retry": "Tentar de novo",
   "notice.permission":
-    "As notificações estão desativadas. Seu cronômetro funciona normalmente, mas ative as notificações nas configurações do aparelho para receber o alerta com a tela bloqueada.",
+    "As notificações estão desativadas. Seu cronômetro funciona normalmente, mas ative as notificações nas configurações do aparelho para receber o alerta do fim da pausa fora do app.",
   "notice.keepAwake":
-    "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Seu cronômetro continua contando normalmente.",
+    "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Se isso acontecer, seu foco pausa e o tempo que falta fica guardado.",
   "notice.dismiss": "Entendi",
   "targets.title": "Atividade",
   "targets.choose": "Escolher atividade",
   "targets.a11y": "Atividade: {title}, {kind}. Trocar atividade",
-  "targets.chooseA11y": "Escolher a atividade do foco",
+  "targets.chooseA11y": "Escolher atividade do foco",
   "targets.picker": "Escolha a atividade",
   "targets.pickerClose": "Fechar a escolha de atividade",
   "targets.empty":
@@ -64,6 +64,11 @@ export const FOCUS_COPY = {
     "Os minutos já dedicados ficarão registrados na sua última sessão, e sua sequência permanece intacta.",
   "confirmEnd.confirm": "Sim, encerrar sessão",
   "confirmEnd.cancel": "Continuar focando",
+  "confirmLeave.title": "Sair do Modo Foco?",
+  "confirmLeave.message":
+    "Seu foco será pausado e o tempo que falta fica guardado. Quando voltar, é só retomar.",
+  "confirmLeave.confirm": "Pausar e sair",
+  "confirmLeave.cancel": "Continuar focando",
   "announce.started.focus": "Ciclo de foco de {minutes} minutos iniciado em {title}.",
   "announce.started.shortBreak": "Pausa curta de {minutes} minutos iniciada.",
   "announce.started.longBreak": "Pausa longa de {minutes} minutos iniciada.",

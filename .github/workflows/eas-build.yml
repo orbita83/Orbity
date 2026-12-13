@@ -66,6 +66,8 @@ jobs:
     env:
       HUSKY: '0'
       PROFILE: ${{ inputs.profile }}
+      # Versão do EAS CLI usada pelo workflow; atualize junto com cli.version do eas.json quando preciso.
+      EAS_CLI_VERSION: 27.11.0
     steps:
       - name: Verificar EXPO_TOKEN
         env:
@@ -93,12 +95,16 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      # O EAS CLI não fica nas dependências do projeto (#385, recomendação do expo-doctor): a versão é fixada aqui.
+      - name: Instalar o EAS CLI
+        run: npm install --global "eas-cli@${EAS_CLI_VERSION}"
+
       - name: Conferir conta e projeto EAS
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           expected_owner="$(node -p "require('./app.json').expo.owner")"
-          if ! whoami_output="$(npx --no-install eas-cli whoami 2>/dev/null)"; then
+          if ! whoami_output="$(eas whoami 2>/dev/null)"; then
             echo "::error::Falha na autenticação com o EAS. Confira se o EXPO_TOKEN é válido e não foi revogado."
             exit 1
           fi
@@ -108,7 +114,7 @@ jobs:
             echo "::error::O EXPO_TOKEN pertence à conta '$account', mas o projeto pertence a '$expected_owner'."
             exit 1
           fi
-          npx --no-install eas-cli project:info
+          eas project:info
 
       - name: Solicitar build
         id: request
@@ -116,7 +122,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MESSAGE: 'GitHub Actions run ${{ github.run_id }} (${{ github.ref_name }})'
         run: |
-          npx --no-install eas-cli build \
+          eas build \
             --platform android \
             --profile "$PROFILE" \
             --message "$MESSAGE" \
@@ -140,7 +146,7 @@ jobs:
         run: |
           failures=0
           while true; do
-            if ! npx --no-install eas-cli build:view "$BUILD_ID" --json > build-view.json 2> build-view.err; then
+            if ! eas build:view "$BUILD_ID" --json > build-view.json 2> build-view.err; then
               failures=$((failures + 1))
               if [ "$failures" -ge 10 ]; then
                 echo "::error::Não foi possível consultar o build após 10 tentativas seguidas."

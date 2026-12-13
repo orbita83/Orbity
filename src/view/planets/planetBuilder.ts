@@ -118,22 +118,6 @@ export function buildPlanetRig(
   const segs = isSoftwareGl ? 64 : 128;
   const coreSphereGeo = track(new THREE.SphereGeometry(planetRadius, segs, segs));
 
-  // Shared inner seed/proto-core glow (visible during Stage 1 accretion/vortex)
-  const seedGeo = track(new THREE.SphereGeometry(0.42, 24, 24));
-  const seedMat = track(
-    new THREE.MeshStandardMaterial({
-      color: new THREE.Color(world.auraAccent),
-      emissive: new THREE.Color(world.archetype === 'gas' ? '#f5c451' : world.auraAccent),
-      emissiveIntensity: 1.6,
-      roughness: 0.35,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.9,
-    }),
-  );
-  const seedMesh = new THREE.Mesh(seedGeo, seedMat);
-  spinGroup.add(seedMesh);
-
   // Archetype-specific parts references
   let mainMaterial: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
   let mainMesh: THREE.Mesh;
@@ -577,6 +561,9 @@ export function buildPlanetRig(
   // Smoothly damped visual progress (0..1) so preview button jumps animate fluidly!
   // O primeiro quadro já mostra o estágio pedido; só as mudanças seguintes são suavizadas.
   let visualProgress: number | null = null;
+  // Giro acumulado dos fragmentos, quadro a quadro. A velocidade muda com o progresso (uma vez por segundo);
+  // multiplicá-la pelo tempo total faria os fragmentos saltarem a cada mudança (#436).
+  let debrisSwirl = 0;
 
   const update = (targetProgress: number, delta: number, elapsed: number, running: boolean) => {
     const clampedTarget = THREE.MathUtils.clamp(targetProgress, 0, 1);
@@ -607,21 +594,16 @@ export function buildPlanetRig(
       mainMesh.scale.setScalar(bodyGrowth);
     }
 
-    // Proto-seed fades as main sphere overtakes it
-    const seedFade = 1 - smoothstep(0.2, 0.48, p);
-    seedMesh.visible = seedFade > 0.02;
-    seedMat.opacity = seedFade * 0.92;
-    seedMesh.scale.setScalar(0.55 + Math.sin(elapsed * 2.5) * 0.06 + (1 - seedFade) * 0.5);
-
     // Debris accretion / vortex convergence (Stage 1 prominent, absorbed cleanly by 55%)
     const debrisPresence = 1 - smoothstep(0.18, 0.58, p);
     debrisInstanced.visible = debrisPresence > 0.015;
+    const pullIn = smoothstep(0.0, 0.56, p);
+    debrisSwirl += delta * (1 + pullIn * 1.4);
     if (debrisInstanced.visible) {
-      const pullIn = smoothstep(0.0, 0.56, p);
       for (let i = 0; i < debrisCount; i++) {
         const d = debrisData[i];
         const curRadius = THREE.MathUtils.lerp(d.radius, 0.58, pullIn);
-        const curAngle = d.angle + elapsed * d.speed * (1 + pullIn * 1.4);
+        const curAngle = d.angle + debrisSwirl * d.speed;
         const curY = d.height * (1 - pullIn * 0.72);
         const curScale = d.scale * debrisPresence;
 

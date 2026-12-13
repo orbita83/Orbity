@@ -28,6 +28,7 @@ import { CosmicSky } from "./components/CosmicSky";
 import { GradientSurface } from "./components/GradientSurface";
 import { SelectedCardSurface } from "./components/SelectedCardSurface";
 import { SelectionMark } from "./components/SelectionMark";
+import { StrikeText } from "./components/StrikeText";
 import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
@@ -98,9 +99,11 @@ const RoutineCard = ({
     <>
       <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
       <View style={styles.cardText}>
-        <Text allowFontScaling style={[styles.cardTitle, routine.doneToday && styles.done]}>
-          {routine.title}
-        </Text>
+        <StrikeText
+          text={routine.title}
+          struck={routine.doneToday}
+          style={[styles.cardTitle, routine.doneToday && styles.done]}
+        />
         <Text allowFontScaling style={styles.muted}>
           {detail}
         </Text>
@@ -466,7 +469,7 @@ const styles = StyleSheet.create({
   cardMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: theme.space.md, borderRadius: theme.radius.md },
   cardText: { flex: 1, minWidth: 0 },
   cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
-  done: { textDecorationLine: "line-through" },
+  done: { color: theme.color["on-surface-variant"] },
   pressed: { opacity: theme.motion.opacityPressed },
   snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md, bottom: theme.space.md },
   // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md, F4/F7; WCAG 1.4.1).

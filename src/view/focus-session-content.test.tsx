@@ -45,6 +45,7 @@ const propsWith = (
   currentCycleInSet: 1,
   totalFocusedMinutes: 0,
   confirmEndVisible: false,
+  confirmLeaveVisible: false,
   announcement: null,
   reduceMotion: true,
   onBack: jest.fn(),
@@ -58,6 +59,8 @@ const propsWith = (
   requestEnd: jest.fn(),
   cancelEnd: jest.fn(),
   confirmEnd: jest.fn().mockResolvedValue(undefined),
+  cancelLeave: jest.fn(),
+  confirmLeave: jest.fn().mockResolvedValue(undefined),
   dismissPermissionNotice: jest.fn(),
   dismissKeepAwakeNotice: jest.fn(),
   ...overrides,
@@ -157,6 +160,8 @@ describe("FocusSessionScreenContent (issue #217)", () => {
 
     const timerNode = screen.getByTestId("focus-timer-display");
     expect(timerNode).toHaveTextContent("11:24");
+    expect(timerNode.props.accessibilityRole).toBe("timer");
+    expect(timerNode.props.accessibilityLabel).toBe(`${FOCUS_COPY["session.timerA11y"]}: 11:24`);
     expect(timerNode.props.accessibilityLiveRegion).toBeUndefined();
     expect(StyleSheet.flatten(timerNode.props.style).fontVariant).toEqual(["tabular-nums"]);
 
@@ -394,5 +399,58 @@ describe("FocusSessionScreenContent (issue #217)", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["confirmEnd.confirm"] }));
     expect(confirmEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("#433: o aviso de saída explica a pausa, sem termos punitivos, e aciona cada escolha", async () => {
+    const confirmLeave = jest.fn().mockResolvedValue(undefined);
+    const cancelLeave = jest.fn();
+    await renderScreen(
+      propsWith({
+        activeSession: createFocusSessionFixture({ status: "running" }),
+        confirmLeaveVisible: true,
+        confirmLeave,
+        cancelLeave,
+      }),
+    );
+
+    expect(screen.getByText(FOCUS_COPY["confirmLeave.title"])).toBeTruthy();
+    expect(screen.getByText(FOCUS_COPY["confirmLeave.message"])).toBeTruthy();
+    const serialized = JSON.stringify(screen.toJSON()).toLocaleLowerCase("pt-BR");
+    for (const term of PUNITIVE_TERMS) {
+      expect(serialized).not.toContain(term);
+    }
+
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["confirmLeave.cancel"] }));
+    expect(cancelLeave).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["confirmLeave.confirm"] }));
+    expect(confirmLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it("ACE-6: rótulo acessível do seletor de atividade começa pelo rótulo visível", async () => {
+    expect(FOCUS_COPY["targets.chooseA11y"].startsWith(FOCUS_COPY["targets.choose"])).toBe(true);
+
+    await renderScreen(propsWith({ selectedTarget: null }));
+    expect(screen.getByRole("button", { name: FOCUS_COPY["targets.chooseA11y"] })).toBeTruthy();
+  });
+
+  it("ACE-15: alertas de erro em setup e sessão ativa têm accessible e live region polite", async () => {
+    const view = await renderScreen(propsWith({ errorKey: "error.action" }));
+    const setupAlert = screen.getByRole("alert");
+    expect(setupAlert.props.accessible).toBe(true);
+    expect(setupAlert.props.accessibilityLiveRegion).toBe("polite");
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FocusSessionScreenContent
+          {...propsWith({
+            activeSession: createFocusSessionFixture({ status: "running" }),
+            errorKey: "error.action",
+          })}
+        />
+      </SafeAreaProvider>,
+    );
+    const stageAlert = screen.getByRole("alert");
+    expect(stageAlert.props.accessible).toBe(true);
+    expect(stageAlert.props.accessibilityLiveRegion).toBe("polite");
   });
 });

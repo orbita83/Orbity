@@ -49,10 +49,108 @@ describe("verificação de conquistas depois das ações (conquistas.md D1 e D9)
     );
 
     await useCases.toggleTaskCompletion("t1");
+    await useCases.whenSideEffectsSettled();
     expect(checkAfterAction).toHaveBeenCalledWith({ kind: "task", at: NOW });
 
     await useCases.toggleTaskCompletion("t1");
+    await useCases.whenSideEffectsSettled();
     expect(checkAfterAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("concluir a tarefa responde sem esperar a verificação das conquistas (#398)", async () => {
+    const tasks = new MemoryTaskDataSource();
+    await tasks.create(createTaskFixture({ id: "t1", completed: false }));
+    const { achievements, checkAfterAction } = fakeAchievements();
+    let finishCheck: () => void = () => undefined;
+    checkAfterAction.mockImplementationOnce(() => new Promise<never[]>((resolve) => (finishCheck = () => resolve([]))));
+    const useCases = new TaskUseCases(
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      undefined,
+      new MemoryStarDataSource(),
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+
+    const completed = await useCases.toggleTaskCompletion("t1");
+    expect(completed.completed).toBe(true);
+    expect((await tasks.findById("t1"))?.completed).toBe(true);
+
+    let settled = false;
+    const waiting = useCases.whenSideEffectsSettled().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    finishCheck();
+    await waiting;
+    expect(checkAfterAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("reabrir logo depois de concluir espera a verificação das conquistas da conclusão (#398)", async () => {
+    const tasks = new MemoryTaskDataSource();
+    await tasks.create(createTaskFixture({ id: "t1", completed: false }));
+    const { achievements, checkAfterAction } = fakeAchievements();
+    let finishCheck: () => void = () => undefined;
+    let completedWhenChecked: boolean | undefined;
+    checkAfterAction.mockImplementationOnce(async () => {
+      completedWhenChecked = (await tasks.findById("t1"))?.completed;
+      await new Promise<void>((resolve) => (finishCheck = resolve));
+      return [];
+    });
+    const useCases = new TaskUseCases(
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      undefined,
+      new MemoryStarDataSource(),
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+
+    await useCases.toggleTaskCompletion("t1");
+    const reopening = useCases.toggleTaskCompletion("t1");
+    await Promise.resolve();
+    expect((await tasks.findById("t1"))?.completed).toBe(true);
+    finishCheck();
+    await reopening;
+    expect(completedWhenChecked).toBe(true);
+    expect((await tasks.findById("t1"))?.completed).toBe(false);
+  });
+
+  it("pausar usa o instante do toque mesmo esperando os efeitos do comando anterior (#398)", async () => {
+    const tasks = new MemoryTaskDataSource();
+    const focusSessions = new MemoryFocusSessionDataSource([createFocusSessionFixture({ id: "s-1" })]);
+    const { achievements, checkAfterAction } = fakeAchievements();
+    let now = NOW;
+    const movingClock: IClockService = { now: () => now, todayLocal: () => LocalDate.parse("2026-11-16") };
+    const useCases = new FocusUseCases(
+      focusSessions,
+      new TaskActivityDataSource(tasks, new MemoryRoutineDataSource(tasks)),
+      movingClock,
+      undefined,
+      undefined,
+      undefined,
+      achievements,
+    );
+
+    // Encerrar deixa a verificação de conquistas pendente; uma nova sessão começa em seguida.
+    let finishCheck: () => void = () => undefined;
+    checkAfterAction.mockImplementationOnce(() => new Promise<never[]>((resolve) => (finishCheck = () => resolve([]))));
+    await useCases.endSession();
+    await focusSessions.save(createFocusSessionFixture({ id: "s-2" }));
+
+    const pausing = useCases.pauseSession();
+    now = "2026-11-16T08:00:10-03:00";
+    finishCheck();
+    const paused = await pausing;
+    expect(paused.status).toBe("paused");
+    expect(paused.updatedAt).toBe(NOW);
   });
 
   it("concluir uma rotina verifica as conquistas uma vez por dia", async () => {
@@ -100,6 +198,7 @@ describe("verificação de conquistas depois das ações (conquistas.md D1 e D9)
     );
 
     await useCases.endSession();
+    await useCases.whenSideEffectsSettled();
 
     expect(checkAfterAction).toHaveBeenCalledWith({ kind: "focus", at: NOW });
   });

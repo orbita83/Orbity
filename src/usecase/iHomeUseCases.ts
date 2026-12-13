@@ -6,4 +6,9 @@ export interface IHomeUseCases {
   loadHome(): Promise<HomeSummary>;
   /** Inscreve um ouvinte para recalcular a Tela Inicial quando o dia local muda (issue #210). */
   subscribeDayChange?(listener: DayChangeListener): () => void;
+  /**
+   * Versão dos dados salvos, que muda a cada gravação (#402). `undefined` quando a composição não a
+   * conhece: aí a tela relê sempre.
+   */
+  dataVersion?(): number | undefined;
 }

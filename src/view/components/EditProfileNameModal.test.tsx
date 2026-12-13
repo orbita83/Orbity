@@ -34,7 +34,9 @@ describe("EditProfileNameModal", () => {
 
     // Assert
     expect(screen.getByText("Editar nome")).toBeTruthy();
-    expect(screen.getByDisplayValue("Alex Silva")).toBeTruthy();
+    const input = screen.getByDisplayValue("Alex Silva");
+    expect(input).toBeTruthy();
+    expect(input.props.autoComplete).toBe("name");
     expect(screen.getByText("Salvar")).toBeTruthy();
     expect(screen.getByText("Cancelar")).toBeTruthy();
     expect(screen.getByText("10/60")).toBeTruthy();
@@ -117,6 +119,8 @@ describe("EditProfileNameModal", () => {
     const saveButton = screen.getByRole("button", { name: "Salvando..." });
     expect(saveButton.props.accessibilityState.busy).toBe(true);
     expect(saveButton.props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Fechar modal de edição" }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Cancelar edição do nome" }).props.accessibilityState.disabled).toBe(true);
 
     // Ao tentar clicar em salvar durante saving, onSave não deve ser acionado
     fireEvent.press(saveButton);

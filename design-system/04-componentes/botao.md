@@ -7,7 +7,7 @@ Aplicação no Orbity: o componente corresponde à ação “+ Nova tarefa” do
 ## Quando usar
 
 - Use para a ação principal da tela, como abrir o formulário de nova tarefa.
-- Na lista de tarefas, posicione “Nova tarefa” após os filtros e antes da lista.
+- Na lista de tarefas, “Nova tarefa” é o [botão flutuante estendido](botao-flutuante.md) desde a #408, que usa este botão com a sombra `shadow.dock`.
 - Execute a ação somente após a ativação pelo estudante.
 
 ## Quando não usar
@@ -111,7 +111,7 @@ Os cálculos e as regras completas estão em [06-acessibilidade.md](../06-acessi
 
 ## Código
 
-A implementação está em [PrimaryButton.tsx](../../src/view/components/PrimaryButton.tsx) e pode ser visualizada pelas [histórias do Storybook](../../src/view/components/PrimaryButton.stories.tsx). Execute `npm run storybook`, abra `http://localhost:6006` e use Tab para inspecionar o foco.
+A implementação está em [PrimaryButton.tsx](../../src/view/components/PrimaryButton.tsx) e pode ser visualizada pelas [histórias do Storybook](../../src/view/components/PrimaryButton.stories.tsx). Execute `npm run storybook:dev`, abra `http://localhost:6006` e use Tab para inspecionar o foco.
 
 Trecho real da variante com texto:
 

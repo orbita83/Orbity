@@ -172,7 +172,8 @@ export const constellations = [
         id: "cyg-3",
         name: "Gienah",
         cost: 2,
-        x: 30,
+        // x ≥ 37: mantém o alvo de 48 dp da estrela a 8 dp da nave de ajuda, no canto do mapa de 240 dp.
+        x: 38,
         y: 74,
         reflection: "Preparar o espaço reduz o atrito antes mesmo de estudar.",
       },

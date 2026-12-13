@@ -233,11 +233,24 @@ export const motionTokens = {
   formRiseDistance: 8,
   formBlock: 400,
   coinFlipScale: 1.25,
+  // 1.4: desbloqueio de planeta no Cosmos (motion.unlock.*): balanço e saída do cadeado e pulo do planeta.
+  unlockShakeDegrees: 14,
+  unlockReleaseScale: 1.6,
+  unlockPulseScale: 1.2,
+  // 1.4: toast guia do Cosmos (motion.toast.guideVisible, motion.guide.*): fica mais tempo que o de
+  // conquista porque traz uma demonstração em loop; cada volta da demonstração dura guideLoop.
+  toastGuideVisible: 8000,
+  guideLoop: 2400,
+  guideTapScale: 0.85,
+  // 1.4: nave alienígena de ajuda do Cosmos (motion.ship.*): descida lenta e uma volta do disco.
+  shipFlight: 4000,
+  shipSpin: 2400,
 } as const;
 
 export const sizeTokens = {
   progressHeight: 20,
   handle: { width: 40, height: 4 },
+  strike: 3,
   achievementBadge: 60,
   // Tela Conquistas (#216): medalha da lista, medalha do detalhe e barra de progresso da meta.
   achievementBadgeList: 56,
@@ -321,6 +334,8 @@ function createTheme(mode: ThemeMode, cosmic = false) {
     motion: sharedTokens.motion,
     size: sharedTokens.size,
     border: sharedTokens.border,
+    // Risco de tarefa ou rotina concluída (#435): 3 dp, na cor do texto principal (branco no cósmico).
+    strike: { width: sharedTokens.size.strike, color: color["on-surface"] },
     primitive: primitives,
     font: {
       title: {

@@ -11,7 +11,7 @@ import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
-import { selectCurrentConstellation, summarizeAchievements, useHomeViewModel } from "@/viewmodel/useHomeViewModel";
+import { AGENDA_SETTLE_MS, selectCurrentConstellation, summarizeAchievements, useHomeViewModel } from "@/viewmodel/useHomeViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -198,13 +198,46 @@ describe("useHomeViewModel", () => {
     await waitFor(() => expect(result.current[0].balance).toBe(7));
     expect(result.current[0].name).toBe("Ana");
     expect(result.current[0].constellation?.lit).toBe(0);
-    expect(result.current[0].achievements).toEqual({ unlocked: 0, total: 0, next: null });
+    expect(result.current[0].achievements).toEqual({ unlocked: 0, total: 0, next: null, pendingStars: 0 });
     expect(result.current[0].todayItems[0]).toMatchObject({ id: "t1", kind: "task", categoryIcon: "programming" });
 
     await act(async () => {
       await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
     });
     expect(extras.tasks.toggleTaskCompletion).toHaveBeenCalledWith("t1");
+    // #402: o toque relê o resumo, a lista, o saldo e as conquistas, mas não o perfil.
+    expect(extras.profile.getProfile).toHaveBeenCalledTimes(1);
+    expect(extras.cosmos.load).toHaveBeenCalledTimes(2);
+    expect(achievements.listAchievements).toHaveBeenCalledTimes(2);
+  });
+
+  it("#402: concluir um item com o nome ainda carregando não perde o nome", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 4 }, () => summaryWith(1, 0, 1)));
+    const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false };
+    let resolveProfile: (profile: { name: string }) => void = () => undefined;
+    const extras = {
+      tasks: {
+        listTasks: jest.fn().mockResolvedValue([task]),
+        listCategories: jest.fn().mockResolvedValue([]),
+        todayLocal: () => today,
+        toggleTaskCompletion: jest.fn().mockResolvedValue(undefined),
+      } as unknown as ITaskUseCases,
+      routines: { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases,
+      profile: {
+        getProfile: jest
+          .fn()
+          .mockImplementationOnce(() => new Promise((resolve) => (resolveProfile = resolve)))
+          .mockResolvedValue({ name: "Ana" }),
+      } as unknown as IProfileUseCases,
+    };
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, extras));
+    await waitFor(() => expect(result.current[0].todayItems).toHaveLength(1));
+
+    await act(async () => {
+      await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
+    });
+    await act(async () => resolveProfile({ name: "Ana" }));
+    await waitFor(() => expect(result.current[0].name).toBe("Ana"));
   });
 
   it("rotina do \"Para hoje\" conclui e desfaz a ocorrência de hoje", async () => {
@@ -265,6 +298,28 @@ describe("useHomeViewModel", () => {
     expect(tasks.toggleTaskCompletion).toHaveBeenCalledTimes(2);
     expect(result.current[0].toggleFailed).toBe(false);
     expect(result.current[0].todayItems[0].done).toBe(true);
+  });
+
+  it("#402: um toque que falhou sem gravar não relê as conquistas", async () => {
+    const useCases = { ...useCasesFrom(...Array.from({ length: 4 }, () => summaryWith(1, 0, 1))), dataVersion: () => 7 };
+    const task = { id: "t1", title: "Revisar SOLID", completed: false, pinned: false, startDate: "14/11/2026" };
+    const tasks = {
+      listTasks: jest.fn().mockResolvedValue([task]),
+      listCategories: jest.fn().mockResolvedValue([]),
+      todayLocal: () => today,
+      toggleTaskCompletion: jest.fn().mockRejectedValue(new DataSourceError("gravação")),
+    } as unknown as ITaskUseCases;
+    const routines = { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases;
+    const achievements = { listAchievements: jest.fn().mockResolvedValue([]) } as unknown as IAchievementUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, achievements, { tasks, routines }));
+    await waitFor(() => expect(result.current[0].todayItems).toHaveLength(1));
+    const readsBefore = (achievements.listAchievements as jest.Mock).mock.calls.length;
+
+    await act(async () => {
+      await result.current[1].toggleTodayItem(result.current[0].todayItems[0]);
+    });
+    expect(result.current[0].toggleFailed).toBe(true);
+    expect(achievements.listAchievements).toHaveBeenCalledTimes(readsBefore);
   });
 
   it("Tentar de novo não reabre uma tarefa que foi concluída em outra tela depois da falha", async () => {
@@ -374,6 +429,138 @@ describe("useHomeViewModel", () => {
     expect(tasks.toggleTaskCompletion).toHaveBeenCalledTimes(1);
   });
 
+  describe("#438: o item concluído fica no mesmo lugar", () => {
+    const setup = async (count = 7, startDate = "10/11/2026") => {
+      let version = 0;
+      let saved = Array.from({ length: count }, (_, index) => ({
+        id: `t${index}`, title: `T${index}`, completed: false, pinned: false, startDate, startTime: `0${index}:00`,
+      }));
+      const tasks = {
+        listTasks: jest.fn(async () => saved),
+        listCategories: jest.fn().mockResolvedValue([]),
+        todayLocal: () => today,
+        toggleTaskCompletion: jest.fn(async (id: string) => {
+          version += 1;
+          saved = saved.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task));
+        }),
+      };
+      const extras = {
+        tasks: tasks as unknown as ITaskUseCases,
+        routines: { listRoutines: jest.fn().mockResolvedValue([]) } as unknown as IRoutineUseCases,
+      };
+      const useCases = { loadHome: jest.fn().mockResolvedValue(summaryWith(1, 0, 7)), dataVersion: () => version };
+      const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, extras));
+      await waitFor(() => expect(result.current[0].todayItems).toHaveLength(Math.min(count, 5)));
+      const ids = () => result.current[0].todayItems.map((item) => item.id);
+      const toggle = (index: number) =>
+        act(async () => {
+          await result.current[1].toggleTodayItem(result.current[0].todayItems[index]);
+        });
+      return { result, ids, toggle, tasks, useCases };
+    };
+
+    it("concluir e desmarcar não movem o item nem trazem outro para a lista", async () => {
+      const { result, ids, toggle } = await setup();
+      await toggle(1);
+      expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+      expect(result.current[0].todayItems[1].done).toBe(true);
+      await toggle(1);
+      expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+      expect(result.current[0].todayItems[1].done).toBe(false);
+    });
+
+    it("a tarefa concluída que não conta mais para hoje sai sozinha, sem trocar de tela; um toque novo recomeça a espera", async () => {
+      const { ids, toggle } = await setup();
+      jest.useFakeTimers();
+      try {
+        await toggle(1);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS - 1));
+        expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+        await toggle(2);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS - 1));
+        expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+        await act(async () => jest.advanceTimersByTime(1));
+        expect(ids()).toEqual(["t0", "t3", "t4", "t5", "t6"]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("se a gravação do toque seguinte falha, a tarefa concluída antes ainda sai sozinha", async () => {
+      const { result, ids, toggle, tasks } = await setup();
+      jest.useFakeTimers();
+      try {
+        await toggle(1);
+        tasks.toggleTaskCompletion.mockRejectedValueOnce(new DataSourceError("gravação"));
+        await toggle(2);
+        expect(result.current[0].toggleFailed).toBe(true);
+        expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS));
+        expect(ids()).toEqual(["t0", "t2", "t3", "t4", "t5"]);
+        expect(result.current[0].toggleFailed).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it.each(["falhou", "ainda não terminou"])("um toque novo recomeça a espera mesmo se a remontagem anterior %s", async (situation) => {
+      const { ids, toggle, tasks } = await setup();
+      jest.useFakeTimers();
+      try {
+        await toggle(1);
+        tasks.listTasks.mockImplementationOnce(() =>
+          situation === "falhou" ? Promise.reject(new DataSourceError("leitura")) : new Promise(() => undefined),
+        );
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS));
+        await toggle(2);
+        expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS));
+        expect(ids()).toEqual(["t0", "t3", "t4", "t5", "t6"]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("a tarefa de hoje concluída continua riscada no lugar depois da espera", async () => {
+      const { result, ids, toggle } = await setup(3, "14/11/2026");
+      jest.useFakeTimers();
+      try {
+        await toggle(1);
+        await act(async () => jest.advanceTimersByTime(AGENDA_SETTLE_MS));
+        expect(ids()).toEqual(["t0", "t1", "t2"]);
+        expect(result.current[0].todayItems[1].done).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("ao voltar para a Início, a lista é montada de novo, com prioridade para as pendentes", async () => {
+      const { ids, toggle, useCases } = await setup();
+      await toggle(1);
+      const reads = useCases.loadHome.mock.calls.length;
+      await act(async () => {
+        focusScreen();
+      });
+      await waitFor(() => expect(ids()).toEqual(["t0", "t2", "t3", "t4", "t5"]));
+      expect(useCases.loadHome).toHaveBeenCalledTimes(reads);
+    });
+
+    it("desmarcar uma tarefa atrasada que falhou pode ser tentado de novo", async () => {
+      const { result, ids, toggle, tasks } = await setup();
+      await toggle(1);
+      tasks.toggleTaskCompletion.mockRejectedValueOnce(new DataSourceError("gravação"));
+      await toggle(1);
+      expect(result.current[0].toggleFailed).toBe(true);
+      expect(result.current[0].todayItems[1].done).toBe(true);
+      await act(async () => {
+        await result.current[1].retryToggle();
+      });
+      expect(result.current[0].toggleFailed).toBe(false);
+      expect(ids()).toEqual(["t0", "t1", "t2", "t3", "t4"]);
+      expect(result.current[0].todayItems[1].done).toBe(false);
+    });
+  });
+
   it("ODS 1.4, passo 7: celebra só quando concluir rende a estrela de hoje", async () => {
     const withStar = (earnedToday: boolean): HomeSummary => ({ ...summaryWith(1, earnedToday ? 1 : 0, 2), stars: { total: 3, earnedToday } });
     const useCases = useCasesFrom(withStar(false), withStar(true), withStar(true), withStar(true), withStar(true));
@@ -479,21 +666,107 @@ describe("useHomeViewModel (navegação)", () => {
     expect(notificationHandler).toBeUndefined();
   });
 
-  it("recalcula a Home ao retornar do segundo plano via AppState", async () => {
+  it("recalcula a Home ao retornar do segundo plano via AppState com a Início em foco", async () => {
     let appStateListener: ((state: AppStateStatus) => void) | undefined;
     jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
       appStateListener = listener;
       return { remove: () => undefined };
     });
 
-    const useCases = useCasesFrom(summaryWith(1), summaryWith(4));
+    const useCases = { ...useCasesFrom(summaryWith(1), summaryWith(4)), dataVersion: () => 0 };
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.loadHome).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      appStateListener?.("active");
+    });
+    await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(4));
+  });
+
+  it("#402: voltar do segundo plano com outra aba na frente não relê agora, só ao voltar para a Início", async () => {
+    let appStateListener: ((state: AppStateStatus) => void) | undefined;
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+      appStateListener = listener;
+      return { remove: () => undefined };
+    });
+
+    const useCases = { ...useCasesFrom(summaryWith(1), summaryWith(4)), dataVersion: () => 0 };
     const { result } = await renderHook(() => useHomeViewModel(useCases));
     await waitFor(() => expect(result.current[0].status).toBe("ready"));
 
     await act(async () => {
       appStateListener?.("active");
     });
+    expect(useCases.loadHome).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      focusScreen();
+    });
     await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(4));
+    expect(useCases.loadHome).toHaveBeenCalledTimes(2);
+  });
+
+  it("#402: ao ganhar foco, só relê se algo foi salvo desde a última leitura", async () => {
+    let version = 0;
+    const useCases = { ...useCasesFrom(summaryWith(1), summaryWith(2)), dataVersion: () => version };
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.loadHome).toHaveBeenCalledTimes(1);
+
+    version = 1;
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(2));
+    expect(useCases.loadHome).toHaveBeenCalledTimes(2);
+  });
+
+  it("#402: uma releitura que falhou não conta como atual; o próximo foco tenta de novo", async () => {
+    let version = 1;
+    const useCases = {
+      ...useCasesFrom(summaryWith(1), new DataSourceError("falha"), summaryWith(3)),
+      dataVersion: () => version,
+    };
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+
+    // Outra tela grava; ao voltar, a releitura falha e a tela mantém o valor anterior.
+    version = 2;
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(useCases.loadHome).toHaveBeenCalledTimes(2));
+    expect(result.current[0].summary?.streak.currentDays).toBe(1);
+
+    // Sem gravação nova, o próximo foco ainda relê, porque a leitura anterior falhou.
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(result.current[0].summary?.streak.currentDays).toBe(3));
+  });
+
+  it("#402: tocar numa linha de \"Para hoje\" abre o detalhe da tarefa ou da rotina, com volta para a Início", async () => {
+    const useCases = useCasesFrom(summaryWith(1));
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+
+    await act(async () => {
+      result.current[1].handleOpenTodayItem({ id: "t1", kind: "task", title: "SOLID", done: false });
+    });
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/task-details", params: { id: "t1", from: "home" } });
+
+    await act(async () => {
+      result.current[1].handleOpenTodayItem({ id: "r1", kind: "routine", title: "Leitura", done: false });
+    });
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: "r1", from: "home" } });
   });
 });
 
@@ -513,6 +786,20 @@ describe("summarizeAchievements e selectCurrentConstellation (ODS 1.4)", () => {
     expect(summary.total).toBe(ACHIEVEMENT_CATALOG.length);
     expect(summary.next?.definition.id).toBe("tasks-10");
     expect(summary.next?.definition.hidden).toBe(false);
+  });
+
+  it("#435: soma só as estrelas a coletar das conquistas alcançadas", () => {
+    const collected: Record<string, number> = { "first-task": 1, "tasks-10": 1, "streak-14": 0 };
+    const all = ACHIEVEMENT_CATALOG.map((definition) => ({
+      definition,
+      current: 0,
+      unlocked: definition.id in collected,
+      unlockedDate: definition.id in collected ? today : null,
+      collected: collected[definition.id] ?? 0,
+    }));
+
+    // first-task já coletada (0), tasks-10 falta 1 de 2 e streak-14 faltam as 3.
+    expect(summarizeAchievements(all).pendingStars).toBe(4);
   });
 
   it("a constelação atual é a primeira incompleta", () => {

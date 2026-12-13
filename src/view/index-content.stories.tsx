@@ -44,7 +44,7 @@ const baseArgs: HomeScreenContentProps = {
   name: "Ana",
   balance: 0,
   constellation: { name: "Lyra", lit: 0, total: 5, planetName: "Aurora" },
-  achievements: { unlocked: 0, total: 20, next: null },
+  achievements: { unlocked: 0, total: 20, next: null, pendingStars: 0 },
   todayItems: [],
   reduceMotion: false,
   onRetry: noop,
@@ -54,6 +54,7 @@ const baseArgs: HomeScreenContentProps = {
   onOpenCosmos: noop,
   onOpenTasks: noop,
   onToggleTodayItem: noop,
+  onOpenTodayItem: noop,
 };
 
 const meta = {
@@ -82,6 +83,15 @@ export const ComSequencia: Story = {
     summary: summaryWith(4, 1, 5),
     balance: 12,
     constellation: { name: "Lyra", lit: 3, total: 5, planetName: "Aurora" },
+    todayItems,
+  },
+};
+export const MoedasAResgatar: Story = {
+  name: "Conquistas · moedas a resgatar",
+  args: {
+    summary: summaryWith(4, 1, 5),
+    balance: 4,
+    achievements: { unlocked: 3, total: 17, next: null, pendingStars: 1 },
     todayItems,
   },
 };

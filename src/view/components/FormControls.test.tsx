@@ -53,4 +53,9 @@ describe("TextField", () => {
     expect(screen.getByText("Ajuda a lembrar o objetivo.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("repassa autoComplete para o TextInput", async () => {
+    await render(<TextField label="Nome do estudante" autoComplete="name" value="" onChangeText={jest.fn()} />);
+    expect(screen.getByLabelText("Nome do estudante").props.autoComplete).toBe("name");
+  });
 });

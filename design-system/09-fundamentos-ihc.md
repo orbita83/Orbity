@@ -133,7 +133,7 @@ Usabilidade é a eficácia, a eficiência e a satisfação com que o estudante c
 
 | ID | Regra | Onde o ODS atende | Como verificar |
 | :--- | :--- | :--- | :--- |
-| `MOB-3` | Mantenha de 3 a 5 destinos principais numa barra inferior, cada um com ícone **e** rótulo. | `NavBar` com 5 abas e rótulo em `font.caption` ([navbar.md](04-componentes/navbar.md)). | Não crie uma sexta aba. Rotas secundárias ficam fora da barra (`href: null`). |
+| `MOB-3` | Mantenha de 3 a 5 destinos principais numa barra inferior, cada um com ícone **e** rótulo. | `NavBar` com 4 abas e rótulo em `font.caption` ([navbar.md](04-componentes/navbar.md)). | Não ultrapasse o limite de cinco abas (o app usa quatro). Rotas secundárias ficam fora da barra (`href: null`). |
 | `MOB-4` | O caminho de volta está sempre disponível: botão voltar no cabeçalho das telas secundárias e gesto ou botão voltar do Android funcionando. | `ScreenHeader` ([cabecalho-tela.md](04-componentes/cabecalho-tela.md)). | Toda tela fora da navbar tem voltar visível? O voltar do Android fecha modal antes de sair da tela? |
 
 ### 7.3. Gestos

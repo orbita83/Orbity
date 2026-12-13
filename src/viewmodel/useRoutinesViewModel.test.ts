@@ -94,6 +94,15 @@ describe("useRoutinesViewModel (protótipo)", () => {
     expect(result.current[0].doneTodayCount).toBe(2);
   });
 
+  it("#438: concluir e desmarcar não mudam a rotina de lugar", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
+    const order = ids(result.current[0].visibleRoutines);
+    for (const id of ["mat", "ing", "ing"]) {
+      await act(async () => result.current[1].toggleDoneToday(id));
+      expect(ids(result.current[0].visibleRoutines)).toEqual(order);
+    }
+  });
+
   it("R6: o resumo conta só as rotinas de hoje, e a de outro dia não conclui", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE]));
     expect(result.current[0].totalCount).toBe(3);
@@ -244,7 +253,7 @@ describe("useRoutinesViewModel (navegação)", () => {
     result.current[1].handleCreateRoutine();
     expect(mockNavigate).toHaveBeenLastCalledWith("/new-routine");
     result.current[1].handleOpenRoutine(PROTOTYPE_ROUTINES[0].id);
-    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: PROTOTYPE_ROUTINES[0].id } });
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: PROTOTYPE_ROUTINES[0].id, from: "routines" } });
   });
 
   it("conclui a exclusão confirmada no detalhe (?deleted=) e limpa o parâmetro da rota", async () => {

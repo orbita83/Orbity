@@ -43,6 +43,7 @@ const baseArgs: FocusSessionScreenContentProps = {
   currentCycleInSet: 1,
   totalFocusedMinutes: 0,
   confirmEndVisible: false,
+  confirmLeaveVisible: false,
   announcement: null,
   reduceMotion: true,
   onBack: fn(),
@@ -56,6 +57,8 @@ const baseArgs: FocusSessionScreenContentProps = {
   requestEnd: fn(),
   cancelEnd: fn(),
   confirmEnd: fn(async () => undefined),
+  cancelLeave: fn(),
+  confirmLeave: fn(async () => undefined),
   dismissPermissionNotice: fn(),
   dismissKeepAwakeNotice: fn(),
 };
@@ -105,6 +108,14 @@ export const FocoEmAndamento: Story = {
     planetFocusStage: 3,
     currentCycleInSet: 2,
     totalFocusedMinutes: 21,
+  },
+};
+
+export const ConfirmarSaida: Story = {
+  name: "1.3 · Aviso ao sair com foco em andamento",
+  args: {
+    ...FocoEmAndamento.args,
+    confirmLeaveVisible: true,
   },
 };
 

@@ -83,6 +83,7 @@ export const FocusSessionScreenContent = ({
   currentCycleInSet,
   totalFocusedMinutes,
   confirmEndVisible,
+  confirmLeaveVisible,
   announcement,
   reduceMotion,
   onBack,
@@ -96,6 +97,8 @@ export const FocusSessionScreenContent = ({
   requestEnd,
   cancelEnd,
   confirmEnd,
+  cancelLeave,
+  confirmLeave,
   dismissPermissionNotice,
   dismissKeepAwakeNotice,
 }: FocusSessionScreenContentProps) => {
@@ -411,7 +414,7 @@ export const FocusSessionScreenContent = ({
             </View>
 
             {validationError || errorKey === "error.action" ? (
-              <View accessibilityRole="alert" style={styles.inlineErrorBox}>
+              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.inlineErrorBox}>
                 <MaterialSymbol
                   name="error"
                   color={theme.color.error}
@@ -479,6 +482,17 @@ export const FocusSessionScreenContent = ({
         confirmLabel={FOCUS_COPY["confirmEnd.confirm"]}
         onCancel={cancelEnd}
         onConfirm={() => void confirmEnd()}
+      />
+
+      <ConfirmDialog
+        visible={confirmLeaveVisible}
+        title={FOCUS_COPY["confirmLeave.title"]}
+        message={FOCUS_COPY["confirmLeave.message"]}
+        icon="timer"
+        cancelLabel={FOCUS_COPY["confirmLeave.cancel"]}
+        confirmLabel={FOCUS_COPY["confirmLeave.confirm"]}
+        onCancel={cancelLeave}
+        onConfirm={() => void confirmLeave()}
       />
     </View>
   );

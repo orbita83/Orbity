@@ -12,6 +12,7 @@ import { ProgressBar } from "./components/ProgressBar";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
+import { StrikeText } from "./components/StrikeText";
 import {
   getRoutineIconSymbol,
   ROUTINES_COPY,
@@ -223,6 +224,8 @@ export const RoutineDetailsScreenContent = ({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={formatRoutinesCopy(index === 0 ? "task.first" : "task.moveUp", { name: task.title })}
+                disabled={index === 0}
+                accessibilityState={{ disabled: index === 0 }}
                 onPress={() => moveTaskUp(index)}
                 style={styles.handle}
               >
@@ -239,9 +242,9 @@ export const RoutineDetailsScreenContent = ({
                 accessibilityLabel={formatRoutinesCopy(task.done ? "task.uncomplete" : "task.complete", { name: task.title })}
                 accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
               />
-              <Text allowFontScaling style={[styles.taskTitle, task.done && styles.taskDone]}>
-                {task.title}
-              </Text>
+              <View style={styles.taskTitleBox}>
+                <StrikeText text={task.title} struck={task.done} style={[styles.taskTitle, task.done && styles.taskDone]} />
+              </View>
             </View>
           ))}
 
@@ -464,8 +467,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   handle: { width: theme.target.minSize, height: theme.target.minSize, alignItems: "center", justifyContent: "center", borderRadius: theme.radius.md },
-  taskTitle: { ...theme.font.body, color: theme.color["on-surface"], flex: 1, minWidth: 0, paddingRight: theme.space.sm },
-  taskDone: { textDecorationLine: "line-through", color: theme.color["on-surface-variant"] },
+  taskTitleBox: { flex: 1, minWidth: 0, paddingRight: theme.space.sm },
+  taskTitle: { ...theme.font.body, color: theme.color["on-surface"] },
+  taskDone: { color: theme.color["on-surface-variant"] },
   celebration: {
     flexDirection: "row",
     alignItems: "center",

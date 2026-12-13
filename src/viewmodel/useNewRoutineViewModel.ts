@@ -87,7 +87,9 @@ export const useNewRoutineViewModel = (
 ): [NewRoutineState, NewRoutineActions] => {
   const useCases = resolveUseCase(routineUseCases, container.useCases.routines);
   // O `id` vem da rota (`/new-routine?id=...`); o parâmetro `routineId` substitui a rota em testes e histórias.
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; from?: string }>();
+  // Origem do detalhe que abriu a edição (`home`): volta para ele com a mesma origem.
+  const fromHome = params.from === "home";
   const routeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const requestedId = routineId ?? routeId;
   const editingId = requestedId && requestedId.trim().length > 0 ? requestedId.trim() : undefined;
@@ -298,13 +300,13 @@ export const useNewRoutineViewModel = (
 
   const handleLeave = useCallback(() => {
     reset();
-    router.setParams({ id: "" });
+    router.setParams({ id: "", from: "" });
     if (editingId) {
-      router.navigate({ pathname: "/routine-details", params: { id: editingId } });
+      router.navigate({ pathname: "/routine-details", params: fromHome ? { id: editingId, from: "home" } : { id: editingId } });
     } else {
       router.navigate("/routines");
     }
-  }, [editingId, reset]);
+  }, [editingId, fromHome, reset]);
 
   return [
     {
