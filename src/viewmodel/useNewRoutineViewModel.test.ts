@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { BackHandler, Platform } from "react-native";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
@@ -38,6 +39,7 @@ jest.mock("expo-router", () => ({
   },
   useLocalSearchParams: () => mockParams,
 }));
+const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
 
 beforeEach(() => {
   mockParams = {};
@@ -321,5 +323,60 @@ describe("useNewRoutineViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].loading).toBe(false));
     await act(async () => result.current[1].handleLeave());
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/routine-details", params: { id: routine.id, from: "home" } });
+  });
+
+  it("#466: no Android, hardwareBackPress na edição com alterações abre Descartar alterações? e fecha ao pressionar de novo", async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    const remove = jest.fn();
+    const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove });
+    mockNavigate.mockClear();
+
+    try {
+      const { useCases } = createUseCases();
+      const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+      const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      await act(async () => {
+        focusScreen();
+      });
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      expect(addSpy).toHaveBeenCalledWith("hardwareBackPress", expect.any(Function));
+      const handler = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+
+      await act(async () => result.current[1].setName("Matemática alterada"));
+      await act(async () => {
+        expect(handler({} as never)).toBe(true);
+      });
+      expect(result.current[0].discardVisible).toBe(true);
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        expect(handler({} as never)).toBe(true);
+      });
+      expect(result.current[0].discardVisible).toBe(false);
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+      addSpy.mockRestore();
+    }
+  });
+
+  it("#466: reabrir a edição no mesmo id recarrega os dados salvos em vez de manter rascunho não salvo", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].name).toBe("Matemática");
+
+    await act(async () => result.current[1].setName("Não salvo"));
+    expect(result.current[0].name).toBe("Não salvo");
+
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].name).toBe("Matemática");
   });
 });
