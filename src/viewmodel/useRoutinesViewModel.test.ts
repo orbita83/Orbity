@@ -19,34 +19,45 @@ const mockSetOptions = jest.fn();
 const mockNavigation = { setOptions: mockSetOptions };
 let mockParams: Record<string, string | undefined> = {};
 const mockFocusCallbacks = new Set<() => void>();
+const mockBlurCallbacks = new Set<() => void>();
 jest.mock("expo-router", () => ({
   useNavigation: () => mockNavigation,
   router: {
     navigate: (...args: unknown[]) => mockNavigate(...args),
   },
-  // Registra o efeito de foco enquanto o hook está montado; `focusScreen()` simula a tela ganhando foco.
+  // Registra o efeito de foco enquanto o hook está montado; `focusScreen()` simula a tela ganhando foco, e
+  // `blurScreen()` roda a limpeza devolvida pelo último foco, como ao sair da aba.
   useFocusEffect: (callback: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import("react")>("react");
     const latest = React.useRef(callback);
     latest.current = callback;
     React.useEffect(() => {
+      let cleanup: void | (() => void);
       const run = () => {
-        latest.current();
+        cleanup = latest.current();
+      };
+      const blur = () => {
+        if (cleanup) cleanup();
+        cleanup = undefined;
       };
       mockFocusCallbacks.add(run);
+      mockBlurCallbacks.add(blur);
       return () => {
         mockFocusCallbacks.delete(run);
+        mockBlurCallbacks.delete(blur);
       };
     }, []);
   },
   useLocalSearchParams: () => mockParams,
 }));
 const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
+const blurScreen = () => mockBlurCallbacks.forEach((run) => run());
 
 beforeEach(() => {
   mockParams = {};
   requestRoutineDeletion(null);
   mockFocusCallbacks.clear();
+  mockBlurCallbacks.clear();
 });
 
 const ids = (items: { id: string }[]) => items.map((item) => item.id);
@@ -548,7 +559,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     expect(result.current[0].inactiveNotice).toBeNull();
   });
 
-  it("issue #344: se a recarga de recuperação após ValidationError falhar, mantém error.save visível", async () => {
+  it("issue #344: se a recarga de recuperação após ValidationError falhar, oferece reler a lista", async () => {
     const { useCases, setDay } = createUseCases("2026-11-16");
     await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
 
@@ -559,7 +570,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     jest.spyOn(useCases, "listRoutines").mockRejectedValueOnce(new DataSourceError());
 
     await act(async () => result.current[1].toggleDoneToday("id-1"));
-    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
     expect(result.current[0].inactiveNotice).toBeNull();
   });
 
@@ -816,6 +827,60 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     expect(result.current[0].visibleRoutines).toMatchObject([{ id: routine.id, doneToday: true }]);
     expect(result.current[0].completedRoutines).toEqual([]);
+  });
+
+  it("se a releitura depois da falha também falhar, a tela oferece tentar novamente", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new DataSourceError());
+    jest.spyOn(useCases, "listRoutines").mockRejectedValueOnce(new DataSourceError());
+
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    expect(result.current[0].errorKey).toBe("error.load");
+    await act(async () => result.current[1].reload());
+    expect(result.current[0].errorKey).toBeNull();
+    expect(result.current[0].visibleRoutines).toMatchObject([{ id: routine.id, doneToday: false }]);
+  });
+
+  it("tocar no filtro já escolhido não tira a concluída do lugar", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(ALL));
+    await act(async () => result.current[1].toggleDoneToday("ing"));
+    await act(async () => result.current[1].selectFilter("all"));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["ing", "leitura"]);
+    expect(ids(result.current[0].completedRoutines)).toEqual(["mat"]);
+  });
+
+  it("ao sair da aba, a concluída vai para o grupo sem nova leitura", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    useCases.dataVersion = () => "1";
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await act(async () => focusScreen());
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    expect(ids(result.current[0].visibleRoutines)).toEqual([routine.id]);
+    const list = jest.spyOn(useCases, "listRoutines");
+
+    await act(async () => blurScreen());
+    await act(async () => focusScreen());
+    expect(result.current[0].visibleRoutines).toEqual([]);
+    expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("recolher Concluídas tira da seleção só as rotinas que ficam escondidas", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(ALL));
+    await act(async () => result.current[1].toggleCompletedGroup());
+    await act(async () => result.current[1].startSelection("ing"));
+    await act(async () => result.current[1].toggleSelectAll());
+    expect(result.current[0].selectedIds).toEqual(["ing", "leitura", "fds", "mat"]);
+
+    await act(async () => result.current[1].toggleCompletedGroup());
+    expect(result.current[0].selectedIds).toEqual(["ing", "leitura", "fds"]);
+    await act(async () => result.current[1].requestDelete());
+    expect(result.current[0].pendingDelete?.ids).toEqual(["ing", "leitura", "fds"]);
   });
 
   it("Selecionar todas inclui outros dias e, com o grupo aberto, as concluídas", async () => {

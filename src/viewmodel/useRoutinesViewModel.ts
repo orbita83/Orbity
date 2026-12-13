@@ -250,7 +250,8 @@ export const useRoutinesViewModel = (
   }, []);
 
   /**
-   * Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. `reconcile` recebe a
+   * Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. Se a releitura também
+   * falhar, fica o erro de leitura, que oferece "Tentar novamente". `reconcile` recebe a
    * lista relida (ou `null`, se a releitura falhar), só quando a ação que falhou ainda é a mais nova da rotina.
    */
   const runAction = useCallback(
@@ -269,7 +270,8 @@ export const useRoutinesViewModel = (
             return loadRoutines().then((reloaded) => {
               if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
               reconcile?.(reloaded);
-              const updated = reloaded?.find((routine) => routine.id === targetRoutineId);
+              if (!reloaded) return;
+              const updated = reloaded.find((routine) => routine.id === targetRoutineId);
               if (updated && !updated.activeToday) {
                 showInactiveNotice(updated);
                 return;
@@ -281,6 +283,7 @@ export const useRoutinesViewModel = (
           return loadRoutines().then((reloaded) => {
             if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
             reconcile?.(reloaded);
+            if (!reloaded) return;
             setErrorKey("error.save");
             // O aviso sai ao voltar para a aba: sem versão lida, a lista é relida mesmo sem gravação nova.
             lastReadVersion.current = undefined;
@@ -314,12 +317,20 @@ export const useRoutinesViewModel = (
   }, []);
   const selectFilter = useCallback(
     (next: RoutineFilter) => {
+      // Tocar no filtro já escolhido não encerra a visita.
+      if (next === filter) return;
       endVisit();
       setFilter(next);
     },
-    [endVisit],
+    [endVisit, filter],
   );
-  const toggleCompletedGroup = useCallback(() => setCompletedExpanded((current) => !current), []);
+  const toggleCompletedGroup = useCallback(() => {
+    setCompletedExpanded(!completedExpanded);
+    if (!completedExpanded) return;
+    // Ao recolher, as concluídas saem da seleção: nada fica marcado para excluir sem estar à vista.
+    const hidden = new Set(completedRoutines.map((routine) => routine.id));
+    setSelectedIds((current) => current && current.filter((id) => !hidden.has(id)));
+  }, [completedExpanded, completedRoutines]);
   const rememberCompletion = useCallback((id: string, completed: boolean) => {
     setJustCompletedIds((current) => {
       const others = current.filter((item) => item !== id);

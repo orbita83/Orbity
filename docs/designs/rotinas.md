@@ -40,7 +40,9 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 - **R6 — Dia não configurado e indicação de próximo retorno (RF-0012 CA-04 e CA-05, issue #210):**
   - A lista segue a de Tarefas (issue #467). Em **Todos**, mostra todas as rotinas: as de hoje primeiro, depois as de outros dias sob o título "Outros dias" e, no fim, o grupo "Concluídas (N)", fechado por padrão. Dentro de cada parte, a ordem é a de criação.
   - Os filtros **Pendentes** e **Concluídas** mostram só as rotinas de hoje. A busca pelo nome vale junto com o filtro escolhido.
-  - A rotina concluída na visita atual fica riscada no lugar e vai para o grupo ao trocar de filtro ou sair da aba.
+  - Em **Todos**, a rotina concluída na visita atual fica riscada no lugar e vai para o grupo ao trocar de filtro ou sair da aba. Em **Pendentes**, ela sai da lista assim que é concluída.
+  - Recolher "Concluídas" durante a seleção desmarca as rotinas do grupo: só é excluído o que está à vista.
+  - Se uma gravação falhar e a releitura também, vale o erro de leitura, com **Tentar novamente**.
   - O resumo do cabeçalho ("2 rotinas pendentes hoje", "Tudo concluído por hoje" ou "Nenhuma rotina para hoje") conta só as rotinas de hoje.
   - Ao voltar para a aba, a lista só é relida se houve gravação ou mudou o dia desde a última leitura (`dataVersion` junta os dois) ou se a leitura anterior falhou. Com a aba aberta, a virada do dia relê por `subscribeDayChange`.
   - A função pura `nextActiveDay(routine, from)` calcula no domínio (`src/model/entities/routine.ts`) a próxima data local em que a rotina volta (`date`, `weekday`, `daysAhead` de 1 a 7).
