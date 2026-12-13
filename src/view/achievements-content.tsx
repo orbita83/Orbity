@@ -28,7 +28,7 @@ import { AchievementListItem } from "./components/AchievementListItem";
 import { CoinBalance } from "./components/CoinBalance";
 import { CoinFlight, type CoinFlightRequest, type Point } from "./components/CoinFlight";
 import { CoinIcon } from "./components/CoinIcon";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
@@ -151,7 +151,7 @@ export const AchievementsScreenContent = ({
 
   return (
     <View ref={rootRef} style={[styles.screen, { paddingTop: insets.top }]}>
-      <CosmicSky />
+      <OrbitBackground />
       {/* Anúncio discreto depois de cada coleta (o valor também aparece no saldo e no card). */}
       <View accessibilityLiveRegion="polite" accessible={announcement !== ""} style={styles.srOnly}>
         {announcement ? <Text key={lastCollect?.key}>{announcement}</Text> : null}

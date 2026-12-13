@@ -159,7 +159,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.planet.rotation` | 24 s, linear, contínua       | Volta das crateras do planeta | Novo (1.2) |
 | `motion.planet.pulse`    | 4 s, `ease-in-out`, alternada | Pulso do brilho do planeta   | Novo (1.2) |
 | `motion.planet.ring-orbit` | 9 s, linear, contínua      | Volta dos aglomerados de poeira do anel do planeta procedural (#221) | Novo (1.4, proposta) |
-| `motion.ambient.star-cell` | 36 dp                      | Célula da grade do céu animado: no máximo uma estrela por célula (#286) | Novo (1.4, proposta) |
+| `motion.ambient.star-cell` | 36 dp                      | Célula da grade do céu animado: no máximo uma estrela por célula (#286). Desde a #373, o céu animado fica só na sessão de foco, no splash e no onboarding | Novo (1.4, proposta) |
 | `motion.ambient.twinkle-min` / `twinkle-max` | 2,6 s a 7 s | Ritmo do cintilar de cada estrela, sorteado por estrela | Novo (1.4, proposta) |
 | `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
 | `motion.ambient.shooting-duration` | 1,1 s              | Tempo de uma estrela cadente atravessar a tela | Novo (1.4, proposta) |
@@ -221,6 +221,10 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `cosmicTokens.color.sheetBorder` | `#373064` | Contorno do painel | Adaptado |
 | `cosmicTokens.color.card`, `cardEnd` | `#141332` → `#0D0E26` | Gradiente dos cards | Adaptado |
 | `cosmicTokens.color.cardBorder` | `#232044` | Contorno dos cards | Adaptado |
+| `orbit.glow`, `orbit.glow-opacity` | `color.action` (`#7137F5`) a 0,22 → transparente | Brilho radial no canto de cima à direita do [fundo de órbitas](03-fundamentos.md#cor); o pico vira `#1B0F48`, com texto principal a 16,60:1 e secundário a 9,03:1 (#373) | Novo (1.4) |
+| `orbit.line-outer`, `orbit.line-middle` | `cosmicTokens.color.cardBorder` (`#232044`), `cosmicTokens.color.sheetBorder` (`#373064`) | Órbitas externa e do meio do fundo de órbitas, traço `border.width-thin` (#373) | Novo (1.4) |
+| `orbit.line-inner` | `color.border-control` (`#7A70B8`) a 0,45, tracejado `3 6` | Órbita interna, tracejada (#373) | Novo (1.4) |
+| `orbit.planet`, `orbit.moon` | `color.focus` (`#D4A3FF`), `cosmicTokens.color.streakFlame` (`#FFB52E`) | Os dois astros parados nas órbitas (#373) | Novo (1.4) |
 | `cosmicTokens.color.text` | `#FAF9FF` | Texto principal e texto claro da ação | Adaptado |
 | `cosmicTokens.color.muted` | `#BBB6E3` | Texto secundário | Adaptado |
 | `cosmicTokens.color.inactive` | `#9990CB` | Navegação inativa e chevrons | Adaptado |
@@ -247,7 +251,7 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `cosmicTokens.planet.ringHighlight` | `#E8B5FF` | Realce do anel | Adaptado |
 | `cosmicTokens.planet.glow` | `#8236D9` | Brilho decorativo | Adaptado |
 
-No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore`, `achievementPendingIcon` e `achievementPendingBorder`, e `planetColors` exporta as camadas do planeta com os nomes desta tabela. Nas linhas com dois nomes, ambos pertencem ao mesmo grupo `cosmicTokens.color`. Os nomes para hover, conquistas pendentes e camadas do planeta formalizam papéis descritos no protótipo, sem afirmar sua implementação.
+No código, `orbitBackgroundTokens` exporta os tokens `orbit.*` (`glow`, `glowOpacity`, `lineOuter`, `lineMiddle`, `lineInner`, `lineInnerOpacity`, `lineInnerDash`, `planet` e `moon`). `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore`, `achievementPendingIcon` e `achievementPendingBorder`, e `planetColors` exporta as camadas do planeta com os nomes desta tabela. Nas linhas com dois nomes, ambos pertencem ao mesmo grupo `cosmicTokens.color`. Os nomes para hover, conquistas pendentes e camadas do planeta formalizam papéis descritos no protótipo, sem afirmar sua implementação.
 
 **Lacunas:** o estado pressionado da ação cósmica foi resolvido na 1.2 por escala e opacidade (ver Movimento). O estado desabilitado ainda precisa de validação visual e de contraste. Os gradientes de ação, painel, card e progresso estão exportados em `cosmicGradients`, mas ainda não são desenhados pelos componentes. O teste `tests/ods-theme.test.cjs` amostra os gradientes de ação e de progresso; os de painel e card não carregam texto direto.
 

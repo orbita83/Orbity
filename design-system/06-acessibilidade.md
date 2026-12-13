@@ -62,6 +62,9 @@ Os valores vêm da [variante cósmica](02-tokens.md#variante-cósmica). A tabela
 | Foco `focus` / fundo `background` | `#D4A3FF` | `#030417` | 10,14:1 | 3:1 | Aprovado para o par sólido |
 | Foco `focus` / painel `sheet`, `sheetEnd` | `#D4A3FF` | `#0D0D29`, `#08091D` | 9,47:1; 9,82:1 | 3:1 | Paradas aprovadas; adjacência e gradiente pendentes |
 | Foco `focus` / card `card`, `cardEnd` | `#D4A3FF` | `#141332`, `#0D0E26` | 8,97:1; 9,46:1 | 3:1 | Paradas aprovadas; adjacência e gradiente pendentes |
+| Texto principal `text` / pico do brilho `orbit.glow` (#373) | `#FAF9FF` | `#1B0F48` | 16,60:1 | 4,5:1 | Aprovado (`tests/ods-theme.test.cjs`); o brilho só clareia o fundo até esse pico |
+| Texto secundário `muted` / pico do brilho `orbit.glow` (#373) | `#BBB6E3` | `#1B0F48` | 9,03:1 | 4,5:1 | Aprovado (`tests/ods-theme.test.cjs`) |
+| Contorno `border-control` e foco `focus` / pico do brilho `orbit.glow` (#373) | `#7A70B8`, `#D4A3FF` | `#1B0F48` | 4,00:1; 8,67:1 | 3:1 | Aprovado (`tests/ods-theme.test.cjs`) |
 
 #### Pares novos da 1.2
 

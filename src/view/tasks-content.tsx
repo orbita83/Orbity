@@ -15,7 +15,7 @@ import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
 import { resolveCategoryDisplay } from "./categoryCopy";
 import { TASKS_COPY, formatTasksCopy } from "./tasksCopy";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
@@ -169,7 +169,7 @@ export const TasksScreenContent = ({
 
   return (
     <View style={styles.screen}>
-      <CosmicSky />
+      <OrbitBackground />
       {selectionMode ? (
         <ContextualHeader
           count={selectedCount}
