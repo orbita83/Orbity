@@ -72,7 +72,7 @@ export const TimeGridDialog = ({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType={reduceMotion ? "none" : "fade"}
       supportedOrientations={["portrait", "landscape"]}
       onRequestClose={hours ? onClose : onBack}
       statusBarTranslucent
