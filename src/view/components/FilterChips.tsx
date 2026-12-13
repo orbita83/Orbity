@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, type TextStyle, View } from "react-native";
 import { themes, type OrbityTheme } from "../theme/tokens";
+
+// No React Native Web (Storybook), uma palavra única longa em 200% precisa de overflowWrap para quebrar dentro da coluna.
+const webLabelWrapStyle =
+  Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as unknown as TextStyle) : undefined;
 
 export type TaskFilter = "all" | "pending" | "completed";
 
@@ -52,7 +56,7 @@ export const FilterChipItem = ({
           pressed && styles.chipPressed,
         ]}
       >
-        <Text allowFontScaling style={styles.label}>
+        <Text allowFontScaling android_hyphenationFrequency="normal" style={[styles.label, webLabelWrapStyle]}>
           {label}
         </Text>
       </Pressable>
@@ -107,8 +111,9 @@ const createChipStyles = (
 ) =>
   StyleSheet.create({
     focusContainer: {
-      flexGrow: 1,
-      flexShrink: 0,
+      // 1.2: colunas de largura igual que ocupam a linha (chips-filtro.md).
+      flex: 1,
+      minWidth: 0,
       borderColor: theme.color.focus,
       borderRadius:
         theme.radius.md +
@@ -125,10 +130,11 @@ const createChipStyles = (
       borderColor: theme.color.action,
       borderRadius: theme.radius.md,
       borderWidth: theme.focus.ringWidth,
+      flex: 1,
       justifyContent: "center",
       minHeight: theme.target.minSize,
       minWidth: theme.target.minSize,
-      paddingHorizontal: theme.space.sm,
+      paddingHorizontal: theme.primitive["space-4"],
       paddingVertical: theme.space.sm,
     },
     chipPressed: {
@@ -137,7 +143,9 @@ const createChipStyles = (
     label: {
       ...theme.font.label,
       color: selected ? theme.color["on-action"] : theme.color["on-surface"],
+      flexShrink: 1,
       fontWeight: selected ? "700" : "500",
+      maxWidth: "100%",
       textAlign: "center",
     },
   });
@@ -147,7 +155,6 @@ const createContainerStyles = (theme: OrbityTheme) =>
     container: {
       alignItems: "stretch",
       flexDirection: "row",
-      flexWrap: "wrap",
       gap: theme.space.sm,
     },
   });
