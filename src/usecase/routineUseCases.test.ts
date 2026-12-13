@@ -61,6 +61,7 @@ describe("RoutineUseCases", () => {
       {
         routine,
         taskCount: 3,
+        completedTaskCount: 0,
         activeToday: true,
         doneToday: false,
         nextActiveDay: {
@@ -70,6 +71,24 @@ describe("RoutineUseCases", () => {
         },
       },
     ]);
+  });
+
+  it("#492: listRoutines calcula completedTaskCount nas rotinas ativas hoje e mantém 0 fora do dia", async () => {
+    const { useCases, setDay } = setup(MONDAY);
+    const routine = await createMath(useCases);
+    const details = await useCases.getRoutine(routine.id);
+
+    await useCases.toggleRoutineTask(routine.id, details!.tasks[0].task.id);
+    const activeOverview = (await useCases.listRoutines())[0];
+    expect(activeOverview).toMatchObject({ taskCount: 3, completedTaskCount: 1, activeToday: true, doneToday: false });
+
+    await useCases.completeOccurrence(routine.id);
+    const doneOverview = (await useCases.listRoutines())[0];
+    expect(doneOverview).toMatchObject({ taskCount: 3, completedTaskCount: 3, activeToday: true, doneToday: true });
+
+    setDay(SATURDAY);
+    const inactiveOverview = (await useCases.listRoutines())[0];
+    expect(inactiveOverview).toMatchObject({ taskCount: 3, completedTaskCount: 0, activeToday: false, doneToday: false });
   });
 
   it("rejeita a criação sem nome ou sem dia, sem gravar nada", async () => {

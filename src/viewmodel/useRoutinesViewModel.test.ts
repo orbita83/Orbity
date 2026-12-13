@@ -144,6 +144,7 @@ describe("useRoutinesViewModel (caso de uso)", () => {
         icon: "general",
         days: [1, 2, 3, 4, 5],
         taskCount: 1,
+        completedTaskCount: 0,
         activeToday: true,
         doneToday: false,
         nextActiveDay: {
@@ -156,7 +157,25 @@ describe("useRoutinesViewModel (caso de uso)", () => {
 
     await act(async () => result.current[1].toggleDoneToday("id-1"));
     await waitFor(() => expect(result.current[0].doneTodayCount).toBe(1));
+    expect(result.current[0].visibleRoutines[0].completedTaskCount).toBe(1);
     expect((await dailyActivity.listDays()).map(String)).toEqual(["2026-11-16"]);
+  });
+
+  it("#492: expõe completedTaskCount vindo do caso de uso para cada rotina da lista", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Física", days: [1, 2, 3, 4, 5], tasks: ["Ler", "Praticar", "Revisar"] });
+    const details = await useCases.getRoutine(routine.id);
+    await useCases.toggleRoutineTask(routine.id, details!.tasks[0].task.id);
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].visibleRoutines[0]).toMatchObject({
+      id: routine.id,
+      taskCount: 3,
+      completedTaskCount: 1,
+      activeToday: true,
+      doneToday: false,
+    });
   });
 
   it("issue #210: com a tela Rotinas aberta na virada do dia, lista, resumo e estado de cada rotina atualizam sozinhos", async () => {
