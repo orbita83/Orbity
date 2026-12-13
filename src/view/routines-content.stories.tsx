@@ -90,7 +90,13 @@ export const Interativa: Story = { name: "Interativa · busca e conclusão", ren
 
 export const ForaDoDia: Story = {
   name: "3 · Rotina fora do dia (R6)",
-  args: { visibleRoutines: [...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE] },
+  args: {
+    visibleRoutines: [
+      ...PROTOTYPE_ROUTINES,
+      { id: "sem-tarefas", title: "Alongamento rápido", icon: "general", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false },
+      PROTOTYPE_INACTIVE_ROUTINE,
+    ],
+  },
 };
 
 export const ErroAoCarregar: Story = {
@@ -113,6 +119,7 @@ const STORY_DETAILS: RoutineDetailsEntity = {
     updatedAt: STORY_AT,
   },
   taskCount: PROTOTYPE_ROUTINE_DETAILS.tasks.length,
+  completedTaskCount: PROTOTYPE_ROUTINE_DETAILS.tasks.filter((task) => task.done).length,
   activeToday: true,
   doneToday: false,
   tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task, position) => ({

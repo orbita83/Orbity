@@ -33,6 +33,8 @@ export type RoutineListItem = {
   /** Dias da semana ativos, 0 = domingo (RF-0012). */
   days: number[];
   taskCount: number;
+  /** Quantas tarefas da rotina foram marcadas na ocorrência de hoje (#492). */
+  completedTaskCount: number;
   /** Hoje é um dos dias da rotina; fora deles, a conclusão fica bloqueada (rotinas.md, R6). */
   activeToday: boolean;
   /** Ocorrência de hoje concluída (RF-0011). */
@@ -99,12 +101,20 @@ export type RoutinesActions = {
   handleOpenRoutine: (id: string) => void;
 };
 
-const toListItem = ({ routine, taskCount, activeToday, doneToday, nextActiveDay }: RoutineOverview): RoutineListItem => ({
+const toListItem = ({
+  routine,
+  taskCount,
+  completedTaskCount,
+  activeToday,
+  doneToday,
+  nextActiveDay,
+}: RoutineOverview): RoutineListItem => ({
   id: routine.id,
   title: routine.title,
   icon: routine.icon,
   days: [...routine.days],
   taskCount,
+  completedTaskCount,
   activeToday,
   doneToday,
   ...(nextActiveDay ? { nextActiveDay } : {}),
@@ -263,7 +273,17 @@ export const useRoutinesViewModel = (
         return;
       }
       // Resposta imediata na tela; o caso de uso confirma em seguida.
-      setRoutines((current) => current.map((routine) => (routine.id === id ? { ...routine, doneToday: !routine.doneToday } : routine)));
+      setRoutines((current) =>
+        current.map((routine) =>
+          routine.id === id
+            ? {
+                ...routine,
+                doneToday: !routine.doneToday,
+                completedTaskCount: !routine.doneToday ? routine.taskCount : 0,
+              }
+            : routine,
+        ),
+      );
       if (isPrototypeMode) return;
       runAction(() => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)), id, true);
     },

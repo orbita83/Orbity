@@ -22,6 +22,7 @@ import {
   formatRoutineReturn,
   formatRoutinesCopy,
   taskCountLabel,
+  taskProgressLabel,
 } from "./routinesCopy";
 import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
@@ -89,7 +90,11 @@ const RoutineCard = ({
   onToggleSelected,
 }: RoutineCardProps) => {
   const hold = useHoldFill();
-  const detail = `${taskCountLabel(routine.taskCount)} · ${formatDays(routine.days)}`;
+  const tasksSummary =
+    routine.activeToday && routine.taskCount > 0
+      ? taskProgressLabel(routine.completedTaskCount, routine.taskCount)
+      : taskCountLabel(routine.taskCount);
+  const detail = `${tasksSummary} · ${formatDays(routine.days)}`;
   const inactive = !routine.activeToday;
   const returnText =
     inactive || (routine.doneToday && routine.nextActiveDay !== undefined)
