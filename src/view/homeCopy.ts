@@ -16,6 +16,7 @@ export const HOME_COPY = {
   "streak.empty": "Sua jornada começa com a primeira atividade concluída.",
   "streak.focusActive": "Modo Foco ativo (evolução {stage} de 4).",
   "streak.week": "Sua semana: {days}. Hoje é {today}.",
+  "streak.today": "Hoje",
   "streak.weekEmpty": "nenhum dia de estudo ainda",
   "streak.weekStudied": "estudou {days}",
   "error.persistence": "Não conseguimos carregar seus dados agora.",
@@ -35,6 +36,8 @@ export const HOME_COPY = {
   "progress.allDone": "Tudo concluído por hoje.",
   "progress.empty": "Crie uma tarefa ou rotina para começar.",
   "progress.value": "{completed} de {total} atividades concluídas",
+  "progress.count": "{completed} de {total}",
+  "progress.unit": "concluídas",
   "progress.percent": "{percent}%",
   "stars.constellation": "{name} {lit}/{total}",
   "stars.label": "{balance}. {name}: {lit} de {total} estrelas acesas para liberar {planet}. Abrir Cosmos",
@@ -83,8 +86,8 @@ export function streakUnit(days: number): string {
 
 const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 const WEEKDAY_SHORT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-/** Letras da semana, de segunda a domingo. */
-export const WEEK_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"] as const;
+/** Abreviações da semana, de segunda a domingo: três letras, para nenhum dia se confundir com outro (#380). */
+export const WEEK_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 const weekdayIndex = (date: LocalDate): number => new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay();

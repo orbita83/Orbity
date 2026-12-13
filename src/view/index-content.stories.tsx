@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ACHIEVEMENT_CATALOG } from "../model/entities/achievement";
 import { buildStreakWeek } from "../model/entities/streak";
 import { LocalDate } from "../model/entities/localDate";
 import type { HomeSummary } from "../model/entities/homeSummary";
@@ -44,7 +45,13 @@ const baseArgs: HomeScreenContentProps = {
   name: "Ana",
   balance: 0,
   constellation: { name: "Lyra", lit: 0, total: 5, planetName: "Aurora" },
-  achievements: { unlocked: 0, total: 20, next: null, pendingStars: 0 },
+  // Com conquistas por alcançar, a próxima meta aparece (sem "Todas alcançadas" ao lado de 0/N).
+  achievements: {
+    unlocked: 0,
+    total: ACHIEVEMENT_CATALOG.length,
+    next: { definition: ACHIEVEMENT_CATALOG[0], current: 0, unlocked: false, unlockedDate: null, collected: 0 },
+    pendingStars: 0,
+  },
   todayItems: [],
   reduceMotion: false,
   onRetry: noop,
@@ -91,7 +98,12 @@ export const MoedasAResgatar: Story = {
   args: {
     summary: summaryWith(4, 1, 5),
     balance: 4,
-    achievements: { unlocked: 3, total: 17, next: null, pendingStars: 1 },
+    achievements: {
+      unlocked: 3,
+      total: ACHIEVEMENT_CATALOG.length,
+      next: { definition: ACHIEVEMENT_CATALOG[1], current: 9, unlocked: false, unlockedDate: null, collected: 0 },
+      pendingStars: 1,
+    },
     todayItems,
   },
 };

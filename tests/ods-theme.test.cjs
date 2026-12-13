@@ -54,7 +54,7 @@ assert.deepEqual(
   [14, 20, '400'],
 );
 assert.equal(planetColors.relief, '#5320B2');
-for (const value of [themes.cosmic.size.headerHeight, themes.cosmic.size.iconLg, themes.cosmic.sheet.handleHeight, themes.cosmic.sheet.handleWidth, themes.cosmic.progress.height, themes.cosmic.achievement.size]) {
+for (const value of [themes.cosmic.size.headerHeight, themes.cosmic.size.iconLg, themes.cosmic.sheet.handleHeight, themes.cosmic.sheet.handleWidth, themes.cosmic.progress.height, themes.cosmic.achievement.size, themes.cosmic.size.progressRingCompact, themes.cosmic.size.progressRingCompactStroke]) {
   assert.equal(value % 4, 0, `fora da grade de 4: ${value}`);
 }
 
