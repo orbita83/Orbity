@@ -120,7 +120,7 @@ No detalhe, o estudante toca em "Editar", troca o nome, remove uma tarefa e adic
 - `RoutineListItem` e `RoutineDetails` ganham `activeToday`, e o detalhe ganha `doneToday`, vindo da ocorrência e não de "todas as tarefas marcadas".
 - `RoutineDetailsScreen` lê o `id` da rota. As telas recarregam ao ganhar foco (`useFocusEffect`), como em Tarefas (T6).
 - **ODS 1.2.0:** depois de criar, "Rotina criada!" (`SuccessDialog`, passo 4 do F7); esqueleto dos cards ao carregar (`SkeletonCards`, F8); barra de progresso do detalhe com contador e porcentagem fora da barra (`barra-progresso.md`); estado vazio "Nenhuma tarefa nesta rotina" (F8), com o atalho "Adicionar tarefas" para a edição (R11).
-- **Edição (R11):** `useNewRoutineViewModel(useCases, routineId)` carrega a rotina e ganha `editing`, `loading`, `discardVisible`, `requestLeave` e `cancelLeave`. O formulário troca o título, o botão e a mensagem de sucesso ("Rotina atualizada!"), e usa a variante Confirmação do modal para "Descartar alterações?". `NewRoutineScreen` volta para o detalhe ao sair ou salvar.
+- **Edição (R11):** `useNewRoutineViewModel(useCases, routineId)` carrega a rotina e ganha `editing`, `loading`, `discardVisible`, `requestLeave` e `cancelLeave`. O formulário troca o título, o botão e a mensagem de sucesso ("Rotina atualizada!"), e usa a variante Confirmação do modal para "Descartar alterações?". Ao sair ou fechar o aviso no ✕, `NewRoutineScreen` volta para a tela em que a edição começou (a lista, com `from=routines`, ou o detalhe); "Ver rotina" abre o detalhe (issue #461).
 
 ## Alternatives Considered
 

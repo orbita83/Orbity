@@ -53,8 +53,10 @@ export type NewRoutineActions = {
   /** "Continuar editando": fecha a confirmação. */
   cancelLeave: () => void;
   openDescription: () => void;
-  /** Limpa o formulário e sai: para o detalhe na edição, para a lista na criação (FL-0007, passo 4). */
+  /** Limpa o formulário e volta para a tela de origem: a lista ou, na edição aberta por ele, o detalhe (#461). */
   handleLeave: () => void;
+  /** Botão do aviso de sucesso: abre o detalhe na edição e a lista na criação (FL-0007, passo 5). */
+  handleFinish: () => void;
 };
 
 type FormFields = {
@@ -88,8 +90,9 @@ export const useNewRoutineViewModel = (
   const useCases = resolveUseCase(routineUseCases, container.useCases.routines);
   // O `id` vem da rota (`/new-routine?id=...`); o parâmetro `routineId` substitui a rota em testes e histórias.
   const params = useLocalSearchParams<{ id?: string | string[]; from?: string }>();
-  // Origem do detalhe que abriu a edição (`home`): volta para ele com a mesma origem.
+  // Origem da edição: `routines` é o "•••" da lista; `home` é o detalhe aberto pela Início, que mantém essa origem.
   const fromHome = params.from === "home";
+  const fromList = params.from === "routines";
   const routeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const requestedId = routineId ?? routeId;
   const editingId = requestedId && requestedId.trim().length > 0 ? requestedId.trim() : undefined;
@@ -298,15 +301,20 @@ export const useNewRoutineViewModel = (
 
   const tasks = useMemo(() => fields.items.map((item) => item.title), [fields.items]);
 
-  const handleLeave = useCallback(() => {
-    reset();
-    router.setParams({ id: "", from: "" });
-    if (editingId) {
-      router.navigate({ pathname: "/routine-details", params: fromHome ? { id: editingId, from: "home" } : { id: editingId } });
-    } else {
-      router.navigate("/routines");
-    }
-  }, [editingId, fromHome, reset]);
+  const leaveTo = useCallback(
+    (destination: "details" | "list") => {
+      reset();
+      router.setParams({ id: "", from: "" });
+      if (editingId && destination === "details") {
+        router.navigate({ pathname: "/routine-details", params: fromHome ? { id: editingId, from: "home" } : { id: editingId } });
+      } else {
+        router.navigate("/routines");
+      }
+    },
+    [editingId, fromHome, reset],
+  );
+  const handleLeave = useCallback(() => leaveTo(fromList ? "list" : "details"), [fromList, leaveTo]);
+  const handleFinish = useCallback(() => leaveTo("details"), [leaveTo]);
 
   return [
     {
@@ -344,6 +352,7 @@ export const useNewRoutineViewModel = (
       cancelLeave,
       openDescription,
       handleLeave,
+      handleFinish,
     },
   ];
 };

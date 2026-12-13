@@ -291,6 +291,28 @@ describe("useNewRoutineViewModel (navegação)", () => {
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/routine-details", params: { id: routine.id } });
   });
 
+  it("#461: com a edição aberta pela lista, fechar volta para a lista e Ver rotina abre o detalhe", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    mockParams = { id: routine.id, from: "routines" };
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].handleLeave());
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenLastCalledWith("/routines");
+
+    await act(async () => result.current[1].handleFinish());
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: routine.id } });
+  });
+
+  it("#461: na criação, o botão do aviso volta para a lista", async () => {
+    const { useCases } = createUseCases();
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].handleFinish());
+    expect(mockNavigate).toHaveBeenLastCalledWith("/routines");
+  });
+
   it("#402: com a edição aberta a partir da Início, volta para o detalhe com a mesma origem", async () => {
     mockParams = { from: "home" };
     const { useCases } = createUseCases();

@@ -13,8 +13,10 @@ export type SuccessDialogProps = {
   title: string;
   message: string;
   actionLabel: string;
-  /** Chamado pela ação principal, pelo ✕ e pelo voltar do sistema. */
+  /** Chamado pelo ✕ e pelo voltar do sistema; também pela ação principal, quando não há `onAction`. */
   onClose: () => void;
+  /** Ação principal, quando ela faz algo além de fechar (ex.: "Ver rotina", #461). */
+  onAction?: () => void;
   /**
    * Ação secundária opcional, abaixo da principal e com o estilo secundário do Modal (ex.: "Permitir alarmes e
    * lembretes", #293). Aparece só quando `secondaryActionLabel` e `onSecondaryAction` são informados.
@@ -35,6 +37,7 @@ export const SuccessDialog = ({
   message,
   actionLabel,
   onClose,
+  onAction = onClose,
   secondaryActionLabel,
   onSecondaryAction,
   illustration,
@@ -85,7 +88,7 @@ export const SuccessDialog = ({
           </Text>
         </View>
         <View style={styles.actions}>
-          <PrimaryButton theme={theme} label={actionLabel} onPress={onClose} />
+          <PrimaryButton theme={theme} label={actionLabel} onPress={onAction} />
           {secondaryActionLabel && onSecondaryAction ? (
             <Pressable
               accessibilityRole="button"

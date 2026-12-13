@@ -112,7 +112,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Passos:** card com o título "Passos" e a contagem ("3 passos"). Cada passo entra com `motion.form.rise` numa linha de 48 dp: círculo vazio de 20 dp em `color.border-control`, o nome e o ✕ "Remover {passo}" em `cosmicTokens.color.inactive`. A última linha é o campo "Adicionar passo" com o botão "+" de 24 dp em `color.action` (área de 48 dp); Enter também adiciona. Abaixo, até três sugestões pelo ícone escolhido, em chips tracejados (`color.border-control`) com "+" em `color.focus`, que somem quando já viraram passo; categorias criadas pelo estudante não têm sugestões.
 - **Descrição:** "+ Adicionar descrição", como na Nova tarefa; já aberta quando a rotina tem descrição.
 - **Rodapé:** "Criar rotina" (na edição, "Salvar") com o reflexo de formulário (`effect.shine.period-form`).
-- **Confirmação:** o quadro de ícone `xl` da rotina, "Rotina criada!" e "{nome} já está na sua lista." com **Ver minhas rotinas**; na edição, "Rotina atualizada!", "As alterações foram salvas." e **Ver rotina**.
+- **Confirmação:** o quadro de ícone `xl` da rotina, "Rotina criada!" e "{nome} já está na sua lista." com **Ver minhas rotinas**; na edição, "Rotina atualizada!", "As alterações foram salvas." e **Ver rotina**. Na edição, o ✕ e o voltar do Android só fecham o aviso e voltam para a tela em que ela começou, a lista ou o detalhe (#461).
 - **Descartar alterações?** (edição): [modal](04-componentes/modal.md) de descarte sem ícone e sem ✕, com "A rotina continua como estava.", **Descartar** (primário) e **Continuar editando** (secundário, também o voltar do Android).
 
 ### Detalhe da rotina (1.4)

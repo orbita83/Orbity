@@ -390,6 +390,16 @@ describe("NewRoutineScreenContent", () => {
     expect(screen.getByRole("header", { name: ROUTINES_COPY["updated.title"] })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["updated.action"] }));
     expect(props.onFinish).toHaveBeenCalledTimes(1);
+    expect(props.onBack).not.toHaveBeenCalled();
+  });
+
+  it("#461: o ✕ de Rotina atualizada! só fecha, sem abrir a rotina", async () => {
+    const props = formProps({ editing: true, created: true });
+    await inSafeArea(<NewRoutineScreenContent {...props} />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+    expect(props.onFinish).not.toHaveBeenCalled();
   });
 
   it("#137: carregando a rotina a editar, mostra o esqueleto e bloqueia o envio", async () => {
