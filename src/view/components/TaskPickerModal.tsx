@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space.sm,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: theme.color["border-subtle"],
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.color.surface,
   },
   optionSelected: {
