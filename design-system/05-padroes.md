@@ -174,7 +174,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Passos:**
   1. Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Fixar, Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez. Na 1.4, a seleção de rotinas usa o mesmo cabeçalho e o mesmo dock de Tarefas, só com Excluir.
   2. Tarefas podem ser reordenadas via botão "Mover para cima" (`arrow_upward`).
-     - **Adicionar tarefas (#504):** botão abaixo da lista, com ou sem tarefas. Abre no lugar dele o campo "Nome da tarefa" ([campos de formulário](04-componentes/campos-formulario.md)) com **Adicionar** e **Fechar**. A tarefa entra no fim, "Tarefa “…” adicionada." é anunciado sem mover o foco, e o campo continua aberto para a próxima. A tela rola para o campo ficar acima do teclado.
+     - **Adicionar tarefas (#504):** botão abaixo da lista, com ou sem tarefas. Abre no lugar dele o campo "Nome da tarefa" ([campos de formulário](04-componentes/campos-formulario.md)) com **Adicionar** e **Fechar**. A tarefa entra no fim, "Tarefa “…” adicionada." é anunciado sem mover o foco, e o campo continua aberto para a próxima. Cada inclusão é anunciada, mesmo com nome repetido. A tela rola para o campo ficar acima do teclado; se o bloco não couber, o campo tem prioridade sobre a confirmação e os botões.
   3. Conclusão pode ser individual (item a item) ou total ("Marcar como concluída").
   4. Estado concluído risca itens e exibe "Desmarcar todos" para reversão.
 - **Estados:**

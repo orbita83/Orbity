@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
@@ -35,6 +36,7 @@ const baseProps = (overrides: Partial<RoutineDetailsScreenContentProps> = {}): R
   undoAll: jest.fn(),
   taskDraft: null,
   addedTaskTitle: null,
+  addedTaskCount: 0,
   openTaskDraft: jest.fn(),
   setTaskDraft: jest.fn(),
   submitTaskDraft: jest.fn(),
@@ -123,10 +125,26 @@ describe("RoutineDetailsScreenContent", () => {
       await fireEvent.changeText(field, "Listar");
       expect(props.setTaskDraft).toHaveBeenCalledWith("Listar");
       await fireEvent(field, "submitEditing");
+      expect(props.submitTaskDraft).toHaveBeenCalledTimes(1);
       await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.addLabel"] }));
       expect(props.submitTaskDraft).toHaveBeenCalledTimes(2);
       await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.closeLabel"] }));
       expect(props.closeTaskDraft).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["cabe inteiro: mostra também os botões", 400, 1000 + 200 + 16 - 400],
+      ["não cabe: o campo tem prioridade", 120, 1000],
+      ["nem o campo cabe: mostra a entrada, no fim do campo", 60, 1000 + 80 - 60],
+    ])("com o teclado aberto, o bloco %s", async (_case, viewport, expected) => {
+      const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (options: { y: number }) => void }, "scrollTo");
+      await show({ taskDraft: "", addedTaskTitle: "Listar dúvidas", addedTaskCount: 1 });
+      const layout = (y: number, height: number) => ({ nativeEvent: { layout: { x: 0, y, width: 320, height } } });
+      // O evento sobe até quem mede: a rolagem, o bloco e o campo.
+      await fireEvent(screen.getByText("Rotina da manhã"), "layout", layout(0, viewport));
+      await fireEvent(screen.getByText(ROUTINES_COPY["details.tasks.draft.close"]), "layout", layout(1000, 200));
+      await fireEvent(screen.getByText(ROUTINES_COPY["details.tasks.draft"]), "layout", layout(0, 80));
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: expected }));
     });
 
     it("sem texto, Adicionar fica desabilitado; a última adicionada é anunciada", async () => {

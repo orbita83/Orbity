@@ -67,6 +67,7 @@ export const RoutineDetailsScreenContent = ({
   undoAll,
   taskDraft,
   addedTaskTitle,
+  addedTaskCount,
   openTaskDraft,
   setTaskDraft,
   submitTaskDraft,
@@ -83,11 +84,17 @@ export const RoutineDetailsScreenContent = ({
   const scrollRef = useRef<ScrollViewInstance>(null);
   const viewportHeight = useRef(0);
   const sectionTop = useRef(0);
-  const draftBottom = useRef<number | null>(null);
-  // Com o teclado aberto ou uma tarefa nova na lista, o campo continua à vista (WCAG 2.4.11).
+  const draftLayout = useRef<{ y: number; height: number } | null>(null);
+  const draftFieldHeight = useRef<number | null>(null);
+  // Com o teclado aberto ou uma tarefa nova na lista, o campo continua à vista (WCAG 2.4.11). Se o bloco inteiro não
+  // couber (paisagem, fonte grande), o campo tem prioridade sobre a confirmação e os botões.
   const revealDraft = () => {
-    if (draftBottom.current === null || viewportHeight.current === 0) return;
-    const y = sectionTop.current + draftBottom.current + theme.space.md - viewportHeight.current;
+    const viewport = viewportHeight.current;
+    if (draftLayout.current === null || draftFieldHeight.current === null || viewport === 0) return;
+    const fieldTop = sectionTop.current + draftLayout.current.y;
+    const blockEnd = fieldTop + draftLayout.current.height + theme.space.md - viewport;
+    const fieldEnd = fieldTop + draftFieldHeight.current - viewport;
+    const y = Math.min(blockEnd, Math.max(fieldTop, fieldEnd));
     if (y > 0) scrollRef.current?.scrollTo({ y, animated: !reduceMotion });
   };
   const horizontalContentInsets = {
@@ -319,20 +326,28 @@ export const RoutineDetailsScreenContent = ({
               <View
                 style={styles.draft}
                 onLayout={(event) => {
-                  draftBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+                  draftLayout.current = event.nativeEvent.layout;
                   revealDraft();
                 }}
               >
-                <TextField
-                  label={ROUTINES_COPY["details.tasks.draft"]}
-                  value={taskDraft}
-                  onChangeText={setTaskDraft}
-                  onSubmitEditing={submitTaskDraft}
-                  submitBehavior="submit"
-                  autoFocus
-                />
+                <View
+                  onLayout={(event) => {
+                    draftFieldHeight.current = event.nativeEvent.layout.height;
+                    revealDraft();
+                  }}
+                >
+                  <TextField
+                    label={ROUTINES_COPY["details.tasks.draft"]}
+                    value={taskDraft}
+                    onChangeText={setTaskDraft}
+                    onSubmitEditing={submitTaskDraft}
+                    submitBehavior="submit"
+                    autoFocus
+                  />
+                </View>
                 {addedTaskTitle !== null ? (
-                  <Text accessibilityLiveRegion="polite" allowFontScaling style={styles.muted}>
+                  // A chave recria o aviso a cada inclusão: o leitor de tela anuncia também um nome repetido (ACE-15).
+                  <Text key={addedTaskCount} accessibilityLiveRegion="polite" allowFontScaling style={styles.muted}>
                     {formatRoutinesCopy("details.tasks.draft.added", { name: addedTaskTitle })}
                   </Text>
                 ) : null}
@@ -354,7 +369,8 @@ export const RoutineDetailsScreenContent = ({
                     accessibilityRole="button"
                     accessibilityLabel={ROUTINES_COPY["details.tasks.draft.closeLabel"]}
                     onPress={() => {
-                      draftBottom.current = null;
+                      draftLayout.current = null;
+                      draftFieldHeight.current = null;
                       closeTaskDraft();
                     }}
                     style={({ pressed }) => [styles.edit, pressed && styles.pressed]}

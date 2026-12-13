@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { fn } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 import { useNewRoutineViewModel } from "../viewmodel/useNewRoutineViewModel";
 import { useRoutineDetailsViewModel } from "../viewmodel/useRoutineDetailsViewModel";
 import { useRoutinesViewModel } from "../viewmodel/useRoutinesViewModel";
@@ -12,6 +12,7 @@ import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINE_DETAILS, PROTOTYPE_ROUTIN
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "./new-routine-content";
 import { RoutineDetailsScreenContent } from "./routine-details-content";
 import { RoutinesScreenContent, type RoutinesScreenContentProps } from "./routines-content";
+import { formatRoutinesCopy, ROUTINES_COPY } from "./routinesCopy";
 import { themes } from "./theme/tokens";
 
 // Histórias com props fixas, ViewModel em memória ou dublê de IRoutineUseCases: nunca importam @/di.
@@ -226,13 +227,11 @@ const InteractiveDetails = ({
   inactive = false,
   allDone = false,
   empty = false,
-  draft,
 }: {
   confirm?: boolean;
   inactive?: boolean;
   allDone?: boolean;
   empty?: boolean;
-  draft?: { taskDraft: string; addedTaskTitle: string | null };
 }) => {
   const initial = empty
     ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: [] }
@@ -240,7 +239,7 @@ const InteractiveDetails = ({
     ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task) => ({ ...task, done: true })) }
     : PROTOTYPE_ROUTINE_DETAILS;
   const [state, actions] = useRoutineDetailsViewModel({ ...initial, activeToday: !inactive });
-  return <RoutineDetailsScreenContent {...state} {...draft} {...actions} confirmDeleteVisible={confirm || state.confirmDeleteVisible} onBack={noop} onEdit={noop} onDeleted={noop} />;
+  return <RoutineDetailsScreenContent {...state} {...actions} confirmDeleteVisible={confirm || state.confirmDeleteVisible} onBack={noop} onEdit={noop} onDeleted={noop} />;
 };
 export const Detalhe: Story = { name: "3.2 · Detalhe da rotina (interativa)", render: () => <InteractiveDetails /> };
 export const DetalheCompleto: Story = { name: "3.2 · Detalhe com 100% concluído (#220)", render: () => <InteractiveDetails allDone /> };
@@ -248,7 +247,17 @@ export const DetalheForaDoDia: Story = { name: "3.2 · Detalhe fora do dia (R6)"
 export const DetalheSemTarefas: Story = { name: "3.2 · Detalhe sem tarefas (#504)", render: () => <InteractiveDetails empty /> };
 export const DetalheAdicionandoTarefa: Story = {
   name: "3.2 · Adicionando tarefa (#504)",
-  render: () => <InteractiveDetails draft={{ taskDraft: "Corrigir o simulado", addedTaskTitle: "Listar dúvidas" }} />,
+  render: () => <InteractiveDetails />,
+  // O campo é aberto e preenchido pelas próprias ações: depois, dá para editar, adicionar e fechar.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: ROUTINES_COPY["details.tasks.add"] }));
+    const field = await canvas.findByLabelText(ROUTINES_COPY["details.tasks.draft"]);
+    await userEvent.type(field, "Listar dúvidas");
+    await userEvent.click(canvas.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.addLabel"] }));
+    await canvas.findByText(formatRoutinesCopy("details.tasks.draft.added", { name: "Listar dúvidas" }));
+    await userEvent.type(field, "Corrigir o simulado");
+  },
 };
 export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina", render: () => <InteractiveDetails confirm /> };
 

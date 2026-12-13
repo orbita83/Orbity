@@ -42,6 +42,8 @@ export type RoutineDetailsState = {
   taskDraft: string | null;
   /** Nome da última tarefa adicionada, para o aviso junto do campo. */
   addedTaskTitle: string | null;
+  /** Muda a cada tarefa adicionada: duas com o mesmo nome também são anunciadas uma a uma. */
+  addedTaskCount: number;
   /** Categorias salvas no DataSource para resolver o ícone da rotina (issue #213). */
   categories?: readonly Category[];
   loading: boolean;
@@ -90,8 +92,11 @@ const swapUp = <T,>(items: T[], index: number): T[] => {
   return next;
 };
 
-/** Campo de tarefa nova, ligado à rotina em que foi aberto: ao abrir outra rotina, ele não aparece nela. */
-type TaskDraft = { routineId: string; text: string; addedTitle: string | null };
+/**
+ * Campo de tarefa nova, ligado à rotina em que foi aberto: ao abrir outra rotina, ele não aparece nela.
+ * `opening` identifica cada abertura: um envio que termina depois não limpa o texto de um campo reaberto.
+ */
+type TaskDraft = { routineId: string; opening: number; text: string; addedTitle: string | null; addedCount: number };
 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
@@ -123,6 +128,11 @@ export const useRoutineDetailsViewModel = (
   const [draft, setDraft] = useState<TaskDraft | null>(null);
   const currentDraft = draft !== null && draft.routineId === routine?.id ? draft : null;
   const savingTask = useRef(false);
+  const draftOpening = useRef(0);
+  const shownRoutine = useRef(routineId);
+  const pendingActions = useRef(0);
+  // Uma tarefa foi gravada, mas a resposta chegou depois de outra leitura: a lista na tela pode estar sem ela.
+  const rereadNeeded = useRef(false);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
   const latestAction = useRef(0);
@@ -247,6 +257,8 @@ export const useRoutineDetailsViewModel = (
   useEffect(() => {
     // Invalida a recuperação de uma ação da rotina anterior, que traria os dados dela para esta tela (#468).
     latestAction.current += 1;
+    shownRoutine.current = routineId;
+    rereadNeeded.current = false;
   }, [routineId]);
 
   useEffect(() => {
@@ -266,14 +278,25 @@ export const useRoutineDetailsViewModel = (
       update: (current: RoutineDetails) => RoutineDetails,
       call: (id: string) => Promise<RoutineDetailsEntity>,
       checkInactiveOnValidationError = false,
+      rereadIfSuperseded = false,
     ): Promise<boolean> => {
       if (!routine) return Promise.resolve(false);
       setRoutine(update(routine));
       if (isPrototypeMode) return Promise.resolve(true);
       const id = routine.id;
       const actionId = ++latestAction.current;
-      return track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome }) => {
+      pendingActions.current += 1;
+      return track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome, request }) => {
         const isCurrentAction = () => mounted.current && actionId === latestAction.current;
+        pendingActions.current -= 1;
+        if (rereadIfSuperseded && outcome === "ok" && shownRoutine.current === id && request !== latestRequest.current) {
+          rereadNeeded.current = true;
+        }
+        // Relê só depois da última ação pendente, para não desfazer na tela o que ainda está sendo gravado.
+        if (outcome === "ok" && rereadNeeded.current && pendingActions.current === 0 && mounted.current) {
+          rereadNeeded.current = false;
+          void loadRoutineDetails(id);
+        }
         if (outcome === "ok") return true;
         if (!isCurrentAction()) return false;
         // Depois de uma falha, recarrega o estado salvo; recargas por foco/dia aproveitam `latestLoad`,
@@ -324,7 +347,7 @@ export const useRoutineDetailsViewModel = (
   );
 
   const openTaskDraft = useCallback(() => {
-    if (routine) setDraft({ routineId: routine.id, text: "", addedTitle: null });
+    if (routine) setDraft({ routineId: routine.id, opening: ++draftOpening.current, text: "", addedTitle: null, addedCount: 0 });
   }, [routine]);
 
   const setTaskDraft = useCallback((text: string) => {
@@ -346,15 +369,17 @@ export const useRoutineDetailsViewModel = (
           ? { ...current, tasks: [...current.tasks, { id: `new-${current.tasks.length + 1}`, title, done: false }] }
           : current,
       (routineKey) => useCases.addRoutineTask(routineKey, title),
+      false,
+      true,
     ).then((added) => {
       savingTask.current = false;
       if (!added) return;
-      // O que foi digitado enquanto gravava continua no campo.
-      setDraft((current) =>
-        current?.routineId === submitted.routineId
-          ? { ...current, text: current.text === submitted.text ? "" : current.text, addedTitle: title }
-          : current,
-      );
+      // O que foi digitado enquanto gravava, ou num campo reaberto, continua nele.
+      setDraft((current) => {
+        if (current?.routineId !== submitted.routineId) return current;
+        const untouched = current.opening === submitted.opening && current.text === submitted.text;
+        return { ...current, text: untouched ? "" : current.text, addedTitle: title, addedCount: current.addedCount + 1 };
+      });
     });
   }, [act, currentDraft, isPrototypeMode, useCases]);
 
@@ -435,6 +460,7 @@ export const useRoutineDetailsViewModel = (
       inactiveNotice,
       taskDraft: currentDraft?.text ?? null,
       addedTaskTitle: currentDraft?.addedTitle ?? null,
+      addedTaskCount: currentDraft?.addedCount ?? 0,
       categories,
       loading,
       errorKey,

@@ -474,6 +474,7 @@ const detailsProps = (overrides: Partial<RoutineDetailsScreenContentProps> = {})
   undoAll: jest.fn(),
   taskDraft: null,
   addedTaskTitle: null,
+  addedTaskCount: 0,
   openTaskDraft: jest.fn(),
   setTaskDraft: jest.fn(),
   submitTaskDraft: jest.fn(),
