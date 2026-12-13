@@ -7,6 +7,8 @@ import { CosmosContent } from "./cosmos-content";
 const meta = {
   title: "Telas/Cosmos",
   component: CosmosContent,
+  // O planeta 3D monta uma cena WebGL pesada: o teste de fumaça abre estas histórias uma de cada vez (#502).
+  tags: ["webgl"],
   parameters: { layout: "fullscreen", cosmicHome: true },
   decorators: [
     (Story) => (
