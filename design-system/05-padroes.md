@@ -10,6 +10,7 @@
   1. A splash nativa fica na tela até o app saber se a apresentação deve aparecer (com prazo, para nunca bloquear o acesso). Em seguida, a splash interna exibe o planeta, a marca **Orbity**, o slogan e três pontos pulsando; avança automaticamente para o passo 1 após cerca de 1 s ou imediatamente por toque em "Continuar". Com o leitor de tela ligado, não avança sozinha: espera o toque em "Continuar" (WCAG 2.2.1).
   2. Carrossel apresenta recursos; estudante avança com "Próximo" ou sai via "Pular". Ao trocar de passo, o foco do leitor de tela vai para o título do passo novo, que anuncia a posição ("Passo 2 de 4: …").
   3. Fim do fluxo direciona para **1. Tela Inicial**.
+  4. **Rever a apresentação:** "Como funciona?", em Configurações (F10), reabre o carrossel no passo 1, sem a splash. Concluir ou pular volta a Configurações, não à Tela Inicial.
 - **Estados:**
 
 | Situação | O que vê | Tokens |
@@ -228,26 +229,35 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 
 ## 8. Perfil em Configurações (F10)
 
-- **Objetivo:** Consultar histórico consolidado de hábitos, total de horas dedicadas, gerenciar categorias e acessar preferências gerais do aplicativo.
-- **Componentes:** Cabeçalho de identificação do estudante com selo circular baseado em `target.min-size` (48 × 48 dp com raio de 24 dp, `font.title` para inicial e nome, `font.body` para subtítulo), Cards de métricas com sequência, horas e conquistas (`radius.lg`, `elevation.card`, `space.sm`, `font.title` para valor numérico, `font.label` para legenda, `color.action`), Atalhos navegáveis de Conquistas, Categorias e Ajustes com altura mínima `target.min-size` (48 dp), `radius.md`, `space.md`, `font.body` para título, `font.label` para descrição de apoio e `color.on-surface`.
+- **Objetivo:** Consultar o esforço acumulado (sequência, conquistas, horas e estrelas acesas), ver onde está no Cosmos, gerenciar categorias e achar a ajuda e a privacidade num só lugar.
+- **Origem:** Refino da [#379](https://github.com/orbita83/Orbity/issues/379) (13/12/2026), sobre a proposta "Perfil · proposta" do Claude Design aprovada pelo operador.
+- **Componentes:**
+  - **Cabeçalho de identificação** (`ProfileHeaderCard`): avatar de 48 × 48 dp com a inicial (`font.title`), nome em `font.title` sem corte (quebra linha com o texto ampliado) e o subtítulo "Explorando <planeta equipado>" em `font.body-sm` e `color.on-surface-variant`. O **cartão inteiro** é o botão de editar o nome e mostra "Editar" visível com o lápis (`font.label`, `color.focus`), dentro de uma pílula `radius.md` com `cosmicBorders.sheet`.
+  - **Sua jornada** (`ProfileMetricsCard`): grade 2 × 2 de quadros (`radius.lg`, `cosmicGradients.card`, `cosmicBorders.card`, `space.sm` entre eles), cada um com o ícone e o número na mesma linha (`font.title`) e a unidade abaixo (`font.body-sm`). Sequência e estrelas acesas usam o dourado `cosmicColors.streakFlame`, como na Tela Inicial, e ficam apagadas em `cosmicColors.inactive` quando valem 0; conquistas e horas usam `color.focus`. As conquistas aparecem como "5/17", com o total em `font.body-sm`, e são lidas como "5 de 17 conquistas". O número quebra linha em vez de encolher.
+  - **Seu cosmos** (`ProfileCosmosCard`): link para o Cosmos com o planeta com anel (`RingedPlanetIcon`), o planeta equipado (`font.card-title`) e a constelação em andamento, com um ponto por estrela (acesas em `cosmicColors.streakFlame`, apagadas só com o contorno `cosmicColors.inactive`) e a contagem em texto ("Lyra 3/5").
+  - **Atalhos** (`ProfileShortcutItem`): Conquistas (troféu `emoji_events`, resumo "5 de 17") e Categorias (resumo com o total), com altura mínima `target.min-size`, `radius.lg`, título em `font.card-title`, resumo à direita em `font.body-sm` e seta `chevron_right`. A descrição de cada atalho vai para o leitor de tela (`accessibilityHint`).
+  - **Ajuda e privacidade:** "Como funciona?" (`help_outline`) reabre a apresentação, e "Política de privacidade" (`shield`) é uma linha de link com o ícone de link externo (`open_in_new`) no lugar da seta, desabilitada e ocupada enquanto o navegador abre.
 - **Passos:**
   1. Estudante toca na engrenagem da Tela Inicial e abre **Configurações**, sem a navbar (tela por cima das abas). O perfil não tem aba própria (decisão do operador, 05/12/2026).
-  2. Visualiza a seção **Meu perfil**: o cabeçalho com o nome editável e os cards com métricas acumuladas (sequência de dias, horas e conquistas obtidas).
-  3. Toque em "Conquistas >" redireciona para a lista de conquistas (**1.3**); o voltar retorna a Configurações.
-  4. Toque em "Categorias >" direciona para o gerenciamento de categorias e tags de estudo; o voltar retorna a Configurações.
-  5. Abaixo dos atalhos fica a seção **Privacidade**. O voltar de Configurações (botão da tela ou do Android) retorna ao Início.
+  2. Vê o cabeçalho com o nome e o planeta que explora, a seção **Sua jornada** e o cartão **Seu cosmos**. Tocar no cabeçalho abre a edição do nome (`EditProfileNameModal`); tocar em Seu cosmos abre o Cosmos.
+  3. Em **Atalhos**, "Conquistas" abre a lista de conquistas (**1.3**) e "Categorias" o gerenciamento de categorias; o voltar retorna a Configurações.
+  4. Em **Ajuda e privacidade**, "Como funciona?" reabre a apresentação (F0) no passo 1, sem a splash; concluir ou pular volta a Configurações. "Política de privacidade" abre o navegador; se falhar, a mensagem e o endereço selecionável aparecem logo abaixo.
+  5. O voltar de Configurações (botão da tela ou do Android) retorna ao Início.
 - **Estados:**
 
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
-| **Carregando** | Esqueleto (*skeleton*) dos cards de métricas e opções | `color.surface`, `radius.md`, `motion.duration.short` |
-| **Vazio** | Métricas zeradas apresentadas de forma acolhedora, incentivando o início da jornada | `color.on-surface`, `font.body`, `space.md` |
-| **Sucesso** | Métricas consolidadas com destaque visual positivo e atalhos rápidos disponíveis | `color.action`, `radius.lg`, `elevation.card`, `font.title` |
+| **Carregando** | Esqueleto do cabeçalho, das métricas e dos atalhos; Seu cosmos fica oculto; Ajuda e privacidade continuam disponíveis | `color.action-subtle`, `radius.md` |
+| **Vazio** | Métricas zeradas com a mensagem acolhedora abaixo da grade; Seu cosmos mostra a primeira constelação com 0 estrelas | `color.on-surface`, `font.body-sm`, `cosmicColors.sheet` |
+| **Sucesso** | Cabeçalho, jornada, cosmos e atalhos com os resumos | `cosmicGradients.card`, `cosmicBorders.card`, `radius.lg`, `font.title` |
+| **Erro** | Aviso com o ícone `error` em `color.error`, a mensagem e **Tentar novamente**; os atalhos, a ajuda e a política continuam | `color.error`, `color.surface-variant`, `radius.md` |
 
-- **Faça:** Enfatize o esforço total acumulado (horas totais e conquistas), mantendo tom encorajador e construtivo.
-- **Faça:** Utilize exclusivamente os tokens formais para títulos e subtítulos (`font.title` para títulos principais e `font.body` com peso enfático para subtítulos/cards), sem inventar tamanhos intermediários.
-- **Faça:** Dimensione barras de skeleton com larguras percentuais e alturas correspondentes aos `lineHeight` dos tokens tipográficos (32 px para títulos, 24 px para corpo e 20 px para rótulos).
+- **Faça:** Enfatize o esforço acumulado (sequência, conquistas, horas e estrelas), com tom encorajador.
+- **Faça:** Deixe o nome, os números e os rótulos quebrarem linha com o texto ampliado; não use `numberOfLines` nem `adjustsFontSizeToFit` aqui.
+- **Faça:** A partir de `text.large-scale` (150%), empilhe: "Editar" desce para baixo do subtítulo, Sua jornada vira uma coluna, o resumo dos atalhos desce para baixo do título e o planeta decorativo de Seu cosmos sai ([06-acessibilidade.md](06-acessibilidade.md#texto-ampliado-wcag-144-e-material-3)).
+- **Faça:** Sem movimento reduzido, os cartões tocáveis usam o pressionado do ODS (opacidade e escala); com ele, só a opacidade.
 - **Evite:** Destaques alarmantes em vermelho ou penalizações visuais caso a sequência de dias seja interrompida.
+- **Evite:** Botão primário para a política de privacidade: ela é um link secundário, não a ação principal da tela.
 
 ---
 
@@ -263,7 +273,7 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 - **F7 (Criar Rotina):** [Rotinas] → [Nova Rotina] (nome, dias, tarefas reordenáveis por botão `arrow_upward`).
 - **F8 (Executar Rotina):** [Detalhe Rotina] → marcar itens ou "Marcar como concluída" → reverter via "Desmarcar todos".
 - **F9 (Cosmos):** [Cosmos] → botão "Meus astros" → pop-up [Meus astros] → escolha do planeta → preview (bloqueado: cadeado e toast guia) → toque na estrela → barra [Detalhe da Estrela] → Acender; a última estrela revela o planeta, que pode ser equipado. Sem moedas, "Faltam N" mostra o toast guia e chama a [nave de ajuda](04-componentes/nave-ajuda.md), que abre o tutorial em 4 passos.
-- **F10 (Perfil):** Engrenagem do Início → [Configurações] com Meu perfil (sequência, conquistas, horas) → atalhos para Conquistas e Categorias, e Privacidade.
+- **F10 (Perfil):** Engrenagem do Início → [Configurações] com o cabeçalho, Sua jornada (sequência, conquistas, horas e estrelas acesas) e Seu cosmos → atalhos para Conquistas e Categorias → Ajuda e privacidade ("Como funciona?" e a política).
 
 ---
 

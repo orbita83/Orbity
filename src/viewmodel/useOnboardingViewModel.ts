@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
@@ -25,7 +25,7 @@ export type OnboardingState = {
 export type OnboardingActions = {
   /** Encerra a splash imediatamente e mostra o primeiro passo da apresentação. */
   handleDismissSplash: () => void;
-  /** Avança um passo; no último passo conclui a apresentação e abre a Início. */
+  /** Avança um passo; no último passo conclui a apresentação e abre a Início (ou volta a Configurações). */
   handleNext: () => void;
   /** Volta um passo; no primeiro passo não faz nada. */
   handleBack: () => void;
@@ -40,24 +40,38 @@ export type OnboardingActions = {
  * do mesmo jeito (nada bloqueia o acesso, 05-padroes.md F0); a apresentação só reaparece na próxima
  * abertura. No Android, o voltar do sistema volta um passo a partir do passo 2 e, na splash ou no
  * primeiro passo, segue o comportamento padrão.
+ *
+ * Aberta por "Como funciona?" em Configurações (`from=settings`, #379), a apresentação recomeça no
+ * passo 1 sem a splash e, ao concluir ou pular, volta para Configurações em vez da Início.
  */
 export const useOnboardingViewModel = (override?: IOnboardingUseCases): [OnboardingState, OnboardingActions] => {
   const onboarding = resolveUseCase(override, container.useCases.onboarding);
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromSettings = from === "settings";
   const [showSplash, setShowSplash] = useState(true);
   const [step, setStep] = useState(1);
   const leavingRef = useRef(false);
-  const focusedRef = useRef(false);
+  // Visita em foco: muda a cada foco e vira null ao perder o foco. Uma conclusão só navega se ainda for
+  // da visita que a iniciou, para não fechar uma ajuda reaberta de Configurações.
+  const visitRef = useRef<number | null>(null);
+  const visitCountRef = useRef(0);
   // null enquanto a consulta ao sistema não responde: o avanço automático só começa com a resposta "desligado".
   const [screenReaderEnabled, setScreenReaderEnabled] = useState<boolean | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      focusedRef.current = true;
+      visitCountRef.current += 1;
+      visitRef.current = visitCountRef.current;
       leavingRef.current = false;
+      // A tela continua montada entre as visitas: rever a ajuda sempre começa do primeiro passo.
+      if (fromSettings) {
+        setShowSplash(false);
+        setStep(1);
+      }
       return () => {
-        focusedRef.current = false;
+        visitRef.current = null;
       };
-    }, []),
+    }, [fromSettings]),
   );
 
   useEffect(() => {
@@ -93,15 +107,16 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
   const handleLeave = useCallback(async () => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    const visit = visitRef.current;
     try {
       await onboarding.complete();
     } catch {
       // Falha ao registrar não impede o acesso à Início.
     }
-    if (focusedRef.current) {
-      router.replace("/");
+    if (visit !== null && visitRef.current === visit) {
+      router.replace(fromSettings ? "/settings" : "/");
     }
-  }, [onboarding]);
+  }, [fromSettings, onboarding]);
 
   const handleNext = useCallback(() => {
     if (step < ONBOARDING_STEP_COUNT) {
