@@ -99,13 +99,23 @@ export class RoutineUseCases implements IRoutineUseCases {
     ]);
     const done = new Set(completedToday);
     return Promise.all(
-      routines.map(async (routine) => ({
-        routine,
-        taskCount: (await this.taskDataSource.listByRoutine(routine.id)).length,
-        activeToday: isRoutineActiveOn(routine, today),
-        doneToday: done.has(routine.id),
-        nextActiveDay: nextActiveDay(routine, today),
-      })),
+      routines.map(async (routine) => {
+        const activeToday = isRoutineActiveOn(routine, today);
+        const [tasks, checks] = await Promise.all([
+          this.taskDataSource.listByRoutine(routine.id),
+          activeToday ? this.routineDataSource.listTaskChecks(routine.id, today) : Promise.resolve([]),
+        ]);
+        const checked = new Set(checks);
+        const completedTaskCount = tasks.filter((task) => checked.has(task.id)).length;
+        return {
+          routine,
+          taskCount: tasks.length,
+          completedTaskCount,
+          activeToday,
+          doneToday: done.has(routine.id),
+          nextActiveDay: nextActiveDay(routine, today),
+        };
+      }),
     );
   }
 
@@ -296,9 +306,11 @@ export class RoutineUseCases implements IRoutineUseCases {
       this.routineDataSource.listCompletedOn(today),
     ]);
     const checked = new Set(checks);
+    const completedTaskCount = tasks.filter((task) => checked.has(task.id)).length;
     return {
       routine,
       taskCount: tasks.length,
+      completedTaskCount,
       activeToday: isRoutineActiveOn(routine, today),
       doneToday: completed.includes(routine.id),
       nextActiveDay: nextActiveDay(routine, today),

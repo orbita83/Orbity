@@ -15,6 +15,7 @@ const routine = (id: string, overrides: Partial<RoutineOverview> = {}): RoutineO
     updatedAt: "2026-11-01T10:00:00-03:00",
   },
   taskCount: 2,
+  completedTaskCount: 0,
   activeToday: true,
   doneToday: false,
   ...overrides,
