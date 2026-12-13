@@ -30,6 +30,7 @@ const baseArgs: RoutinesScreenContentProps = {
   doneTodayCount: 1,
   query: "",
   lastDeleted: null,
+  duplicatedNotice: null,
   loading: false,
   errorKey: null,
   setQuery: fn(),

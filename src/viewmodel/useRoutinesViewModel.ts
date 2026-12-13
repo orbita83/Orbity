@@ -71,6 +71,8 @@ export type RoutinesState = {
   deletedRoutinesNotice: DeletedRoutinesNotice | null;
   /** Aviso exibido quando o estudante toca num controle de rotina fora do dia (issue #344). */
   inactiveNotice: InactiveRoutineNotice | null;
+  /** Título da rotina recém-duplicada, enquanto o aviso de confirmação está na tela (#496). */
+  duplicatedNotice: string | null;
   /** Categorias salvas no DataSource para resolver o ícone de cada rotina (issue #213). */
   categories?: readonly Category[];
   loading: boolean;
@@ -102,6 +104,7 @@ export type RoutinesActions = {
   undoDelete: () => void;
   dismissDeleted: () => void;
   dismissInactiveNotice: () => void;
+  dismissDuplicatedNotice: () => void;
   reload: () => Promise<void>;
   startSelection: (id: string) => void;
   toggleSelected: (id: string) => void;
@@ -163,6 +166,7 @@ export const useRoutinesViewModel = (
   const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
   const [lastDeleted, setLastDeleted] = useState<{ item: RoutineListItem; index: number }[] | null>(null);
   const [inactiveNotice, setInactiveNotice] = useState<InactiveRoutineNotice | null>(null);
+  const [duplicatedNotice, setDuplicatedNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<RoutinesErrorKey | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
@@ -257,15 +261,20 @@ export const useRoutinesViewModel = (
    * lista relida (ou `null`, se a releitura falhar), só quando a ação que falhou ainda é a mais nova da rotina.
    */
   const runAction = useCallback(
-    (
-      action: () => Promise<unknown>,
+    <T,>(
+      action: () => Promise<T>,
       targetRoutineId?: string,
       checkInactiveOnValidationError = false,
       reconcile?: (reloaded: readonly RoutineListItem[] | null) => void,
+      onSuccess?: (result: T) => void,
     ) => {
       const actionId = targetRoutineId ? bumpRoutineAction(targetRoutineId) : undefined;
       void action().then(
-        () => reload(),
+        async (result) => {
+          await reload();
+          if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
+          onSuccess?.(result);
+        },
         (error: unknown) => {
           if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
           if (error instanceof ValidationError && targetRoutineId && checkInactiveOnValidationError) {
@@ -382,9 +391,20 @@ export const useRoutinesViewModel = (
           doneToday: false,
         };
         setRoutines((current) => [...current, copy]);
+        setInactiveNotice(null);
+        setDuplicatedNotice(copy.title);
         return;
       }
-      runAction(() => useCases.duplicateRoutine(id), id);
+      runAction(
+        () => useCases.duplicateRoutine(id),
+        id,
+        false,
+        undefined,
+        (created) => {
+          setInactiveNotice(null);
+          setDuplicatedNotice(created.title);
+        },
+      );
     },
     [isPrototypeMode, routines, runAction, useCases],
   );
@@ -395,6 +415,7 @@ export const useRoutinesViewModel = (
       if (index < 0) return;
       bumpRoutineAction(id);
       setInactiveNotice(null);
+      setDuplicatedNotice(null);
       setLastDeleted([{ item: routines[index], index }]);
       setRoutines(routines.filter((routine) => routine.id !== id));
       if (isPrototypeMode) return;
@@ -452,6 +473,7 @@ export const useRoutinesViewModel = (
 
   const dismissDeleted = useCallback(() => setLastDeleted(null), []);
   const dismissInactiveNotice = useCallback(() => setInactiveNotice(null), []);
+  const dismissDuplicatedNotice = useCallback(() => setDuplicatedNotice(null), []);
 
   // O aviso com "Desfazer" fica na tela por um tempo e some sozinho (snackbar.md).
   useEffect(() => {
@@ -466,6 +488,13 @@ export const useRoutinesViewModel = (
     const timer = setTimeout(() => setInactiveNotice(null), INACTIVE_NOTICE_MS);
     return () => clearTimeout(timer);
   }, [inactiveNotice, lastDeleted]);
+
+  // O aviso de rotina duplicada só conta seu prazo quando pode ser exibido (sem competir com "Desfazer" ou fora do dia).
+  useEffect(() => {
+    if (!duplicatedNotice || lastDeleted || inactiveNotice) return;
+    const timer = setTimeout(() => setDuplicatedNotice(null), INACTIVE_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [duplicatedNotice, inactiveNotice, lastDeleted]);
 
   // Recarrega ao voltar para a aba, para refletir o que mudou no detalhe ou em Nova rotina. Sem gravações desde
   // a última leitura e no mesmo dia, a lista já está em dia (#467).
@@ -545,6 +574,7 @@ export const useRoutinesViewModel = (
       .filter(({ item }) => ids.includes(item.id));
     if (deletedEntries.length === 0) return;
     setInactiveNotice(null);
+    setDuplicatedNotice(null);
     setLastDeleted(deletedEntries);
     for (const id of ids) bumpRoutineAction(id);
     setRoutines((current) => current.filter((routine) => !ids.includes(routine.id)));
@@ -615,6 +645,7 @@ export const useRoutinesViewModel = (
       lastDeleted: lastDeleted?.[0]?.item ?? null,
       deletedRoutinesNotice,
       inactiveNotice,
+      duplicatedNotice,
       categories,
       loading,
       errorKey,
@@ -633,6 +664,7 @@ export const useRoutinesViewModel = (
       undoDelete,
       dismissDeleted,
       dismissInactiveNotice,
+      dismissDuplicatedNotice,
       reload,
       startSelection,
       toggleSelected,

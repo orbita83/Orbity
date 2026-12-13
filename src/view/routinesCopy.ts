@@ -81,6 +81,7 @@ export const ROUTINES_COPY = {
   "deleted.message": "Rotina {name} excluída.",
   "undo.deletedMany": "{count} rotinas excluídas.",
   "deleted.undo": "Desfazer",
+  "duplicated.notice": "Cópia criada: {name}",
   "form.title": "Nova rotina",
   "form.back": "Voltar sem criar",
   "form.name": "Nome da rotina",

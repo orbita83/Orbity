@@ -948,24 +948,60 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     await waitFor(() => expect(result.current[0].loading).toBe(false));
 
     await act(async () => result.current[1].duplicateRoutine(original.id));
-    await waitFor(() =>
-      expect(result.current[0].visibleRoutines).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            title: "Matemática (cópia)",
-            icon: "mathematics",
-            days: [1, 2, 3, 4, 5],
-            taskCount: 2,
-            doneToday: false,
-          }),
-        ]),
-      ),
+    await waitFor(() => expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)"));
+    expect(result.current[0].visibleRoutines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: "Matemática (cópia)",
+          icon: "mathematics",
+          days: [1, 2, 3, 4, 5],
+          taskCount: 2,
+          doneToday: false,
+        }),
+      ]),
     );
   });
 
-  it("#496: em modo protótipo, duplicateRoutine duplica em memória com doneToday falso", async () => {
+  it("#496: duplicar com filtro Concluídas ativo define duplicatedNotice sem trocar o filtro e limpa ao dispensar ou excluir", async () => {
+    const { useCases } = createUseCases();
+    const original = await useCases.createRoutine({
+      title: "Matemática",
+      icon: "mathematics",
+      days: [1, 2, 3, 4, 5],
+      tasks: ["Revisar"],
+    });
+    await useCases.completeOccurrence(original.id);
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].selectFilter("completed"));
+    expect(result.current[0].filter).toBe("completed");
+
+    await act(async () => result.current[1].duplicateRoutine(original.id));
+    await waitFor(() => expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)"));
+    expect(result.current[0].filter).toBe("completed");
+    expect(result.current[0].inactiveNotice).toBeNull();
+
+    await act(async () => result.current[1].dismissDuplicatedNotice());
+    expect(result.current[0].duplicatedNotice).toBeNull();
+
+    await act(async () => result.current[1].duplicateRoutine(original.id));
+    await waitFor(() => expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)"));
+
+    await act(async () => result.current[1].deleteRoutine(original.id));
+    expect(result.current[0].duplicatedNotice).toBeNull();
+    expect(result.current[0].lastDeleted?.id).toBe(original.id);
+  });
+
+  it("#496: em modo protótipo, duplicateRoutine duplica em memória com doneToday falso e define duplicatedNotice", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
+    await act(async () => result.current[1].selectFilter("completed"));
     await act(async () => result.current[1].duplicateRoutine("mat"));
+    expect(result.current[0].filter).toBe("completed");
+    expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+
+    await act(async () => result.current[1].selectFilter("all"));
     expect(result.current[0].visibleRoutines).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

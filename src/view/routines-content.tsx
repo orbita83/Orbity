@@ -37,10 +37,13 @@ import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
 
-export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice"> &
-  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice">> &
-  Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice" | "duplicateRoutine"> &
-  Partial<Pick<RoutinesActions, "dismissInactiveNotice" | "duplicateRoutine">> & {
+export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice" | "duplicatedNotice"> &
+  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice" | "duplicatedNotice">> &
+  Omit<
+    RoutinesActions,
+    "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice" | "dismissDuplicatedNotice" | "duplicateRoutine"
+  > &
+  Partial<Pick<RoutinesActions, "dismissInactiveNotice" | "dismissDuplicatedNotice" | "duplicateRoutine">> & {
     onCreateRoutine: () => void;
     onOpenRoutine: (id: string) => void;
     /** "•••" → Editar. */
@@ -226,6 +229,7 @@ export const RoutinesScreenContent = ({
   lastDeleted,
   deletedRoutinesNotice,
   inactiveNotice = null,
+  duplicatedNotice = null,
   categories,
   loading,
   errorKey,
@@ -509,6 +513,22 @@ export const RoutinesScreenContent = ({
           <Snackbar
             icon="calendar_today"
             message={formatInactiveRoutineNotice(inactiveNotice.days, inactiveNotice.nextActiveDay)}
+          />
+        </View>
+      ) : duplicatedNotice ? (
+        <View
+          style={[
+            styles.snackbar,
+            {
+              bottom: noticeBottom,
+              left: theme.space.md + insets.left,
+              right: theme.space.md + insets.right,
+            },
+          ]}
+        >
+          <Snackbar
+            icon="content_copy"
+            message={formatRoutinesCopy("duplicated.notice", { name: duplicatedNotice })}
           />
         </View>
       ) : null}
