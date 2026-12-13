@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RoutineDetailsActions, RoutineDetailsState } from "../viewmodel/useRoutineDetailsViewModel";
-import { CheckCircle } from "./components/CheckCircle";
+import { CheckCircleMark } from "./components/CheckCircle";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { GradientSurface } from "./components/GradientSurface";
 import { IconTile } from "./components/IconTile";
@@ -26,13 +26,13 @@ import {
 } from "./routinesCopy";
 import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { useReduceMotion } from "./theme/useReduceMotion";
-import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
 
-export type RoutineDetailsScreenContentProps = Omit<RoutineDetailsState, "inactiveNotice"> &
-  Partial<Pick<RoutineDetailsState, "inactiveNotice">> &
+export type RoutineDetailsScreenContentProps = Omit<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine"> &
+  Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine">> &
   Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted" | "reload" | "dismissInactiveNotice"> &
   Partial<Pick<RoutineDetailsActions, "reload" | "dismissInactiveNotice">> & {
     onBack: () => void;
@@ -56,6 +56,7 @@ export const RoutineDetailsScreenContent = ({
   routine,
   completedCount,
   doneToday,
+  suggestCompleteRoutine = false,
   confirmDeleteVisible,
   inactiveNotice = null,
   categories,
@@ -110,7 +111,7 @@ export const RoutineDetailsScreenContent = ({
   if (!routine && loading) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <CosmicSky />
+        <OrbitBackground />
         <ScreenHeader
           title={ROUTINES_COPY["details.title"]}
           backLabel={ROUTINES_COPY["details.back"]}
@@ -128,7 +129,7 @@ export const RoutineDetailsScreenContent = ({
   if (!routine) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <CosmicSky />
+        <OrbitBackground />
         <ScreenHeader
           title={ROUTINES_COPY["details.title"]}
           backLabel={ROUTINES_COPY["details.back"]}
@@ -182,7 +183,7 @@ export const RoutineDetailsScreenContent = ({
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <CosmicSky />
+      <OrbitBackground />
       <ScreenHeader
         title={ROUTINES_COPY["details.title"]}
         backLabel={ROUTINES_COPY["details.back"]}
@@ -279,16 +280,20 @@ export const RoutineDetailsScreenContent = ({
                     size={theme.navbar.iconSize}
                   />
                 </Pressable>
-                <CheckCircle
-                  checked={task.done}
-                  onToggle={() => toggleTask(task.id)}
-                  inactive={inactive}
+                <Pressable
+                  accessibilityRole="checkbox"
                   accessibilityLabel={formatRoutinesCopy(task.done ? "task.uncomplete" : "task.complete", { name: task.title })}
                   accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
-                />
-                <View style={styles.taskTitleBox}>
-                  <StrikeText text={task.title} struck={task.done} style={[styles.taskTitle, task.done && styles.taskDone]} />
-                </View>
+                  accessibilityState={{ checked: task.done }}
+                  aria-checked={task.done}
+                  onPress={() => toggleTask(task.id)}
+                  style={({ pressed }) => [styles.taskToggle, pressed && styles.pressed]}
+                >
+                  <CheckCircleMark checked={task.done} inactive={inactive} />
+                  <View style={styles.taskTitleBox}>
+                    <StrikeText text={task.title} struck={task.done} style={[styles.taskTitle, task.done && styles.taskDone]} />
+                  </View>
+                </Pressable>
               </View>
             ))}
 
@@ -390,6 +395,28 @@ export const RoutineDetailsScreenContent = ({
                   <Text allowFontScaling style={styles.celebrationText}>
                     {ROUTINES_COPY["details.allDone"]}
                   </Text>
+                </View>
+              </EnterTransition>
+            ) : suggestCompleteRoutine ? (
+              <EnterTransition variant="fade">
+                <View style={styles.suggestBanner}>
+                  <View style={styles.suggestHeader}>
+                    <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
+                    <Text accessibilityLiveRegion="polite" allowFontScaling style={styles.celebrationText}>
+                      {ROUTINES_COPY["details.suggestComplete.message"]}
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ROUTINES_COPY["details.suggestComplete.action"]}
+                    onPress={completeAll}
+                    style={({ pressed }) => [styles.suggestAction, pressed && styles.pressed]}
+                  >
+                    <MaterialSymbol name="check" color={theme.color["on-surface"]} size={theme.space.md} />
+                    <Text allowFontScaling style={styles.editLabel}>
+                      {ROUTINES_COPY["details.suggestComplete.action"]}
+                    </Text>
+                  </Pressable>
                 </View>
               </EnterTransition>
             ) : null}
@@ -573,6 +600,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   handle: { width: theme.target.minSize, height: theme.target.minSize, alignItems: "center", justifyContent: "center", borderRadius: theme.radius.md },
+  taskToggle: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: theme.radius.md,
+  },
   taskTitleBox: { flex: 1, minWidth: 0, paddingRight: theme.space.sm },
   taskTitle: { ...theme.font.body, color: theme.color["on-surface"] },
   taskDone: { color: theme.color["on-surface-variant"] },
@@ -587,6 +622,31 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color["action-subtle"],
   },
   celebrationText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
+  suggestBanner: {
+    gap: theme.space.sm,
+    padding: theme.space.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color.action,
+    backgroundColor: theme.color["action-subtle"],
+  },
+  suggestHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.md,
+  },
+  suggestAction: {
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.space.sm,
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-control"],
+    backgroundColor: theme.navbar.bg,
+  },
   delete: {
     minHeight: theme.target.minSize,
     flexDirection: "row",

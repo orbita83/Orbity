@@ -10,6 +10,7 @@
   1. A splash nativa fica na tela até o app saber se a apresentação deve aparecer (com prazo, para nunca bloquear o acesso). Em seguida, a splash interna exibe o planeta, a marca **Orbity**, o slogan e três pontos pulsando; avança automaticamente para o passo 1 após cerca de 1 s ou imediatamente por toque em "Continuar". Com o leitor de tela ligado, não avança sozinha: espera o toque em "Continuar" (WCAG 2.2.1).
   2. Carrossel apresenta recursos; estudante avança com "Próximo" ou sai via "Pular". Ao trocar de passo, o foco do leitor de tela vai para o título do passo novo, que anuncia a posição ("Passo 2 de 4: …").
   3. Fim do fluxo direciona para **1. Tela Inicial**.
+  4. **Rever a apresentação:** "Como funciona?", em Configurações (F10), reabre o carrossel no passo 1, sem a splash. Concluir ou pular volta a Configurações, não à Tela Inicial.
 - **Estados:**
 
 | Situação | O que vê | Tokens |
@@ -109,7 +110,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Cabeçalho:** seta "Voltar sem criar" (na edição, "Voltar sem salvar") com `variant="back"` e o título em `font.title` com `color.on-surface`, como na Nova tarefa. Na edição com alterações, o botão de voltar abre "Descartar alterações?".
 - **Topo:** [quadro de ícone](04-componentes/quadro-icone.md) `lg` com o ícone escolhido, que pula ao trocar; o [título em destaque](04-componentes/campos-formulario.md) ("Nome" pequeno, campo grande "Nome da rotina", erro "Dê um nome para a rotina."); e a escolha do ícone em círculos de 48 dp, igual à categoria da Nova tarefa: Geral (neutro, `color.focus`) e as categorias do estudante, cada uma no seu tom.
 - **Quando:** card com `cosmicGradients.card`. Título "Quando" e, à direita, o resumo ("Todo dia", "Seg a Sex", "Fim de semana", "Seg, Qua e Sex"; sem dia, "Nenhum dia"), anunciado sem mover o foco. Os sete dias em círculos de segunda a domingo (letras S T Q Q S S D, nome acessível por extenso, papel `checkbox`): marcado em `color.action` com contorno de 2 dp e negrito; desmarcado em `navbar.bg` com contorno `color.border-control`. Abaixo, três atalhos (Todo dia, Seg a Sex e Fim de semana) em chips de 32 dp com área de toque de 48 dp: o atalho que bate com os dias marcados fica em `color.action-subtle` com contorno `color.action`. Sem dia ao criar, o resumo vira "Escolha ao menos um dia" com o ícone de erro de 20 dp, como alerta.
-- **Passos:** card com o título "Passos" e a contagem ("3 passos"). Cada passo entra com `motion.form.rise` numa linha de 48 dp: círculo vazio de 20 dp em `color.border-control`, o nome e o ✕ "Remover {passo}" em `cosmicTokens.color.inactive`. A última linha é o campo "Adicionar passo" com o botão "+" de 24 dp em `color.action` (área de 48 dp); Enter também adiciona. Abaixo, até três sugestões pelo ícone escolhido, em chips tracejados (`color.border-control`) com "+" em `color.focus`, que somem quando já viraram passo; categorias criadas pelo estudante não têm sugestões.
+- **Passos:** card com o título "Passos" e a contagem ("3 passos"). Cada passo entra com `motion.form.rise` numa linha de 48 dp: círculo vazio de 20 dp em `color.border-control`, o nome clicável com ícone discreto de edição (`edit`) para renomear no lugar — preservando posição e marcação de hoje na edição, recusando texto vazio (#495) — e o ✕ "Remover {passo}" em `cosmicTokens.color.inactive`. A última linha é o campo "Adicionar passo" com o botão "+" de 24 dp em `color.action` (área de 48 dp); Enter também adiciona. Abaixo, até três sugestões pelo ícone escolhido, em chips tracejados (`color.border-control`) com "+" em `color.focus`, que somem quando já viraram passo; categorias criadas pelo estudante não têm sugestões.
 - **Descrição:** "+ Adicionar descrição", como na Nova tarefa; já aberta quando a rotina tem descrição.
 - **Rodapé:** "Criar rotina" (na edição, "Salvar") com o reflexo de formulário (`effect.shine.period-form`).
 - **Confirmação:** o quadro de ícone `xl` da rotina, "Rotina criada!" e "{nome} já está na sua lista." com **Ver minhas rotinas**; na edição, "Rotina atualizada!", "As alterações foram salvas." e **Ver rotina**. Na edição, o ✕ e o voltar do Android só fecham o aviso e voltam para a tela em que ela começou, a lista ou o detalhe (#461).
@@ -120,6 +121,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Detalhe da rotina", em 04/12/2026. O restante da tela segue a 1.3 (resumo, contador, setas de reordenar, círculos de concluir, Excluir rotina com confirmação).
 - **Topo:** seta de voltar e o título fixo "Rotina", também ao carregar e no erro, como "Tarefa" no detalhe da tarefa. O nome da rotina fica só no card de resumo, com papel de cabeçalho (#476).
 - **Progresso:** a [barra com luz líquida](04-componentes/barra-progresso.md#barra-com-luz-líquida-progressbar-14), que anda em `motion.progress.fill` quando um passo é concluído ou desmarcado.
+- **Lista de tarefas:** tocar no nome ou na bolinha alterna a marcação da tarefa num único controle acessível (`checkbox`), mantendo a seta de reordenar independente; fora dos dias da rotina, o toque dispara o mesmo aviso (#493).
 - **Rotina de hoje concluída:** o aviso entra com um esmaecer de `motion.duration.medium` e é anunciado sem mover o foco.
 - **Rodapé:** **Marcar como concluída** com o reflexo de formulário (`effect.shine.period-form`); fora dos dias da rotina, desabilitado e sem reflexo.
 
@@ -173,7 +175,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Objetivo:** Cumprir hábitos diários com tarefas reordenáveis e controle flexível.
 - **Componentes:** Cards de turno (`radius.lg`, `elevation.card`, `space.md`, `font.title`), Botões de mover para cima (`arrow_upward`) (`color.on-surface-variant`, `space.sm`), Botão "Marcar como concluída" (`button.bg`, `button.label`, `button.radius`), Botão secundário "Desmarcar todos" (`color.action`, `font.label`, `button.radius`).
 - **Passos:**
-  1. Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Duplicar (#496) e Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez. Na 1.4, a seleção de rotinas usa o mesmo cabeçalho e o mesmo dock de Tarefas, só com Excluir.
+  1. Na lista de Rotinas, cada card mostra o andamento das tarefas concluídas hoje quando a rotina está ativa hoje e possui tarefas (`"1 de 3 tarefas"` ou `"0 de 1 tarefa"` no singular), anunciando o mesmo andamento no leitor de tela (#492); rotinas de outros dias ou sem tarefas mantêm o formato anterior (`"2 tarefas"` / `"0 tarefas"`). Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Duplicar (#496), Fixar, Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez. Na 1.4, a seleção de rotinas usa o mesmo cabeçalho e o mesmo dock de Tarefas, só com Excluir.
      - **Lista (#467):** a mesma de Tarefas (F5/F6): resumo no cabeçalho ("2 rotinas pendentes hoje"), busca pelo nome, filtros *Todos / Pendentes / Concluídas* e lista virtualizada. Pendentes e Concluídas valem só para as rotinas de hoje. Em Todos: as de hoje, depois **Outros dias** (`font.label`, `color.on-surface-variant`, papel de cabeçalho) e, no fim, **Concluídas (N)** recolhido. Em Todos, a concluída na visita atual continua riscada no lugar; em Pendentes, sai da lista na hora. Recolher o grupo durante a seleção desmarca as rotinas dele.
   2. Tarefas podem ser reordenadas via botão "Mover para cima" (`arrow_upward`).
      - **Adicionar tarefas (#504):** botão abaixo da lista, com ou sem tarefas. Abre no lugar dele o campo "Nome da tarefa" ([campos de formulário](04-componentes/campos-formulario.md)) com **Adicionar** e **Fechar**. A tarefa entra no fim, "Tarefa “…” adicionada." é anunciado sem mover o foco, e o campo continua aberto para a próxima. Cada inclusão é anunciada, mesmo com nome repetido. A tela rola para o campo ficar acima do teclado; se o bloco não couber, o campo tem prioridade sobre a confirmação e os botões.
@@ -227,26 +229,35 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 
 ## 8. Perfil em Configurações (F10)
 
-- **Objetivo:** Consultar histórico consolidado de hábitos, total de horas dedicadas, gerenciar categorias e acessar preferências gerais do aplicativo.
-- **Componentes:** Cabeçalho de identificação do estudante com selo circular baseado em `target.min-size` (48 × 48 dp com raio de 24 dp, `font.title` para inicial e nome, `font.body` para subtítulo), Cards de métricas com sequência, horas e conquistas (`radius.lg`, `elevation.card`, `space.sm`, `font.title` para valor numérico, `font.label` para legenda, `color.action`), Atalhos navegáveis de Conquistas, Categorias e Ajustes com altura mínima `target.min-size` (48 dp), `radius.md`, `space.md`, `font.body` para título, `font.label` para descrição de apoio e `color.on-surface`.
+- **Objetivo:** Consultar o esforço acumulado (sequência, conquistas, horas e estrelas acesas), ver onde está no Cosmos, gerenciar categorias e achar a ajuda e a privacidade num só lugar.
+- **Origem:** Refino da [#379](https://github.com/orbita83/Orbity/issues/379) (13/12/2026), sobre a proposta "Perfil · proposta" do Claude Design aprovada pelo operador.
+- **Componentes:**
+  - **Cabeçalho de identificação** (`ProfileHeaderCard`): avatar de 48 × 48 dp com a inicial (`font.title`), nome em `font.title` sem corte (quebra linha com o texto ampliado) e o subtítulo "Explorando <planeta equipado>" em `font.body-sm` e `color.on-surface-variant`. O **cartão inteiro** é o botão de editar o nome e mostra "Editar" visível com o lápis (`font.label`, `color.focus`), dentro de uma pílula `radius.md` com `cosmicBorders.sheet`.
+  - **Sua jornada** (`ProfileMetricsCard`): grade 2 × 2 de quadros (`radius.lg`, `cosmicGradients.card`, `cosmicBorders.card`, `space.sm` entre eles), cada um com o ícone e o número na mesma linha (`font.title`) e a unidade abaixo (`font.body-sm`). Sequência e estrelas acesas usam o dourado `cosmicColors.streakFlame`, como na Tela Inicial, e ficam apagadas em `cosmicColors.inactive` quando valem 0; conquistas e horas usam `color.focus`. As conquistas aparecem como "5/17", com o total em `font.body-sm`, e são lidas como "5 de 17 conquistas". O número quebra linha em vez de encolher.
+  - **Seu cosmos** (`ProfileCosmosCard`): link para o Cosmos com o planeta com anel (`RingedPlanetIcon`), o planeta equipado (`font.card-title`) e a constelação em andamento, com um ponto por estrela (acesas em `cosmicColors.streakFlame`, apagadas só com o contorno `cosmicColors.inactive`) e a contagem em texto ("Lyra 3/5").
+  - **Atalhos** (`ProfileShortcutItem`): Conquistas (troféu `emoji_events`, resumo "5 de 17") e Categorias (resumo com o total), com altura mínima `target.min-size`, `radius.lg`, título em `font.card-title`, resumo à direita em `font.body-sm` e seta `chevron_right`. A descrição de cada atalho vai para o leitor de tela (`accessibilityHint`).
+  - **Ajuda e privacidade:** "Como funciona?" (`help_outline`) reabre a apresentação, e "Política de privacidade" (`shield`) é uma linha de link com o ícone de link externo (`open_in_new`) no lugar da seta, desabilitada e ocupada enquanto o navegador abre.
 - **Passos:**
   1. Estudante toca na engrenagem da Tela Inicial e abre **Configurações**, sem a navbar (tela por cima das abas). O perfil não tem aba própria (decisão do operador, 05/12/2026).
-  2. Visualiza a seção **Meu perfil**: o cabeçalho com o nome editável e os cards com métricas acumuladas (sequência de dias, horas e conquistas obtidas).
-  3. Toque em "Conquistas >" redireciona para a lista de conquistas (**1.3**); o voltar retorna a Configurações.
-  4. Toque em "Categorias >" direciona para o gerenciamento de categorias e tags de estudo; o voltar retorna a Configurações.
-  5. Abaixo dos atalhos fica a seção **Privacidade**. O voltar de Configurações (botão da tela ou do Android) retorna ao Início.
+  2. Vê o cabeçalho com o nome e o planeta que explora, a seção **Sua jornada** e o cartão **Seu cosmos**. Tocar no cabeçalho abre a edição do nome (`EditProfileNameModal`); tocar em Seu cosmos abre o Cosmos.
+  3. Em **Atalhos**, "Conquistas" abre a lista de conquistas (**1.3**) e "Categorias" o gerenciamento de categorias; o voltar retorna a Configurações.
+  4. Em **Ajuda e privacidade**, "Como funciona?" reabre a apresentação (F0) no passo 1, sem a splash; concluir ou pular volta a Configurações. "Política de privacidade" abre o navegador; se falhar, a mensagem e o endereço selecionável aparecem logo abaixo.
+  5. O voltar de Configurações (botão da tela ou do Android) retorna ao Início.
 - **Estados:**
 
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
-| **Carregando** | Esqueleto (*skeleton*) dos cards de métricas e opções | `color.surface`, `radius.md`, `motion.duration.short` |
-| **Vazio** | Métricas zeradas apresentadas de forma acolhedora, incentivando o início da jornada | `color.on-surface`, `font.body`, `space.md` |
-| **Sucesso** | Métricas consolidadas com destaque visual positivo e atalhos rápidos disponíveis | `color.action`, `radius.lg`, `elevation.card`, `font.title` |
+| **Carregando** | Esqueleto do cabeçalho, das métricas e dos atalhos; Seu cosmos fica oculto; Ajuda e privacidade continuam disponíveis | `color.action-subtle`, `radius.md` |
+| **Vazio** | Métricas zeradas com a mensagem acolhedora abaixo da grade; Seu cosmos mostra a primeira constelação com 0 estrelas | `color.on-surface`, `font.body-sm`, `cosmicColors.sheet` |
+| **Sucesso** | Cabeçalho, jornada, cosmos e atalhos com os resumos | `cosmicGradients.card`, `cosmicBorders.card`, `radius.lg`, `font.title` |
+| **Erro** | Aviso com o ícone `error` em `color.error`, a mensagem e **Tentar novamente**; os atalhos, a ajuda e a política continuam | `color.error`, `color.surface-variant`, `radius.md` |
 
-- **Faça:** Enfatize o esforço total acumulado (horas totais e conquistas), mantendo tom encorajador e construtivo.
-- **Faça:** Utilize exclusivamente os tokens formais para títulos e subtítulos (`font.title` para títulos principais e `font.body` com peso enfático para subtítulos/cards), sem inventar tamanhos intermediários.
-- **Faça:** Dimensione barras de skeleton com larguras percentuais e alturas correspondentes aos `lineHeight` dos tokens tipográficos (32 px para títulos, 24 px para corpo e 20 px para rótulos).
+- **Faça:** Enfatize o esforço acumulado (sequência, conquistas, horas e estrelas), com tom encorajador.
+- **Faça:** Deixe o nome, os números e os rótulos quebrarem linha com o texto ampliado; não use `numberOfLines` nem `adjustsFontSizeToFit` aqui.
+- **Faça:** A partir de `text.large-scale` (150%), empilhe: "Editar" desce para baixo do subtítulo, Sua jornada vira uma coluna, o resumo dos atalhos desce para baixo do título e o planeta decorativo de Seu cosmos sai ([06-acessibilidade.md](06-acessibilidade.md#texto-ampliado-wcag-144-e-material-3)).
+- **Faça:** Sem movimento reduzido, os cartões tocáveis usam o pressionado do ODS (opacidade e escala); com ele, só a opacidade.
 - **Evite:** Destaques alarmantes em vermelho ou penalizações visuais caso a sequência de dias seja interrompida.
+- **Evite:** Botão primário para a política de privacidade: ela é um link secundário, não a ação principal da tela.
 
 ---
 
@@ -262,7 +273,7 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 - **F7 (Criar Rotina):** [Rotinas] → [Nova Rotina] (nome, dias, tarefas reordenáveis por botão `arrow_upward`).
 - **F8 (Executar Rotina):** [Detalhe Rotina] → marcar itens ou "Marcar como concluída" → reverter via "Desmarcar todos".
 - **F9 (Cosmos):** [Cosmos] → botão "Meus astros" → pop-up [Meus astros] → escolha do planeta → preview (bloqueado: cadeado e toast guia) → toque na estrela → barra [Detalhe da Estrela] → Acender; a última estrela revela o planeta, que pode ser equipado. Sem moedas, "Faltam N" mostra o toast guia e chama a [nave de ajuda](04-componentes/nave-ajuda.md), que abre o tutorial em 4 passos.
-- **F10 (Perfil):** Engrenagem do Início → [Configurações] com Meu perfil (sequência, conquistas, horas) → atalhos para Conquistas e Categorias, e Privacidade.
+- **F10 (Perfil):** Engrenagem do Início → [Configurações] com o cabeçalho, Sua jornada (sequência, conquistas, horas e estrelas acesas) e Seu cosmos → atalhos para Conquistas e Categorias → Ajuda e privacidade ("Como funciona?" e a política).
 
 ---
 

@@ -58,7 +58,7 @@ describe("RoutinesScreenContent", () => {
 
     expect(screen.getByRole("header", { name: ROUTINES_COPY.title })).toBeTruthy();
     expect(screen.getByText("2 rotinas pendentes hoje")).toBeTruthy();
-    expect(screen.getByText("2 tarefas · Seg, Qua e Sex")).toBeTruthy();
+    expect(screen.getByText("1 de 2 tarefas · Seg, Qua e Sex")).toBeTruthy();
 
     const searchInput = screen.getByLabelText(ROUTINES_COPY.search);
     expect(StyleSheet.flatten(searchInput.parent?.props.style).borderColor).toBe(
@@ -67,13 +67,41 @@ describe("RoutinesScreenContent", () => {
     await fireEvent.changeText(searchInput, "ing");
     expect(props.setQuery).toHaveBeenCalledWith("ing");
 
-    await fireEvent.press(screen.getByRole("link", { name: "Abrir rotina Inglês, 2 tarefas · Seg, Qua e Sex" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Abrir rotina Inglês, 1 de 2 tarefas · Seg, Qua e Sex" }));
     expect(props.onOpenRoutine).toHaveBeenCalledWith("ing");
     await fireEvent.press(screen.getByRole("checkbox", { name: "Concluir rotina Inglês hoje" }));
     expect(props.toggleDoneToday).toHaveBeenCalledWith("ing");
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY.new }));
     expect(props.onCreateRoutine).toHaveBeenCalledTimes(1);
+  });
+
+  it("#492: mostra andamento hoje com tarefas (singular e plural) e mantém texto original fora do dia ou sem tarefas", async () => {
+    const props = listProps({
+      visibleRoutines: [
+        { id: "plural", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, completedTaskCount: 1, activeToday: true, doneToday: false },
+        { id: "singular", title: "Leitura", icon: "reading", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 1, completedTaskCount: 0, activeToday: true, doneToday: false },
+        { id: "vazia", title: "Alongamento", icon: "general", days: [1, 3, 5], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false },
+        PROTOTYPE_INACTIVE_ROUTINE,
+      ],
+    });
+    await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.getByText("1 de 3 tarefas · Seg a Sex")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir rotina Matemática, 1 de 3 tarefas · Seg a Sex" })).toBeTruthy();
+
+    expect(screen.getByText("0 de 1 tarefa · Todos os dias")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir rotina Leitura, 0 de 1 tarefa · Todos os dias" })).toBeTruthy();
+
+    expect(screen.getByText("0 tarefas · Seg, Qua e Sex")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir rotina Alongamento, 0 tarefas · Seg, Qua e Sex" })).toBeTruthy();
+
+    expect(screen.getByText("2 tarefas · Dom e Sáb")).toBeTruthy();
+    expect(
+      screen.getByRole("link", {
+        name: `Abrir rotina Revisão de fim de semana, 2 tarefas · Dom e Sáb, ${ROUTINES_COPY["inactive.today"]}`,
+      }),
+    ).toBeTruthy();
   });
 
   it("#460: Nova rotina flutua sobre a lista, com espaço no fim, e some na seleção múltipla", async () => {
@@ -242,7 +270,7 @@ describe("RoutinesScreenContent", () => {
 
     expect(screen.getByText("Volta amanhã")).toBeTruthy();
     expect(screen.getByText("Volta no sábado")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Abrir rotina Matemática, 3 tarefas · Seg a Sex, Volta amanhã" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir rotina Matemática, 3 de 3 tarefas · Seg a Sex, Volta amanhã" })).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Abrir rotina Revisão de fim de semana, 2 tarefas · Dom e Sáb, Volta no sábado" }),
     ).toBeTruthy();
@@ -378,6 +406,7 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDraft: jest.fn(),
   addTask: jest.fn(),
   addSuggestedTask: jest.fn(),
+  renameTask: jest.fn(),
   removeTask: jest.fn(),
   moveTaskUp: jest.fn(),
   submit: jest.fn(),

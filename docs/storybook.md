@@ -76,7 +76,7 @@ e acessibilidade no Android/iOS deve ocorrer no aplicativo nativo.
 
 ## Teste de fumaça
 
-`npm run test:storybook` abre cada história do build estático num Chromium e falha se alguma quebrar ao abrir (#403). O CI roda esse passo depois do `build-storybook`, no job `storybook`, abrindo até quatro histórias ao mesmo tempo. Para rodar localmente:
+`npm run test:storybook` abre cada história do build estático num Chromium e falha se alguma quebrar ao abrir (#403). O CI roda esse passo depois do `build-storybook`, no job `storybook`, abrindo até quatro histórias ao mesmo tempo. As histórias com a tag `webgl` (`tags: ["webgl"]` no `meta`) abrem uma de cada vez, depois das outras: sem GPU, como no CI, o WebGL roda em software num único processo de GPU, e várias cenas pesadas abertas juntas estouram o tempo de 15 s (#502). Use a tag em histórias que montam uma cena WebGL pesada, como o planeta 3D do Cosmos (`FocusWorldPlanet`). Para rodar localmente:
 
 ```sh
 npx playwright install chromium   # só na primeira vez; no Linux, use --with-deps

@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { CosmicSky } from "./CosmicSky";
+import { OrbitBackground } from "./OrbitBackground";
 import { PrimaryButton } from "./PrimaryButton";
 import { themes, type OrbityTheme } from "../theme/tokens";
 
@@ -14,7 +14,7 @@ export const PlaceholderScreen = ({ title, message, theme = themes.cosmic, onRet
   const styles = createStyles(theme);
   return (
     <View style={styles.screen}>
-      {theme === themes.cosmic ? <CosmicSky /> : null}
+      {theme === themes.cosmic ? <OrbitBackground /> : null}
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
       <View style={styles.group}>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>

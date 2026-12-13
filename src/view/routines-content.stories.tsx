@@ -100,7 +100,15 @@ export const Interativa: Story = { name: "Interativa · busca e conclusão", ren
 
 export const ForaDoDia: Story = {
   name: "3 · Rotina fora do dia (R6)",
-  args: { otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE], routineCount: 4 },
+  args: {
+    visibleRoutines: [
+      ...PROTOTYPE_ROUTINES.slice(1),
+      { id: "sem-tarefas", title: "Alongamento rápido", icon: "general", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false },
+    ],
+    otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE],
+    routineCount: 5,
+    totalCount: 4,
+  },
 };
 /** #467: o grupo "Concluídas (N)" aberto, depois de "Outros dias". */
 export const ConcluidasAbertas: Story = {
@@ -132,6 +140,7 @@ const STORY_DETAILS: RoutineDetailsEntity = {
     updatedAt: STORY_AT,
   },
   taskCount: PROTOTYPE_ROUTINE_DETAILS.tasks.length,
+  completedTaskCount: PROTOTYPE_ROUTINE_DETAILS.tasks.filter((task) => task.done).length,
   activeToday: true,
   doneToday: false,
   tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task, position) => ({
@@ -211,6 +220,7 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDraft: fn(),
   addTask: fn(),
   addSuggestedTask: fn(),
+  renameTask: fn(),
   removeTask: fn(),
   moveTaskUp: fn(),
   submit: fn(),
@@ -225,6 +235,16 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
 export const NovaRotinaPreenchida: Story = {
   name: "Nova rotina · preenchida (1.4)",
   render: () => <NewRoutineScreenContent {...fixedForm()} />,
+};
+export const EditarPassoRotina: Story = {
+  name: "Nova rotina · editar passo no lugar (#495)",
+  render: () => <NewRoutineScreenContent {...fixedForm()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: formatRoutinesCopy("form.steps.edit", { name: "Resolver a lista de exercícios" }) }),
+    );
+  },
 };
 export const NovaRotinaErros: Story = {
   name: "Nova rotina · sem nome e sem dia (1.4)",
@@ -262,6 +282,7 @@ const InteractiveDetails = ({
 };
 export const Detalhe: Story = { name: "3.2 · Detalhe da rotina (interativa)", render: () => <InteractiveDetails /> };
 export const DetalheCompleto: Story = { name: "3.2 · Detalhe com 100% concluído (#220)", render: () => <InteractiveDetails allDone /> };
+export const DetalheSugestaoConcluir: Story = { name: "3.2 · Sugestão de concluir rotina (#494)", render: () => <InteractiveDetails allDone /> };
 export const DetalheForaDoDia: Story = { name: "3.2 · Detalhe fora do dia (R6)", render: () => <InteractiveDetails inactive /> };
 export const DetalheSemTarefas: Story = { name: "3.2 · Detalhe sem tarefas (#504)", render: () => <InteractiveDetails empty /> };
 export const DetalheAdicionandoTarefa: Story = {

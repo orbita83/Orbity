@@ -510,3 +510,50 @@ describe("useNewRoutineViewModel (navegação)", () => {
     expect(result.current[0].created).toBe(true);
   });
 });
+
+describe("useNewRoutineViewModel (#495, renomear passo no lugar)", () => {
+  it("renomeia passo existente preservando id, posição e marcação de hoje", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar", "Praticar", "Anotar"] });
+    const initialDetails = await useCases.getRoutine(routine.id);
+    const secondTaskId = initialDetails!.tasks[1].task.id;
+    await useCases.toggleRoutineTask(routine.id, secondTaskId);
+
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].renameTask(1, "  Resolver lista 2  "));
+    expect(result.current[0].tasks).toEqual(["Revisar", "Resolver lista 2", "Anotar"]);
+
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    const updated = await useCases.getRoutine(routine.id);
+    expect(updated!.tasks.map((item) => ({ id: item.task.id, title: item.task.title, checkedToday: item.checkedToday }))).toEqual([
+      { id: initialDetails!.tasks[0].task.id, title: "Revisar", checkedToday: false },
+      { id: secondTaskId, title: "Resolver lista 2", checkedToday: true },
+      { id: initialDetails!.tasks[2].task.id, title: "Anotar", checkedToday: false },
+    ]);
+  });
+
+  it("ignora texto vazio ou só espaços ao renomear e aplica renomeação pendente ao salvar", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Física", days: [1], tasks: ["Ler capítulo"] });
+    const initialDetails = await useCases.getRoutine(routine.id);
+    const taskId = initialDetails!.tasks[0].task.id;
+
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].renameTask(0, "   "));
+    expect(result.current[0].tasks).toEqual(["Ler capítulo"]);
+
+    await act(async () => result.current[1].submit({ index: 0, title: "  Ler resumo  " }));
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    const updated = await useCases.getRoutine(routine.id);
+    expect(updated!.tasks).toHaveLength(1);
+    expect(updated!.tasks[0].task.id).toBe(taskId);
+    expect(updated!.tasks[0].task.title).toBe("Ler resumo");
+  });
+});

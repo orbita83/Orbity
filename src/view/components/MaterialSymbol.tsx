@@ -61,7 +61,9 @@ export type MaterialSymbolName =
   | "translate"
   | "science"
   | "code"
-  | "music_note";
+  | "music_note"
+  | "open_in_new"
+  | "shield";
 
 export type MaterialSymbolProps = {
   name: MaterialSymbolName;
@@ -81,6 +83,14 @@ const SYMBOL_PATHS: Record<
       "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
     filled:
       "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2z",
+  },
+  open_in_new: {
+    outlined: "M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z",
+    filled: "M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z",
+  },
+  shield: {
+    outlined: "M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm6 9.09c0 4-2.55 7.7-6 8.83-3.45-1.13-6-4.82-6-8.83v-4.7l6-2.25 6 2.25v4.7z",
+    filled: "M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z",
   },
   category: { outlined: "M12 2 6.5 11h11L12 2zM3 13h8v8H3v-8zm14.5 0a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z", filled: "M12 2 6.5 11h11L12 2zM3 13h8v8H3v-8zm14.5 0a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" },
 

@@ -98,6 +98,24 @@ export const cosmicBorders = {
   card: "#232044",
 } as const;
 
+// Fundo das telas (#373): órbitas paradas no lugar do céu animado, que fica só na sessão de foco.
+// Linhas finas (de fora para dentro: card, painel e controle tracejado), dois astros e um brilho
+// suave de `color.action` no canto de cima. Decorativo: nada carrega texto nem se move.
+export const orbitBackgroundTokens = {
+  glow: cosmicColors.action,
+  glowOpacity: 0.22,
+  lineOuter: cosmicBorders.card,
+  lineMiddle: cosmicBorders.sheet,
+  lineInner: cosmicColors.borderControl,
+  lineInnerOpacity: 0.45,
+  lineInnerDash: "3 6",
+  planet: cosmicColors.focus,
+  moon: cosmicColors.streakFlame,
+  // Os astros ficam fixos enquanto o conteúdo rola e crescem com o `slice` em telas largas: a 0,3, qualquer
+  // texto que passe sobre eles mantém 4,5:1, mesmo no pico do brilho (#508).
+  bodyOpacity: 0.3,
+} as const;
+
 // Moeda (02-tokens.md, "Moeda (1.4)"): a estrela que se ganha e se gasta. Decorativa: o valor fica em texto.
 export const coinTokens = {
   light: cosmicColors.streakFlameCore,
@@ -152,6 +170,9 @@ export const effectTokens = {
 export const accessibilityTokens = {
   target: { minSize: 48 },
   focus: { ringWidth: 2, ringOffset: 2 },
+  // Escala de fonte do sistema (150%) a partir da qual linhas com vários elementos empilham, para o texto
+  // quebrar entre palavras e não no meio delas (06-acessibilidade.md, Texto ampliado; #418).
+  text: { largeScale: 1.5 },
 } as const;
 
 // Versão 1.2: destaque vem de superfície, borda e cor sólida; só o planeta usa brilho.

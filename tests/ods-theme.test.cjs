@@ -102,6 +102,8 @@ for (const [foreground, background, minimum] of [
     [themes.cosmic.color['border-control'], background, 3],
   ]),
   [themes.cosmic.color['on-surface-variant'], cosmicColors.track, 4.5],
+  // Perfil (#379): "Editar" em `color.focus` sobre a pílula `sheet` do cabeçalho.
+  [cosmicColors.focus, cosmicColors.sheet, 4.5],
   [themes.cosmic.color['on-surface'], themes.cosmic.color['action-subtle'], 4.5],
   // Issue #262 (WCAG 1.4.11): contorno de controle ≥ 3:1 contra o campo e a superfície, nos três temas.
   ...['cosmic', 'dark', 'light'].flatMap((name) => [
@@ -170,6 +172,12 @@ console.log('Métricas, atalhos e foco do perfil nos três temas: OK');
 
 // ODS 1.4: moeda, cores de categoria e reflexo laminado.
 const { coinTokens, categoryColors, CATEGORY_TINT_OPACITY, effectTokens } = moduleExports;
+
+// Texto ampliado (#418): a partir de 150% as linhas do Perfil empilham; fica entre o passo "Maior" (130%)
+// e o máximo do Android (200%), para valer antes de o texto começar a partir palavras.
+const { accessibilityTokens } = moduleExports;
+assert.equal(accessibilityTokens.text.largeScale, 1.5);
+assert.ok(accessibilityTokens.text.largeScale > 1 && accessibilityTokens.text.largeScale <= 2);
 assert.equal(coinTokens.base, cosmicColors.streakFlame);
 assert.equal(coinTokens.light, cosmicColors.streakFlameCore);
 for (const size of Object.values(coinTokens.size)) assert.equal(size % 4, 0, `moeda fora da grade de 4: ${size}`);
@@ -208,3 +216,31 @@ for (let step = 450; step <= 550; step += 1) {
 console.log(`Porcentagem no meio da barra do Detalhe da rotina: ${barLabelLowest.toFixed(4)}:1`);
 assert.ok(barLabelLowest >= 4.5, 'Porcentagem da barra do Detalhe da rotina abaixo de 4,5:1');
 console.log('Moeda, cores de categoria e reflexo (1.4): OK');
+
+// Fundo de órbitas (#373): o texto do cabeçalho fica sobre o pico do brilho no canto de cima.
+const { orbitBackgroundTokens } = moduleExports;
+const glowPeak = mix(themes.cosmic.color.surface, orbitBackgroundTokens.glow, orbitBackgroundTokens.glowOpacity);
+for (const [label, foreground, minimum] of [
+  ['texto principal', themes.cosmic.color['on-surface'], 4.5],
+  ['texto secundário', themes.cosmic.color['on-surface-variant'], 4.5],
+  ['contorno de controle', themes.cosmic.color['border-control'], 3],
+  ['foco', themes.cosmic.color.focus, 3],
+]) {
+  const ratio = contrast(foreground, glowPeak);
+  assert.ok(ratio >= minimum, `Fundo de órbitas, ${label}: ${ratio}`);
+}
+// Os astros ficam parados enquanto o texto rola e crescem em telas largas (#508): o texto que passa por
+// cima deles, mesmo no pico do brilho, continua acima de 4,5:1.
+for (const body of [orbitBackgroundTokens.planet, orbitBackgroundTokens.moon]) {
+  const underText = mix(glowPeak, body, orbitBackgroundTokens.bodyOpacity);
+  for (const [label, foreground] of [
+    ['texto principal', themes.cosmic.color['on-surface']],
+    ['texto secundário', themes.cosmic.color['on-surface-variant']],
+  ]) {
+    const ratio = contrast(foreground, underText);
+    assert.ok(ratio >= 4.5, `Fundo de órbitas, ${label} sobre o astro ${body}: ${ratio}`);
+  }
+}
+assert.equal(orbitBackgroundTokens.lineOuter, '#232044');
+assert.equal(orbitBackgroundTokens.planet, themes.cosmic.color.focus);
+console.log(`Fundo de órbitas, texto secundário no pico do brilho: ${contrast(themes.cosmic.color['on-surface-variant'], glowPeak).toFixed(4)}:1`);

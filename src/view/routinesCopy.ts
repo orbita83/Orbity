@@ -34,6 +34,8 @@ export const ROUTINES_COPY = {
   "noResults.message": "Tente outro nome ou crie uma rotina nova.",
   "card.tasks.one": "1 tarefa",
   "card.tasks.other": "{n} tarefas",
+  "card.tasks.progress.one": "{done} de 1 tarefa",
+  "card.tasks.progress.other": "{done} de {total} tarefas",
   "card.open": "Abrir rotina {name}, {detail}",
   "card.complete": "Concluir rotina {name} hoje",
   "card.uncomplete": "Desmarcar rotina {name} hoje",
@@ -103,6 +105,8 @@ export const ROUTINES_COPY = {
   "form.steps.other": "{n} passos",
   "form.steps.add": "Adicionar passo",
   "form.steps.draftLabel": "Novo passo",
+  "form.steps.edit": "Editar passo {name}",
+  "form.steps.editInput": "Nome do passo",
   "form.steps.suggest": "Adicionar o passo {name}",
   "form.submit": "Criar rotina",
   "task.moveUp": "Mover {name} para cima",
@@ -144,6 +148,8 @@ export const ROUTINES_COPY = {
   "details.loading": "Carregando a rotina…",
   "details.progress.label": "Tarefas concluídas hoje",
   "details.allDone": "Rotina de hoje concluída. Mais um passo no seu cosmos.",
+  "details.suggestComplete.message": "Todas as tarefas foram marcadas. Quer concluir a rotina de hoje?",
+  "details.suggestComplete.action": "Concluir rotina",
   "details.completeAll": "Marcar como concluída",
   "details.undoAll": "Desmarcar todos",
   "details.delete": "Excluir rotina",
@@ -220,6 +226,12 @@ export const ROUTINE_STEP_SUGGESTIONS: Readonly<Record<RoutineIcon, readonly str
 
 export const taskCountLabel = (n: number) =>
   n === 1 ? ROUTINES_COPY["card.tasks.one"] : formatRoutinesCopy("card.tasks.other", { n });
+
+/** Andamento das tarefas concluídas hoje no card da lista de Rotinas (#492). */
+export const taskProgressLabel = (done: number, total: number) =>
+  total === 1
+    ? formatRoutinesCopy("card.tasks.progress.one", { done })
+    : formatRoutinesCopy("card.tasks.progress.other", { done, total });
 
 /**
  * Texto acolhedor indicando quando a rotina volta a ficar ativa (issue #210).

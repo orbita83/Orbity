@@ -58,12 +58,20 @@ const stories = Object.values(index.entries).filter((entry) => entry.type === "s
 const browser = await chromium.launch();
 // Indexadas pela ordem das histórias, para o relatório não depender de qual página terminou antes.
 const results = new Array(stories.length);
-let next = 0;
+/**
+ * Histórias com a tag `webgl` montam uma cena WebGL pesada (o planeta 3D do Cosmos) e abrem uma de cada
+ * vez, depois das outras (#502). Sem GPU, como no CI, o WebGL roda em software num único processo de GPU,
+ * que as páginas abertas em paralelo dividem: com quatro cenas na fila, cada história passava dos 15 s.
+ */
+const positions = stories.map((_, position) => position);
+const usesWebGL = (position) => stories[position].tags?.includes("webgl") ?? false;
+const parallelQueue = positions.filter((position) => !usesWebGL(position));
+const webglQueue = positions.filter(usesWebGL);
 
-async function openStories() {
+async function openStories(queue) {
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
-  while (next < stories.length) {
-    const position = next++;
+  while (queue.length > 0) {
+    const position = queue.shift();
     const story = stories[position];
     await page.goto(`${base}/iframe.html?id=${story.id}&viewMode=story`, { waitUntil: "load" });
     // Espera o ciclo da história terminar (renderização e play), não só o sb-show-main, que o Storybook
@@ -90,10 +98,12 @@ async function openStories() {
       results[position] = `${story.title} › ${story.name} (${story.id}): ${message}`;
     }
   }
+  await page.close();
 }
 
 try {
-  await Promise.all(Array.from({ length: PARALLEL_PAGES }, openStories));
+  await Promise.all(Array.from({ length: PARALLEL_PAGES }, () => openStories(parallelQueue)));
+  await openStories(webglQueue);
 } finally {
   await browser.close();
   server.close();
