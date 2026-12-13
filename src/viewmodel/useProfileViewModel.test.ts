@@ -68,6 +68,7 @@ describe("useProfileViewModel", () => {
 
     // Assert final
     expect(result.current[0].profile).toEqual(mockStudentProfile);
+    expect(result.current[0].name).toBe(mockStudentProfile.name);
     expect(result.current[0].error).toBeNull();
     expect(fakeUseCases.getProfile).toHaveBeenCalledTimes(1);
   });
@@ -300,6 +301,37 @@ describe("useProfileViewModel", () => {
     expect(result.current[0].profile).toBe(previous);
     expect(result.current[0].loading).toBe(false);
     expect(result.current[0].error).toBe("Não foi possível salvar.");
+  });
+
+  it("mostra o nome salvo e o devolve ao modal mesmo quando a carga do perfil falhou", async () => {
+    // Arrange
+    fakeUseCases.getProfile = jest.fn(async () => {
+      throw new DataSourceError("Falha temporária");
+    });
+    const { result } = await renderHook(() => useProfileViewModel(fakeUseCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].profile).toBeNull();
+
+    // Act
+    await act(async () => {
+      result.current[1].openEditNameModal();
+    });
+    await act(async () => {
+      result.current[1].setNameInput("Ana");
+    });
+    let saved = false;
+    await act(async () => {
+      saved = await result.current[1].saveName();
+    });
+    await act(async () => {
+      result.current[1].openEditNameModal();
+    });
+
+    // Assert
+    expect(saved).toBe(true);
+    expect(result.current[0].profile).toBeNull();
+    expect(result.current[0].name).toBe("Ana");
+    expect(result.current[0].nameInput).toBe("Ana");
   });
 
 });

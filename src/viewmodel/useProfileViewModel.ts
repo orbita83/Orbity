@@ -10,6 +10,11 @@ import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
  */
 export type ProfileState = {
   readonly profile: StudentProfile | null;
+  /**
+   * Nome do estudante. Fica separado de `profile` para o nome salvo aparecer mesmo quando as métricas
+   * não carregaram (`profile` nulo depois de uma falha).
+   */
+  readonly name: string;
   readonly loading: boolean;
   readonly saving: boolean;
   readonly error: string | null;
@@ -48,6 +53,7 @@ export function useProfileViewModel(
   const useCase = resolveUseCase(overrideUseCase, container.useCases.profile);
 
   const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [name, setName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +67,7 @@ export function useProfileViewModel(
     try {
       const data = await useCase.getProfile();
       setProfile(data);
+      setName(data.name);
     } catch (err: unknown) {
       setError(
         err instanceof DomainError
@@ -83,6 +90,7 @@ export function useProfileViewModel(
           const data = await useCase.getProfile();
           if (isActive) {
             setProfile(data);
+            setName(data.name);
             setError(null);
           }
         } catch (err: unknown) {
@@ -109,10 +117,10 @@ export function useProfileViewModel(
   );
 
   const openEditNameModal = useCallback((): void => {
-    setNameInput(profile?.name ?? "");
+    setNameInput(name);
     setValidationError(null);
     setIsEditingName(true);
-  }, [profile?.name]);
+  }, [name]);
 
   const closeEditNameModal = useCallback((): void => {
     setIsEditingName(false);
@@ -128,9 +136,10 @@ export function useProfileViewModel(
     setSaving(true);
     setValidationError(null);
     try {
-      const { name } = await useCase.updateName(nameInput);
-      // O nome muda; as métricas já apresentadas continuam valendo.
-      setProfile((current) => (current ? { ...current, name } : current));
+      const { name: savedName } = await useCase.updateName(nameInput);
+      // O nome muda; as métricas já apresentadas continuam valendo. Sem métricas, o nome aparece mesmo assim.
+      setName(savedName);
+      setProfile((current) => (current ? { ...current, name: savedName } : current));
       setIsEditingName(false);
       return true;
     } catch (err: unknown) {
@@ -171,6 +180,7 @@ export function useProfileViewModel(
   return [
     {
       profile,
+      name,
       loading,
       saving,
       error,

@@ -20,6 +20,7 @@ const createViewModel = () => ({
 
 const createProfileViewModel = (): ProfileState & ProfileActions => ({
   profile: createStudentProfileFixture(),
+  name: "Alex Silva",
   loading: false,
   saving: false,
   error: null,
@@ -77,11 +78,11 @@ describe("Configurações: perfil (#379)", () => {
   it("mostra o nome, o planeta explorado e as seções na ordem da proposta", async () => {
     const profile = createProfileViewModel();
     await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
-    expect(screen.getByText(profile.profile?.name ?? "")).toBeTruthy();
+    expect(screen.getByText(profile.name)).toBeTruthy();
     expect(screen.getByText("Explorando Observatório de Índigo")).toBeTruthy();
     const headers = screen.getAllByRole("header").map((header) => header.props.children);
     expect(headers).toEqual(["Configurações", "Sua jornada", "Atalhos", "Ajuda e privacidade"]);
-    expect(screen.getByText(profile.profile?.name ?? "").props.numberOfLines).toBeUndefined();
+    expect(screen.getByText(profile.name).props.numberOfLines).toBeUndefined();
   });
 
   it("abre a edição do nome pelo cartão inteiro e salva pelo modal", async () => {
