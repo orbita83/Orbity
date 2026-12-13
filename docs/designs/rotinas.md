@@ -60,6 +60,7 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 - **R10 — Progresso da Início (RN-0007, issue #138):** o card passa a se chamar "Seu progresso". `concluídas = tarefas avulsas concluídas + rotinas de hoje concluídas hoje` e `total = tarefas avulsas + rotinas de hoje`. As tarefas de rotina não contam sozinhas, e uma rotina fora do dia não entra no total. `IActivityDataSource.getProgressCounts(today)` recebe o dia do `HomeUseCases`, que o lê do relógio.
 - **R11 — Editar rotina (RF-0009, UC-0007, FL-0007, issue #137):** reaproveita o formulário de Nova rotina (`new-routine?id=<id>`), como a edição de tarefas. As tarefas chegam ao caso de uso na ordem final, com `id` quando já existem. As que têm `id` são mantidas (renomear ou reordenar preserva a marcação de hoje), as novas entram desmarcadas, e as ausentes são removidas com as marcações delas. A ocorrência do dia e a sequência nunca mudam por uma edição, e a edição vale em qualquer dia. Sair com alterações pergunta "Descartar alterações?". O atalho "Adicionar tarefas" do detalhe abria a edição até a #504 (R12).
 - **R12 — Adicionar tarefa no detalhe (RF-0009, issue #504):** "Adicionar tarefas" abre um campo no próprio detalhe, com ou sem tarefas na rotina e em qualquer dia. `addRoutineTask(routineId, title)` grava a tarefa no fim, desmarcada, sem mudar a ocorrência do dia nem a sequência. O campo continua aberto para a próxima; nome vazio não é gravado, e numa falha o texto fica. "Fechar" e o voltar do Android fecham o campo; reaberto durante uma gravação, ele não perde o texto novo. Se outra leitura terminar durante a gravação, a lista é relida depois da confirmação.
+- **R13 — Dias concluídos da semana atual no detalhe (issue #498):** o card de resumo do Detalhe da Rotina exibe a faixa "Esta semana" (segunda a domingo contendo `today`), calculada no domínio por `buildRoutineWeek(routine, completedDates, today)` a partir de `routine_occurrences` consultadas por `listCompletedDates(routineId, from, to)`. Dias concluídos exibem preenchimento com `color.action` e ícone `check` (`ACE-2`); dias sem conclusão permanecem neutros e sem indicação punitiva de "falta" (Princípio 1), com realce sutil para hoje. Ao concluir ou desmarcar hoje no detalhe, o dia atual é atualizado otimisticamente.
 
 ### Ainda em aberto
 
@@ -90,11 +91,11 @@ No detalhe, o estudante toca em "Editar", troca o nome, remove uma tarefa e adic
 
 ### 1. Domínio (`src/model/`)
 - `entities/routine.ts`:
-  - tipos: `Routine`, `RoutineIcon`, `ROUTINE_ICONS`, `DEFAULT_ROUTINE_ICON`, `Weekday` (0 = domingo), `CreateRoutineInput`, `RoutineTaskDraft { id?, title }`, `RoutineOverview` (lista) e `RoutineDetails` (detalhe);
-  - funções: `isRoutineIcon`, `isWeekday`, `weekdayOf(LocalDate)` e `isRoutineActiveOn(routine, date)`.
+  - tipos: `Routine`, `RoutineIcon`, `ROUTINE_ICONS`, `DEFAULT_ROUTINE_ICON`, `Weekday` (0 = domingo), `CreateRoutineInput`, `RoutineTaskDraft { id?, title }`, `RoutineWeekDay`, `RoutineOverview` (lista) e `RoutineDetails` (detalhe);
+  - funções: `isRoutineIcon`, `isWeekday`, `weekdayOf(LocalDate)`, `isRoutineActiveOn(routine, date)` e `buildRoutineWeek(routine, completedDates, today)`.
 - `entities/task.ts`: `routineId?` e `position?`, mais `isStandaloneTask`.
 - `datasources/iRoutineDataSource.ts`:
-  - consulta: `listActive`, `findById` e `listCompletedOn(date)`;
+  - consulta: `listActive`, `findById`, `listCompletedOn(date)` e `listCompletedDates(routineId, from, to)`;
   - criação, edição e exclusão: `create(routine, tasks)` e `update(routine, { created, updated, deletedIds })` (transações) e `markDeleted`/`restore`;
   - ocorrência do dia: `completeOccurrence(id, date, taskIds, at)` (transação) e `reopenOccurrence(id, date)`;
   - marcações: `listTaskChecks(id, date)` e `setTaskCheck(id, taskId, date, checked)`.
