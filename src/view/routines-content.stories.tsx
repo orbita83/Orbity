@@ -229,7 +229,9 @@ export const EditarPassoRotina: Story = {
   render: () => <NewRoutineScreenContent {...fixedForm()} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: formatRoutinesCopy("form.steps.edit", { name: "Resolver exercícios" }) }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: formatRoutinesCopy("form.steps.edit", { name: "Resolver a lista de exercícios" }) }),
+    );
   },
 };
 export const NovaRotinaErros: Story = {

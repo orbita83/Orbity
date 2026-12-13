@@ -113,7 +113,9 @@ describe("NewRoutineScreenContent", () => {
     });
     expect(editButton).toBeTruthy();
 
+    expect(screen.queryByText(ROUTINES_COPY["form.steps.editInput"])).toBeNull();
     await fireEvent.press(editButton);
+    expect(screen.getByText(ROUTINES_COPY["form.steps.editInput"])).toBeTruthy();
     const input = screen.getByLabelText(ROUTINES_COPY["form.steps.editInput"]);
     expect(input.props.value).toBe("Revisar resumos");
 

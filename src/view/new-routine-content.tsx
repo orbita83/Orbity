@@ -278,19 +278,24 @@ export const NewRoutineScreenContent = ({
                   <EnterTransition key={index} style={styles.step}>
                     <View style={styles.stepMark} />
                     {editingStepIndex === index ? (
-                      <TextInput
-                        accessibilityLabel={ROUTINES_COPY["form.steps.editInput"]}
-                        allowFontScaling
-                        autoFocus
-                        value={editingStepText}
-                        onChangeText={setEditingStepText}
-                        onSubmitEditing={commitEditingStep}
-                        onBlur={commitEditingStep}
-                        returnKeyType="done"
-                        selectionColor={cosmicColors.focus}
-                        cursorColor={cosmicColors.focus}
-                        style={styles.stepEditInput}
-                      />
+                      <View style={styles.stepEditField}>
+                        <Text allowFontScaling style={styles.stepEditLabel}>
+                          {ROUTINES_COPY["form.steps.editInput"]}
+                        </Text>
+                        <TextInput
+                          accessibilityLabel={ROUTINES_COPY["form.steps.editInput"]}
+                          allowFontScaling
+                          autoFocus
+                          value={editingStepText}
+                          onChangeText={setEditingStepText}
+                          onSubmitEditing={commitEditingStep}
+                          onBlur={commitEditingStep}
+                          returnKeyType="done"
+                          selectionColor={cosmicColors.focus}
+                          cursorColor={cosmicColors.focus}
+                          style={styles.stepEditInput}
+                        />
+                      </View>
                     ) : (
                       <Pressable
                         accessibilityRole="button"
@@ -525,9 +530,10 @@ const styles = StyleSheet.create({
     gap: theme.space.sm,
     borderRadius: theme.radius.md,
   },
+  stepEditField: { flex: 1, minWidth: 0, gap: theme.primitive["space-4"] },
+  stepEditLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   stepEditInput: {
     ...theme.font.body,
-    flex: 1,
     minWidth: 0,
     minHeight: theme.target.minSize,
     paddingHorizontal: theme.space.sm,
