@@ -523,6 +523,8 @@ const styles = StyleSheet.create({
     borderWidth: theme.border.widthThin,
     // Contorno de controle (#284): ≥ 3:1 contra o próprio fundo e o rodapé em `navbar.bg`.
     borderColor: theme.color["border-control"],
+    // Explícito: sem valor, o Android mantém o tracejado do estado anterior (#462).
+    borderStyle: "solid",
     backgroundColor: theme.color["action-subtle"],
   },
   secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"] },

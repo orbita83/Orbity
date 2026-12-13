@@ -195,6 +195,8 @@ const styles = StyleSheet.create({
     borderRadius: DAY_SIZE / 2,
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.sheet,
+    // Explícito: sem valor, o Android mantém o tracejado de hoje depois de estudar (#462).
+    borderStyle: "solid",
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { CheckCircle } from "@/view/components/CheckCircle";
 import { ScreenHeader } from "@/view/components/ScreenHeader";
 import { TextField } from "@/view/components/TextField";
@@ -17,6 +18,21 @@ describe("CheckCircle", () => {
   it("marcado, expõe checked verdadeiro", async () => {
     await render(<CheckCircle checked onToggle={jest.fn()} accessibilityLabel="Desmarcar tarefa" />);
     expect(screen.getByRole("checkbox").props.accessibilityState.checked).toBe(true);
+  });
+
+  // O Android só troca o traço quando `borderStyle` tem valor (#462): o contínuo precisa ser explícito.
+  it("troca entre tracejado fora do dia e contínuo no dia, nos dois sentidos", async () => {
+    const circle = (inactive: boolean) => (
+      <CheckCircle checked={false} inactive={inactive} onToggle={jest.fn()} accessibilityLabel="Concluir rotina Cálculo" />
+    );
+    const borderStyle = () => StyleSheet.flatten(screen.getByTestId("check-circle-mark").props.style).borderStyle;
+
+    await render(circle(true));
+    expect(borderStyle()).toBe("dashed");
+    await screen.rerender(circle(false));
+    expect(borderStyle()).toBe("solid");
+    await screen.rerender(circle(true));
+    expect(borderStyle()).toBe("dashed");
   });
 });
 

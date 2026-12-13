@@ -65,7 +65,10 @@ export const CheckCircle = ({
         pressed && !reduceMotion && styles.pressedScale,
       ]}
     >
-      <Animated.View style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked, popStyle]}>
+      <Animated.View
+        testID="check-circle-mark"
+        style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked, popStyle]}
+      >
         {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
       </Animated.View>
     </Pressable>
@@ -89,6 +92,8 @@ const styles = StyleSheet.create({
     borderRadius: theme.navbar.iconSize / 2,
     borderWidth: theme.focus.ringWidth,
     borderColor: theme.color.action,
+    // Explícito: sem valor, o Android mantém o tracejado do estado anterior (#462).
+    borderStyle: "solid",
     alignItems: "center",
     justifyContent: "center",
   },
