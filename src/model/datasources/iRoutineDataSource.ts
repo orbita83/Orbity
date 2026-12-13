@@ -24,6 +24,8 @@ export interface IRoutineDataSource {
   create(routine: Routine, tasks: readonly Task[]): Promise<void>;
   /** Atualiza a rotina e as tarefas dela de uma vez: ou tudo, ou nada (#137). */
   update(routine: Routine, changes: RoutineTaskChanges): Promise<void>;
+  /** Fixa ou desafixa a rotina no topo do grupo dela na lista (#497). */
+  setPinned(id: string, pinned: boolean, updatedAt: string): Promise<void>;
   /** Exclusão reversível (R7). */
   markDeleted(id: string, deletedAt: string): Promise<void>;
   restore(id: string): Promise<void>;

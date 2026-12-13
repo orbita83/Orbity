@@ -24,6 +24,8 @@ export interface IRoutineUseCases {
    * não mudam. Pode ser feita em qualquer dia.
    */
   updateRoutine(input: UpdateRoutineInput): Promise<RoutineDetails>;
+  /** Fixa ou desafixa a rotina no topo do grupo dela na lista (#497). */
+  setPinned(id: string, pinned: boolean): Promise<Routine>;
   /** Exclusão reversível por `restoreRoutine` (RF-0010, R7). */
   deleteRoutine(id: string): Promise<void>;
   restoreRoutine(id: string): Promise<void>;
