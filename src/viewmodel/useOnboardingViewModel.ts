@@ -51,13 +51,17 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
   const [showSplash, setShowSplash] = useState(true);
   const [step, setStep] = useState(1);
   const leavingRef = useRef(false);
-  const focusedRef = useRef(false);
+  // Visita em foco: muda a cada foco e vira null ao perder o foco. Uma conclusão só navega se ainda for
+  // da visita que a iniciou, para não fechar uma ajuda reaberta de Configurações.
+  const visitRef = useRef<number | null>(null);
+  const visitCountRef = useRef(0);
   // null enquanto a consulta ao sistema não responde: o avanço automático só começa com a resposta "desligado".
   const [screenReaderEnabled, setScreenReaderEnabled] = useState<boolean | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      focusedRef.current = true;
+      visitCountRef.current += 1;
+      visitRef.current = visitCountRef.current;
       leavingRef.current = false;
       // A tela continua montada entre as visitas: rever a ajuda sempre começa do primeiro passo.
       if (fromSettings) {
@@ -65,7 +69,7 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
         setStep(1);
       }
       return () => {
-        focusedRef.current = false;
+        visitRef.current = null;
       };
     }, [fromSettings]),
   );
@@ -103,12 +107,13 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
   const handleLeave = useCallback(async () => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    const visit = visitRef.current;
     try {
       await onboarding.complete();
     } catch {
       // Falha ao registrar não impede o acesso à Início.
     }
-    if (focusedRef.current) {
+    if (visit !== null && visitRef.current === visit) {
       router.replace(fromSettings ? "/settings" : "/");
     }
   }, [fromSettings, onboarding]);

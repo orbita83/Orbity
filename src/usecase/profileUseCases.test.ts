@@ -200,6 +200,19 @@ describe("ProfileUseCases", () => {
       // Act & Assert
       await expect(useCases.getProfile()).rejects.toThrow("Falha ao ler o Cosmos.");
     });
+
+    it("não grava o nome quando uma fonte das métricas falha, para não informar erro com o nome já salvo", async () => {
+      // Arrange
+      const categories = categoriesWith(1);
+      categories.listAll = jest.fn(async () => {
+        throw new DataSourceError("Falha ao ler as categorias.");
+      });
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, undefined, categories);
+
+      // Act & Assert
+      await expect(useCases.updateName("Ana")).rejects.toThrow("Falha ao ler as categorias.");
+      expect(fakeDataSource.updateName).not.toHaveBeenCalled();
+    });
   });
 
   describe("updateName", () => {

@@ -8,6 +8,15 @@ import {
 const mockReplace = jest.fn();
 let mockParams: { from?: string } = {};
 const mockFocusCleanups = new Set<() => void>();
+const mockFocusCallbacks = new Set<() => void | (() => void)>();
+const simulateFocus = () => {
+  for (const callback of mockFocusCallbacks) {
+    const cleanup = callback();
+    if (typeof cleanup === "function") {
+      mockFocusCleanups.add(cleanup);
+    }
+  }
+};
 const simulateBlur = () => {
   for (const cleanup of [...mockFocusCleanups]) {
     cleanup();
@@ -21,11 +30,13 @@ jest.mock("expo-router", () => ({
   useFocusEffect: (callback: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import("react")>("react");
     React.useEffect(() => {
+      mockFocusCallbacks.add(callback);
       const cleanup = callback();
       if (typeof cleanup === "function") {
         mockFocusCleanups.add(cleanup);
       }
       return () => {
+        mockFocusCallbacks.delete(callback);
         if (typeof cleanup === "function") {
           mockFocusCleanups.delete(cleanup);
           cleanup();
@@ -44,6 +55,7 @@ describe("useOnboardingViewModel", () => {
   beforeEach(() => {
     mockReplace.mockClear();
     mockFocusCleanups.clear();
+    mockFocusCallbacks.clear();
     mockParams = {};
   });
 
@@ -253,6 +265,31 @@ describe("useOnboardingViewModel", () => {
 
     expect(complete).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("uma conclusão atrasada não fecha a ajuda reaberta de Configurações (#379)", async () => {
+    mockParams = { from: "settings" };
+    let resolveComplete!: () => void;
+    const complete = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveComplete = resolve;
+        }),
+    );
+    const { result } = await renderHook(() => useOnboardingViewModel(useCases(complete)));
+
+    await act(async () => {
+      result.current[1].handleSkip();
+    });
+    await act(async () => simulateBlur());
+    await act(async () => simulateFocus());
+    await act(async () => {
+      resolveComplete();
+    });
+
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(result.current[0].step).toBe(1);
   });
 
   it("não sobrescreve a navegação se a tela perder o foco e o registro falhar", async () => {
