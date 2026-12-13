@@ -128,8 +128,9 @@ export function useProfileViewModel(
     setSaving(true);
     setValidationError(null);
     try {
-      const updated = await useCase.updateName(nameInput);
-      setProfile(updated);
+      const { name } = await useCase.updateName(nameInput);
+      // O nome muda; as métricas já apresentadas continuam valendo.
+      setProfile((current) => (current ? { ...current, name } : current));
       setIsEditingName(false);
       return true;
     } catch (err: unknown) {

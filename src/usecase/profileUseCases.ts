@@ -40,7 +40,7 @@ export class ProfileUseCases implements IProfileUseCases {
     return { id, name, ...(await this.loadMetrics()) };
   }
 
-  async updateName(name: string): Promise<StudentProfile> {
+  async updateName(name: string): Promise<StudentIdentity> {
     const normalizedName = name.trim();
 
     if (!normalizedName) {
@@ -51,11 +51,10 @@ export class ProfileUseCases implements IProfileUseCases {
       throw new ValidationError("O nome deve ter no máximo 60 caracteres.");
     }
 
-    // As métricas vêm antes da gravação: se uma fonte falhar, o nome não é salvo e o erro não chega
-    // depois de o nome já estar gravado.
-    const metrics = await this.loadMetrics();
+    // Só a identificação: as métricas não mudam com o nome, e a falha de uma fonte delas (Cosmos,
+    // categorias) não deve impedir a gravação nem informar erro com o nome já salvo.
     const { id, name: savedName } = await this.profileDataSource.updateName(normalizedName);
-    return { id, name: savedName, ...metrics };
+    return { id, name: savedName };
   }
 
   private async loadMetrics(): Promise<Omit<StudentProfile, keyof StudentIdentity>> {

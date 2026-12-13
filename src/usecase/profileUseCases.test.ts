@@ -123,7 +123,7 @@ describe("ProfileUseCases", () => {
       });
     });
 
-    it("deve devolver as métricas calculadas também depois de salvar o nome", async () => {
+    it("devolve só a identificação depois de salvar o nome, sem recalcular as métricas", async () => {
       // Arrange
       await recordDays("2026-11-14");
 
@@ -131,7 +131,7 @@ describe("ProfileUseCases", () => {
       const updated = await createUseCases().updateName("Ana");
 
       // Assert
-      expect(updated).toEqual({ id: "student-1", name: "Ana", streakDays: 1, achievementsCount: 0, studyHours: 0, ...EMPTY_SUMMARY });
+      expect(updated).toEqual({ id: "student-1", name: "Ana" });
     });
   });
 
@@ -201,17 +201,24 @@ describe("ProfileUseCases", () => {
       await expect(useCases.getProfile()).rejects.toThrow("Falha ao ler o Cosmos.");
     });
 
-    it("não grava o nome quando uma fonte das métricas falha, para não informar erro com o nome já salvo", async () => {
+    it("salva o nome mesmo quando uma fonte das métricas falha", async () => {
       // Arrange
       const categories = categoriesWith(1);
       categories.listAll = jest.fn(async () => {
         throw new DataSourceError("Falha ao ler as categorias.");
       });
-      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, undefined, categories);
+      const cosmos = cosmosWith([], "earth");
+      cosmos.load = jest.fn(async () => {
+        throw new DataSourceError("Falha ao ler o Cosmos.");
+      });
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmos, categories);
 
-      // Act & Assert
-      await expect(useCases.updateName("Ana")).rejects.toThrow("Falha ao ler as categorias.");
-      expect(fakeDataSource.updateName).not.toHaveBeenCalled();
+      // Act
+      const updated = await useCases.updateName("Ana");
+
+      // Assert
+      expect(updated).toEqual({ id: "student-1", name: "Ana" });
+      expect(fakeDataSource.updateName).toHaveBeenCalledWith("Ana");
     });
   });
 
