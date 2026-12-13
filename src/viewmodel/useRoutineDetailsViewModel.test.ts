@@ -439,3 +439,97 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     }
   });
 });
+
+describe("useRoutineDetailsViewModel (#504, adicionar tarefa)", () => {
+  const setup = async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: ["Ler"] });
+    const view = await renderHook(({ id }: { id: string }) => useRoutineDetailsViewModel(id, useCases), {
+      initialProps: { id: routine.id },
+    });
+    await waitFor(() => expect(view.result.current[0].loading).toBe(false));
+    const titles = () => view.result.current[0].routine?.tasks.map((task) => task.title);
+    return { useCases, routine, titles, ...view };
+  };
+
+  it("grava no fim da rotina, avisa e deixa o campo pronto para a próxima, sem navegar", async () => {
+    mockNavigate.mockClear();
+    const { useCases, routine, titles, result } = await setup();
+    expect(result.current[0].taskDraft).toBeNull();
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft(" Ouvir um podcast "));
+    await act(async () => result.current[1].submitTaskDraft());
+
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Ouvir um podcast"]));
+    expect(result.current[0].taskDraft).toBe("");
+    expect(result.current[0].addedTaskTitle).toBe("Ouvir um podcast");
+    expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(2);
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await act(async () => result.current[1].closeTaskDraft());
+    expect(result.current[0].taskDraft).toBeNull();
+  });
+
+  it("texto vazio não grava, e um toque repetido não cria a tarefa duas vezes", async () => {
+    const { useCases, titles, result } = await setup();
+    const add = jest.spyOn(useCases, "addRoutineTask");
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("   "));
+    await act(async () => result.current[1].submitTaskDraft());
+    expect(add).not.toHaveBeenCalled();
+
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => {
+      result.current[1].submitTaskDraft();
+      result.current[1].submitTaskDraft();
+    });
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it("numa falha, mostra o erro e mantém o texto; a nova tentativa grava", async () => {
+    const { useCases, titles, result } = await setup();
+    jest.spyOn(useCases, "addRoutineTask").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].taskDraft).toBe("Escrever");
+    expect(result.current[0].addedTaskTitle).toBeNull();
+
+    await act(async () => result.current[1].submitTaskDraft());
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("o campo é da rotina em que foi aberto: ao abrir outra, ele não aparece", async () => {
+    const { useCases, result, rerender } = await setup();
+    const other = await useCases.createRoutine({ title: "Música", days: [1], tasks: [] });
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await rerender({ id: other.id });
+    await waitFor(() => expect(result.current[0].routine?.id).toBe(other.id));
+    expect(result.current[0].taskDraft).toBeNull();
+  });
+
+  it("no Android, o voltar fecha o campo antes de sair da tela", async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove: jest.fn() });
+    mockNavigate.mockClear();
+    try {
+      const { result } = await setup();
+      await act(async () => result.current[1].openTaskDraft());
+      await act(async () => focusScreen());
+      const handler = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+      await act(async () => {
+        expect(handler({} as never)).toBe(true);
+      });
+      expect(result.current[0].taskDraft).toBeNull();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+      addSpy.mockRestore();
+    }
+  });
+});

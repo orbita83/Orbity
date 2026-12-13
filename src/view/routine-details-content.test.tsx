@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
-import { formatRoutinesCopy } from "@/view/routinesCopy";
+import { ROUTINES_COPY, formatRoutinesCopy } from "@/view/routinesCopy";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -33,6 +33,12 @@ const baseProps = (overrides: Partial<RoutineDetailsScreenContentProps> = {}): R
   moveTaskUp: jest.fn(),
   completeAll: jest.fn(),
   undoAll: jest.fn(),
+  taskDraft: null,
+  addedTaskTitle: null,
+  openTaskDraft: jest.fn(),
+  setTaskDraft: jest.fn(),
+  submitTaskDraft: jest.fn(),
+  closeTaskDraft: jest.fn(),
   dismissInactiveNotice: jest.fn(),
   requestDelete: jest.fn(),
   cancelDelete: jest.fn(),
@@ -64,5 +70,45 @@ describe("RoutineDetailsScreenContent", () => {
 
     await fireEvent.press(secondUpButton);
     expect(props.moveTaskUp).toHaveBeenCalledWith(1);
+  });
+
+  describe("#504: adicionar tarefas no próprio detalhe", () => {
+    const show = (overrides: Partial<RoutineDetailsScreenContentProps> = {}) => {
+      const props = baseProps(overrides);
+      return render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...props} />
+        </SafeAreaProvider>,
+      ).then(() => props);
+    };
+
+    it("o botão abre o campo, sem ir para a edição, também com tarefas na rotina", async () => {
+      const props = await show();
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.add"] }));
+      expect(props.openTaskDraft).toHaveBeenCalledTimes(1);
+      expect(props.onEdit).not.toHaveBeenCalled();
+    });
+
+    it("o campo aberto digita, adiciona pelo botão ou pelo teclado e fecha", async () => {
+      const props = await show({ taskDraft: "Listar dúvidas" });
+      const field = screen.getByLabelText(ROUTINES_COPY["details.tasks.draft"]);
+      expect(screen.queryByRole("button", { name: ROUTINES_COPY["details.tasks.add"] })).toBeNull();
+
+      await fireEvent.changeText(field, "Listar");
+      expect(props.setTaskDraft).toHaveBeenCalledWith("Listar");
+      await fireEvent(field, "submitEditing");
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.addLabel"] }));
+      expect(props.submitTaskDraft).toHaveBeenCalledTimes(2);
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.closeLabel"] }));
+      expect(props.closeTaskDraft).toHaveBeenCalledTimes(1);
+    });
+
+    it("sem texto, Adicionar fica desabilitado; a última adicionada é anunciada", async () => {
+      await show({ taskDraft: "  ", addedTaskTitle: "Listar dúvidas" });
+      const add = screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.addLabel"] });
+      expect(add.props.accessibilityState.disabled).toBe(true);
+      const status = screen.getByText(formatRoutinesCopy("details.tasks.draft.added", { name: "Listar dúvidas" }));
+      expect(status.props.accessibilityLiveRegion).toBe("polite");
+    });
   });
 });

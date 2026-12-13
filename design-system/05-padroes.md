@@ -173,6 +173,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 - **Passos:**
   1. Toque na rotina abre tela de detalhes com lista de hábitos. Na lista (1.3), o "•••" do card abre o [menu de opções](04-componentes/menu-opcoes.md) para uma rotina (Editar, Fixar, Excluir), e o toque longo, com o preenchimento de `motion.duration.hold`, abre a seleção múltipla de rotinas com a [barra de ações contextuais](04-componentes/barra-acoes-contextuais.md) para excluir várias de uma vez. Na 1.4, a seleção de rotinas usa o mesmo cabeçalho e o mesmo dock de Tarefas, só com Excluir.
   2. Tarefas podem ser reordenadas via botão "Mover para cima" (`arrow_upward`).
+     - **Adicionar tarefas (#504):** botão abaixo da lista, com ou sem tarefas. Abre no lugar dele o campo "Nome da tarefa" ([campos de formulário](04-componentes/campos-formulario.md)) com **Adicionar** e **Fechar**. A tarefa entra no fim, "Tarefa “…” adicionada." é anunciado sem mover o foco, e o campo continua aberto para a próxima. A tela rola para o campo ficar acima do teclado.
   3. Conclusão pode ser individual (item a item) ou total ("Marcar como concluída").
   4. Estado concluído risca itens e exibe "Desmarcar todos" para reversão.
 - **Estados:**
@@ -180,7 +181,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
 | **Carregando** | Esqueleto (*skeleton*) estrutural dos cards da rotina | `color.surface`, `radius.lg`, `motion.duration.short` |
-| **Vazio** | "Nenhuma tarefa nesta rotina" com atalho para adicionar | `font.body`, `button.bg`, `button.label`, `space.md` |
+| **Vazio** | "Nenhuma tarefa nesta rotina" com **Adicionar tarefas**, que abre o campo na própria tela (#504) | `font.body-sm`, `color.action-subtle`, `color.border-control`, `font.label`, `space.sm` |
 | **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `strike.*`, `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 
 - **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão na lista de rotinas pela folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14) (1.4; o detalhe da rotina segue com o `ConfirmDialog`, "Excluir rotina" e "Manter rotina", até ser redesenhado), com as rotinas listadas e quantas tarefas saem junto ("5 tarefas saem junto. Dá para desfazer."), "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14), e aviso com "Desfazer" após excluir.

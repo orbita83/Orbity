@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRef } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RoutineDetailsActions, RoutineDetailsState } from "../viewmodel/useRoutineDetailsViewModel";
 import { CheckCircle } from "./components/CheckCircle";
@@ -9,10 +10,12 @@ import { MaterialSymbol, type MaterialSymbolName } from "./components/MaterialSy
 import { EnterTransition } from "./components/EnterTransition";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { ProgressBar } from "./components/ProgressBar";
+import { SafeInputArea } from "./components/SafeInputArea";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
 import { StrikeText } from "./components/StrikeText";
+import { TextField } from "./components/TextField";
 import {
   getRoutineIconSymbol,
   ROUTINES_COPY,
@@ -23,6 +26,7 @@ import {
 } from "./routinesCopy";
 import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { useReduceMotion } from "./theme/useReduceMotion";
 import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
@@ -61,6 +65,12 @@ export const RoutineDetailsScreenContent = ({
   moveTaskUp,
   completeAll,
   undoAll,
+  taskDraft,
+  addedTaskTitle,
+  openTaskDraft,
+  setTaskDraft,
+  submitTaskDraft,
+  closeTaskDraft,
   requestDelete,
   cancelDelete,
   reload,
@@ -69,6 +79,17 @@ export const RoutineDetailsScreenContent = ({
   onDeleted,
 }: RoutineDetailsScreenContentProps) => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const viewportHeight = useRef(0);
+  const sectionTop = useRef(0);
+  const draftBottom = useRef<number | null>(null);
+  // Com o teclado aberto ou uma tarefa nova na lista, o campo continua à vista (WCAG 2.4.11).
+  const revealDraft = () => {
+    if (draftBottom.current === null || viewportHeight.current === 0) return;
+    const y = sectionTop.current + draftBottom.current + theme.space.md - viewportHeight.current;
+    if (y > 0) scrollRef.current?.scrollTo({ y, animated: !reduceMotion });
+  };
   const horizontalContentInsets = {
     paddingLeft: theme.space.md + insets.left,
     paddingRight: theme.space.md + insets.right,
@@ -162,217 +183,284 @@ export const RoutineDetailsScreenContent = ({
         insetLeft={insets.left}
         insetRight={insets.right}
       />
-      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, horizontalContentInsets]}>
-        <View style={styles.summary}>
-          <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
-          <View style={styles.summaryRow}>
-            <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
-            <View style={styles.summaryText}>
-              <Text allowFontScaling style={styles.cardTitle}>
-                {routine.title}
-              </Text>
-              {routine.description ? (
-                <Text allowFontScaling style={styles.muted}>
-                  {routine.description}
+      <SafeInputArea>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scroll}
+          contentContainerStyle={[styles.content, horizontalContentInsets]}
+          // Com o teclado aberto, o primeiro toque já adiciona, fecha o campo ou marca uma tarefa.
+          keyboardShouldPersistTaps="handled"
+          onLayout={(event) => {
+            viewportHeight.current = event.nativeEvent.layout.height;
+            revealDraft();
+          }}
+        >
+          <View style={styles.summary}>
+            <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
+            <View style={styles.summaryRow}>
+              <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
+              <View style={styles.summaryText}>
+                <Text allowFontScaling style={styles.cardTitle}>
+                  {routine.title}
                 </Text>
-              ) : null}
-            </View>
-            {/* A edição reaproveita o formulário de Nova rotina (#137); vale em qualquer dia. */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={ROUTINES_COPY["details.edit"]}
-              accessibilityHint={ROUTINES_COPY["details.edit.hint"]}
-              onPress={() => onEdit(routine.id)}
-              style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
-            >
-              <MaterialSymbol name="edit" color={theme.color["on-surface"]} size={theme.space.md} />
-              <Text allowFontScaling style={styles.editLabel}>
-                {ROUTINES_COPY["details.edit"]}
-              </Text>
-            </Pressable>
-          </View>
-          <View style={styles.chips}>
-            <InfoChip icon="calendar_today" label={formatDays(routine.days)} />
-            {routine.timeLabel ? <InfoChip icon="schedule" label={routine.timeLabel} /> : null}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeading}>
-            <Text accessibilityRole="header" allowFontScaling style={styles.sectionTitle}>
-              {ROUTINES_COPY["details.tasks"]}
-            </Text>
-            <View style={styles.counterChip}>
-              <Text allowFontScaling style={styles.counter}>
-                {counterLabel}
-              </Text>
-            </View>
-          </View>
-          <ProgressBar
-            now={completedCount}
-            max={total}
-            accessibilityLabel={ROUTINES_COPY["details.progress.label"]}
-            valueText={progressText}
-            centerLabel={
-              percentLabel === null ? undefined : formatRoutinesCopy("details.progress.percent", { percent: percentLabel })
-            }
-          />
-
-          {routine.tasks.map((task, index) => (
-            <View key={task.id} style={styles.task}>
-              <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
+                {routine.description ? (
+                  <Text allowFontScaling style={styles.muted}>
+                    {routine.description}
+                  </Text>
+                ) : null}
+              </View>
+              {/* A edição reaproveita o formulário de Nova rotina (#137); vale em qualquer dia. */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={formatRoutinesCopy(index === 0 ? "task.first" : "task.moveUp", { name: task.title })}
-                disabled={index === 0}
-                accessibilityState={{ disabled: index === 0 }}
-                onPress={() => moveTaskUp(index)}
-                style={styles.handle}
+                accessibilityLabel={ROUTINES_COPY["details.edit"]}
+                accessibilityHint={ROUTINES_COPY["details.edit.hint"]}
+                onPress={() => onEdit(routine.id)}
+                style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
               >
-                <MaterialSymbol
-                  name="arrow_upward"
-                  color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
-                  size={theme.navbar.iconSize}
-                />
+                <MaterialSymbol name="edit" color={theme.color["on-surface"]} size={theme.space.md} />
+                <Text allowFontScaling style={styles.editLabel}>
+                  {ROUTINES_COPY["details.edit"]}
+                </Text>
               </Pressable>
-              <CheckCircle
-                checked={task.done}
-                onToggle={() => toggleTask(task.id)}
-                inactive={inactive}
-                accessibilityLabel={formatRoutinesCopy(task.done ? "task.uncomplete" : "task.complete", { name: task.title })}
-                accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
-              />
-              <View style={styles.taskTitleBox}>
-                <StrikeText text={task.title} struck={task.done} style={[styles.taskTitle, task.done && styles.taskDone]} />
+            </View>
+            <View style={styles.chips}>
+              <InfoChip icon="calendar_today" label={formatDays(routine.days)} />
+              {routine.timeLabel ? <InfoChip icon="schedule" label={routine.timeLabel} /> : null}
+            </View>
+          </View>
+
+          <View
+            style={styles.section}
+            onLayout={(event) => {
+              sectionTop.current = event.nativeEvent.layout.y;
+            }}
+          >
+            <View style={styles.sectionHeading}>
+              <Text accessibilityRole="header" allowFontScaling style={styles.sectionTitle}>
+                {ROUTINES_COPY["details.tasks"]}
+              </Text>
+              <View style={styles.counterChip}>
+                <Text allowFontScaling style={styles.counter}>
+                  {counterLabel}
+                </Text>
               </View>
             </View>
-          ))}
+            <ProgressBar
+              now={completedCount}
+              max={total}
+              accessibilityLabel={ROUTINES_COPY["details.progress.label"]}
+              valueText={progressText}
+              centerLabel={
+                percentLabel === null ? undefined : formatRoutinesCopy("details.progress.percent", { percent: percentLabel })
+              }
+            />
 
-          {/* F8, Vazio: texto e atalho para adicionar tarefas, que abre a edição. */}
-          {total === 0 ? (
-            <View style={styles.emptyTasks}>
+            {routine.tasks.map((task, index) => (
+              <View key={task.id} style={styles.task}>
+                <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={formatRoutinesCopy(index === 0 ? "task.first" : "task.moveUp", { name: task.title })}
+                  disabled={index === 0}
+                  accessibilityState={{ disabled: index === 0 }}
+                  onPress={() => moveTaskUp(index)}
+                  style={styles.handle}
+                >
+                  <MaterialSymbol
+                    name="arrow_upward"
+                    color={index === 0 ? cosmicColors.inactive : theme.color["on-surface-variant"]}
+                    size={theme.navbar.iconSize}
+                  />
+                </Pressable>
+                <CheckCircle
+                  checked={task.done}
+                  onToggle={() => toggleTask(task.id)}
+                  inactive={inactive}
+                  accessibilityLabel={formatRoutinesCopy(task.done ? "task.uncomplete" : "task.complete", { name: task.title })}
+                  accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
+                />
+                <View style={styles.taskTitleBox}>
+                  <StrikeText text={task.title} struck={task.done} style={[styles.taskTitle, task.done && styles.taskDone]} />
+                </View>
+              </View>
+            ))}
+
+            {total === 0 ? (
               <Text allowFontScaling style={styles.muted}>
                 {ROUTINES_COPY["details.tasks.empty"]}
               </Text>
+            ) : null}
+            {errorKey ? (
+              <View style={styles.errorCard}>
+                <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
+                  <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+                  <Text allowFontScaling style={styles.alertText}>
+                    {ROUTINES_COPY[errorKey]}
+                  </Text>
+                </View>
+                {reload ? <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} /> : null}
+              </View>
+            ) : null}
+
+            {/* #504: a tarefa nova entra aqui mesmo, sem abrir a edição; vale em qualquer dia. */}
+            {taskDraft === null ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={ROUTINES_COPY["details.tasks.add"]}
-                onPress={() => onEdit(routine.id)}
-                style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+                onPress={openTaskDraft}
+                style={({ pressed }) => [styles.edit, styles.addTask, pressed && styles.pressed]}
               >
                 <MaterialSymbol name="add" color={theme.color["on-surface"]} size={theme.space.md} />
                 <Text allowFontScaling style={styles.editLabel}>
                   {ROUTINES_COPY["details.tasks.add"]}
                 </Text>
               </Pressable>
-            </View>
-          ) : null}
-
-          {errorKey ? (
-            <View style={styles.errorCard}>
-              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
-                <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
-                <Text allowFontScaling style={styles.alertText}>
-                  {ROUTINES_COPY[errorKey]}
-                </Text>
+            ) : (
+              <View
+                style={styles.draft}
+                onLayout={(event) => {
+                  draftBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+                  revealDraft();
+                }}
+              >
+                <TextField
+                  label={ROUTINES_COPY["details.tasks.draft"]}
+                  value={taskDraft}
+                  onChangeText={setTaskDraft}
+                  onSubmitEditing={submitTaskDraft}
+                  submitBehavior="submit"
+                  autoFocus
+                />
+                {addedTaskTitle !== null ? (
+                  <Text accessibilityLiveRegion="polite" allowFontScaling style={styles.muted}>
+                    {formatRoutinesCopy("details.tasks.draft.added", { name: addedTaskTitle })}
+                  </Text>
+                ) : null}
+                <View style={styles.draftActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ROUTINES_COPY["details.tasks.draft.addLabel"]}
+                    disabled={taskDraft.trim() === ""}
+                    accessibilityState={{ disabled: taskDraft.trim() === "" }}
+                    onPress={submitTaskDraft}
+                    style={({ pressed }) => [styles.edit, taskDraft.trim() === "" && styles.disabled, pressed && styles.pressed]}
+                  >
+                    <MaterialSymbol name="add" color={theme.color["on-surface"]} size={theme.space.md} />
+                    <Text allowFontScaling style={styles.editLabel}>
+                      {ROUTINES_COPY["details.tasks.draft.add"]}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ROUTINES_COPY["details.tasks.draft.closeLabel"]}
+                    onPress={() => {
+                      draftBottom.current = null;
+                      closeTaskDraft();
+                    }}
+                    style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+                  >
+                    <Text allowFontScaling style={styles.editLabel}>
+                      {ROUTINES_COPY["details.tasks.draft.close"]}
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
-              {reload ? <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} /> : null}
-            </View>
-          ) : null}
+            )}
 
-          {doneToday ? (
-            <EnterTransition variant="fade">
-              <View accessible accessibilityRole="text" accessibilityLiveRegion="polite" style={styles.celebration}>
-                <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
-                <Text allowFontScaling style={styles.celebrationText}>
-                  {ROUTINES_COPY["details.allDone"]}
-                </Text>
-              </View>
-            </EnterTransition>
-          ) : null}
-        </View>
+            {doneToday ? (
+              <EnterTransition variant="fade">
+                <View accessible accessibilityRole="text" accessibilityLiveRegion="polite" style={styles.celebration}>
+                  <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
+                  <Text allowFontScaling style={styles.celebrationText}>
+                    {ROUTINES_COPY["details.allDone"]}
+                  </Text>
+                </View>
+              </EnterTransition>
+            ) : null}
+          </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={ROUTINES_COPY["details.delete"]}
-          onPress={requestDelete}
-          style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
-        >
-          <MaterialSymbol name="delete_outline" color={theme.color.error} size={theme.navbar.iconSize} />
-          <Text allowFontScaling style={styles.deleteLabel}>
-            {ROUTINES_COPY["details.delete"]}
-          </Text>
-        </Pressable>
-      </ScrollView>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ROUTINES_COPY["details.delete"]}
+            onPress={requestDelete}
+            style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
+          >
+            <MaterialSymbol name="delete_outline" color={theme.color.error} size={theme.navbar.iconSize} />
+            <Text allowFontScaling style={styles.deleteLabel}>
+              {ROUTINES_COPY["details.delete"]}
+            </Text>
+          </Pressable>
+        </ScrollView>
 
-      {inactiveNotice ? (
+        {inactiveNotice ? (
+          <View
+            style={[
+              styles.snackbar,
+              {
+                paddingLeft: theme.space.md + insets.left,
+                paddingRight: theme.space.md + insets.right,
+              },
+            ]}
+          >
+            <Snackbar
+              icon="calendar_today"
+              message={formatInactiveRoutineNotice(inactiveNotice.days, inactiveNotice.nextActiveDay)}
+            />
+          </View>
+        ) : null}
+
         <View
           style={[
-            styles.snackbar,
+            styles.footer,
             {
+              paddingBottom: insets.bottom + theme.space.md,
               paddingLeft: theme.space.md + insets.left,
               paddingRight: theme.space.md + insets.right,
             },
           ]}
         >
-          <Snackbar
-            icon="calendar_today"
-            message={formatInactiveRoutineNotice(inactiveNotice.days, inactiveNotice.nextActiveDay)}
-          />
-        </View>
-      ) : null}
-
-      <View
-        style={[
-          styles.footer,
-          {
-            paddingBottom: insets.bottom + theme.space.md,
-            paddingLeft: theme.space.md + insets.left,
-            paddingRight: theme.space.md + insets.right,
-          },
-        ]}
-      >
-        {returnText ? (
-          <Text allowFontScaling style={[styles.muted, styles.centered]}>
-            {returnText}
-          </Text>
-        ) : null}
-        {doneToday ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={ROUTINES_COPY["details.undoAll"]}
-            accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
-            onPress={undoAll}
-            style={({ pressed }) => [styles.secondary, inactive && styles.secondaryInactive, pressed && styles.pressed]}
-          >
-            <MaterialSymbol
-              name="undo"
-              color={inactive ? theme.color["on-surface-variant"] : theme.color["on-surface"]}
-              size={theme.navbar.iconSize}
-            />
-            <Text allowFontScaling style={[styles.secondaryLabel, inactive && styles.secondaryLabelInactive]}>
-              {ROUTINES_COPY["details.undoAll"]}
+          {returnText ? (
+            <Text allowFontScaling style={[styles.muted, styles.centered]}>
+              {returnText}
             </Text>
-          </Pressable>
-        ) : (
-          <PrimaryButton
-            theme={theme}
-            label={ROUTINES_COPY["details.completeAll"]}
-            accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
-            icon={
+          ) : null}
+          {doneToday ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={ROUTINES_COPY["details.undoAll"]}
+              accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
+              onPress={undoAll}
+              style={({ pressed }) => [styles.secondary, inactive && styles.secondaryInactive, pressed && styles.pressed]}
+            >
               <MaterialSymbol
-                name="check"
-                color={inactive ? theme.button.labelDisabled : theme.button.label}
+                name="undo"
+                color={inactive ? theme.color["on-surface-variant"] : theme.color["on-surface"]}
                 size={theme.navbar.iconSize}
               />
-            }
-            onPress={completeAll}
-            inactive={inactive}
-            shine
-            shineCalm
-          />
-        )}
-      </View>
+              <Text allowFontScaling style={[styles.secondaryLabel, inactive && styles.secondaryLabelInactive]}>
+                {ROUTINES_COPY["details.undoAll"]}
+              </Text>
+            </Pressable>
+          ) : (
+            <PrimaryButton
+              theme={theme}
+              label={ROUTINES_COPY["details.completeAll"]}
+              accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
+              icon={
+                <MaterialSymbol
+                  name="check"
+                  color={inactive ? theme.button.labelDisabled : theme.button.label}
+                  size={theme.navbar.iconSize}
+                />
+              }
+              onPress={completeAll}
+              inactive={inactive}
+              shine
+              shineCalm
+            />
+          )}
+        </View>
+      </SafeInputArea>
 
       <ConfirmDialog
         visible={confirmDeleteVisible}
@@ -429,7 +517,9 @@ const styles = StyleSheet.create({
     borderColor: theme.color["border-control"],
     backgroundColor: theme.color["action-subtle"],
   },
-  emptyTasks: { alignItems: "flex-start", gap: theme.space.sm },
+  addTask: { alignSelf: "flex-start" },
+  draft: { gap: theme.space.sm },
+  draftActions: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
   editLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
   chip: {
