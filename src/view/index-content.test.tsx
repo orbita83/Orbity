@@ -61,7 +61,8 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     // ODS 1.4 (revisto em 04/12/2026): o convite de 0 dias fica só no nome acessível do card.
     expect(screen.queryByText(HOME_COPY["streak.empty"])).toBeNull();
     expect(screen.getByLabelText(new RegExp(HOME_COPY["streak.empty"]))).toBeTruthy();
-    expect(screen.getByText(formatCopy("progress.value", { completed: 0, total: 0 }))).toBeTruthy();
+    expect(screen.getByText(formatCopy("progress.count", { completed: 0, total: 0 }))).toBeTruthy();
+    expect(screen.getByText(HOME_COPY["progress.unit"])).toBeTruthy();
     expect(screen.getByText(HOME_COPY["progress.empty"])).toBeTruthy();
 
     const start = screen.getByRole("button", { name: HOME_COPY["focus.start"] });
@@ -90,12 +91,36 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     expect(screen.getByRole("button", { name: HOME_COPY.settings }).props.accessibilityState.disabled).toBe(true);
   });
 
-  it("sequência: o card lê os dias, a semana e o dia de hoje num só rótulo", async () => {
+  it("sequência: o card lê os dias, a semana, o dia de hoje e o progresso do dia num só rótulo (#380)", async () => {
     await renderContent(propsWith({ summary: activeSummary }));
 
     expect(
-      screen.getByLabelText("2 dias de sequência. Sua semana: estudou quarta e quinta. Hoje é quinta."),
+      screen.getByLabelText(
+        new RegExp(
+          "^2 dias de sequência\\. Sua semana: estudou quarta e quinta\\. Hoje é quinta\\. " +
+            "Seu progresso: 1 de 4 atividades concluídas\\.",
+        ),
+      ),
     ).toBeTruthy();
+  });
+
+  it("semana: dias com três letras e hoje marcado com o rótulo \"Hoje\" (#380)", async () => {
+    await renderContent(propsWith({ summary: activeSummary }));
+
+    for (const day of ["Seg", "Ter", "Qua", "Sex", "Sáb", "Dom"]) expect(screen.getByText(day)).toBeTruthy();
+    expect(screen.getByText(HOME_COPY["streak.today"])).toBeTruthy();
+    // Hoje é quinta: "Qui" dá lugar a "Hoje".
+    expect(screen.queryByText("Qui")).toBeNull();
+  });
+
+  it("ordem: \"Para hoje\" vem logo depois do resumo, antes do Modo Foco e dos atalhos (#380)", async () => {
+    await renderContent(propsWith({ summary: activeSummary }));
+
+    const text = allText();
+    const position = (value: string) => text.indexOf(value);
+    expect(position(HOME_COPY["streak.today"])).toBeLessThan(position(HOME_COPY["today.title"]));
+    expect(position(HOME_COPY["today.title"])).toBeLessThan(position(HOME_COPY["focus.title"]));
+    expect(position(HOME_COPY["focus.title"])).toBeLessThan(position(HOME_COPY["achievements.unit"]));
   });
 
   it("atalhos: saldo abre o Cosmos e o troféu abre Conquistas, com o contexto no rótulo", async () => {
