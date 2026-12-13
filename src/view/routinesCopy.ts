@@ -111,6 +111,7 @@ export const ROUTINES_COPY = {
   "discard.message": "A rotina continua como estava.",
   "discard.cancel": "Continuar editando",
   "discard.confirm": "Descartar",
+  "details.title": "Rotina",
   "details.back": "Voltar para Rotinas",
   "details.edit": "Editar",
   "details.edit.hint": "Abre a edição da rotina",
