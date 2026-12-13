@@ -7,8 +7,10 @@ import {
   type RoutineOverview,
   type UpdateRoutineInput,
   DEFAULT_ROUTINE_ICON,
+  buildRoutineWeek,
   isRoutineActiveOn,
   nextActiveDay,
+  weekdayOf,
 } from "@/model/entities/routine";
 import { createDefaultCategories, isDefaultCategoryId, type Category } from "@/model/entities/category";
 import { createStreakStar } from "@/model/entities/star";
@@ -300,10 +302,13 @@ export class RoutineUseCases implements IRoutineUseCases {
   }
 
   private async loadDetails(routine: Routine, today: LocalDate): Promise<RoutineDetails> {
-    const [tasks, checks, completed] = await Promise.all([
+    const monday = today.addDays(-((weekdayOf(today) + 6) % 7));
+    const sunday = monday.addDays(6);
+    const [tasks, checks, completed, completedWeekDates] = await Promise.all([
       this.taskDataSource.listByRoutine(routine.id),
       this.routineDataSource.listTaskChecks(routine.id, today),
       this.routineDataSource.listCompletedOn(today),
+      this.routineDataSource.listCompletedDates(routine.id, monday, sunday),
     ]);
     const checked = new Set(checks);
     const completedTaskCount = tasks.filter((task) => checked.has(task.id)).length;
@@ -315,6 +320,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       doneToday: completed.includes(routine.id),
       nextActiveDay: nextActiveDay(routine, today),
       tasks: tasks.map((task) => ({ task, checkedToday: checked.has(task.id) })),
+      week: buildRoutineWeek(routine, completedWeekDates, today),
     };
   }
 }

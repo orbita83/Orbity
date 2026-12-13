@@ -32,6 +32,8 @@ export interface IRoutineDataSource {
   countCompletedOccurrences(): Promise<number>;
   /** Ids das rotinas com a ocorrência concluída nesta data. */
   listCompletedOn(date: LocalDate): Promise<string[]>;
+  /** Datas em que a rotina teve a ocorrência concluída no intervalo [from, to], em ordem crescente (#498). */
+  listCompletedDates(routineId: string, from: LocalDate, to: LocalDate): Promise<LocalDate[]>;
   /** Conclui a ocorrência e marca as tarefas, sem duplicar o que já existe (RN-0004, EC-0005). */
   completeOccurrence(routineId: string, date: LocalDate, taskIds: readonly string[], completedAt: string): Promise<void>;
   /** Reabre a ocorrência e desmarca as tarefas da data ("Desmarcar todos"). */
