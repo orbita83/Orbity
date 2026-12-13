@@ -267,9 +267,15 @@ export const useNewRoutineViewModel = (
     setFormError(null);
     setSubmitting(true);
     const { name, description, icon, days, items } = fields;
+    const pendingTitle = draft.trim();
+    const itemsToSave = pendingTitle !== "" ? [...items, { title: pendingTitle }] : items;
+    if (pendingTitle !== "") {
+      setFields((current) => ({ ...current, items: [...current.items, { title: pendingTitle }] }));
+      setDraft("");
+    }
     const saving = editingId
-      ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, tasks: items })
-      : useCases.createRoutine({ title: name, description, icon, days, tasks: items.map((item) => item.title) });
+      ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, tasks: itemsToSave })
+      : useCases.createRoutine({ title: name, description, icon, days, tasks: itemsToSave.map((item) => item.title) });
     saving.then(
       () => {
         if (!mounted.current) return;
@@ -282,7 +288,7 @@ export const useNewRoutineViewModel = (
         setFormError(caught instanceof ValidationError ? caught.message : SAVE_FAILED);
       },
     );
-  }, [daysMissing, editingId, fields, loading, nameMissing, submitting, useCases]);
+  }, [daysMissing, draft, editingId, fields, loading, nameMissing, submitting, useCases]);
 
   const reset = useCallback(() => {
     setFields(EMPTY_FIELDS);
