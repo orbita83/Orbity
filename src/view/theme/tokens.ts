@@ -250,7 +250,7 @@ export const motionTokens = {
 export const sizeTokens = {
   progressHeight: 20,
   handle: { width: 40, height: 4 },
-  strike: 3,
+  strike: 2,
   achievementBadge: 60,
   // Tela Conquistas (#216): medalha da lista, medalha do detalhe e barra de progresso da meta.
   achievementBadgeList: 56,

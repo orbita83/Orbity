@@ -18,7 +18,7 @@ type StrikeLine = { x: number; y: number; width: number; height: number };
 /**
  * Texto com risco desenhado pelo app (#404), em vez do `textDecorationLine` nativo: no Android com a nova
  * arquitetura, trocar só a decoração não redesenha o texto (facebook/react-native#58579), e o tachado
- * nativo é fino demais. É o risco único de tarefas e rotinas concluídas (#435): `theme.strike`, 3 dp na cor do
+ * nativo é fino demais. É o risco único de tarefas e rotinas concluídas (#435): `theme.strike`, 2 dp (#459) na cor do
  * texto principal (branco no tema cósmico), acompanhando cada linha do texto quebrado.
  * É só visual: o estado concluído chega ao leitor de tela pelo checkbox do card.
  */

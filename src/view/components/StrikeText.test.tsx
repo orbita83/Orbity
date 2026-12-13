@@ -16,14 +16,14 @@ const layout = {
 const strikes = () => screen.queryAllByTestId("strike-line", { includeHiddenElements: true });
 
 describe("StrikeText (#404)", () => {
-  it("desenha o risco branco de 3 dp em cada linha do texto quando riscado (#435)", async () => {
+  it("desenha o risco branco de 2 dp em cada linha do texto quando riscado (#435, #459)", async () => {
     await render(<StrikeText text="Revisar funções de segundo grau" struck />);
     await fireEvent(screen.getByText("Revisar funções de segundo grau"), "textLayout", layout);
 
     const lines = strikes();
     expect(lines).toHaveLength(2);
     const merged = StyleSheet.flatten(lines[1].props.style);
-    expect(merged).toMatchObject({ height: 3, width: 90, left: 0 });
+    expect(merged).toMatchObject({ height: 2, width: 90, left: 0 });
     expect(merged.backgroundColor).toBe(themes.cosmic.color["on-surface"]);
   });
 

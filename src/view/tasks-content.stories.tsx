@@ -140,6 +140,16 @@ export const ConcluidasAbertas: Story = {
     completedExpanded: true,
   },
 };
+export const SoConcluidas: Story = {
+  name: "2 · Só concluídas, sem o planeta (#459)",
+  args: {
+    visibleTasks: [],
+    completedTasks: PROTOTYPE_TASKS.filter((task) => task.completed),
+    completedExpanded: false,
+    pendingCount: 0,
+    totalCount: PROTOTYPE_TASKS.filter((task) => task.completed).length,
+  },
+};
 export const Vazia: Story = {
   name: "2 · Sem tarefas",
   args: { visibleTasks: [], pendingCount: 0, totalCount: 0 },
