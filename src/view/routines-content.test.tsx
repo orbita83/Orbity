@@ -525,6 +525,13 @@ const detailsProps = (overrides: Partial<RoutineDetailsScreenContentProps> = {})
   moveTaskUp: jest.fn(),
   completeAll: jest.fn(),
   undoAll: jest.fn(),
+  taskDraft: null,
+  addedTaskTitle: null,
+  addedTaskCount: 0,
+  openTaskDraft: jest.fn(),
+  setTaskDraft: jest.fn(),
+  submitTaskDraft: jest.fn(),
+  closeTaskDraft: jest.fn(),
   requestDelete: jest.fn(),
   cancelDelete: jest.fn(),
   reload: jest.fn(),
@@ -645,7 +652,9 @@ describe("RoutineDetailsScreenContent", () => {
     await inSafeArea(<RoutineDetailsScreenContent {...props} />);
     expect(screen.getByText(ROUTINES_COPY["details.tasks.empty"])).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.add"] }));
-    expect(props.onEdit).toHaveBeenCalledWith("mat");
+    // #504: abre o campo na própria tela, sem ir para a edição.
+    expect(props.openTaskDraft).toHaveBeenCalledTimes(1);
+    expect(props.onEdit).not.toHaveBeenCalled();
     // Sem tarefas não há porcentagem (barra-progresso.md, estado Vazio).
     expect(screen.getByText("0/0")).toBeTruthy();
   });
