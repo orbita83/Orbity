@@ -97,7 +97,7 @@
 | `size.selection-mark` | 28 dp (✓ de 18 dp) | Marca de seleção dos cards | Novo (1.4) |
 | `size.dock-action` | 56 dp | Altura dos botões do dock da seleção | Novo (1.4) |
 | `size.dock-clearance` | 112 dp | Espaço no fim da lista para o dock não cobrir o último card | Novo (1.4) |
-| `strike.width` / `strike.color` | 3 dp / `color.on-surface` | Risco do título de tarefa ou rotina concluída, igual em todas as telas (`StrikeText`, #435) | Novo (1.4) |
+| `strike.width` / `strike.color` | 2 dp / `color.on-surface` | Risco do título de tarefa ou rotina concluída, igual em todas as telas (`StrikeText`, #435; 2 dp desde a #459) | Novo (1.4) |
 | `size.achievement-badge` | 60 dp | Caixa da conquista no painel      | Novo (1.2) |
 | `size.achievement-badge-list` | 56 dp | Caixa da conquista na lista da tela Conquistas (#216) | Novo (1.4, proposta) |
 | `size.achievement-medal` | 120 dp | Medalha da conquista no toast ampliado e no detalhe (#216, #333) | Novo (1.4, proposta) |
