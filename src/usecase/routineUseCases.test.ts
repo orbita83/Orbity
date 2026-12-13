@@ -491,4 +491,29 @@ describe("RoutineUseCases com categorias persistidas (issue #212)", () => {
       "c-1",
     ]);
   });
+
+  it("#498: getRoutine preenche week com os dias concluídos da semana atual e ignora semanas anteriores", async () => {
+    const { useCases, setDay } = setup("2026-11-13"); // sexta da semana anterior
+    const routine = await createMath(useCases);
+    await useCases.completeOccurrence(routine.id);
+
+    setDay(MONDAY); // 2026-11-16
+    await useCases.completeOccurrence(routine.id);
+
+    setDay("2026-11-18"); // quarta da mesma semana
+    const details = await useCases.getRoutine(routine.id);
+
+    expect(details?.week).toHaveLength(7);
+    expect(details?.week.map((day) => day.date.toString())).toEqual([
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+    ]);
+    expect(details?.week.map((day) => day.completed)).toEqual([true, false, false, false, false, false, false]);
+    expect(details?.week[2].isToday).toBe(true);
+  });
 });

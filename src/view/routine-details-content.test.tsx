@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ScrollView } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
+import { LocalDate } from "@/model/entities/localDate";
+import { buildRoutineWeek } from "@/model/entities/routine";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
 import { formatRoutinesCopy, ROUTINES_COPY } from "@/view/routinesCopy";
 
@@ -249,6 +251,45 @@ describe("RoutineDetailsScreenContent", () => {
         </SafeAreaProvider>,
       );
       expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
+    });
+  });
+
+  describe("#498: semana atual concluída no Detalhe da Rotina", () => {
+    it("exibe os 7 dias da semana atual com ícone check nos concluídos, rótulos acessíveis e sem mensagem punitiva", async () => {
+      const wednesday = LocalDate.parse("2026-11-18");
+      const week = buildRoutineWeek(
+        { days: [1, 3, 5] },
+        [LocalDate.parse("2026-11-16"), LocalDate.parse("2026-11-18")],
+        wednesday,
+      );
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ week })} />
+        </SafeAreaProvider>,
+      );
+
+      expect(screen.getByRole("header", { name: ROUTINES_COPY["details.week.title"] })).toBeTruthy();
+      expect(screen.getByLabelText("Segunda-feira, concluída")).toBeTruthy();
+      expect(screen.getByLabelText("Terça-feira, não concluída")).toBeTruthy();
+      expect(screen.getByLabelText("Quarta-feira, hoje, concluída")).toBeTruthy();
+      expect(screen.getByLabelText("Quinta-feira, não concluída")).toBeTruthy();
+      expect(screen.getByLabelText("Sexta-feira, não concluída")).toBeTruthy();
+      expect(screen.getByLabelText("Sábado, não concluída")).toBeTruthy();
+      expect(screen.getByLabelText("Domingo, não concluída")).toBeTruthy();
+      // Nenhum texto punitivo ou indicação de falta.
+      expect(screen.queryByText(/falta|perdeu|atras/i)).toBeNull();
+    });
+
+    it("anuncia hoje não concluída quando a ocorrência de hoje está pendente", async () => {
+      const wednesday = LocalDate.parse("2026-11-18");
+      const week = buildRoutineWeek({ days: [1, 3, 5] }, [LocalDate.parse("2026-11-16")], wednesday);
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ week })} />
+        </SafeAreaProvider>,
+      );
+
+      expect(screen.getByLabelText("Quarta-feira, hoje, não concluída")).toBeTruthy();
     });
   });
 });
