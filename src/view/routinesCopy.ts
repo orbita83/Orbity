@@ -68,6 +68,7 @@ export const ROUTINES_COPY = {
   "error.save": "Não foi possível salvar agora. Nada do que você fez antes se perdeu.",
   "error.retry": "Tentar novamente",
   "deleted.message": "Rotina {name} excluída.",
+  "undo.deletedMany": "{count} rotinas excluídas.",
   "deleted.undo": "Desfazer",
   "form.title": "Nova rotina",
   "form.back": "Fechar sem criar",
