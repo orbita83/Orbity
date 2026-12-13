@@ -299,7 +299,7 @@ export const useRoutinesViewModel = (
         if (!mounted.current) return;
         setLastDeleted((current) => {
           if (!current) return null;
-          const remaining = current.filter((entry) => entry.item.id !== target.item.id);
+          const remaining = current.filter((entry) => entry !== target);
           return remaining.length > 0 ? remaining : null;
         });
       }, target.item.id);
@@ -308,13 +308,11 @@ export const useRoutinesViewModel = (
     for (const entry of entries) bumpRoutineAction(entry.item.id);
     runAction(async () => {
       const results = await Promise.allSettled(entries.map((entry) => useCases.restoreRoutine(entry.item.id)));
-      const failedIds = new Set(
-        entries.filter((_, index) => results[index]?.status === "rejected").map((entry) => entry.item.id),
-      );
+      const succeededEntries = new Set(entries.filter((_, index) => results[index]?.status === "fulfilled"));
       if (mounted.current) {
         setLastDeleted((current) => {
           if (!current) return null;
-          const remaining = current.filter((entry) => failedIds.has(entry.item.id));
+          const remaining = current.filter((entry) => !succeededEntries.has(entry));
           return remaining.length > 0 ? remaining : null;
         });
       }

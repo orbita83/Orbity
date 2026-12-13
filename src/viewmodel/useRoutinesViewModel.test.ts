@@ -680,4 +680,44 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r1.id]));
     expect(restoreSpy).toHaveBeenCalledTimes(2);
   });
+
+  it("#481: excluir outra rotina (inclusive mesmo ID) durante undoDelete em lote preserva o novo lastDeleted", async () => {
+    const { useCases } = createUseCases();
+    const r1 = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const r2 = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const r3 = await useCases.createRoutine({ title: "Física", days: [1], tasks: [] });
+
+    let resolveRestoreR1: (() => void) | undefined;
+    const originalRestore = useCases.restoreRoutine.bind(useCases);
+    jest.spyOn(useCases, "restoreRoutine").mockImplementation(async (id) => {
+      if (id === r1.id && !resolveRestoreR1) {
+        await new Promise<void>((resolve) => {
+          resolveRestoreR1 = resolve;
+        });
+      }
+      return originalRestore(id);
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(3));
+
+    await act(async () => result.current[1].startSelection(r1.id));
+    await act(async () => result.current[1].toggleSelected(r2.id));
+    await act(async () => result.current[1].requestDelete());
+    await act(async () => result.current[1].confirmDelete());
+    await waitFor(() => expect(result.current[0].visibleRoutines.map((r) => r.id)).toEqual([r3.id]));
+
+    await act(async () => result.current[1].undoDelete());
+    await waitFor(() => expect(resolveRestoreR1).toBeDefined());
+
+    // Enquanto r1 e r2 estão restaurando, usuário exclui novamente r1 (mesmo ID)
+    await act(async () => result.current[1].deleteRoutine(r1.id));
+    expect(result.current[0].lastDeleted?.id).toBe(r1.id);
+
+    await act(async () => {
+      resolveRestoreR1?.();
+    });
+    await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(r1.id));
+    expect(result.current[0].deletedRoutinesNotice).toEqual({ count: 1, title: r1.title });
+  });
 });
