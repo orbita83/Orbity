@@ -1,6 +1,8 @@
 import React from "react";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { EDIT_LABEL, EMPTY_NAME_PROMPT, ProfileHeaderCard } from "./ProfileHeaderCard";
+import { themes } from "../theme/tokens";
 
 let mockLargeText = false;
 jest.mock("../theme/useLargeText", () => ({ useLargeText: () => mockLargeText }));
@@ -90,5 +92,23 @@ describe("ProfileHeaderCard", () => {
     const subtitle = screen.getByText("Explorando Observatório de Índigo");
     const edit = screen.getByText(EDIT_LABEL, { includeHiddenElements: true });
     expect(edit.parent?.parent).not.toBe(subtitle.parent);
+  });
+
+  it("#423: com reduce motion ativo, pressionar o cartão mantém opacidade sem escala", async () => {
+    const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    try {
+      await render(<ProfileHeaderCard name="Alex Silva" onEditPress={jest.fn()} />);
+      const editButton = screen.getByRole("button", { name: /Editar nome/ });
+      await fireEvent(editButton, "responderGrant", {
+        persist: jest.fn(),
+        currentTarget: 1,
+        nativeEvent: { pageX: 0, pageY: 0, locationX: 0, locationY: 0, timestamp: 0, touches: [] },
+      });
+      const style = StyleSheet.flatten(editButton.props.style);
+      expect(style.opacity).toBe(themes.cosmic.motion.opacityPressed);
+      expect(style.transform).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

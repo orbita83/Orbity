@@ -323,8 +323,7 @@ export const NewTaskScreenContent = ({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={editing ? TASKS_COPY["form.editTitle"] : TASKS_COPY["form.title"]}
-        variant="close"
-        subtle
+        variant="back"
         backLabel={editing ? TASKS_COPY["form.editClose"] : TASKS_COPY["form.close"]}
         onBack={onClose}
         insetLeft={insets.left}
@@ -615,10 +614,10 @@ const styles = StyleSheet.create({
   summary: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   summaryActive: { color: cosmicColors.focus },
   clearTime: { marginVertical: -(theme.space.sm + theme.primitive["space-4"]), marginRight: -theme.space.sm },
-  periods: { flexDirection: "row", gap: theme.space.sm },
+  periods: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
   period: {
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
+    minWidth: theme.size.dayChipWidth * 2,
     minHeight: theme.size.dayChipHeight,
     alignItems: "center",
     justifyContent: "center",

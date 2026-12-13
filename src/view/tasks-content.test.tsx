@@ -570,4 +570,11 @@ describe("NewTaskScreenContent", () => {
     expect(screen.getByRole("radio", { name: "Violão" })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "Idiomas" })).toBeNull();
   });
+
+  it("#423: TaskCard mantém espaçamento mínimo de 8 dp entre alvos adjacentes", async () => {
+    await renderInSafeArea(<TasksScreenContent {...listProps()} />);
+    const [checkCircle] = screen.getAllByRole("checkbox", { name: /Concluir tarefa/ });
+    const cardContainer = checkCircle.parent;
+    expect(StyleSheet.flatten(cardContainer?.props.style).gap).toBe(themes.cosmic.space.sm);
+  });
 });

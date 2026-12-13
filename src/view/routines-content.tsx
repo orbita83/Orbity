@@ -11,6 +11,7 @@ import { EmptyOrbitState } from "./components/EmptyOrbitState";
 import { ExtendedFab } from "./components/ExtendedFab";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
+import { PrimaryButton } from "./components/PrimaryButton";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
 import {
@@ -33,8 +34,8 @@ import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
 
-export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice"> &
-  Partial<Pick<RoutinesState, "inactiveNotice">> &
+export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice"> &
+  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice">> &
   Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice"> &
   Partial<Pick<RoutinesActions, "dismissInactiveNotice">> & {
     onCreateRoutine: () => void;
@@ -185,11 +186,13 @@ export const RoutinesScreenContent = ({
   doneTodayCount,
   query,
   lastDeleted,
+  deletedRoutinesNotice,
   inactiveNotice = null,
   categories,
   loading,
   errorKey,
   setQuery,
+  reload,
   toggleDoneToday,
   undoDelete,
   selectionMode,
@@ -221,6 +224,7 @@ export const RoutinesScreenContent = ({
   const [fabHeight, setFabHeight] = useState(0);
   // Com o botão flutuante à vista, os avisos ficam acima dele.
   const noticeBottom = theme.space.md + (selectionMode ? 0 : fabHeight + theme.space.sm);
+  const deletedNotice = deletedRoutinesNotice ?? (lastDeleted ? { count: 1, title: lastDeleted.title } : null);
 
   return (
     <View style={styles.screen}>
@@ -237,6 +241,8 @@ export const RoutinesScreenContent = ({
       ) : null}
       <ScrollView
         style={styles.scroll}
+        // Com o teclado da busca aberto, o primeiro toque já abre ou conclui a rotina (#468).
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           {
@@ -284,11 +290,17 @@ export const RoutinesScreenContent = ({
             </Text>
           </View>
           {errorKey ? (
-            <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.alert}>
-              <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
-              <Text allowFontScaling style={styles.alertText}>
-                {ROUTINES_COPY[errorKey]}
-              </Text>
+            <View style={styles.errorCard}>
+              <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorHeader}>
+                <MaterialSymbol name="error" filled color={theme.color.error} size={theme.navbar.iconSize} />
+                <Text allowFontScaling style={styles.errorText}>
+                  {ROUTINES_COPY[errorKey]}
+                </Text>
+              </View>
+              {/* O botão só relê a lista: numa falha ao salvar, ele prometeria repetir a gravação. */}
+              {errorKey === "error.load" ? (
+                <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+              ) : null}
             </View>
           ) : null}
           {loading && visibleRoutines.length === 0 ? <SkeletonCards accessibilityLabel={ROUTINES_COPY.loading} /> : null}
@@ -307,7 +319,8 @@ export const RoutinesScreenContent = ({
               onToggleSelected={() => toggleSelected(routine.id)}
             />
           ))}
-          {visibleRoutines.length === 0 && !loading ? (
+          {/* Numa falha de leitura não se sabe se há rotinas: o planeta de lista vazia não aparece (#468). */}
+          {visibleRoutines.length === 0 && !loading && !errorKey ? (
             <EmptyOrbitState
               title={searching ? ROUTINES_COPY["noResults.title"] : ROUTINES_COPY["empty.title"]}
               message={searching ? ROUTINES_COPY["noResults.message"] : ROUTINES_COPY["empty.message"]}
@@ -392,7 +405,7 @@ export const RoutinesScreenContent = ({
         onConfirm={confirmDelete}
       />
 
-      {lastDeleted ? (
+      {deletedNotice ? (
         <View
           style={[
             styles.snackbar,
@@ -404,7 +417,11 @@ export const RoutinesScreenContent = ({
           ]}
         >
           <Snackbar
-            message={formatRoutinesCopy("deleted.message", { name: lastDeleted.title })}
+            message={
+              deletedNotice.count === 1 && deletedNotice.title
+                ? formatRoutinesCopy("deleted.message", { name: deletedNotice.title })
+                : formatRoutinesCopy("undo.deletedMany", { count: deletedNotice.count })
+            }
             actionLabel={ROUTINES_COPY["deleted.undo"]}
             onAction={undoDelete}
           />
@@ -482,7 +499,15 @@ const styles = StyleSheet.create({
   done: { color: theme.color["on-surface-variant"] },
   pressed: { opacity: theme.motion.opacityPressed },
   snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md },
-  // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md, F4/F7; WCAG 1.4.1).
-  alert: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
-  alertText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
+  // Cartão de erro igual ao de Tarefas: ícone em color.error e texto em color.on-surface (WCAG 1.4.1).
+  errorCard: {
+    gap: theme.space.md,
+    padding: theme.space.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-subtle"],
+    backgroundColor: theme.color["surface-variant"],
+  },
+  errorHeader: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  errorText: { ...theme.font.body, color: theme.color["on-surface"], flex: 1 },
 });

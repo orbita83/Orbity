@@ -118,6 +118,15 @@ describe("RoutinesScreenContent", () => {
     expect(props.undoDelete).toHaveBeenCalledTimes(1);
   });
 
+  it("#464: exclusão em lote exibe contagem plural e Desfazer", async () => {
+    const props = listProps({ deletedRoutinesNotice: { count: 2 } });
+    await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.getByText("2 rotinas excluídas.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["deleted.undo"] }));
+    expect(props.undoDelete).toHaveBeenCalledTimes(1);
+  });
+
   it("R6 / #344: fora do dia, o círculo continua acionável para exibir o aviso com o próximo dia", async () => {
     const props = listProps({
       visibleRoutines: [PROTOTYPE_INACTIVE_ROUTINE],
@@ -153,6 +162,22 @@ describe("RoutinesScreenContent", () => {
       </SafeAreaProvider>,
     );
     expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
+  });
+
+  it("#468: na falha de leitura sem rotinas, oferece Tentar novamente e não diz que a lista está vazia", async () => {
+    const props = listProps({ visibleRoutines: [], totalCount: 0, doneTodayCount: 0, errorKey: "error.load" });
+    await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
+    expect(screen.queryByText(ROUTINES_COPY["empty.title"])).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["error.retry"] }));
+    expect(props.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("#468: na falha ao salvar, mostra a mensagem sem Tentar novamente, que só releria a lista", async () => {
+    await inSafeArea(<RoutinesScreenContent {...listProps({ errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.save"]);
+    expect(screen.queryByRole("button", { name: ROUTINES_COPY["error.retry"] })).toBeNull();
   });
 
   it("issue #210: mostra quando a rotina volta tanto fora do dia quanto concluída hoje, acessível ao leitor de tela", async () => {

@@ -183,7 +183,7 @@ const createStyles = (theme: OrbityTheme, completed: boolean) =>
       borderRadius: theme.radius.lg,
       borderWidth: theme.border.widthThin,
       flexDirection: "row",
-      gap: theme.primitive["space-4"],
+      gap: theme.space.sm,
       overflow: "hidden",
       paddingHorizontal: theme.primitive["space-4"],
       paddingVertical: theme.space.sm,

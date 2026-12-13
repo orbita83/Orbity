@@ -81,6 +81,7 @@ describe("Configurações: perfil (#379)", () => {
     expect(screen.getByText("Explorando Observatório de Índigo")).toBeTruthy();
     const headers = screen.getAllByRole("header").map((header) => header.props.children);
     expect(headers).toEqual(["Configurações", "Sua jornada", "Atalhos", "Ajuda e privacidade"]);
+    expect(screen.getByText(profile.profile?.name ?? "").props.numberOfLines).toBeUndefined();
   });
 
   it("abre a edição do nome pelo cartão inteiro e salva pelo modal", async () => {

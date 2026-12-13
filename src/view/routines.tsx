@@ -3,7 +3,7 @@ import { RoutinesScreenContent } from "./routines-content";
 
 /**
  * Tela Rotinas: liga a ViewModel à apresentação. A ViewModel recarrega ao ganhar foco, conclui a
- * exclusão confirmada no detalhe (`?deleted=<id>`, com "Desfazer" do protótipo 3.4) e navega.
+ * exclusão confirmada no detalhe (com "Desfazer" do protótipo 3.4) e navega.
  */
 const RoutinesScreen = () => {
   const [state, actions] = useRoutinesViewModel();

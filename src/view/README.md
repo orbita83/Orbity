@@ -12,7 +12,7 @@ Camada de apresentação do Orbity. Contém os componentes de tela exportados co
   - `tasks.tsx` -> `TasksScreen`; liga `useTasksViewModel` a `TasksScreenContent` (lista, filtros e seleção múltipla) e esconde a barra de abas na seleção; importado por `src/app/tasks.tsx`.
   - `new-task.tsx` -> `NewTaskScreen`; liga `useNewTaskViewModel` a `NewTaskScreenContent` (formulário e "Tarefa criada!"); importado por `src/app/new-task.tsx`.
   - Textos das telas de Tarefas em `tasksCopy.ts`; tarefas de exemplo só para histórias e testes em `__fixtures__/taskList.fixture.ts`.
-  - `routines.tsx` -> `RoutinesScreen`; liga `useRoutinesViewModel` a `RoutinesScreenContent` (busca, cards e aviso de exclusão com Desfazer), recarrega ao ganhar foco e exclui a rotina recebida em `?deleted=<id>`; importado por `src/app/routines.tsx`.
+  - `routines.tsx` -> `RoutinesScreen`; liga `useRoutinesViewModel` a `RoutinesScreenContent` (busca, cards e aviso de exclusão com Desfazer), recarrega ao ganhar foco e conclui a exclusão confirmada no detalhe; importado por `src/app/routines.tsx`.
   - `new-routine.tsx` -> `NewRoutineScreen`; liga `useNewRoutineViewModel` a `NewRoutineScreenContent`; importado por `src/app/new-routine.tsx`.
   - `routine-details.tsx` -> `RoutineDetailsScreen`; lê o `id` da rota e liga `useRoutineDetailsViewModel` a `RoutineDetailsScreenContent` (detalhe, conclusão e confirmação de exclusão); importado por `src/app/routine-details.tsx`.
   - Textos e formatação de dias das telas de Rotinas em `routinesCopy.ts`; rotinas de exemplo só para histórias e testes em `__fixtures__/routines.fixture.ts`.

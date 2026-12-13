@@ -592,19 +592,21 @@ O CI poderá contemplar:
 
 As ferramentas, comandos e jobs específicos serão definidos na configuração técnica do projeto.
 
-Nos Pull Requests direcionados à branch `development`, o workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`CI development` / job `validate`) executa automaticamente:
+Nos Pull Requests direcionados à branch `development`, o workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`CI development`) executa automaticamente três jobs em paralelo, `verificacoes`, `testes` e `storybook`, com as etapas abaixo. Os três começam pelos itens 1 e 2.
 
 1. Instalação do Node.js do `.nvmrc` e do npm do `packageManager` (Seção 2.2).
 2. Instalação reproduzível de dependências (`npm ci`).
-3. Conferência do `package-lock.json`, regenerado com `npm install --package-lock-only` e comparado com o commitado.
-4. Verificação de lint (`npm run lint`).
-5. Verificação da arquitetura (`npm run lint:architecture`). Qualquer violação de camadas, dependências, contratos, nomes ou ViewModels falha o CI.
-6. Verificação estrita de tipos com regeneração das rotas tipadas do Expo Router (`npm run typecheck`).
-7. Geração do Storybook (`npm run build-storybook`). Uma história quebrada falha o CI mesmo com os testes passando.
-8. Execução não interativa dos testes automatizados (`npm test`).
-9. Verificação dos contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
+3. Em `verificacoes`: conferência do `package-lock.json`, regenerado com `npm install --package-lock-only` e comparado com o commitado.
+4. Em `verificacoes`: lint (`npm run lint`).
+5. Em `verificacoes`: arquitetura (`npm run lint:architecture`). Qualquer violação de camadas, dependências, contratos, nomes ou ViewModels falha o CI.
+6. Em `verificacoes`: tipos, com regeneração das rotas tipadas do Expo Router (`npm run typecheck`).
+7. Em `verificacoes`: contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
+8. Em `testes`: testes automatizados em modo não interativo (`npm test`).
+9. Em `storybook`: geração do Storybook (`npm run build-storybook`) e abertura de cada história num Chromium (`npm run test:storybook`). Uma história quebrada falha o CI mesmo com os testes passando.
 
-Para reproduzir localmente as mesmas validações antes de enviar alterações, execute `npm run lint`, `npm run lint:architecture`, `npm run typecheck`, `npm run build-storybook`, `npm test` e `node tests/ods-theme.test.cjs`. Caso ocorra falha no CI, os detalhes completos (etapa com erro, asserção violada e *stack trace*) podem ser consultados na aba **Checks** do Pull Request, expandindo o job `validate` nos logs do GitHub Actions (veja mais detalhes em [`docs/06-quality/guia-testes.md`](docs/06-quality/guia-testes.md)).
+O job final `validate` só passa se os três terminarem com sucesso. Um push novo no mesmo Pull Request cancela a execução anterior.
+
+Para reproduzir localmente as mesmas validações antes de enviar alterações, execute `npm run lint`, `npm run lint:architecture`, `npm run typecheck`, `npm run build-storybook`, `npm test` e `node tests/ods-theme.test.cjs`. Caso ocorra falha no CI, os detalhes completos (etapa com erro, asserção violada e *stack trace*) podem ser consultados na aba **Checks** do Pull Request, abrindo nos logs do GitHub Actions o job que falhou (`verificacoes`, `testes` ou `storybook`) (veja mais detalhes em [`docs/06-quality/guia-testes.md`](docs/06-quality/guia-testes.md)).
 
 Na configuração de proteção da branch `development` (Ruleset **Branch Protection (Development)**), o status check `validate` deve permanecer configurado como obrigatório (*Require status checks to pass*) junto às regras existentes de revisão e aprovação de Pull Requests.
 
