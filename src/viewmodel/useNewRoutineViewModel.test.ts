@@ -379,4 +379,39 @@ describe("useNewRoutineViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].loading).toBe(false));
     expect(result.current[0].name).toBe("Matemática");
   });
+
+  it("#479: ao refocar a edição, loading volta a true enquanto getRoutine está pendente e retorna a false com os dados atualizados", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    const originalDetails = (await useCases.getRoutine(routine.id))!;
+
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].name).toBe("Matemática");
+
+    let resolveSecondLoad!: (value: typeof originalDetails) => void;
+    const pendingSecondLoad = new Promise<typeof originalDetails>((resolve) => {
+      resolveSecondLoad = resolve;
+    });
+    const getRoutineSpy = jest.spyOn(useCases, "getRoutine").mockReturnValueOnce(pendingSecondLoad);
+
+    await act(async () => {
+      focusScreen();
+    });
+
+    expect(getRoutineSpy).toHaveBeenCalledTimes(1);
+    expect(result.current[0].loading).toBe(true);
+
+    await act(async () => {
+      resolveSecondLoad({
+        ...originalDetails,
+        routine: { ...originalDetails.routine, title: "Matemática atualizada" },
+      });
+      await pendingSecondLoad;
+    });
+
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].name).toBe("Matemática atualizada");
+    getRoutineSpy.mockRestore();
+  });
 });

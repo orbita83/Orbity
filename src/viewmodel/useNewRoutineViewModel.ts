@@ -329,6 +329,7 @@ export const useNewRoutineViewModel = (
     useCallback(() => {
       loadCategories();
       if (editingId) {
+        setLoading(true);
         fetchRoutine(editingId);
       }
     }, [editingId, fetchRoutine, loadCategories]),
