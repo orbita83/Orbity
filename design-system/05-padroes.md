@@ -180,7 +180,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
 | **Carregando** | Esqueleto (*skeleton*) estrutural dos cards da rotina, também ao passar de uma rotina para outra no detalhe, sem mostrar a anterior (#468) | `color.surface`, `radius.lg`, `motion.duration.short` |
-| **Erro** | Na lista e no detalhe, cartão com a mensagem e **Tentar novamente**; na falha de leitura da lista, sem o planeta de lista vazia (#468) | `color.error` no ícone, `color.on-surface` no texto, `color.surface-variant`, `color.border-subtle` |
+| **Erro** | Na falha de leitura da lista e do detalhe, cartão com a mensagem e **Tentar novamente**, sem o planeta de lista vazia; na falha ao salvar, só a mensagem (#468) | `color.error` no ícone, `color.on-surface` no texto, `color.surface-variant`, `color.border-subtle` |
 | **Vazio** | "Nenhuma tarefa nesta rotina" com atalho para adicionar | `font.body`, `button.bg`, `button.label`, `space.md` |
 | **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `strike.*`, `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 

@@ -295,7 +295,10 @@ export const RoutinesScreenContent = ({
                   {ROUTINES_COPY[errorKey]}
                 </Text>
               </View>
-              <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+              {/* O botão só relê a lista: numa falha ao salvar, ele prometeria repetir a gravação. */}
+              {errorKey === "error.load" ? (
+                <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+              ) : null}
             </View>
           ) : null}
           {loading && visibleRoutines.length === 0 ? <SkeletonCards accessibilityLabel={ROUTINES_COPY.loading} /> : null}
