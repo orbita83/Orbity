@@ -501,3 +501,177 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     }
   });
 });
+
+describe("useRoutineDetailsViewModel (#504, adicionar tarefa)", () => {
+  const setup = async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: ["Ler"] });
+    const view = await renderHook(({ id }: { id: string }) => useRoutineDetailsViewModel(id, useCases), {
+      initialProps: { id: routine.id },
+    });
+    await waitFor(() => expect(view.result.current[0].loading).toBe(false));
+    const titles = () => view.result.current[0].routine?.tasks.map((task) => task.title);
+    return { useCases, routine, titles, ...view };
+  };
+
+  it("grava no fim da rotina, avisa e deixa o campo pronto para a próxima, sem navegar", async () => {
+    mockNavigate.mockClear();
+    const { useCases, routine, titles, result } = await setup();
+    expect(result.current[0].taskDraft).toBeNull();
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft(" Ouvir um podcast "));
+    await act(async () => result.current[1].submitTaskDraft());
+
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Ouvir um podcast"]));
+    expect(result.current[0].taskDraft).toBe("");
+    expect(result.current[0].addedTaskTitle).toBe("Ouvir um podcast");
+    expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(2);
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await act(async () => result.current[1].closeTaskDraft());
+    expect(result.current[0].taskDraft).toBeNull();
+  });
+
+  it("texto vazio não grava, e um toque repetido não cria a tarefa duas vezes", async () => {
+    const { useCases, titles, result } = await setup();
+    const add = jest.spyOn(useCases, "addRoutineTask");
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("   "));
+    await act(async () => result.current[1].submitTaskDraft());
+    expect(add).not.toHaveBeenCalled();
+
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => {
+      result.current[1].submitTaskDraft();
+      result.current[1].submitTaskDraft();
+    });
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it("numa falha, mostra o erro e mantém o texto; a nova tentativa grava", async () => {
+    const { useCases, titles, result } = await setup();
+    jest.spyOn(useCases, "addRoutineTask").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].taskDraft).toBe("Escrever");
+    expect(result.current[0].addedTaskTitle).toBeNull();
+
+    await act(async () => result.current[1].submitTaskDraft());
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("duas tarefas com o mesmo nome geram duas confirmações distintas", async () => {
+    const { titles, result } = await setup();
+    await act(async () => result.current[1].openTaskDraft());
+    for (const count of [1, 2]) {
+      await act(async () => result.current[1].setTaskDraft("Revisar"));
+      await act(async () => result.current[1].submitTaskDraft());
+      await waitFor(() => expect(result.current[0].addedTaskCount).toBe(count));
+      expect(result.current[0].addedTaskTitle).toBe("Revisar");
+    }
+    expect(titles()).toEqual(["Ler", "Revisar", "Revisar"]);
+  });
+
+  /** Segura a resposta da inclusão, que só é gravada quando o teste chama a função devolvida. */
+  const holdAdd = (useCases: RoutineUseCases) => {
+    const add = useCases.addRoutineTask.bind(useCases);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    jest.spyOn(useCases, "addRoutineTask").mockImplementationOnce(async (...args) => {
+      await gate;
+      return add(...args);
+    });
+    return () => release();
+  };
+
+  it("fechar e reabrir o campo durante a gravação não apaga o texto novo", async () => {
+    const { useCases, titles, result } = await setup();
+    const release = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await act(async () => result.current[1].closeTaskDraft());
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => release());
+
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(result.current[0].taskDraft).toBe("Escrever");
+  });
+
+  it("uma releitura durante a gravação não deixa a tarefa confirmada fora da lista", async () => {
+    const { useCases, titles, result } = await setup();
+    const release = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await act(async () => result.current[1].reload());
+    expect(titles()).toEqual(["Ler"]);
+    await act(async () => release());
+
+    await waitFor(() => expect(result.current[0].addedTaskTitle).toBe("Escrever"));
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+  });
+
+  it("marcar uma tarefa durante a gravação mantém a marcação e mostra a tarefa nova", async () => {
+    const { useCases, routine, titles, result } = await setup();
+    const release = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    const first = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+    await act(async () => result.current[1].toggleTask(first));
+    await act(async () => release());
+
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(result.current[0].routine?.tasks.map((task) => task.done)).toEqual([true, false]);
+  });
+
+  it("se outra rotina foi aberta durante a gravação, a tela continua na nova", async () => {
+    const { useCases, result, rerender } = await setup();
+    const other = await useCases.createRoutine({ title: "Música", days: [1], tasks: [] });
+    const release = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await rerender({ id: other.id });
+    await waitFor(() => expect(result.current[0].routine?.id).toBe(other.id));
+    await act(async () => release());
+    expect(result.current[0].routine?.id).toBe(other.id);
+  });
+
+  it("o campo é da rotina em que foi aberto: ao abrir outra, ele não aparece", async () => {
+    const { useCases, result, rerender } = await setup();
+    const other = await useCases.createRoutine({ title: "Música", days: [1], tasks: [] });
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await rerender({ id: other.id });
+    await waitFor(() => expect(result.current[0].routine?.id).toBe(other.id));
+    expect(result.current[0].taskDraft).toBeNull();
+  });
+
+  it("no Android, o voltar fecha o campo antes de sair da tela", async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove: jest.fn() });
+    mockNavigate.mockClear();
+    try {
+      const { result } = await setup();
+      await act(async () => result.current[1].openTaskDraft());
+      await act(async () => focusScreen());
+      const handler = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+      await act(async () => {
+        expect(handler({} as never)).toBe(true);
+      });
+      expect(result.current[0].taskDraft).toBeNull();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+      addSpy.mockRestore();
+    }
+  });
+});
