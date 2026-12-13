@@ -592,5 +592,14 @@ describe("RoutineDetailsScreenContent", () => {
     expect(undoBtn.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
     await fireEvent.press(undoBtn);
     expect(props.undoAll).toHaveBeenCalledTimes(1);
+
+    // A rotina passa a ser de hoje: o traço contínuo é explícito, para o Android trocar o desenho (#462).
+    await screen.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...props} routine={{ ...PROTOTYPE_ROUTINE_DETAILS, activeToday: true, doneToday: true }} />
+      </SafeAreaProvider>,
+    );
+    const activeBtn = screen.getByRole("button", { name: ROUTINES_COPY["details.undoAll"] });
+    expect(StyleSheet.flatten(activeBtn.props.style).borderStyle).toBe("solid");
   });
 });
