@@ -13,6 +13,7 @@ Aprovada pelo operador com a página 0.4 do protótipo. A composição de planet
 - **Domínio:** `buildStreakWeek` (semana de segunda a domingo em `streak.ts`) e `selectTodayAgenda` (`todayAgenda.ts`, até 5 itens de hoje, sem separar concluídas de pendentes; as pendentes só têm prioridade para aparecer quando há mais itens do que cabem) e `refreshTodayAgenda`, que atualiza a lista depois de um toque sem mudar os itens de lugar (#438). `HomeSummary` ganha `week` e `localNow`.
 - **ViewModel:** `useHomeViewModel(home?, focus?, achievements?, extras?)` passa a ler também o nome (Perfil), o saldo e a constelação (Cosmos), o resumo das conquistas e o "Para hoje" (Tarefas e Rotinas), cada um complementar: uma falha mantém o resto. Concluir pelo "Para hoje" usa `toggleTaskCompletion` e `completeOccurrence`/`reopenOccurrence`; 1,5 s depois do último toque (`AGENDA_SETTLE_MS`), a lista é montada de novo e sai dela a tarefa que não conta mais para hoje (#438). A navegação continua na ViewModel (Cosmos, Conquistas, Tarefas, Configurações e foco).
 - **Tela:** `StreakWeekCard`, atalhos do saldo e do troféu, `ProgressRing`, card do Modo Foco e "Para hoje". "Como funciona?" sai da Tela Inicial e vai para Configurações (ver #353).
+- **Refino da #380 (13/12/2026):** o `ProgressRing` entra no `StreakWeekCard` na variante compacta (resumo do dia), e a ordem passa a ser resumo, "Para hoje", Modo Foco e atalhos. A semana usa abreviações de três letras e marca hoje com contorno e o rótulo "Hoje". A ViewModel não muda.
 
 ## Overview
 
