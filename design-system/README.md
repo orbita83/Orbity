@@ -6,7 +6,7 @@
 
 ## 1. Visão geral
 
-O **Orbity** é um aplicativo de organização pessoal voltado aos estudantes, que reúne tarefas, rotinas, agenda e anotações em um único ambiente. Por meio de elementos de gamificação, como sequências, conquistas e estrelas, busca incentivar a constância nos estudos e valorizar o progresso individual.
+O **Orbity** é um aplicativo de organização pessoal voltado aos estudantes, que reúne tarefas, rotinas, agenda e anotações em um único ambiente. Por meio de elementos de gamificação, como sequências, conquistas e poeira estelar, busca incentivar a constância nos estudos e valorizar o progresso individual.
 
 O **Orbity Design System (ODS)** estabelece princípios, fundamentos, tokens e componentes para orientar a construção de interfaces consistentes, acessíveis e intuitivas, proporcionando uma experiência de organização acolhedora e motivadora.
 
@@ -86,6 +86,7 @@ Não atribua uma origem por semelhança visual. Quando a evidência não estiver
 | Sequência           | Período de constância do estudante; deve incentivar continuidade sem apagar ou desvalorizar o progresso acumulado após uma pausa. |
 | Conquista           | Marco associado ao progresso do estudante, com critério de desbloqueio e estado identificável.                                    |
 | Estrela             | Unidade visual de progresso desbloqueada no módulo Cosmos.                                                                        |
+| Poeira estelar      | Moeda do app: ganha na sequência, nas conquistas e no foco, e gasta para acender estrelas no Cosmos.                              |
 | Constelação         | Representação acumulativa da jornada do estudante, formada por estrelas e preservada sem regressões punitivas.                    |
 | Tema                | Conjunto de valores associados aos mesmos tokens semânticos nos modos claro e escuro.                                             |
 
@@ -139,5 +140,5 @@ Para escolher as cores, aplique o mesmo tema selecionado pelo estudante em todas
 6. Não invente tokens, valores, componentes, estados, telas ou decisões. Se faltar uma definição, solicite esclarecimento ou registre a lacuna no documento adequado antes de implementar.
 7. Mantenha a experiência acolhedora, preserve o controle do estudante e não introduza mensagens ou mecânicas punitivas.
 8. Ao entregar uma interface, liste os tokens, componentes e padrões utilizados e informe quais validações foram realmente executadas.
-9. Crie destaque com superfície, borda e cor sólida. Não adicione brilho colorido em volta de componentes. Os únicos brilhos permitidos são `shadow.glow-planet`, na ilustração do planeta, e o halo das estrelas e arestas acesas no mapa do Cosmos ([grafo-constelacao.md](04-componentes/grafo-constelacao.md)); fora do mapa, a proibição continua (1.2). A 1.4 acrescenta três efeitos de luz, cada um só no seu lugar: o reflexo laminado no botão principal da tela e nos botões de coletar estrelas, a carga da barra do ciclo na sessão do Modo Foco e a luz líquida no anel de progresso da Tela Inicial ([02-tokens.md](02-tokens.md#efeitos-de-luz-14)). Não os use em outros componentes.
+9. Crie destaque com superfície, borda e cor sólida. Não adicione brilho colorido em volta de componentes. Os únicos brilhos permitidos são `shadow.glow-planet`, na ilustração do planeta, e o halo das estrelas e arestas acesas no mapa do Cosmos ([grafo-constelacao.md](04-componentes/grafo-constelacao.md)); fora do mapa, a proibição continua (1.2). A 1.4 acrescenta três efeitos de luz, cada um só no seu lugar: o reflexo laminado no botão principal da tela e nos botões de coletar poeira estelar, a carga da barra do ciclo na sessão do Modo Foco e a luz líquida no anel de progresso da Tela Inicial ([02-tokens.md](02-tokens.md#efeitos-de-luz-14)). Não os use em outros componentes.
 10. Antes de entregar, verifique a tela com as skills `ods-ux-check` (fundamentos de IHC) e `ods-a11y-check` (WCAG 2.2 AA) e cite nos achados os IDs de [09-fundamentos-ihc.md](09-fundamentos-ihc.md) (ex.: `NIE-9`, `ACE-6`). As skills leem o código; o teste rápido manual da Seção 8.1 do 09 continua necessário (1.3).

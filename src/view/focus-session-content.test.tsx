@@ -110,7 +110,7 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(selectDuration).toHaveBeenLastCalledWith(20);
 
     // A recompensa usa a moeda e o texto, nunca o símbolo ★ solto.
-    expect(screen.getByText("2 estrelas por bloco")).toBeTruthy();
+    expect(screen.getByText("2 de poeira estelar por bloco")).toBeTruthy();
     expect(JSON.stringify(screen.toJSON())).not.toContain("★");
 
     await fireEvent.press(screen.getByRole("button", { name: FOCUS_COPY["start.cta"] }));

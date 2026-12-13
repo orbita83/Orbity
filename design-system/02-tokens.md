@@ -119,7 +119,7 @@ Tamanhos, espaços e raios novos usam múltiplos de 4. Cantos de pílula não t�
 
 **Regra 1.4 — três efeitos de luz com lugar marcado.** A regra 1.2 continua valendo para o resto da interface. A 1.4 libera só estes efeitos, cada um num lugar, com os tokens de [Efeitos de luz (1.4)](#efeitos-de-luz-14) e sem carregar informação (o valor sempre está em texto):
 
-- **Reflexo laminado** (`effect.shine.*`): uma faixa clara inclinada atravessa o botão. Só no botão principal da tela (ex.: "Iniciar foco") e nos botões de coletar estrelas. Nunca em mais de um tipo de botão por tela, nem em chips, cards ou abas.
+- **Reflexo laminado** (`effect.shine.*`): uma faixa clara inclinada atravessa o botão. Só no botão principal da tela (ex.: "Iniciar foco") e nos botões de coletar poeira estelar. Nunca em mais de um tipo de botão por tela, nem em chips, cards ou abas.
 - **Carga do ciclo** (`effect.charge.*`): listras de energia, aura e núcleo na ponta da barra do ciclo, só na sessão do Modo Foco. A barra de progresso da Tela Inicial e as demais barras não usam.
 - **Luz líquida** (`effect.liquid.*`): dois brilhos borrados que escorrem dentro do trecho preenchido do anel de progresso da Tela Inicial, mascarados pelo arco.
 
@@ -186,7 +186,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.form.tick`     | 240 ms, `motion.easing.standard`, subindo 6 dp | Horário de início e de término quando mudam | Novo (1.4) |
 | `motion.form.rise`     | 240 ms, `motion.easing.standard`, subindo 8 dp | Seção que aparece no formulário (Horário, descrição, erro do título) e conteúdo da grade de horas | Novo (1.4) |
 | `motion.form.block`    | 400 ms, `motion.easing.standard` | Bloco da faixa do dia quando o horário ou a duração mudam | Novo (1.4) |
-| `motion.coin.flip`     | 700 ms, `motion.easing.standard`; volta inteira no eixo vertical, crescendo até 1,25 no meio | Moeda do atalho do saldo quando a estrela do dia é ganha | Novo (1.4) |
+| `motion.coin.flip`     | 700 ms, `motion.easing.standard`; volta inteira no eixo vertical, crescendo até 1,25 no meio | Moeda do atalho do saldo quando a poeira estelar do dia é ganha | Novo (1.4) |
 | `motion.sheet.item`    | 360 ms, `cubic-bezier(0.34, 1.3, 0.64, 1)`, de 12 dp abaixo e escala 0,96 | Entrada em cascata (`motion.stagger`) dos itens listados na folha de confirmação | Novo (1.4) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
@@ -253,7 +253,7 @@ No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore
 
 #### Moeda (1.4)
 
-A estrela que se ganha e se gasta é desenhada como **moeda**: um círculo com gradiente âmbar e uma estrela escura gravada no meio. A estrela comum (sem moeda) fica só para as estrelas de constelação já acesas no Cosmos, para as duas não se confundirem. A moeda reaproveita a chama da sequência e acrescenta dois valores.
+A **poeira estelar**, que se ganha e se gasta, é desenhada como **moeda**: um círculo com gradiente âmbar e uma estrela escura gravada no meio. A estrela comum (sem moeda) fica só para as estrelas de constelação já acesas no Cosmos, para as duas não se confundirem. A moeda reaproveita a chama da sequência e acrescenta dois valores.
 
 | Token | Valor | Uso | Origem |
 | --- | --- | --- | --- |
@@ -264,7 +264,7 @@ A estrela que se ganha e se gasta é desenhada como **moeda**: um círculo com g
 | `coin.size.badge` / `text` / `button` / `balance` | 16 / 20 / 20 / 28 dp | Selo de valor, texto e chips, botões e saldo. A estrela gravada ocupa 60% do lado | Novo (1.4) |
 | `coin.collected-opacity` | 0.5 | Moeda de um valor já coletado, sempre com o texto "coletada(s)" ao lado | Novo (1.4) |
 
-O **saldo** (`CoinBalance`) é uma pílula de 40 dp de altura com a moeda de `coin.size.balance`, o número em `font.card-title` com algarismos tabulares, fundo `color.surface-variant`, contorno `cosmicTokens.color.sheetBorder` e raio igual à metade da altura. Aparece no topo do Cosmos e das Conquistas e tem rótulo acessível "N estrelas disponíveis". A moeda é decorativa: o valor sempre está escrito ao lado.
+O **saldo** (`CoinBalance`) é uma pílula de 40 dp de altura com a moeda de `coin.size.balance`, o número em `font.card-title` com algarismos tabulares, fundo `color.surface-variant`, contorno `cosmicTokens.color.sheetBorder` e raio igual à metade da altura. Aparece no topo do Cosmos e das Conquistas e tem rótulo acessível "Poeira estelar: N". A moeda é decorativa: o valor sempre está escrito ao lado.
 
 #### Cores de categoria (1.4)
 

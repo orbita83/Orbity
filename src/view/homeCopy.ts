@@ -29,18 +29,14 @@ export const HOME_COPY = {
   "focus.resume": "Retomar foco",
   "focus.blocked": "Para iniciar o foco, crie uma tarefa ou rotina primeiro.",
   "progress.title": "Seu progresso",
-  "starEarned.notice": "Você conquistou uma nova estrela no seu cosmos hoje.",
-  "progress.starEarnedToday": "A estrela de hoje já está no seu cosmos.",
-  "progress.starInvite": "Conclua uma atividade e ganhe a estrela de hoje.",
+  "starEarned.notice": "Você ganhou poeira estelar pelo estudo de hoje.",
+  "progress.starEarnedToday": "A poeira estelar de hoje já é sua.",
+  "progress.starInvite": "Conclua uma atividade e ganhe a poeira estelar de hoje.",
   "progress.allDone": "Tudo concluído por hoje.",
   "progress.empty": "Crie uma tarefa ou rotina para começar.",
   "progress.value": "{completed} de {total} atividades concluídas",
   "progress.percent": "{percent}%",
-  "stars.unit.one": "estrela",
-  "stars.unit.other": "estrelas",
   "stars.constellation": "{name} {lit}/{total}",
-  "stars.balanceName": "Poeira estelar",
-  "stars.balance": "Poeira estelar: {balance}",
   "stars.label": "{balance}. {name}: {lit} de {total} estrelas acesas para liberar {planet}. Abrir Cosmos",
   "stars.loading": "Carregando sua poeira estelar. Abrir Cosmos",
   "achievements.title": "Conquistas",
@@ -48,7 +44,7 @@ export const HOME_COPY = {
   "achievements.next": "Próxima: {title} · {current}/{target}",
   "achievements.allDone": "Todas alcançadas",
   "achievements.label": "Conquistas: {unlocked} de {total} alcançadas. {pending}{next}. Abrir conquistas",
-  "achievements.labelPending": "{count} {unit} para coletar. ",
+  "achievements.labelPending": "{amount} para coletar. ",
   "achievements.pending": "+{count}",
   "achievements.labelNext": "Próxima, {title}, {progress}",
   "achievements.progress": "{current} de {target}",
@@ -83,10 +79,6 @@ export function formatCopy(key: HomeCopyKey, values: Record<string, string | num
 
 export function streakUnit(days: number): string {
   return HOME_COPY[days === 1 ? "streak.unit.one" : "streak.unit.other"];
-}
-
-export function starsUnit(count: number): string {
-  return HOME_COPY[count === 1 ? "stars.unit.one" : "stars.unit.other"];
 }
 
 const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];

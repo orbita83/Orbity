@@ -1,3 +1,5 @@
+import { formatStardust } from "./stardustCopy";
+
 /** Textos do Cosmos. Na tela, o mínimo; os detalhes ficam nos rótulos acessíveis. */
 export const COSMOS_COPY = {
   hintLabel: "Dica",
@@ -26,18 +28,18 @@ export const COSMOS_COPY = {
   unlocked: (planet: string) => `Planeta revelado: ${planet}!`,
   guideStarTitle: "Acenda sua primeira estrela",
   guideStarBody:
-    "Conclua tarefas e sessões de foco para ganhar estrelas. Depois toque numa estrela do mapa e em Acender.",
+    "Conclua tarefas e sessões de foco para ganhar poeira estelar. Depois toque numa estrela do mapa e em Acender.",
   guidePlanetTitle: "Planeta bloqueado",
   guidePlanetBody: (name: string, missing: number) =>
     `Acenda as estrelas de ${name}, logo abaixo, para revelar este planeta. Faltam ${stars(missing)}.`,
-  guideCoinsTitle: "Faltam moedas",
-  guideCoinsBody: "Conclua tarefas e sessões de foco para ganhar moedas. Toque na nave para ver como funciona.",
+  guideCoinsTitle: "Falta poeira estelar",
+  guideCoinsBody: "Conclua tarefas e sessões de foco para ganhar poeira estelar. Toque na nave para ver como funciona.",
   ship: "Abrir tutorial: como revelar planetas",
   tutorialTitle: "Como revelar planetas",
   tutorialSteps: [
-    { title: "Ganhe moedas", body: "Conclua tarefas e sessões de foco." },
+    { title: "Ganhe poeira estelar", body: "Conclua tarefas e sessões de foco." },
     { title: "Escolha uma estrela", body: "Toque nela para ver o preço." },
-    { title: "Acenda", body: "Use suas moedas no botão Acender." },
+    { title: "Acenda", body: "Use sua poeira estelar no botão Acender." },
     { title: "Revele o planeta", body: "Acenda todas as estrelas para revelar e equipar o planeta." },
   ],
   tutorialStep: (step: number, total: number) => `Passo ${step} de ${total}`,
@@ -56,10 +58,10 @@ export const cosmosA11y = {
   progress: (lit: number, total: number, planet: string) =>
     `${lit} de ${total} estrelas acesas para liberar ${planet}`,
   star: (name: string, lit: boolean, cost: number) =>
-    lit ? `${name}, acesa` : `${name}, apagada, custa ${stars(cost)}`,
-  light: (name: string, cost: number) => `Acender ${stars(cost)} em ${name}`,
-  missing: (name: string, missing: number) => `Faltam ${stars(missing)} para acender ${name}`,
-  bonus: (bonus: number) => `Bônus ao completar: ${stars(bonus)}`,
+    lit ? `${name}, acesa` : `${name}, apagada, custa ${formatStardust(cost)}`,
+  light: (name: string, cost: number) => `Acender ${formatStardust(cost)} em ${name}`,
+  missing: (name: string, missing: number) => `Faltam ${formatStardust(missing)} para acender ${name}`,
+  bonus: (bonus: number) => `Bônus ao completar: ${formatStardust(bonus)}`,
   shopButton: (done: number, total: number) =>
     `Abrir meus astros, ${done} de ${total} planetas desbloqueados`,
   shopCard: (name: string, planet: string, lit: number, total: number) =>

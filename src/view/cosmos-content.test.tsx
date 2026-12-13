@@ -78,7 +78,7 @@ describe("CosmosContent", () => {
       equipped: "default-observatory",
     });
     expect(screen.getByRole("header", { name: "Cosmos" })).toBeTruthy();
-    expect(screen.getByLabelText("100 estrelas disponíveis")).toBeTruthy();
+    expect(screen.getByLabelText("Poeira estelar: 100")).toBeTruthy();
     expect(screen.getByText("100")).toBeTruthy();
     expect(screen.queryByText(/★ 100/)).toBeNull();
 
@@ -87,14 +87,14 @@ describe("CosmosContent", () => {
       lit: [],
       equipped: "default-observatory",
     });
-    expect(screen.getByLabelText("1 estrela disponível")).toBeTruthy();
+    expect(screen.getByLabelText("Poeira estelar: 1")).toBeTruthy();
 
     await renderCosmos({
       balance: 0,
       lit: [],
       equipped: "default-observatory",
     });
-    expect(screen.getByLabelText("0 estrelas disponíveis")).toBeTruthy();
+    expect(screen.getByLabelText("Poeira estelar: 0")).toBeTruthy();
   });
 
   it("exibe Carregando saldo… enquanto snapshot é null", async () => {
@@ -126,7 +126,7 @@ describe("CosmosContent", () => {
 
     await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-1", HIDDEN));
     await fireEvent.press(
-      screen.getByRole("button", { name: /Acender 2 estrelas em Vega/ }),
+      screen.getByRole("button", { name: /Acender 2 de poeira estelar em Vega/ }),
     );
     expect(purchase).toHaveBeenCalledTimes(1);
     expect(
@@ -147,7 +147,7 @@ describe("CosmosContent", () => {
 
     await fireEvent.press(screen.getByTestId("constellation-star-hit-cyg-1", HIDDEN));
     await fireEvent.press(
-      screen.getByRole("button", { name: /Acender 2 estrelas em Deneb/ }),
+      screen.getByRole("button", { name: /Acender 2 de poeira estelar em Deneb/ }),
     );
     expect(
       screen.getByTestId("constellation-ignition-cyg-1", {
@@ -180,7 +180,7 @@ describe("CosmosContent", () => {
 
     await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-1", HIDDEN));
     await fireEvent.press(
-      screen.getByRole("button", { name: /Acender 2 estrelas em Vega/ }),
+      screen.getByRole("button", { name: /Acender 2 de poeira estelar em Vega/ }),
     );
     expect(purchase).toHaveBeenCalledTimes(1);
     expect(
@@ -209,7 +209,7 @@ describe("CosmosContent", () => {
 
     await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-5", HIDDEN));
     await fireEvent.press(
-      screen.getByRole("button", { name: /Acender 3 estrelas em Sulafat/ }),
+      screen.getByRole("button", { name: /Acender 3 de poeira estelar em Sulafat/ }),
     );
     expect(purchase).toHaveBeenCalledWith("lyra-5", "Sulafat está acesa.");
   });
@@ -220,7 +220,7 @@ describe("CosmosContent", () => {
       screen.getByRole("progressbar", { name: "2 de 5 estrelas acesas para liberar Cristais de Lyra" }),
     ).toBeTruthy();
     expect(screen.getByText("2/5")).toBeTruthy();
-    expect(screen.getByLabelText("Bônus ao completar: 4 estrelas")).toBeTruthy();
+    expect(screen.getByLabelText("Bônus ao completar: 4 de poeira estelar")).toBeTruthy();
     expect(screen.queryByText(/Complete Lyra/)).toBeNull();
     expect(screen.getByLabelText("Dica: Toque numa estrela para ver o custo")).toBeTruthy();
 
@@ -322,7 +322,7 @@ describe("CosmosContent", () => {
     const view = await render(shopCosmos(withLit(lyraStars.slice(0, 4)), purchase));
     await act(async () => undefined);
     await fireEvent.press(screen.getByRole("button", { name: /^Sulafat, apagada/ }));
-    await fireEvent.press(screen.getByRole("button", { name: /Acender 3 estrelas em Sulafat/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /Acender 3 de poeira estelar em Sulafat/ }));
     await view.rerender(shopCosmos(withLit(lyraStars), purchase));
 
     // Durante a ignição o cadeado continua fechado.
@@ -344,7 +344,7 @@ describe("CosmosContent", () => {
     const view = await render(shopCosmos(withLit(lyraStars.slice(0, 4)), purchase));
     await act(async () => undefined);
     await fireEvent.press(screen.getByRole("button", { name: /^Sulafat, apagada/ }));
-    await fireEvent.press(screen.getByRole("button", { name: /Acender 3 estrelas em Sulafat/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /Acender 3 de poeira estelar em Sulafat/ }));
     await view.rerender(shopCosmos(withLit(lyraStars), purchase));
 
     expect(screen.getByText("Planeta revelado: Cristais de Lyra!")).toBeTruthy();
@@ -358,9 +358,9 @@ describe("CosmosContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Fechar orientação" }));
 
     await fireEvent.press(screen.getByRole("button", { name: /^Sheliak, apagada/ }));
-    await fireEvent.press(screen.getByRole("button", { name: /Faltam \d+ estrelas? para acender Sheliak/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /Faltam \d+ de poeira estelar para acender Sheliak/ }));
     expect(screen.getByTestId("cosmos-guide-demo-coins", HIDDEN)).toBeTruthy();
-    expect(screen.getByLabelText(/^Faltam moedas\. Conclua tarefas.*Toque na nave/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Falta poeira estelar\. Conclua tarefas.*Toque na nave/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Abrir tutorial: como revelar planetas" })).toBeTruthy();
   });
 
@@ -371,7 +371,7 @@ describe("CosmosContent", () => {
 
     await fireEvent.press(ship()!);
     expect(screen.getByRole("header", { name: "Como revelar planetas" })).toBeTruthy();
-    expect(screen.getByLabelText(/^Passo 1 de 4\. Ganhe moedas/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Passo 1 de 4\. Ganhe poeira estelar/)).toBeTruthy();
     expect(ship()).toBeNull();
     // A orientação some ao abrir o tutorial.
     expect(screen.queryByRole("button", { name: "Fechar orientação" })).toBeNull();
@@ -382,7 +382,7 @@ describe("CosmosContent", () => {
 
     // Travar de novo (tocar em "Faltam") traz a nave de volta.
     await fireEvent.press(screen.getByRole("button", { name: /^Vega, apagada/ }));
-    await fireEvent.press(screen.getByRole("button", { name: /Faltam \d+ estrelas? para acender Vega/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /Faltam \d+ de poeira estelar para acender Vega/ }));
     expect(ship()).toBeTruthy();
   });
 

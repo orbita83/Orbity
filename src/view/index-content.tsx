@@ -18,7 +18,8 @@ import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
 import { StrikeText } from "./components/StrikeText";
 import { StreakWeekCard } from "./components/StreakWeekCard";
-import { HOME_COPY, formatCopy, formatHomeDate, greetingFor, starsUnit } from "./homeCopy";
+import { HOME_COPY, formatCopy, formatHomeDate, greetingFor } from "./homeCopy";
+import { STARDUST_NAME, formatStardust, formatStardustBalance } from "./stardustCopy";
 import { coinTokens, cosmicBorders, cosmicColors, cosmicGradientStops, cosmicGradients, themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
@@ -134,7 +135,7 @@ const CoinTile = ({
   reduceMotion: boolean;
   onPress?: () => void;
 }) => {
-  const balanceText = formatCopy("stars.balance", { balance: balance ?? 0 });
+  const balanceText = formatStardustBalance(balance ?? 0);
   // Enquanto o saldo carrega, a tela mostra "–" e o leitor de tela diz que está carregando, não "0".
   const label =
     balance === null
@@ -182,7 +183,7 @@ const CoinTile = ({
         </Animated.Text>
       </View>
       <Text allowFontScaling style={styles.tileUnit}>
-        {HOME_COPY["stars.balanceName"]}
+        {STARDUST_NAME}
       </Text>
       {constellation ? (
         <View style={[styles.tileFootRow, styles.tileFootEnd]}>
@@ -247,8 +248,7 @@ const TrophyTile = ({
           : HOME_COPY["achievements.allDone"],
         pending: achievements.pendingStars
           ? formatCopy("achievements.labelPending", {
-              count: achievements.pendingStars,
-              unit: starsUnit(achievements.pendingStars),
+              amount: formatStardust(achievements.pendingStars),
             })
           : "",
       })

@@ -132,7 +132,7 @@ export const ROUTINES_COPY = {
   "delete.title": "Excluir a rotina {name}?",
   "delete.message.one": "Ela sai da sua lista e não aparece mais nos próximos dias. A tarefa dela também será excluída.",
   "delete.message.other": "Ela sai da sua lista e não aparece mais nos próximos dias. As {n} tarefas dela também serão excluídas.",
-  "delete.note": "Sua sequência, suas estrelas e suas conquistas continuam do mesmo jeito.",
+  "delete.note": "Sua sequência, sua poeira estelar e suas conquistas continuam do mesmo jeito.",
   "delete.cancel": "Manter rotina",
   "delete.confirm": "Excluir rotina",
 } as const;

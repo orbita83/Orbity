@@ -8,7 +8,7 @@ Referências locais: [toast-conquista.md](toast-conquista.md), [snackbar.md](sna
 
 - **Primeira estrela (`star`):** ao abrir a aba Cosmos sem nenhuma estrela acesa, depois de o saldo carregar. Volta a cada abertura até a primeira estrela ser acesa.
 - **Planeta bloqueado (`planet`):** a cada escolha, no pop-up "Meus astros", de um planeta cuja constelação ainda não está completa.
-- **Faltam moedas (`coins`):** a cada toque no botão "Faltam N" (o botão de acender sem saldo, que fica suave mas tocável). Junto com ele, a [nave de ajuda](nave-ajuda.md) entra no mapa, e a instrução convida a tocar nela.
+- **Falta poeira estelar (`coins`):** a cada toque no botão "Faltam N" (o botão de acender sem saldo, que fica suave mas tocável). Junto com ele, a [nave de ajuda](nave-ajuda.md) entra no mapa, e a instrução convida a tocar nela.
 
 ## Quando não usar
 
@@ -24,7 +24,7 @@ Referências locais: [toast-conquista.md](toast-conquista.md), [snackbar.md](sna
    - `planet`: a miniatura esmaecida do planeta com o selo de cadeado; o dedo toca, o cadeado some e o planeta acende, como acontece ao acender a última estrela.
    - `coins`: o check de tarefa vazio; o dedo toca e ele vira uma moeda.
    - Cada volta dura `motion.guide.loop`.
-4. Título em `font.label` e `color.focus`: "Acenda sua primeira estrela", "Planeta bloqueado" ou "Faltam moedas".
+4. Título em `font.label` e `color.focus`: "Acenda sua primeira estrela", "Planeta bloqueado" ou "Falta poeira estelar".
 5. Instrução em `font.caption` e `color.on-surface`, sem limite de linhas. No planeta, diz qual constelação acender e quantas estrelas faltam.
 6. Botão "Fechar" (`close`), alvo `target.min-size`.
 
