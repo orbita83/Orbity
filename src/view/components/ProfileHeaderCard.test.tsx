@@ -2,7 +2,14 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { EDIT_LABEL, EMPTY_NAME_PROMPT, ProfileHeaderCard } from "./ProfileHeaderCard";
 
+let mockLargeText = false;
+jest.mock("../theme/useLargeText", () => ({ useLargeText: () => mockLargeText }));
+
 describe("ProfileHeaderCard", () => {
+  afterEach(() => {
+    mockLargeText = false;
+  });
+
   it("deve renderizar o nome do estudante e sua inicial no avatar", async () => {
     // Act
     await render(<ProfileHeaderCard name="Alex Silva" />);
@@ -65,5 +72,23 @@ describe("ProfileHeaderCard", () => {
 
     // Assert
     expect(onEditMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("com a fonte grande, leva \"Editar\" para baixo do subtítulo e deixa a largura para o nome (#418)", async () => {
+    mockLargeText = true;
+    await render(<ProfileHeaderCard name="Alex Silva" subtitle="Explorando Observatório de Índigo" />);
+
+    const subtitle = screen.getByText("Explorando Observatório de Índigo");
+    const edit = screen.getByText(EDIT_LABEL, { includeHiddenElements: true });
+    // O "Editar" passa a ficar na mesma coluna do nome e do subtítulo.
+    expect(edit.parent?.parent).toBe(subtitle.parent);
+  });
+
+  it("com a fonte normal, mantém \"Editar\" à direita, fora da coluna do texto", async () => {
+    await render(<ProfileHeaderCard name="Alex Silva" subtitle="Explorando Observatório de Índigo" />);
+
+    const subtitle = screen.getByText("Explorando Observatório de Índigo");
+    const edit = screen.getByText(EDIT_LABEL, { includeHiddenElements: true });
+    expect(edit.parent?.parent).not.toBe(subtitle.parent);
   });
 });

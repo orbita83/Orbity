@@ -92,6 +92,7 @@
 | `target.min-size`| 48 dp     | Área mínima de controles interativos| Herdado  |
 | `focus.ring-width` | 2 dp    | Espessura do indicador de foco      | Herdado  |
 | `focus.ring-offset`| 2 dp    | Distância entre foco e componente   | Herdado  |
+| `text.large-scale` | 1,5 (150%) | Escala de fonte do sistema a partir da qual linhas com vários elementos empilham (`useLargeText`) | Novo (1.4, #418) |
 | `size.progress-height` | 20 dp | Altura da barra de progresso        | Novo (1.2) |
 | `size.handle-width` / `size.handle-height` | 40 × 4 dp | Alça do painel deslizante (1.2; antes 40 × 5, fora da grade) | Novo (1.2) |
 | `size.selection-mark` | 28 dp (✓ de 18 dp) | Marca de seleção dos cards | Novo (1.4) |

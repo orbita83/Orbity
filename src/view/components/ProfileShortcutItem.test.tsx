@@ -2,6 +2,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ProfileShortcutItem } from "./ProfileShortcutItem";
 import { themes } from "../theme/tokens";
 
+let mockLargeText = false;
+jest.mock("../theme/useLargeText", () => ({ useLargeText: () => mockLargeText }));
+
 const shortcutProps = {
   title: "Conquistas",
   description: "Acompanhe suas conquistas",
@@ -19,6 +22,10 @@ const createTouchEvent = () => ({
 });
 
 describe("ProfileShortcutItem", () => {
+  afterEach(() => {
+    mockLargeText = false;
+  });
+
   it("expõe o atalho como link com título, descrição lida pelo leitor de tela e alvo mínimo", async () => {
     await render(<ProfileShortcutItem {...shortcutProps} />);
     const link = screen.getByRole("link", { name: "Conquistas" });
@@ -108,5 +115,20 @@ describe("ProfileShortcutItem", () => {
     await render(<ProfileShortcutItem {...shortcutProps} loading />);
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByLabelText("Carregando atalho Conquistas").props.accessibilityState.busy).toBe(true);
+  });
+
+  it("com a fonte grande, põe o resumo embaixo do título (#418)", async () => {
+    mockLargeText = true;
+    await render(<ProfileShortcutItem {...shortcutProps} value="5 de 17" />);
+
+    expect(screen.getByText("Conquistas").parent).toHaveStyle({ flexDirection: "column" });
+    expect(screen.getByText("5 de 17")).toHaveStyle({ textAlign: "left" });
+  });
+
+  it("com a fonte normal, deixa o resumo à direita do título", async () => {
+    await render(<ProfileShortcutItem {...shortcutProps} value="5 de 17" />);
+
+    expect(screen.getByText("Conquistas").parent).toHaveStyle({ flexDirection: "row" });
+    expect(screen.getByText("5 de 17")).toHaveStyle({ textAlign: "right" });
   });
 });

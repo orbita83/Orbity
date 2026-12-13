@@ -4,6 +4,7 @@ import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { RingedPlanetIcon } from "./RingedPlanetIcon";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes, type OrbityTheme } from "../theme/tokens";
+import { useLargeText } from "../theme/useLargeText";
 import { useReduceMotion } from "../theme/useReduceMotion";
 
 export type ProfileCosmosSummary = {
@@ -28,6 +29,7 @@ export type ProfileCosmosCardProps = {
 export const ProfileCosmosCard = ({ cosmos, onPress, theme = themes.cosmic }: ProfileCosmosCardProps) => {
   const [focused, setFocused] = useState(false);
   const reduceMotion = useReduceMotion();
+  const largeText = useLargeText();
   const styles = createStyles(theme);
   const { worldName, constellationName, constellationLit, constellationTotal } = cosmos;
   const progress = `${constellationName} ${constellationLit}/${constellationTotal}`;
@@ -46,7 +48,8 @@ export const ProfileCosmosCard = ({ cosmos, onPress, theme = themes.cosmic }: Pr
         {({ pressed }) => (
           <View style={[styles.card, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}>
             <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
-            <RingedPlanetIcon size={theme.achievement.size} />
+            {/* O planeta é decorativo: com a fonte grande, sai para o nome do planeta caber sem partir. */}
+            {largeText ? null : <RingedPlanetIcon size={theme.achievement.size} />}
             <View style={styles.texts}>
               <Text allowFontScaling style={styles.overline}>
                 Seu cosmos

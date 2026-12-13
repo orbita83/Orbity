@@ -247,6 +247,7 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 
 - **Faça:** Enfatize o esforço acumulado (sequência, conquistas, horas e estrelas), com tom encorajador.
 - **Faça:** Deixe o nome, os números e os rótulos quebrarem linha com o texto ampliado; não use `numberOfLines` nem `adjustsFontSizeToFit` aqui.
+- **Faça:** A partir de `text.large-scale` (150%), empilhe: "Editar" desce para baixo do subtítulo, Sua jornada vira uma coluna, o resumo dos atalhos desce para baixo do título e o planeta decorativo de Seu cosmos sai ([06-acessibilidade.md](06-acessibilidade.md#texto-ampliado-wcag-144-e-material-3)).
 - **Faça:** Sem movimento reduzido, os cartões tocáveis usam o pressionado do ODS (opacidade e escala); com ele, só a opacidade.
 - **Evite:** Destaques alarmantes em vermelho ou penalizações visuais caso a sequência de dias seja interrompida.
 - **Evite:** Botão primário para a política de privacidade: ela é um link secundário, não a ação principal da tela.

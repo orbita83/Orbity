@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes, type OrbityTheme } from "../theme/tokens";
+import { useLargeText } from "../theme/useLargeText";
 import { useReduceMotion } from "../theme/useReduceMotion";
 
 export type ProfileHeaderCardProps = {
@@ -33,6 +34,7 @@ export const ProfileHeaderCard = ({
 }: ProfileHeaderCardProps) => {
   const styles = createStyles(theme);
   const reduceMotion = useReduceMotion();
+  const largeText = useLargeText();
   const trimmedName = name.trim();
   const initialLetter = trimmedName.charAt(0).toUpperCase();
   const hasName = initialLetter !== "";
@@ -56,6 +58,15 @@ export const ProfileHeaderCard = ({
   }
 
   // O rótulo termina com o "Editar" visível (WCAG 2.5.3): quem usa comando de voz diz "Editar".
+  const editPill = (
+    <View style={styles.edit} importantForAccessibility="no-hide-descendants" aria-hidden>
+      <MaterialSymbol name="edit" color={theme.color.focus} size={theme.space.lg - theme.primitive["space-4"]} />
+      <Text allowFontScaling style={styles.editLabel}>
+        {EDIT_LABEL}
+      </Text>
+    </View>
+  );
+
   const label = [hasName ? trimmedName : EMPTY_NAME_PROMPT, subtitle, `${EDIT_LABEL} nome`].filter(Boolean).join(". ");
 
   return (
@@ -86,13 +97,10 @@ export const ProfileHeaderCard = ({
             {subtitle}
           </Text>
         ) : null}
+        {/* Com a fonte grande, "Editar" desce para baixo do texto e o nome usa a largura toda. */}
+        {largeText ? editPill : null}
       </View>
-      <View style={styles.edit} importantForAccessibility="no-hide-descendants" aria-hidden>
-        <MaterialSymbol name="edit" color={theme.color.focus} size={theme.space.lg - theme.primitive["space-4"]} />
-        <Text allowFontScaling style={styles.editLabel}>
-          {EDIT_LABEL}
-        </Text>
-      </View>
+      {largeText ? null : editPill}
     </Pressable>
   );
 };
@@ -112,6 +120,7 @@ const createStyles = (theme: OrbityTheme) =>
       overflow: "hidden",
     },
     avatar: {
+      alignSelf: "flex-start",
       width: theme.achievement.size,
       height: theme.achievement.size,
       borderRadius: theme.achievement.size / 2,
@@ -127,6 +136,7 @@ const createStyles = (theme: OrbityTheme) =>
     subtitle: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
     // "Editar" visível: a pílula é parte do alvo do cartão, não um segundo botão.
     edit: {
+      alignSelf: "flex-start",
       flexDirection: "row",
       alignItems: "center",
       gap: theme.primitive["space-4"],

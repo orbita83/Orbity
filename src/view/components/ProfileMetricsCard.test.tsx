@@ -3,6 +3,9 @@ import { StyleSheet } from "react-native";
 import { ProfileMetricsCard, type ProfileMetrics } from "./ProfileMetricsCard";
 import { cosmicBorders, themes } from "../theme/tokens";
 
+let mockLargeText = false;
+jest.mock("../theme/useLargeText", () => ({ useLargeText: () => mockLargeText }));
+
 const theme = themes.cosmic;
 
 const metricsOf = (overrides: Partial<ProfileMetrics> = {}): ProfileMetrics => ({
@@ -15,6 +18,10 @@ const metricsOf = (overrides: Partial<ProfileMetrics> = {}): ProfileMetrics => (
 });
 
 describe("ProfileMetricsCard", () => {
+  afterEach(() => {
+    mockLargeText = false;
+  });
+
   it("mostra o título Sua jornada e quatro quadros em grade 2 × 2 (#379)", async () => {
     await render(<ProfileMetricsCard metrics={metricsOf()} loading={false} />);
 
@@ -87,5 +94,18 @@ describe("ProfileMetricsCard", () => {
     expect(skeleton.props.accessibilityState.busy).toBe(true);
     expect(screen.queryByText(/indisponíveis/)).toBeNull();
     expect(screen.queryByRole("header", { name: "Sua jornada" })).toBeNull();
+  });
+
+  it("com a fonte grande, mostra um quadro por linha para a unidade não partir (#418)", async () => {
+    mockLargeText = true;
+    await render(<ProfileMetricsCard metrics={metricsOf()} loading={false} />);
+
+    expect(screen.getByLabelText("2 de 17 conquistas")).toHaveStyle({ flexBasis: "100%" });
+  });
+
+  it("com a fonte normal, mantém dois quadros por linha", async () => {
+    await render(<ProfileMetricsCard metrics={metricsOf()} loading={false} />);
+
+    expect(screen.getByLabelText("2 de 17 conquistas")).toHaveStyle({ flexBasis: "40%" });
   });
 });

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes, type OrbityTheme } from "../theme/tokens";
+import { useLargeText } from "../theme/useLargeText";
 import { useReduceMotion } from "../theme/useReduceMotion";
 
 export type ProfileShortcutItemProps = {
@@ -53,6 +54,7 @@ const ProfileShortcutLink = ({
 }: Omit<ProfileShortcutItemProps, "loading">) => {
   const [focused, setFocused] = useState(false);
   const reduceMotion = useReduceMotion();
+  const largeText = useLargeText();
   const styles = createStyles(theme);
   return (
     <View style={[styles.focusRing, focused && styles.focused]}>
@@ -73,14 +75,17 @@ const ProfileShortcutLink = ({
             <View style={styles.tile} accessible={false} importantForAccessibility="no-hide-descendants">
               <MaterialSymbol name={icon} filled color={theme.color.focus} size={theme.navbar.iconSize} />
             </View>
-            <Text allowFontScaling style={styles.title}>
-              {title}
-            </Text>
-            {value ? (
-              <Text allowFontScaling style={styles.value}>
-                {value}
+            {/* Com a fonte grande, o resumo desce para baixo do título, que fica com a largura toda. */}
+            <View style={[styles.content, largeText ? styles.contentStacked : styles.contentRow]}>
+              <Text allowFontScaling style={styles.title}>
+                {title}
               </Text>
-            ) : null}
+              {value ? (
+                <Text allowFontScaling style={[styles.value, largeText && styles.valueStacked]}>
+                  {value}
+                </Text>
+              ) : null}
+            </View>
             <MaterialSymbol
               name={external ? "open_in_new" : "chevron_right"}
               color={cosmicColors.inactive}
@@ -120,9 +125,12 @@ const createStyles = (theme: OrbityTheme) =>
       borderColor: cosmicBorders.sheet,
       backgroundColor: theme.color["action-subtle"],
     },
-    content: { flex: 1, minWidth: 0 },
-    title: { ...theme.font["card-title"], color: theme.color["on-surface"], flex: 1, minWidth: 0 },
-    value: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"], flexShrink: 1, textAlign: "right" },
+    content: { flex: 1, minWidth: 0, gap: theme.primitive["space-4"] },
+    contentRow: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+    contentStacked: { flexDirection: "column" },
+    title: { ...theme.font["card-title"], color: theme.color["on-surface"], flexShrink: 1 },
+    value: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"], flex: 1, textAlign: "right" },
+    valueStacked: { flex: 0, textAlign: "left" },
     // Contorno de foco de 2 dp afastado 2 dp do card (06-acessibilidade.md).
     focusRing: {
       borderWidth: theme.focus.ringWidth,

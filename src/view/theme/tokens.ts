@@ -152,6 +152,9 @@ export const effectTokens = {
 export const accessibilityTokens = {
   target: { minSize: 48 },
   focus: { ringWidth: 2, ringOffset: 2 },
+  // Escala de fonte do sistema (150%) a partir da qual linhas com vários elementos empilham, para o texto
+  // quebrar entre palavras e não no meio delas (06-acessibilidade.md, Texto ampliado; #418).
+  text: { largeScale: 1.5 },
 } as const;
 
 // Versão 1.2: destaque vem de superfície, borda e cor sólida; só o planeta usa brilho.

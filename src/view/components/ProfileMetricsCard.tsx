@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes, type OrbityTheme } from "../theme/tokens";
+import { useLargeText } from "../theme/useLargeText";
 
 export type ProfileMetrics = {
   readonly streakDays: number;
@@ -61,6 +62,8 @@ const valueOf = (metrics: ProfileMetrics, key: MetricDefinition["key"]): number 
  */
 export const ProfileMetricsCard = ({ metrics, loading, theme = themes.cosmic }: ProfileMetricsCardProps) => {
   const styles = createStyles(theme);
+  // Com a fonte grande, um quadro por linha: a unidade ("conquistas") cabe sem partir a palavra.
+  const tileStyle = [styles.tile, useLargeText() && styles.tileFull];
 
   if (loading) {
     return (
@@ -73,7 +76,7 @@ export const ProfileMetricsCard = ({ metrics, loading, theme = themes.cosmic }: 
         <View style={styles.titleSkeleton} />
         <View style={styles.grid} importantForAccessibility="no-hide-descendants" aria-hidden>
           {METRICS.map((metric) => (
-            <View key={metric.key} style={styles.tile}>
+            <View key={metric.key} style={tileStyle}>
               <View style={styles.iconSkeleton} />
               <View style={styles.valueSkeleton} />
               <View style={styles.labelSkeleton} />
@@ -98,7 +101,7 @@ export const ProfileMetricsCard = ({ metrics, loading, theme = themes.cosmic }: 
               const ofTotal = metric.key === "achievements" ? metrics.achievementsTotal : null;
               const spoken = ofTotal === null ? `${format(value)} ${unit}` : `${format(value)} de ${format(ofTotal)} ${metric.other}`;
               return (
-                <View key={metric.key} style={styles.tile} accessible accessibilityLabel={spoken}>
+                <View key={metric.key} style={tileStyle} accessible accessibilityLabel={spoken}>
                   <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
                   <View style={styles.valueRow}>
                     <MaterialSymbol
@@ -152,6 +155,7 @@ const createStyles = (theme: OrbityTheme) =>
       backgroundColor: cosmicColors.card,
       overflow: "hidden",
     },
+    tileFull: { flexBasis: "100%" },
     iconSkeleton: {
       width: theme.navbar.iconSize,
       height: theme.navbar.iconSize,

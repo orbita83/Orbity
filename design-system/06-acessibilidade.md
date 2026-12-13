@@ -235,6 +235,7 @@ A interface do Orbity é flexível e se adapta às necessidades sensoriais e cog
   - Não utilizar alturas fixas (`height`) rígidas em elementos que contenham texto (`font.title`, `font.body`, `font.label`).
   - Utilizar `minHeight`, permitindo que o container cresça verticalmente para acomodar quebras de linha adicionais.
   - Prover rolagem vertical (`ScrollView`) em todas as telas com formulários ou listas para evitar que o conteúdo excedente seja cortado.
+- **Linhas com vários elementos (1.4, #418):** a partir de `text.large-scale` (150% da fonte do sistema), avatar, ícone, resumo e seta não disputam a largura com o texto. O hook `useLargeText` (`src/view/theme/useLargeText.ts`) avisa o componente, que empilha (o resumo desce para baixo do título, a grade vira uma coluna) ou tira o que é só decorativo. Assim o texto quebra entre palavras, nunca no meio delas. Primeiro uso: o Perfil em Configurações. (Novo)
 - **Controle de truncamento:** Textos com `numberOfLines` e reticências devem ser restritos a prévias resumidas que permitam expansão através de toque ou navegação para detalhe, nunca sendo aplicados a instruções críticas, botões ou mensagens de erro. (Adaptado)
 
 ### Redução de movimento (WCAG 2.3.3 e Material 3)

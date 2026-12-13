@@ -2,6 +2,15 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ProfileCosmosCard } from "./ProfileCosmosCard";
 import { cosmicColors, themes } from "../theme/tokens";
 
+let mockLargeText = false;
+jest.mock("../theme/useLargeText", () => ({ useLargeText: () => mockLargeText }));
+jest.mock("./RingedPlanetIcon", () => ({
+  RingedPlanetIcon: () => {
+    const { View } = jest.requireActual<typeof import("react-native")>("react-native");
+    return <View testID="ringed-planet" />;
+  },
+}));
+
 const theme = themes.cosmic;
 const cosmos = { worldName: "Observatório de Índigo", constellationName: "Lyra", constellationLit: 3, constellationTotal: 5 };
 const LABEL = "Seu cosmos: Observatório de Índigo. Constelação Lyra, 3 de 5 estrelas";
@@ -13,6 +22,22 @@ const createTouchEvent = () => ({
 });
 
 describe("ProfileCosmosCard", () => {
+  afterEach(() => {
+    mockLargeText = false;
+  });
+
+  it("com a fonte grande, tira o planeta decorativo para o nome caber (#418)", async () => {
+    mockLargeText = true;
+    await render(<ProfileCosmosCard cosmos={cosmos} onPress={() => {}} />);
+    expect(screen.queryByTestId("ringed-planet", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText("Observatório de Índigo")).toBeTruthy();
+  });
+
+  it("com a fonte normal, mostra o planeta", async () => {
+    await render(<ProfileCosmosCard cosmos={cosmos} onPress={() => {}} />);
+    expect(screen.getByTestId("ringed-planet", { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it("é um link para o Cosmos com o planeta e a constelação no rótulo", async () => {
     const onPress = jest.fn();
     await render(<ProfileCosmosCard cosmos={cosmos} onPress={onPress} />);

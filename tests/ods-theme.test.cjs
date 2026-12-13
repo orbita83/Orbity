@@ -172,6 +172,12 @@ console.log('Métricas, atalhos e foco do perfil nos três temas: OK');
 
 // ODS 1.4: moeda, cores de categoria e reflexo laminado.
 const { coinTokens, categoryColors, CATEGORY_TINT_OPACITY, effectTokens } = moduleExports;
+
+// Texto ampliado (#418): a partir de 150% as linhas do Perfil empilham; fica entre o passo "Maior" (130%)
+// e o máximo do Android (200%), para valer antes de o texto começar a partir palavras.
+const { accessibilityTokens } = moduleExports;
+assert.equal(accessibilityTokens.text.largeScale, 1.5);
+assert.ok(accessibilityTokens.text.largeScale > 1 && accessibilityTokens.text.largeScale <= 2);
 assert.equal(coinTokens.base, cosmicColors.streakFlame);
 assert.equal(coinTokens.light, cosmicColors.streakFlameCore);
 for (const size of Object.values(coinTokens.size)) assert.equal(size % 4, 0, `moeda fora da grade de 4: ${size}`);
