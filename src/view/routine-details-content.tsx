@@ -31,8 +31,8 @@ import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
 
-export type RoutineDetailsScreenContentProps = Omit<RoutineDetailsState, "inactiveNotice"> &
-  Partial<Pick<RoutineDetailsState, "inactiveNotice">> &
+export type RoutineDetailsScreenContentProps = Omit<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine"> &
+  Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine">> &
   Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted" | "reload" | "dismissInactiveNotice"> &
   Partial<Pick<RoutineDetailsActions, "reload" | "dismissInactiveNotice">> & {
     onBack: () => void;
@@ -56,6 +56,7 @@ export const RoutineDetailsScreenContent = ({
   routine,
   completedCount,
   doneToday,
+  suggestCompleteRoutine = false,
   confirmDeleteVisible,
   inactiveNotice = null,
   categories,
@@ -392,6 +393,28 @@ export const RoutineDetailsScreenContent = ({
                   </Text>
                 </View>
               </EnterTransition>
+            ) : suggestCompleteRoutine ? (
+              <EnterTransition variant="fade">
+                <View style={styles.suggestBanner}>
+                  <View style={styles.suggestHeader}>
+                    <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
+                    <Text accessibilityLiveRegion="polite" allowFontScaling style={styles.celebrationText}>
+                      {ROUTINES_COPY["details.suggestComplete.message"]}
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ROUTINES_COPY["details.suggestComplete.action"]}
+                    onPress={completeAll}
+                    style={({ pressed }) => [styles.suggestAction, pressed && styles.pressed]}
+                  >
+                    <MaterialSymbol name="check" color={theme.color["on-surface"]} size={theme.space.md} />
+                    <Text allowFontScaling style={styles.editLabel}>
+                      {ROUTINES_COPY["details.suggestComplete.action"]}
+                    </Text>
+                  </Pressable>
+                </View>
+              </EnterTransition>
             ) : null}
           </View>
 
@@ -587,6 +610,31 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color["action-subtle"],
   },
   celebrationText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
+  suggestBanner: {
+    gap: theme.space.sm,
+    padding: theme.space.md,
+    borderRadius: theme.radius.lg,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color.action,
+    backgroundColor: theme.color["action-subtle"],
+  },
+  suggestHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.md,
+  },
+  suggestAction: {
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.space.sm,
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-control"],
+    backgroundColor: theme.navbar.bg,
+  },
   delete: {
     minHeight: theme.target.minSize,
     flexDirection: "row",

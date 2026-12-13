@@ -132,6 +132,8 @@ export const ROUTINES_COPY = {
   "details.loading": "Carregando a rotina…",
   "details.progress.label": "Tarefas concluídas hoje",
   "details.allDone": "Rotina de hoje concluída. Mais um passo no seu cosmos.",
+  "details.suggestComplete.message": "Todas as tarefas foram marcadas. Quer concluir a rotina de hoje?",
+  "details.suggestComplete.action": "Concluir rotina",
   "details.completeAll": "Marcar como concluída",
   "details.undoAll": "Desmarcar todos",
   "details.delete": "Excluir rotina",

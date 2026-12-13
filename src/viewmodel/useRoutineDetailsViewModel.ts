@@ -35,6 +35,8 @@ export type RoutineDetailsState = {
   routine: RoutineDetails | null;
   completedCount: number;
   doneToday: boolean;
+  /** Todas as tarefas da rotina ativa de hoje foram marcadas, mas a ocorrência ainda está pendente (#494). */
+  suggestCompleteRoutine: boolean;
   confirmDeleteVisible: boolean;
   /** Aviso exibido quando o estudante toca num controle da rotina fora do dia dela (issue #344). */
   inactiveNotice: InactiveRoutineNotice | null;
@@ -451,11 +453,18 @@ export const useRoutineDetailsViewModel = (
     router.navigate("/routines");
   }, []);
 
+  const completedCount = routine?.tasks.filter((task) => task.done).length ?? 0;
+  const doneToday = routine?.doneToday ?? false;
+  const suggestCompleteRoutine = Boolean(
+    routine && routine.activeToday && !doneToday && routine.tasks.length > 0 && completedCount === routine.tasks.length,
+  );
+
   return [
     {
       routine,
-      completedCount: routine?.tasks.filter((task) => task.done).length ?? 0,
-      doneToday: routine?.doneToday ?? false,
+      completedCount,
+      doneToday,
+      suggestCompleteRoutine,
       confirmDeleteVisible,
       inactiveNotice,
       taskDraft: currentDraft?.text ?? null,
