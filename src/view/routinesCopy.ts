@@ -41,7 +41,7 @@ export const ROUTINES_COPY = {
   "card.uncomplete": "Desmarcar rotina {name} hoje",
   "card.hint": "Abre a rotina. Toque longo para selecionar várias rotinas",
   "card.options": "Opções da rotina {name}",
-  "card.options.hint": "Abre o menu com Editar e Excluir",
+  "card.options.hint": "Abre o menu com Editar, Duplicar e Excluir",
   "menu.edit": "Editar",
   "menu.duplicate": "Duplicar",
   "menu.delete": "Excluir",
