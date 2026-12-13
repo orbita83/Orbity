@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { categoryColors, cosmicBorders, cosmicColors, themes, type CategoryHue } from "../theme/tokens";
+import { categoryColors, cosmicColors, themes, type CategoryHue } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     height: theme.target.minSize,
     borderRadius: theme.target.minSize / 2,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
     alignItems: "center",
     justifyContent: "center",

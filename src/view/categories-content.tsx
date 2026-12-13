@@ -297,11 +297,13 @@ export const CategoriesScreenContent = ({
                 disabled={submitting}
                 accessibilityState={{ disabled: submitting }}
                 onPress={closeForm}
-                style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
+                style={styles.secondaryButton}
               >
-                <Text allowFontScaling style={styles.secondaryLabel}>
-                  {CATEGORIES_COPY["form.cancel"]}
-                </Text>
+                {({ pressed }) => (
+                  <Text allowFontScaling style={[styles.secondaryLabel, pressed && styles.pressed]}>
+                    {CATEGORIES_COPY["form.cancel"]}
+                  </Text>
+                )}
               </Pressable>
             </View>
           </View>
@@ -368,7 +370,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   empty: {
@@ -477,7 +479,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   secondaryLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   pressed: { opacity: theme.motion.opacityPressed },

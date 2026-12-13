@@ -1,5 +1,6 @@
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { themes } from "../theme/tokens";
 import { TaskPickerModal } from "./TaskPickerModal";
 import { TextField } from "./TextField";
 
@@ -32,6 +33,9 @@ describe("TaskPickerModal e TextField com seletor", () => {
     expect(screen.getByLabelText("Escolher categoria")).toBeTruthy();
     expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(screen.getByRole("radio", { name: "Programação" }).props.accessibilityState.checked).toBe(true);
+    expect(StyleSheet.flatten(screen.getByRole("radio", { name: "Sem categoria" }).props.style).borderColor).toBe(
+      themes.cosmic.color["border-control"],
+    );
 
     await fireEvent.press(screen.getByRole("radio", { name: "Sem categoria" }));
     expect(onSelect).toHaveBeenCalledWith("");
