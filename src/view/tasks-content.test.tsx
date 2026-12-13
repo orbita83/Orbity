@@ -18,6 +18,7 @@ const listProps = (overrides: Partial<TasksScreenContentProps> = {}): TasksScree
   pendingCount: 3,
   totalCount: 4,
   filter: "all",
+  query: "",
   selectionMode: false,
   selectedIds: [],
   allSelectedPinned: false,
@@ -27,6 +28,7 @@ const listProps = (overrides: Partial<TasksScreenContentProps> = {}): TasksScree
   loading: false,
   errorKey: null,
   selectFilter: jest.fn(),
+  setQuery: jest.fn(),
   toggleCompleted: jest.fn(),
   startSelection: jest.fn(),
   toggleSelected: jest.fn(),
@@ -62,6 +64,27 @@ describe("TasksScreenContent", () => {
 
     await fireEvent.press(screen.getByRole("checkbox", { name: "Concluir tarefa: Estudar para PDM" }));
     expect(props.toggleCompleted).toHaveBeenCalledWith("b");
+  });
+
+  it("#477: busca abaixo do título, com mensagem própria sem resultado, e some na seleção", async () => {
+    const props = listProps();
+    const view = await renderInSafeArea(<TasksScreenContent {...props} />);
+    await fireEvent.changeText(screen.getByLabelText(TASKS_COPY.search), "pdm");
+    expect(props.setQuery).toHaveBeenCalledWith("pdm");
+
+    const show = (overrides: Partial<TasksScreenContentProps>) =>
+      view.rerender(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <TasksScreenContent {...listProps(overrides)} />
+        </SafeAreaProvider>,
+      );
+    await show({ visibleTasks: [], query: "xyz" });
+    expect(screen.getByText(TASKS_COPY["noResults.title"])).toBeTruthy();
+    expect(screen.queryByText(TASKS_COPY["empty.title"])).toBeNull();
+    await show({ visibleTasks: [], totalCount: 0, pendingCount: 0, query: "xyz" });
+    expect(screen.getByText(TASKS_COPY["empty.title"])).toBeTruthy();
+    await show({ selectionMode: true, selectedIds: ["a"] });
+    expect(screen.queryByLabelText(TASKS_COPY.search)).toBeNull();
   });
 
   it("#406: o grupo Concluídas fica fechado no fim, abre pelo cabeçalho e anuncia o estado", async () => {

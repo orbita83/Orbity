@@ -390,6 +390,36 @@ describe("useTasksViewModel", () => {
   });
 });
 
+describe("useTasksViewModel (#477, busca)", () => {
+  it("filtra pelo título sem diferenciar maiúsculas, junto com o filtro e no grupo de concluídas", async () => {
+    const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
+    await act(async () => result.current[1].setQuery(" ESTUDAR PARA PDM "));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["b"]);
+    expect(result.current[0].completedTasks).toEqual([]);
+    // O resumo continua contando todas.
+    expect(result.current[0].totalCount).toBe(PROTOTYPE_TASKS.length);
+
+    await act(async () => result.current[1].setQuery("solid"));
+    expect(result.current[0].visibleTasks).toEqual([]);
+    expect(ids(result.current[0].completedTasks)).toEqual(["d"]);
+    await act(async () => result.current[1].selectFilter("pending"));
+    expect(result.current[0].visibleTasks).toEqual([]);
+    await act(async () => result.current[1].selectFilter("completed"));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["d"]);
+  });
+
+  it("a concluída nesta visita continua no lugar durante a busca, e Selecionar todas vale só para o resultado", async () => {
+    const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
+    await act(async () => result.current[1].setQuery("estudar"));
+    await act(async () => result.current[1].toggleCompleted("b"));
+    expect(ids(result.current[0].visibleTasks)).toContain("b");
+
+    await act(async () => result.current[1].setQuery("pdm"));
+    await act(async () => result.current[1].startSelection("b"));
+    expect(result.current[0].allSelected).toBe(true);
+  });
+});
+
 describe("useTasksViewModel (navegação)", () => {
   it("abre Nova tarefa e a edição pela ViewModel", async () => {
     const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
