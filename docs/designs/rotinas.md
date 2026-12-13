@@ -38,7 +38,8 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 - **R4 — "Desmarcar todos" e o círculo de uma rotina concluída:** reabrem a ocorrência e desmarcam as tarefas do dia. O dia continua na sequência (RF-0014 CA-04).
 - **R5 — Concluir de novo no mesmo dia:** não faz nada. Não há segundo registro nem mensagem de erro, para ficar sem punição (RF-0011 CA-05, EC-0004).
 - **R6 — Dia não configurado e indicação de próximo retorno (RF-0012 CA-04 e CA-05, issue #210):**
-  - A lista segue a de Tarefas (issue #467). Em **Todos**, mostra todas as rotinas: as de hoje primeiro, depois as de outros dias sob o título "Outros dias" e, no fim, o grupo "Concluídas (N)", fechado por padrão. Dentro de cada parte, a ordem é a de criação.
+  - A lista segue a de Tarefas (issue #467). Em **Todos**, mostra todas as rotinas: as de hoje primeiro, depois as de outros dias sob o título "Outros dias" e, no fim, o grupo "Concluídas (N)", fechado por padrão. Dentro de cada grupo, as rotinas fixadas aparecem primeiro (#497), mantendo a ordem de criação entre fixadas e entre não fixadas.
+  - **Fixar rotinas (#497):** o estudante pode fixar ou desafixar uma rotina pelo menu de opções (`•••`) ou várias de uma vez pela seleção múltipla (`ContextualActionBar`). A fixação é persistida na coluna `routines.pinned` (migração v12) e indicada no card pelo mesmo alfinete (`push_pin`) e anúncio acessível (`"Fixada"`) de Tarefas.
   - Os filtros **Pendentes** e **Concluídas** mostram só as rotinas de hoje. A busca pelo nome vale junto com o filtro escolhido.
   - Em **Todos**, a rotina concluída na visita atual fica riscada no lugar e vai para o grupo ao trocar de filtro ou sair da aba. Em **Pendentes**, ela sai da lista assim que é concluída.
   - Recolher "Concluídas" durante a seleção desmarca as rotinas do grupo: só é excluído o que está à vista.
@@ -95,7 +96,7 @@ No detalhe, o estudante toca em "Editar", troca o nome, remove uma tarefa e adic
 - `entities/task.ts`: `routineId?` e `position?`, mais `isStandaloneTask`.
 - `datasources/iRoutineDataSource.ts`:
   - consulta: `listActive`, `findById` e `listCompletedOn(date)`;
-  - criação, edição e exclusão: `create(routine, tasks)` e `update(routine, { created, updated, deletedIds })` (transações) e `markDeleted`/`restore`;
+  - criação, edição, fixação e exclusão: `create(routine, tasks)`, `update(routine, { created, updated, deletedIds })` (transações), `setPinned(id, pinned, updatedAt)` (#497) e `markDeleted`/`restore`;
   - ocorrência do dia: `completeOccurrence(id, date, taskIds, at)` (transação) e `reopenOccurrence(id, date)`;
   - marcações: `listTaskChecks(id, date)` e `setTaskCheck(id, taskId, date, checked)`.
 - `datasources/iTaskDataSource.ts`: ganha `listByRoutine(routineId)`, em ordem de posição.
@@ -103,7 +104,7 @@ No detalhe, o estudante toca em "Editar", troca o nome, remove uma tarefa e adic
 ### 2. Casos de uso (`src/usecase/`)
 - `IRoutineUseCases` e `RoutineUseCases`, que dependem de `IRoutineDataSource`, `ITaskDataSource`, `IDailyActivityDataSource` e `IClockService`:
   - `listRoutines` e `getRoutine` (devolve `null` se não existir);
-  - `createRoutine`, `updateRoutine` (R11), `addRoutineTask` (R12), `deleteRoutine` e `restoreRoutine`;
+  - `createRoutine`, `updateRoutine` (R11), `setPinned` (#497), `addRoutineTask` (R12), `deleteRoutine` e `restoreRoutine`;
   - `completeOccurrence`, `reopenOccurrence`, `toggleRoutineTask` e `moveRoutineTaskUp`.
 - `routineInputValidation.ts`: `validateCreateRoutineInput` e `validateUpdateRoutineInput`, com as mesmas regras. Saíram da entidade na issue #159 (`ARCHITECTURE.md`, §5).
 - `TaskUseCases.listTasks` passa a devolver só as tarefas avulsas.
@@ -115,6 +116,7 @@ No detalhe, o estudante toca em "Editar", troca o nome, remove uma tarefa e adic
   - `routine_task_checks (routine_id, task_id, local_date)`, com chave composta;
   - `tasks.routine_id` e `tasks.position`, com o índice `idx_tasks_routine`.
 - Migração v4 (issue #159): converte `routines.icon` e `tasks.category` para os ids em inglês (R8 e `tarefas.md`, T8).
+- Migração v12 (issue #497): acrescenta `routines.pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1))`.
 - `SqliteRoutineDataSource` e `MemoryRoutineDataSource` passam pela mesma suíte de contrato (`routineDataSource.contract.ts`). A versão em memória recebe o `MemoryTaskDataSource`, para criar as tarefas da rotina.
 - `TaskActivityDataSource(tasks, routines)`, conforme R9 e R10.
 
