@@ -15,6 +15,11 @@ const inSafeArea = (node: React.ReactElement) => render(<SafeAreaProvider initia
 
 const listProps = (overrides: Partial<RoutinesScreenContentProps> = {}): RoutinesScreenContentProps => ({
   visibleRoutines: [...PROTOTYPE_ROUTINES],
+  otherDaysRoutines: [],
+  completedRoutines: [],
+  completedExpanded: false,
+  filter: "all",
+  routineCount: 3,
   totalCount: 3,
   doneTodayCount: 1,
   query: "",
@@ -23,6 +28,8 @@ const listProps = (overrides: Partial<RoutinesScreenContentProps> = {}): Routine
   errorKey: null,
   reload: jest.fn(),
   setQuery: jest.fn(),
+  selectFilter: jest.fn(),
+  toggleCompletedGroup: jest.fn(),
   toggleDoneToday: jest.fn(),
   deleteRoutine: jest.fn(),
   undoDelete: jest.fn(),
@@ -49,8 +56,7 @@ describe("RoutinesScreenContent", () => {
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
     expect(screen.getByRole("header", { name: ROUTINES_COPY.title })).toBeTruthy();
-    // ODS 1.3: sem o resumo "1 de 3 concluídas" ao lado de "Hoje".
-    expect(screen.queryByText("1 de 3 concluídas")).toBeNull();
+    expect(screen.getByText("2 rotinas pendentes hoje")).toBeTruthy();
     expect(screen.getByText("2 tarefas · Seg, Qua e Sex")).toBeTruthy();
 
     const searchInput = screen.getByLabelText(ROUTINES_COPY.search);
@@ -103,7 +109,7 @@ describe("RoutinesScreenContent", () => {
 
     await view.rerender(
       <SafeAreaProvider initialMetrics={metrics}>
-        <RoutinesScreenContent {...listProps({ visibleRoutines: [], totalCount: 0, doneTodayCount: 0 })} />
+        <RoutinesScreenContent {...listProps({ visibleRoutines: [], routineCount: 0, totalCount: 0, doneTodayCount: 0 })} />
       </SafeAreaProvider>,
     );
     expect(screen.getByText(ROUTINES_COPY["empty.title"])).toBeTruthy();
@@ -129,7 +135,9 @@ describe("RoutinesScreenContent", () => {
 
   it("R6 / #344: fora do dia, o círculo continua acionável para exibir o aviso com o próximo dia", async () => {
     const props = listProps({
-      visibleRoutines: [PROTOTYPE_INACTIVE_ROUTINE],
+      visibleRoutines: [],
+      otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE],
+      routineCount: 1,
       totalCount: 0,
       doneTodayCount: 0,
       inactiveNotice: {
@@ -141,8 +149,8 @@ describe("RoutinesScreenContent", () => {
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
     expect(screen.getByText(ROUTINES_COPY["inactive.today"])).toBeTruthy();
-    // ODS 1.3: sem resumo ao lado de "Hoje"; o motivo fica no próprio card.
-    expect(screen.queryByText(ROUTINES_COPY["summary.noneToday"])).toBeNull();
+    expect(screen.getByText(ROUTINES_COPY["summary.noneToday"])).toBeTruthy();
+    expect(screen.getByRole("header", { name: ROUTINES_COPY.otherDays })).toBeTruthy();
     const circle = screen.getByRole("checkbox", { name: "Concluir rotina Revisão de fim de semana hoje" });
     expect(circle.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
     expect(circle.props.style).not.toEqual(expect.arrayContaining([expect.objectContaining({ opacity: 0.6 })]));
@@ -152,7 +160,7 @@ describe("RoutinesScreenContent", () => {
   });
 
   it("F8: carregando mostra o esqueleto e não o estado vazio; um erro aparece com texto", async () => {
-    const view = await inSafeArea(<RoutinesScreenContent {...listProps({ visibleRoutines: [], totalCount: 0, loading: true })} />);
+    const view = await inSafeArea(<RoutinesScreenContent {...listProps({ visibleRoutines: [], routineCount: 0, totalCount: 0, loading: true })} />);
     expect(screen.getByLabelText(ROUTINES_COPY.loading)).toBeTruthy();
     expect(screen.queryByText(ROUTINES_COPY["empty.title"])).toBeNull();
 
@@ -165,7 +173,7 @@ describe("RoutinesScreenContent", () => {
   });
 
   it("#468: na falha de leitura sem rotinas, oferece Tentar novamente e não diz que a lista está vazia", async () => {
-    const props = listProps({ visibleRoutines: [], totalCount: 0, doneTodayCount: 0, errorKey: "error.load" });
+    const props = listProps({ visibleRoutines: [], routineCount: 0, totalCount: 0, doneTodayCount: 0, errorKey: "error.load" });
     await inSafeArea(<RoutinesScreenContent {...props} />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
@@ -203,7 +211,7 @@ describe("RoutinesScreenContent", () => {
 
     await inSafeArea(
       <RoutinesScreenContent
-        {...listProps({ visibleRoutines: [completedWithNext, inactiveWithNext], totalCount: 1, doneTodayCount: 1 })}
+        {...listProps({ visibleRoutines: [completedWithNext], otherDaysRoutines: [inactiveWithNext], totalCount: 1, doneTodayCount: 1 })}
       />,
     );
 
@@ -213,6 +221,49 @@ describe("RoutinesScreenContent", () => {
     expect(
       screen.getByRole("link", { name: "Abrir rotina Revisão de fim de semana, 2 tarefas · Dom e Sáb, Volta no sábado" }),
     ).toBeTruthy();
+  });
+
+  it("#467: resumo, filtros e mensagens próprias por filtro, como em Tarefas", async () => {
+    const props = listProps({ totalCount: 2, doneTodayCount: 1 });
+    const view = await inSafeArea(<RoutinesScreenContent {...props} />);
+    expect(screen.getByText(ROUTINES_COPY["summary.one"])).toBeTruthy();
+    await fireEvent.press(screen.getByRole("radio", { name: "Filtrar por Pendentes" }));
+    expect(props.selectFilter).toHaveBeenCalledWith("pending");
+
+    const show = (overrides: Partial<RoutinesScreenContentProps>) =>
+      view.rerender(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutinesScreenContent {...listProps({ visibleRoutines: [], ...overrides })} />
+        </SafeAreaProvider>,
+      );
+    await show({ filter: "pending", totalCount: 1, doneTodayCount: 1 });
+    expect(screen.getByText(ROUTINES_COPY["summary.allDone"])).toBeTruthy();
+    expect(screen.getByText(ROUTINES_COPY["empty.pending.title"])).toBeTruthy();
+    await show({ filter: "completed" });
+    expect(screen.getByText(ROUTINES_COPY["empty.completed.title"])).toBeTruthy();
+    await show({ filter: "completed", query: "xyz" });
+    expect(screen.getByText(ROUTINES_COPY["noResults.title"])).toBeTruthy();
+  });
+
+  it("#467: o grupo Concluídas fica fechado, sem o planeta, e aberto mostra as rotinas com o mesmo menu", async () => {
+    const props = listProps({ visibleRoutines: [], completedRoutines: [PROTOTYPE_ROUTINES[0]], totalCount: 1, routineCount: 1 });
+    const view = await inSafeArea(<RoutinesScreenContent {...props} />);
+    expect(screen.getByText("Concluídas (1)")).toBeTruthy();
+    expect(screen.queryByText(ROUTINES_COPY["empty.pending.title"])).toBeNull();
+    expect(screen.queryByText("Matemática")).toBeNull();
+    const group = screen.getByRole("button", { name: "Concluídas, 1" });
+    expect(group.props.accessibilityState.expanded).toBe(false);
+    await fireEvent.press(group);
+    expect(props.toggleCompletedGroup).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...props} completedExpanded />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Matemática" }));
+    await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.delete"] }));
+    expect(props.requestDelete).toHaveBeenCalledWith(["mat"]);
   });
 
   it("ODS 1.3: o \"•••\" abre Editar e Excluir, e o toque longo abre a seleção", async () => {
@@ -238,6 +289,8 @@ describe("RoutinesScreenContent", () => {
 
     expect(screen.getByLabelText("2 selecionadas")).toBeTruthy();
     expect(screen.queryByRole("button", { name: ROUTINES_COPY.new })).toBeNull();
+    expect(screen.queryByLabelText(ROUTINES_COPY.search)).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.getByRole("checkbox", { name: "Selecionar rotina Matemática" }).props.accessibilityState.checked).toBe(true);
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["selection.selectAll"] }));

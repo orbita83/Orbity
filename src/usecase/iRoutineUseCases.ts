@@ -39,4 +39,6 @@ export interface IRoutineUseCases {
   moveRoutineTaskUp(routineId: string, index: number): Promise<RoutineDetails>;
   /** Inscreve um ouvinte para recarregar as rotinas na virada do dia local (issue #210). */
   subscribeDayChange?(listener: DayChangeListener): () => void;
+  /** Versão dos dados salvos e do dia local: igual à da última leitura, a lista não precisa ser relida (#467). */
+  dataVersion?(): string | undefined;
 }

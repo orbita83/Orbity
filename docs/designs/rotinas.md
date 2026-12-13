@@ -38,8 +38,13 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 - **R4 — "Desmarcar todos" e o círculo de uma rotina concluída:** reabrem a ocorrência e desmarcam as tarefas do dia. O dia continua na sequência (RF-0014 CA-04).
 - **R5 — Concluir de novo no mesmo dia:** não faz nada. Não há segundo registro nem mensagem de erro, para ficar sem punição (RF-0011 CA-05, EC-0004).
 - **R6 — Dia não configurado e indicação de próximo retorno (RF-0012 CA-04 e CA-05, issue #210):**
-  - A lista mostra todas as rotinas.
-  - O resumo "X de Y concluídas" conta só as rotinas de hoje.
+  - A lista segue a de Tarefas (issue #467). Em **Todos**, mostra todas as rotinas: as de hoje primeiro, depois as de outros dias sob o título "Outros dias" e, no fim, o grupo "Concluídas (N)", fechado por padrão. Dentro de cada parte, a ordem é a de criação.
+  - Os filtros **Pendentes** e **Concluídas** mostram só as rotinas de hoje. A busca pelo nome vale junto com o filtro escolhido.
+  - Em **Todos**, a rotina concluída na visita atual fica riscada no lugar e vai para o grupo ao trocar de filtro ou sair da aba. Em **Pendentes**, ela sai da lista assim que é concluída.
+  - Recolher "Concluídas" durante a seleção desmarca as rotinas do grupo: só é excluído o que está à vista.
+  - Se uma gravação falhar e a releitura também, vale o erro de leitura, com **Tentar novamente**.
+  - O resumo do cabeçalho ("2 rotinas pendentes hoje", "Tudo concluído por hoje" ou "Nenhuma rotina para hoje") conta só as rotinas de hoje.
+  - Ao voltar para a aba, a lista só é relida se houve gravação ou mudou o dia desde a última leitura (`dataVersion` junta os dois) ou se a leitura anterior falhou. Com a aba aberta, a virada do dia relê por `subscribeDayChange`.
   - A função pura `nextActiveDay(routine, from)` calcula no domínio (`src/model/entities/routine.ts`) a próxima data local em que a rotina volta (`date`, `weekday`, `daysAhead` de 1 a 7).
   - Em dia inativo ou quando a ocorrência de hoje já foi concluída, o card e o detalhe exibem quando a rotina volta (`"Volta amanhã"`, `"Volta na quarta-feira"`, `"Volta no sábado"`, `"Volta na próxima segunda-feira"` quando `daysAhead === 7`), substituindo o antigo texto estático `"Esta rotina não é de hoje."`.
   - Em dia inativo, o círculo da lista, os círculos das tarefas, "Marcar como concluída" e "Desmarcar todos" mantêm a aparência suavizada, mas continuam acionáveis para que a ViewModel exiba um aviso (`Snackbar`) explicando os dias da rotina e quando ela volta (issue #344).

@@ -15,6 +15,7 @@ import { createStreakStar } from "@/model/entities/star";
 import type { Task } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IRoutineDataSource } from "@/model/datasources/iRoutineDataSource";
@@ -53,7 +54,14 @@ export class RoutineUseCases implements IRoutineUseCases {
     private readonly focusSessionDataSource?: IFocusSessionDataSource,
     private readonly notificationService?: INotificationService,
     private readonly achievements?: IAchievementUseCases,
+    private readonly dataVersionDataSource?: IDataVersionDataSource,
   ) {}
+
+  dataVersion(): string | undefined {
+    const version = this.dataVersionDataSource?.current();
+    // O dia entra na versão: na virada, o estado de hoje muda sem nenhuma gravação.
+    return version === undefined ? undefined : `${version}|${this.clock.todayLocal().toString()}`;
+  }
 
   /**
    * O ícone é "general" ou uma categoria que existe (categorias.md, RF-0020). Sem o DataSource de

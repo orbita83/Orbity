@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { TaskFilter, TasksActions, TasksState } from "../viewmodel/useTasksViewModel";
 import { TaskCard } from "./components/TaskCard";
+import { CompletedGroupHeader } from "./components/CompletedGroupHeader";
 import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
@@ -53,28 +54,6 @@ const summaryOf = (pendingCount: number, totalCount: number) => {
   if (pendingCount === 0) return TASKS_COPY["summary.allDone"];
   return pendingCount === 1 ? TASKS_COPY["summary.one"] : formatTasksCopy("summary.other", { n: pendingCount });
 };
-
-/**
- * Cabeçalho do grupo "Concluídas (N)" no fim de "Todos" (#406): fechado por padrão, abre e fecha a lista das
- * concluídas. Nada é apagado; o filtro "Concluídas" continua mostrando todas.
- */
-const CompletedGroupHeader = ({ count, expanded, onToggle }: { count: number; expanded: boolean; onToggle?: () => void }) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={formatTasksCopy("completedGroup.label", { n: count })}
-    accessibilityHint={TASKS_COPY["completedGroup.hint"]}
-    accessibilityState={{ expanded }}
-    onPress={onToggle}
-    style={({ pressed }) => [styles.groupHeader, pressed && styles.pressed]}
-  >
-    <Text allowFontScaling style={styles.groupTitle}>
-      {formatTasksCopy("completedGroup.title", { n: count })}
-    </Text>
-    <View style={expanded ? undefined : styles.chevronClosed}>
-      <MaterialSymbol name="expand_less" color={theme.color["on-surface-variant"]} size={theme.navbar.iconSize} />
-    </View>
-  </Pressable>
-);
 
 type TaskRow = TasksScreenContentProps["visibleTasks"][number];
 
@@ -161,7 +140,15 @@ export const TasksScreenContent = ({
   const renderRow = ({ item }: { item: ListRow }) => {
     if (item.kind === "task") return renderTask(item.task);
     if (item.kind === "empty") return <EmptyOrbitState {...emptyCopyOf(filter, totalCount)} />;
-    return <CompletedGroupHeader count={completedTasks.length} expanded={completedExpanded} onToggle={toggleCompletedGroup} />;
+    return (
+      <CompletedGroupHeader
+        title={formatTasksCopy("completedGroup.title", { n: completedTasks.length })}
+        accessibilityLabel={formatTasksCopy("completedGroup.label", { n: completedTasks.length })}
+        accessibilityHint={TASKS_COPY["completedGroup.hint"]}
+        expanded={completedExpanded}
+        onToggle={toggleCompletedGroup}
+      />
+    );
   };
   const showListTop = errorKey !== null || (loading && visibleTasks.length === 0);
   const closeMenu = () => setMenu(null);
@@ -373,18 +360,6 @@ const styles = StyleSheet.create({
   header: { gap: theme.space.md, paddingBottom: theme.space.md },
   listTop: { gap: theme.space.sm },
   separator: { height: theme.space.sm },
-  groupHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: theme.target.minSize,
-    marginTop: theme.space.sm,
-    paddingHorizontal: theme.primitive["space-4"],
-    borderRadius: theme.radius.md,
-  },
-  groupTitle: { ...theme.font.label, color: theme.color["on-surface-variant"] },
-  chevronClosed: { transform: [{ rotate: "180deg" }] },
-  pressed: { opacity: theme.motion.opacityPressed },
   errorCard: {
     gap: theme.space.md,
     padding: theme.space.md,
