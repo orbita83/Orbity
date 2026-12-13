@@ -124,6 +124,15 @@ describe("RoutinesScreenContent", () => {
     expect(props.undoDelete).toHaveBeenCalledTimes(1);
   });
 
+  it("#464: exclusão em lote exibe contagem plural e Desfazer", async () => {
+    const props = listProps({ deletedRoutinesNotice: { count: 2 } });
+    await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.getByText("2 rotinas excluídas.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["deleted.undo"] }));
+    expect(props.undoDelete).toHaveBeenCalledTimes(1);
+  });
+
   it("R6 / #344: fora do dia, o círculo continua acionável para exibir o aviso com o próximo dia", async () => {
     const props = listProps({
       visibleRoutines: [],

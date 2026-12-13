@@ -37,8 +37,8 @@ import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
 
-export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice"> &
-  Partial<Pick<RoutinesState, "inactiveNotice">> &
+export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice"> &
+  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice">> &
   Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice"> &
   Partial<Pick<RoutinesActions, "dismissInactiveNotice">> & {
     onCreateRoutine: () => void;
@@ -224,6 +224,7 @@ export const RoutinesScreenContent = ({
   doneTodayCount,
   query,
   lastDeleted,
+  deletedRoutinesNotice,
   inactiveNotice = null,
   categories,
   loading,
@@ -262,6 +263,7 @@ export const RoutinesScreenContent = ({
   const [fabHeight, setFabHeight] = useState(0);
   // Com o botão flutuante à vista, os avisos ficam acima dele.
   const noticeBottom = theme.space.md + (selectionMode ? 0 : fabHeight + theme.space.sm);
+  const deletedNotice = deletedRoutinesNotice ?? (lastDeleted ? { count: 1, title: lastDeleted.title } : null);
   // O planeta é só para a lista vazia. Numa falha de leitura não se sabe se há rotinas: ele não aparece (#468).
   const shownCount = visibleRoutines.length + otherDaysRoutines.length + completedRoutines.length;
   const rows: ListRow[] = [
@@ -465,7 +467,7 @@ export const RoutinesScreenContent = ({
         onConfirm={confirmDelete}
       />
 
-      {lastDeleted ? (
+      {deletedNotice ? (
         <View
           style={[
             styles.snackbar,
@@ -477,7 +479,11 @@ export const RoutinesScreenContent = ({
           ]}
         >
           <Snackbar
-            message={formatRoutinesCopy("deleted.message", { name: lastDeleted.title })}
+            message={
+              deletedNotice.count === 1 && deletedNotice.title
+                ? formatRoutinesCopy("deleted.message", { name: deletedNotice.title })
+                : formatRoutinesCopy("undo.deletedMany", { count: deletedNotice.count })
+            }
             actionLabel={ROUTINES_COPY["deleted.undo"]}
             onAction={undoDelete}
           />

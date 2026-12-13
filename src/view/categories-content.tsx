@@ -26,6 +26,7 @@ import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { TextField } from "./components/TextField";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { useReduceMotion } from "./theme/useReduceMotion";
 import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
@@ -110,6 +111,7 @@ export const CategoriesScreenContent = ({
   confirmDelete,
 }: CategoriesScreenContentProps) => {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const isEditing = editingId !== null;
   const deletingName = deletingCategory
     ? getCategoryLabel(deletingCategory.id, deletingCategory.name)
@@ -190,7 +192,7 @@ export const CategoriesScreenContent = ({
       <Modal
         visible={formVisible}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? "none" : "fade"}
         supportedOrientations={["portrait", "landscape"]}
         onRequestClose={submitting ? () => undefined : closeForm}
         statusBarTranslucent

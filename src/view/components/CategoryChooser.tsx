@@ -68,7 +68,7 @@ export const CategoryChooser = ({ accessibilityLabel, options, selectedId, onSel
 
 const styles = StyleSheet.create({
   root: { alignItems: "center", gap: theme.space.md, alignSelf: "stretch" },
-  group: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: theme.primitive["space-4"] },
+  group: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: theme.space.sm },
   option: {
     width: theme.target.minSize,
     height: theme.target.minSize,

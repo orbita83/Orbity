@@ -410,16 +410,16 @@ describe("PrimaryButton", () => {
 ## 9. Execução no CI e Diagnóstico de Falhas
 
 ### 9.1. Verificações Automáticas nos Pull Requests
-O workflow [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) executa automaticamente em todos os Pull Requests direcionados à `development`:
+O workflow [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) executa automaticamente em todos os Pull Requests direcionados à `development`, em três jobs paralelos (`verificacoes`, `testes` e `storybook`) que começam pelos itens 1 e 2. O job `validate` reúne o resultado dos três e só passa se todos passarem.
 1. Instalação do Node.js do `.nvmrc` e do npm do `packageManager` (`CONTRIBUTING.md`, Seção 2.2).
 2. Instalação determinística de dependências (`npm ci`).
-3. Conferência do `package-lock.json`, regenerado com o npm do `packageManager` e comparado com o commitado.
-4. Verificação estática de formatação e lint (`npm run lint`).
-5. Verificação da arquitetura (`npm run lint:architecture`): camadas, dependências, contratos, nomes e ViewModels.
-6. Verificação rigorosa do compilador TypeScript com regeneração prévia das rotas tipadas do Expo Router (`npm run typecheck`).
-7. Geração estática do Storybook (`npm run build-storybook`).
-8. Execução completa da suíte de testes automatizados (`npm test`).
-9. Verificação dos contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
+3. `verificacoes`: conferência do `package-lock.json`, regenerado com o npm do `packageManager` e comparado com o commitado.
+4. `verificacoes`: formatação e lint (`npm run lint`).
+5. `verificacoes`: arquitetura (`npm run lint:architecture`): camadas, dependências, contratos, nomes e ViewModels.
+6. `verificacoes`: compilador TypeScript, com regeneração prévia das rotas tipadas do Expo Router (`npm run typecheck`).
+7. `verificacoes`: contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
+8. `testes`: suíte completa de testes automatizados (`npm test`).
+9. `storybook`: geração estática (`npm run build-storybook`) e abertura de cada história num Chromium (`npm run test:storybook`).
 
 ### 9.2. Checklist Local Pré-Commit e Pré-PR
 Sempre execute localmente a sequência completa de validações antes de abrir ou atualizar seu Pull Request:
@@ -437,7 +437,7 @@ node scripts/verify-local-hooks.mjs
 
 ### 9.3. Como Investigar Falhas nos Logs do CI
 Caso o status check `validate` falhe no GitHub Actions:
-1. Abra a aba **Actions** ou **Checks** no Pull Request e clique no job `validate`.
-2. Expanda a seção **Executar testes**.
+1. Abra a aba **Actions** ou **Checks** no Pull Request e clique no job que falhou (`verificacoes`, `testes` ou `storybook`). O `validate` só reúne os resultados.
+2. Expanda a etapa marcada com erro; para falhas de teste, é **Executar testes**, no job `testes`.
 3. O Jest reportará explicitamente a suíte com falha (`FAIL`), o cenário específico (`✕`), a divergência entre o valor esperado (`Expected`) e o recebido (`Received`), e o rastreamento de pilha (*stack trace*) apontando para a linha exata.
 4. Reproduza localmente executando `npx jest caminho/do/arquivo.test.ts`, aplique as alterações necessárias e valide novamente com `npm test`.
