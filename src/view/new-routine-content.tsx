@@ -115,8 +115,7 @@ export const NewRoutineScreenContent = ({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={editing ? ROUTINES_COPY["form.editTitle"] : ROUTINES_COPY["form.title"]}
-        variant="close"
-        subtle
+        variant="back"
         backLabel={editing ? ROUTINES_COPY["form.editBack"] : ROUTINES_COPY["form.back"]}
         onBack={leave}
         insetLeft={insets.left}
