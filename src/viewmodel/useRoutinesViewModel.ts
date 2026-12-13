@@ -288,14 +288,41 @@ export const useRoutinesViewModel = (
       }
       return next;
     });
-    setLastDeleted(null);
-    if (isPrototypeMode) return;
+    if (isPrototypeMode) {
+      setLastDeleted(null);
+      return;
+    }
     if (entries.length === 1) {
-      runAction(() => useCases.restoreRoutine(entries[0].item.id), entries[0].item.id);
+      const target = entries[0];
+      runAction(async () => {
+        await useCases.restoreRoutine(target.item.id);
+        if (!mounted.current) return;
+        setLastDeleted((current) => {
+          if (!current) return null;
+          const remaining = current.filter((entry) => entry.item.id !== target.item.id);
+          return remaining.length > 0 ? remaining : null;
+        });
+      }, target.item.id);
       return;
     }
     for (const entry of entries) bumpRoutineAction(entry.item.id);
-    runAction(() => Promise.all(entries.map((entry) => useCases.restoreRoutine(entry.item.id))));
+    runAction(async () => {
+      const results = await Promise.allSettled(entries.map((entry) => useCases.restoreRoutine(entry.item.id)));
+      const failedIds = new Set(
+        entries.filter((_, index) => results[index]?.status === "rejected").map((entry) => entry.item.id),
+      );
+      if (mounted.current) {
+        setLastDeleted((current) => {
+          if (!current) return null;
+          const remaining = current.filter((entry) => failedIds.has(entry.item.id));
+          return remaining.length > 0 ? remaining : null;
+        });
+      }
+      const firstRejected = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+      if (firstRejected) {
+        throw firstRejected.reason;
+      }
+    });
   }, [bumpRoutineAction, isPrototypeMode, lastDeleted, runAction, useCases]);
 
   const dismissDeleted = useCallback(() => setLastDeleted(null), []);
