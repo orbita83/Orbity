@@ -932,4 +932,48 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     await act(async () => focusScreen());
     await waitFor(() => expect(result.current[0].errorKey).toBeNull());
   });
+
+  it("#496: duplicateRoutine cria cópia pendente no caso de uso e atualiza a lista", async () => {
+    const { useCases } = createUseCases();
+    const original = await useCases.createRoutine({
+      title: "Matemática",
+      description: "Treino diário",
+      icon: "mathematics",
+      days: [1, 2, 3, 4, 5],
+      tasks: ["Revisar", "Resolver"],
+    });
+    await useCases.completeOccurrence(original.id);
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].duplicateRoutine(original.id));
+    await waitFor(() =>
+      expect(result.current[0].visibleRoutines).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            title: "Matemática (cópia)",
+            icon: "mathematics",
+            days: [1, 2, 3, 4, 5],
+            taskCount: 2,
+            doneToday: false,
+          }),
+        ]),
+      ),
+    );
+  });
+
+  it("#496: em modo protótipo, duplicateRoutine duplica em memória com doneToday falso", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
+    await act(async () => result.current[1].duplicateRoutine("mat"));
+    expect(result.current[0].visibleRoutines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: "Matemática (cópia)",
+          taskCount: 3,
+          doneToday: false,
+        }),
+      ]),
+    );
+  });
 });

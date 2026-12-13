@@ -31,6 +31,7 @@ const listProps = (overrides: Partial<RoutinesScreenContentProps> = {}): Routine
   selectFilter: jest.fn(),
   toggleCompletedGroup: jest.fn(),
   toggleDoneToday: jest.fn(),
+  duplicateRoutine: jest.fn(),
   deleteRoutine: jest.fn(),
   undoDelete: jest.fn(),
   dismissDeleted: jest.fn(),
@@ -274,6 +275,10 @@ describe("RoutinesScreenContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
     await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.edit"] }));
     expect(onEditRoutine).toHaveBeenCalledWith("ing");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
+    await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.duplicate"] }));
+    expect(props.duplicateRoutine).toHaveBeenCalledWith("ing");
 
     await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
     await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.delete"] }));
