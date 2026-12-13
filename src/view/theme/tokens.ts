@@ -98,6 +98,21 @@ export const cosmicBorders = {
   card: "#232044",
 } as const;
 
+// Fundo das telas (#373): órbitas paradas no lugar do céu animado, que fica só na sessão de foco.
+// Linhas finas (de fora para dentro: card, painel e controle tracejado), dois astros e um brilho
+// suave de `color.action` no canto de cima. Decorativo: nada carrega texto nem se move.
+export const orbitBackgroundTokens = {
+  glow: cosmicColors.action,
+  glowOpacity: 0.22,
+  lineOuter: cosmicBorders.card,
+  lineMiddle: cosmicBorders.sheet,
+  lineInner: cosmicColors.borderControl,
+  lineInnerOpacity: 0.45,
+  lineInnerDash: "3 6",
+  planet: cosmicColors.focus,
+  moon: cosmicColors.streakFlame,
+} as const;
+
 // Moeda (02-tokens.md, "Moeda (1.4)"): a estrela que se ganha e se gasta. Decorativa: o valor fica em texto.
 export const coinTokens = {
   light: cosmicColors.streakFlameCore,
