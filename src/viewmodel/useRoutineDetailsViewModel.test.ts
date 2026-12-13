@@ -40,6 +40,11 @@ jest.mock("expo-router", () => ({
   },
   useLocalSearchParams: () => mockParams,
 }));
+const mockRequestRoutineDeletion = jest.fn();
+jest.mock("@/viewmodel/useRoutinesViewModel", () => ({
+  ...jest.requireActual<typeof import("@/viewmodel/useRoutinesViewModel")>("@/viewmodel/useRoutinesViewModel"),
+  requestRoutineDeletion: (...args: unknown[]) => mockRequestRoutineDeletion(...args),
+}));
 const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
 
 beforeEach(() => {
@@ -218,7 +223,8 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     result.current[1].handleEdit("r1");
     expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/new-routine", params: { id: "r1" } });
     result.current[1].handleDeleted("r1");
-    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routines", params: { deleted: "r1" } });
+    expect(mockNavigate).toHaveBeenLastCalledWith("/routines");
+    expect(mockRequestRoutineDeletion).toHaveBeenCalledWith("r1");
   });
 
   it("recarrega quando a tela ganha foco", async () => {

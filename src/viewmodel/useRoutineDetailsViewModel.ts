@@ -5,7 +5,7 @@ import { createDefaultCategories, type Category } from "@/model/entities/categor
 import type { NextActiveDay, RoutineIcon, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
 import { ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
-import { INACTIVE_NOTICE_MS, type InactiveRoutineNotice } from "./useRoutinesViewModel";
+import { INACTIVE_NOTICE_MS, requestRoutineDeletion, type InactiveRoutineNotice } from "./useRoutinesViewModel";
 
 export type RoutineTaskItem = { id: string; title: string; done: boolean };
 
@@ -329,7 +329,8 @@ export const useRoutineDetailsViewModel = (
   }, [params.from]);
 
   const handleDeleted = useCallback((id: string) => {
-    router.navigate({ pathname: "/routines", params: { deleted: id } });
+    requestRoutineDeletion(id);
+    router.navigate("/routines");
   }, []);
 
   return [

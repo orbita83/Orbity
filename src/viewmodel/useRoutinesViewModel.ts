@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
+import { router, useFocusEffect, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackHandler } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
@@ -108,11 +108,19 @@ const toListItem = ({ routine, taskCount, activeToday, doneToday, nextActiveDay 
 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
+/** Exclusão confirmada no detalhe, à espera da lista. Fica em memória para um link externo não conseguir pedi-la (#475). */
+let pendingDeletionId: string | null = null;
+
+/** O detalhe registra aqui a exclusão que o estudante confirmou; a lista a conclui ao ganhar foco. */
+export const requestRoutineDeletion = (id: string | null): void => {
+  pendingDeletionId = id;
+};
+
 /**
  * Estado da lista de Rotinas: busca, conclusão do dia e exclusão com desfazer, pelo `IRoutineUseCases`.
  * Com um array, funciona só em memória (histórias do Storybook e testes de apresentação).
  * Cuida também da navegação: recarrega ao ganhar foco, conclui a exclusão confirmada no detalhe
- * (`/routines?deleted=<id>`, com "Desfazer" do protótipo 3.4) e abre o detalhe e a Nova rotina.
+ * (`requestRoutineDeletion`, com "Desfazer" do protótipo 3.4) e abre o detalhe e a Nova rotina.
  */
 export const useRoutinesViewModel = (
   source?: IRoutineUseCases | readonly RoutineListItem[],
@@ -308,18 +316,18 @@ export const useRoutinesViewModel = (
     }, [reload]),
   );
 
-  // A exclusão confirmada no detalhe volta para cá com `?deleted=<id>`: ao ganhar foco, exclui,
-  // mostra o aviso com "Desfazer" e tira o parâmetro da rota. Com a aba ainda não visitada, a lista
-  // não foi lida: o pedido espera a leitura (ou a próxima, se ela falhar) em vez de se perder (#463).
-  const { deleted } = useLocalSearchParams<{ deleted?: string }>();
+  // A exclusão confirmada no detalhe chega por `requestRoutineDeletion`: ao ganhar foco, exclui e mostra
+  // o aviso com "Desfazer". Com a aba ainda não visitada, a lista não foi lida: o pedido espera a leitura
+  // (ou a próxima, se ela falhar) em vez de se perder (#463).
   const listUnread = loading || errorKey === "error.load";
   useFocusEffect(
     useCallback(() => {
-      if (!deleted) return;
-      if (listUnread && !routines.some((routine) => routine.id === deleted)) return;
-      deleteRoutine(deleted);
-      router.setParams({ deleted: undefined });
-    }, [deleteRoutine, deleted, listUnread, routines]),
+      const id = pendingDeletionId;
+      if (id === null) return;
+      if (listUnread && !routines.some((routine) => routine.id === id)) return;
+      requestRoutineDeletion(null);
+      deleteRoutine(id);
+    }, [deleteRoutine, listUnread, routines]),
   );
 
   const selectionMode = selectedIds !== null;
