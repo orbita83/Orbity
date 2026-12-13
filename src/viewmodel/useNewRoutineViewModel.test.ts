@@ -323,8 +323,18 @@ describe("useNewRoutineViewModel (navegação)", () => {
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/routine-details", params: { id: routine.id, from: "home" } });
   });
 
+  const createRoutineUseCasesDouble = (overrides: Partial<IRoutineUseCases> = {}) =>
+    ({
+      listCategories: jest.fn().mockResolvedValue([]),
+      createRoutine: jest.fn().mockResolvedValue({} as never),
+      updateRoutine: jest.fn().mockResolvedValue({} as never),
+      getRoutine: jest.fn().mockResolvedValue(null),
+      ...overrides,
+    }) as unknown as IRoutineUseCases;
+
   it("#465: ao criar com texto em draft sem chamar addTask, inclui o passo no fim de tasks", async () => {
-    const { useCases } = createUseCases();
+    const createRoutine = jest.fn().mockResolvedValue({ id: "r-1" });
+    const useCases = createRoutineUseCasesDouble({ createRoutine });
     const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
     await act(async () => result.current[1].setName("Matemática"));
     await act(async () => result.current[1].toggleDay(1));
@@ -335,28 +345,57 @@ describe("useNewRoutineViewModel (navegação)", () => {
     await act(async () => result.current[1].submit());
     await waitFor(() => expect(result.current[0].created).toBe(true));
 
-    const details = await useCases.getRoutine("id-1");
-    expect(details?.tasks.map((item) => item.task.title)).toEqual(["Revisar", "Resolver lista"]);
+    expect(createRoutine).toHaveBeenCalledTimes(1);
+    expect(createRoutine).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Matemática",
+        days: [1],
+        tasks: ["Revisar", "Resolver lista"],
+      }),
+    );
+    expect(result.current[0].tasks).toEqual(["Revisar", "Resolver lista"]);
     expect(result.current[0].draft).toBe("");
+    expect(result.current[0].created).toBe(true);
   });
 
   it("#465: ao editar com texto em draft sem chamar addTask, inclui o passo no fim de tasks", async () => {
-    const { useCases } = createUseCases();
-    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
-    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    const getRoutine = jest.fn().mockResolvedValue({
+      routine: {
+        id: "r-1",
+        title: "Matemática",
+        icon: "general",
+        days: [1],
+        createdAt: "2026-11-16T08:00:00-03:00",
+        updatedAt: "2026-11-16T08:00:00-03:00",
+      },
+      tasks: [{ task: { id: "t-1", title: "Revisar" }, checkedToday: false }],
+    });
+    const updateRoutine = jest.fn().mockResolvedValue({});
+    const useCases = createRoutineUseCasesDouble({ getRoutine, updateRoutine });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, "r-1"));
     await waitFor(() => expect(result.current[0].loading).toBe(false));
 
     await act(async () => result.current[1].setDraft("Praticar"));
     await act(async () => result.current[1].submit());
     await waitFor(() => expect(result.current[0].created).toBe(true));
 
-    const details = await useCases.getRoutine(routine.id);
-    expect(details?.tasks.map((item) => item.task.title)).toEqual(["Revisar", "Praticar"]);
+    expect(updateRoutine).toHaveBeenCalledTimes(1);
+    expect(updateRoutine).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "r-1",
+        title: "Matemática",
+        days: [1],
+        tasks: [{ id: "t-1", title: "Revisar" }, { title: "Praticar" }],
+      }),
+    );
+    expect(result.current[0].tasks).toEqual(["Revisar", "Praticar"]);
     expect(result.current[0].draft).toBe("");
+    expect(result.current[0].created).toBe(true);
   });
 
   it("#465: ignora draft só com espaços ao salvar", async () => {
-    const { useCases } = createUseCases();
+    const createRoutine = jest.fn().mockResolvedValue({ id: "r-1" });
+    const useCases = createRoutineUseCasesDouble({ createRoutine });
     const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
     await act(async () => result.current[1].setName("Matemática"));
     await act(async () => result.current[1].toggleDay(1));
@@ -367,7 +406,15 @@ describe("useNewRoutineViewModel (navegação)", () => {
     await act(async () => result.current[1].submit());
     await waitFor(() => expect(result.current[0].created).toBe(true));
 
-    const details = await useCases.getRoutine("id-1");
-    expect(details?.tasks.map((item) => item.task.title)).toEqual(["Revisar"]);
+    expect(createRoutine).toHaveBeenCalledTimes(1);
+    expect(createRoutine).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Matemática",
+        days: [1],
+        tasks: ["Revisar"],
+      }),
+    );
+    expect(result.current[0].tasks).toEqual(["Revisar"]);
+    expect(result.current[0].created).toBe(true);
   });
 });
