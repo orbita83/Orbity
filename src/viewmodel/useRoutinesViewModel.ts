@@ -41,6 +41,8 @@ export type RoutineListItem = {
   nextActiveDay?: NextActiveDay;
 };
 
+export type DeletedRoutinesNotice = { count: number; title?: string };
+
 export type RoutinesState = {
   visibleRoutines: RoutineListItem[];
   /** Rotinas de hoje: base do resumo "X de Y concluídas" (R6). */
@@ -49,6 +51,8 @@ export type RoutinesState = {
   query: string;
   /** Última rotina excluída, enquanto o aviso com "Desfazer" está na tela. */
   lastDeleted: RoutineListItem | null;
+  /** Aviso de exclusão (1 ou várias rotinas) enquanto "Desfazer" está na tela (#464). */
+  deletedRoutinesNotice: DeletedRoutinesNotice | null;
   /** Aviso exibido quando o estudante toca num controle de rotina fora do dia (issue #344). */
   inactiveNotice: InactiveRoutineNotice | null;
   /** Categorias salvas no DataSource para resolver o ícone de cada rotina (issue #213). */
@@ -124,7 +128,7 @@ export const useRoutinesViewModel = (
   const [routines, setRoutines] = useState<RoutineListItem[]>(() => (isPrototypeMode ? [...source] : []));
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [query, setQuery] = useState("");
-  const [lastDeleted, setLastDeleted] = useState<{ item: RoutineListItem; index: number } | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<{ item: RoutineListItem; index: number }[] | null>(null);
   const [inactiveNotice, setInactiveNotice] = useState<InactiveRoutineNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<RoutinesErrorKey | null>(null);
@@ -264,7 +268,7 @@ export const useRoutinesViewModel = (
       if (index < 0) return;
       bumpRoutineAction(id);
       setInactiveNotice(null);
-      setLastDeleted({ item: routines[index], index });
+      setLastDeleted([{ item: routines[index], index }]);
       setRoutines(routines.filter((routine) => routine.id !== id));
       if (isPrototypeMode) return;
       runAction(() => useCases.deleteRoutine(id), id);
@@ -273,16 +277,51 @@ export const useRoutinesViewModel = (
   );
 
   const undoDelete = useCallback(() => {
-    if (!lastDeleted) return;
+    if (!lastDeleted || lastDeleted.length === 0) return;
+    const entries = [...lastDeleted].sort((a, b) => a.index - b.index);
     setRoutines((current) => {
       const next = [...current];
-      next.splice(Math.min(lastDeleted.index, next.length), 0, lastDeleted.item);
+      for (const entry of entries) {
+        if (!next.some((existing) => existing.id === entry.item.id)) {
+          next.splice(Math.min(entry.index, next.length), 0, entry.item);
+        }
+      }
       return next;
     });
-    setLastDeleted(null);
-    if (isPrototypeMode) return;
-    runAction(() => useCases.restoreRoutine(lastDeleted.item.id), lastDeleted.item.id);
-  }, [isPrototypeMode, lastDeleted, runAction, useCases]);
+    if (isPrototypeMode) {
+      setLastDeleted(null);
+      return;
+    }
+    if (entries.length === 1) {
+      const target = entries[0];
+      runAction(async () => {
+        await useCases.restoreRoutine(target.item.id);
+        if (!mounted.current) return;
+        setLastDeleted((current) => {
+          if (!current) return null;
+          const remaining = current.filter((entry) => entry !== target);
+          return remaining.length > 0 ? remaining : null;
+        });
+      }, target.item.id);
+      return;
+    }
+    for (const entry of entries) bumpRoutineAction(entry.item.id);
+    runAction(async () => {
+      const results = await Promise.allSettled(entries.map((entry) => useCases.restoreRoutine(entry.item.id)));
+      const succeededEntries = new Set(entries.filter((_, index) => results[index]?.status === "fulfilled"));
+      if (mounted.current) {
+        setLastDeleted((current) => {
+          if (!current) return null;
+          const remaining = current.filter((entry) => !succeededEntries.has(entry));
+          return remaining.length > 0 ? remaining : null;
+        });
+      }
+      const firstRejected = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+      if (firstRejected) {
+        throw firstRejected.reason;
+      }
+    });
+  }, [bumpRoutineAction, isPrototypeMode, lastDeleted, runAction, useCases]);
 
   const dismissDeleted = useCallback(() => setLastDeleted(null), []);
   const dismissInactiveNotice = useCallback(() => setInactiveNotice(null), []);
@@ -365,12 +404,17 @@ export const useRoutinesViewModel = (
       deleteRoutine(ids[0]);
       return;
     }
-    setLastDeleted(null);
+    const deletedEntries = routines
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => ids.includes(item.id));
+    if (deletedEntries.length === 0) return;
+    setInactiveNotice(null);
+    setLastDeleted(deletedEntries);
     for (const id of ids) bumpRoutineAction(id);
     setRoutines((current) => current.filter((routine) => !ids.includes(routine.id)));
     if (isPrototypeMode) return;
     runAction(() => Promise.all(ids.map((id) => useCases.deleteRoutine(id))));
-  }, [bumpRoutineAction, deleteIds, deleteRoutine, isPrototypeMode, runAction, useCases]);
+  }, [bumpRoutineAction, deleteIds, deleteRoutine, isPrototypeMode, routines, runAction, useCases]);
 
   const pendingDelete = useMemo(() => {
     if (!deleteIds) return null;
@@ -412,6 +456,14 @@ export const useRoutinesViewModel = (
     router.navigate({ pathname: "/routine-details", params: { id, from: "routines" } });
   }, []);
 
+  const deletedRoutinesNotice = useMemo<DeletedRoutinesNotice | null>(() => {
+    if (!lastDeleted || lastDeleted.length === 0) return null;
+    return {
+      count: lastDeleted.length,
+      title: lastDeleted.length === 1 ? lastDeleted[0].item.title : undefined,
+    };
+  }, [lastDeleted]);
+
   const today = routines.filter((routine) => routine.activeToday);
   return [
     {
@@ -419,7 +471,8 @@ export const useRoutinesViewModel = (
       totalCount: today.length,
       doneTodayCount: today.filter((routine) => routine.doneToday).length,
       query,
-      lastDeleted: lastDeleted?.item ?? null,
+      lastDeleted: lastDeleted?.[0]?.item ?? null,
+      deletedRoutinesNotice,
       inactiveNotice,
       categories,
       loading,
