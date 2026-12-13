@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes, type OrbityTheme } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 
 export type ProfileShortcutItemProps = {
   readonly icon: MaterialSymbolName;
@@ -35,6 +36,7 @@ export const ProfileShortcutItem = ({ icon, title, description, onPress, loading
 
 // O skeleton desmonta este controle: seu foco local não sobrevive ao carregamento.
 const ProfileShortcutLink = ({ icon, title, description, onPress, theme = themes.cosmic }: Omit<ProfileShortcutItemProps, "loading">) => {
+  const reduceMotion = useReduceMotion();
   const [focused, setFocused] = useState(false);
   const styles = createStyles(theme);
   return (
@@ -49,7 +51,7 @@ const ProfileShortcutLink = ({ icon, title, description, onPress, theme = themes
         style={styles.link}
       >
         {({ pressed }) => (
-          <View style={[styles.item, pressed && styles.pressed]}>
+          <View style={[styles.item, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}>
             <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
             <View style={styles.tile} accessible={false} importantForAccessibility="no-hide-descendants">
               <MaterialSymbol name={icon} filled color={theme.color.focus} size={theme.navbar.iconSize} />
@@ -109,7 +111,8 @@ const createStyles = (theme: OrbityTheme) =>
       borderRadius: theme.radius.lg + theme.focus.ringOffset + theme.focus.ringWidth,
     },
     focused: { borderColor: theme.color.focus },
-    pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+    pressed: { opacity: theme.motion.opacityPressed },
+    pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
     tileSkeleton: {
       width: theme.target.minSize,
       height: theme.target.minSize,

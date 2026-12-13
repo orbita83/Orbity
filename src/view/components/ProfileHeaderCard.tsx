@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes, type OrbityTheme } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 
 export type ProfileHeaderCardProps = {
   readonly name?: string;
@@ -23,6 +24,7 @@ export const ProfileHeaderCard = ({
   onEditPress,
   theme = themes.cosmic,
 }: ProfileHeaderCardProps) => {
+  const reduceMotion = useReduceMotion();
   const styles = createStyles(theme);
   const initialLetter = name.trim().charAt(0).toUpperCase();
   const hasName = initialLetter !== "";
@@ -60,11 +62,11 @@ export const ProfileHeaderCard = ({
       </View>
       <View style={styles.texts}>
         {hasName ? (
-          <Text allowFontScaling numberOfLines={1} style={styles.name}>
+          <Text allowFontScaling style={styles.name}>
             {name}
           </Text>
         ) : (
-          <Text allowFontScaling numberOfLines={1} style={styles.namePrompt}>
+          <Text allowFontScaling style={styles.namePrompt}>
             {EMPTY_NAME_PROMPT}
           </Text>
         )}
@@ -76,7 +78,7 @@ export const ProfileHeaderCard = ({
         accessibilityRole="button"
         accessibilityLabel="Editar nome do perfil"
         onPress={onEditPress}
-        style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.editButton, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
       >
         <MaterialSymbol name="edit" filled color={theme.color.focus} size={theme.navbar.iconSize} />
       </Pressable>
@@ -121,7 +123,8 @@ const createStyles = (theme: OrbityTheme) =>
       borderColor: cosmicBorders.sheet,
       backgroundColor: cosmicColors.sheet,
     },
-    pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+    pressed: { opacity: theme.motion.opacityPressed },
+    pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
     avatarSkeleton: {
       width: theme.achievement.size,
       height: theme.achievement.size,

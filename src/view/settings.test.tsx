@@ -74,7 +74,9 @@ describe("Configurações: seção Meu perfil", () => {
     const profile = createProfileViewModel();
     await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
     expect(screen.getByRole("header", { name: "Meu perfil" })).toBeTruthy();
-    expect(screen.getByText(profile.profile?.name ?? "")).toBeTruthy();
+    const studentName = screen.getByText(profile.profile?.name ?? "");
+    expect(studentName).toBeTruthy();
+    expect(studentName.props.numberOfLines).toBeUndefined();
   });
 
   it("abre a edição do nome e salva pelo modal", async () => {

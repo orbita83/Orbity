@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "@/view/new-routine-content";
@@ -67,5 +67,35 @@ describe("NewRoutineScreenContent", () => {
 
     expect(screen.queryByText(ROUTINES_COPY["form.description"])).toBeNull();
     expect(screen.getByRole("button", { name: ROUTINES_COPY["form.description.add"] })).toBeTruthy();
+  });
+
+  it("exibe 'Voltar sem criar' ao criar e chama onBack ao tocar no botão de voltar", async () => {
+    const props = baseProps({ editing: false });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const backButton = screen.getByRole("button", { name: "Voltar sem criar" });
+    expect(backButton).toBeTruthy();
+    await fireEvent.press(backButton);
+    expect(props.requestLeave).toHaveBeenCalledTimes(1);
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("exibe 'Voltar sem salvar' ao editar e chama onBack ao tocar no botão de voltar", async () => {
+    const props = baseProps({ editing: true });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const backButton = screen.getByRole("button", { name: "Voltar sem salvar" });
+    expect(backButton).toBeTruthy();
+    await fireEvent.press(backButton);
+    expect(props.requestLeave).toHaveBeenCalledTimes(1);
+    expect(props.onBack).toHaveBeenCalledTimes(1);
   });
 });

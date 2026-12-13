@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { BackHandler, Platform } from "react-native";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
@@ -38,6 +39,7 @@ jest.mock("expo-router", () => ({
   },
   useLocalSearchParams: () => mockParams,
 }));
+const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
 
 beforeEach(() => {
   mockParams = {};
@@ -321,5 +323,190 @@ describe("useNewRoutineViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].loading).toBe(false));
     await act(async () => result.current[1].handleLeave());
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/routine-details", params: { id: routine.id, from: "home" } });
+  });
+
+  it("#466: no Android, hardwareBackPress na edição com alterações abre Descartar alterações? e fecha ao pressionar de novo", async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    const remove = jest.fn();
+    const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove });
+    mockNavigate.mockClear();
+
+    try {
+      const { useCases } = createUseCases();
+      const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+      const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      await act(async () => {
+        focusScreen();
+      });
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      expect(addSpy).toHaveBeenCalledWith("hardwareBackPress", expect.any(Function));
+      const handler = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+
+      await act(async () => result.current[1].setName("Matemática alterada"));
+      await act(async () => {
+        expect(handler({} as never)).toBe(true);
+      });
+      expect(result.current[0].discardVisible).toBe(true);
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        expect(handler({} as never)).toBe(true);
+      });
+      expect(result.current[0].discardVisible).toBe(false);
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+      addSpy.mockRestore();
+    }
+  });
+
+  it("#466: reabrir a edição no mesmo id recarrega os dados salvos em vez de manter rascunho não salvo", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].name).toBe("Matemática");
+
+    await act(async () => result.current[1].setName("Não salvo"));
+    expect(result.current[0].name).toBe("Não salvo");
+
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].name).toBe("Matemática");
+  });
+
+  it("#479: ao refocar a edição, loading volta a true enquanto getRoutine está pendente e retorna a false com os dados atualizados", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    const originalDetails = (await useCases.getRoutine(routine.id))!;
+
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].name).toBe("Matemática");
+
+    let resolveSecondLoad!: (value: typeof originalDetails) => void;
+    const pendingSecondLoad = new Promise<typeof originalDetails>((resolve) => {
+      resolveSecondLoad = resolve;
+    });
+    const getRoutineSpy = jest.spyOn(useCases, "getRoutine").mockReturnValueOnce(pendingSecondLoad);
+
+    await act(async () => {
+      focusScreen();
+    });
+
+    expect(getRoutineSpy).toHaveBeenCalledTimes(1);
+    expect(result.current[0].loading).toBe(true);
+
+    await act(async () => {
+      resolveSecondLoad({
+        ...originalDetails,
+        routine: { ...originalDetails.routine, title: "Matemática atualizada" },
+      });
+      await pendingSecondLoad;
+    });
+
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    expect(result.current[0].name).toBe("Matemática atualizada");
+    getRoutineSpy.mockRestore();
+  });
+
+  const createRoutineUseCasesDouble = (overrides: Partial<IRoutineUseCases> = {}) =>
+    ({
+      listCategories: jest.fn().mockResolvedValue([]),
+      createRoutine: jest.fn().mockResolvedValue({} as never),
+      updateRoutine: jest.fn().mockResolvedValue({} as never),
+      getRoutine: jest.fn().mockResolvedValue(null),
+      ...overrides,
+    }) as unknown as IRoutineUseCases;
+
+  it("#465: ao criar com texto em draft sem chamar addTask, inclui o passo no fim de tasks", async () => {
+    const createRoutine = jest.fn().mockResolvedValue({ id: "r-1" });
+    const useCases = createRoutineUseCasesDouble({ createRoutine });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].setName("Matemática"));
+    await act(async () => result.current[1].toggleDay(1));
+    await act(async () => result.current[1].setDraft("Revisar"));
+    await act(async () => result.current[1].addTask());
+    await act(async () => result.current[1].setDraft("  Resolver lista  "));
+
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    expect(createRoutine).toHaveBeenCalledTimes(1);
+    expect(createRoutine).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Matemática",
+        days: [1],
+        tasks: ["Revisar", "Resolver lista"],
+      }),
+    );
+    expect(result.current[0].tasks).toEqual(["Revisar", "Resolver lista"]);
+    expect(result.current[0].draft).toBe("");
+    expect(result.current[0].created).toBe(true);
+  });
+
+  it("#465: ao editar com texto em draft sem chamar addTask, inclui o passo no fim de tasks", async () => {
+    const getRoutine = jest.fn().mockResolvedValue({
+      routine: {
+        id: "r-1",
+        title: "Matemática",
+        icon: "general",
+        days: [1],
+        createdAt: "2026-11-16T08:00:00-03:00",
+        updatedAt: "2026-11-16T08:00:00-03:00",
+      },
+      tasks: [{ task: { id: "t-1", title: "Revisar" }, checkedToday: false }],
+    });
+    const updateRoutine = jest.fn().mockResolvedValue({});
+    const useCases = createRoutineUseCasesDouble({ getRoutine, updateRoutine });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, "r-1"));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].setDraft("Praticar"));
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    expect(updateRoutine).toHaveBeenCalledTimes(1);
+    expect(updateRoutine).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "r-1",
+        title: "Matemática",
+        days: [1],
+        tasks: [{ id: "t-1", title: "Revisar" }, { title: "Praticar" }],
+      }),
+    );
+    expect(result.current[0].tasks).toEqual(["Revisar", "Praticar"]);
+    expect(result.current[0].draft).toBe("");
+    expect(result.current[0].created).toBe(true);
+  });
+
+  it("#465: ignora draft só com espaços ao salvar", async () => {
+    const createRoutine = jest.fn().mockResolvedValue({ id: "r-1" });
+    const useCases = createRoutineUseCasesDouble({ createRoutine });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].setName("Matemática"));
+    await act(async () => result.current[1].toggleDay(1));
+    await act(async () => result.current[1].setDraft("Revisar"));
+    await act(async () => result.current[1].addTask());
+    await act(async () => result.current[1].setDraft("   "));
+
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    expect(createRoutine).toHaveBeenCalledTimes(1);
+    expect(createRoutine).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Matemática",
+        days: [1],
+        tasks: ["Revisar"],
+      }),
+    );
+    expect(result.current[0].tasks).toEqual(["Revisar"]);
+    expect(result.current[0].created).toBe(true);
   });
 });

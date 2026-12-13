@@ -84,7 +84,7 @@ export const RoutineDetailsScreenContent = ({
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <OrbitBackground />
         <ScreenHeader
-          title={ROUTINES_COPY.title}
+          title={ROUTINES_COPY["details.title"]}
           backLabel={ROUTINES_COPY["details.back"]}
           onBack={onBack}
           insetLeft={insets.left}
@@ -102,7 +102,7 @@ export const RoutineDetailsScreenContent = ({
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <OrbitBackground />
         <ScreenHeader
-          title={ROUTINES_COPY.title}
+          title={ROUTINES_COPY["details.title"]}
           backLabel={ROUTINES_COPY["details.back"]}
           onBack={onBack}
           insetLeft={insets.left}
@@ -156,7 +156,7 @@ export const RoutineDetailsScreenContent = ({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <OrbitBackground />
       <ScreenHeader
-        title={routine.title}
+        title={ROUTINES_COPY["details.title"]}
         backLabel={ROUTINES_COPY["details.back"]}
         onBack={onBack}
         insetLeft={insets.left}
@@ -168,7 +168,7 @@ export const RoutineDetailsScreenContent = ({
           <View style={styles.summaryRow}>
             <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
             <View style={styles.summaryText}>
-              <Text allowFontScaling style={styles.cardTitle}>
+              <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
                 {routine.title}
               </Text>
               {routine.description ? (
