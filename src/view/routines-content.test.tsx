@@ -349,6 +349,7 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDraft: jest.fn(),
   addTask: jest.fn(),
   addSuggestedTask: jest.fn(),
+  renameTask: jest.fn(),
   removeTask: jest.fn(),
   moveTaskUp: jest.fn(),
   submit: jest.fn(),
