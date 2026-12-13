@@ -108,7 +108,8 @@
 | `size.form-tile` | 88 dp, cantos `radius.sheet`, ícone de 44 dp | Quadro de ícone no topo dos formulários de tarefa e rotina | Novo (1.4) |
 | `size.day-chip` | 56 × 72 dp, cantos `radius.lg` | Dia da faixa "Quando" e atalhos de período do Horário (72 dp de altura) | Novo (1.4) |
 | `size.time-bar` | 24 dp, bloco a 3 dp da borda | Faixa do dia, das 6h à meia-noite, no Horário da Nova tarefa | Novo (1.4) |
-| `size.progress-ring` | 80 dp, traço de 10 dp | Anel de progresso do dia na Tela Inicial (revisto em 04/12/2026; antes 88 dp e traço de 8 dp) | Novo (1.4) |
+| `size.progress-ring` | 80 dp, traço de 10 dp | Anel de progresso padrão (revisto em 04/12/2026; antes 88 dp e traço de 8 dp) | Novo (1.4) |
+| `size.progress-ring-compact` | 56 dp, traço de 8 dp | Anel compacto do progresso do dia, dentro do card de sequência da Tela Inicial (#380) | Novo (1.4) |
 | `border.width-thin` | 1 dp | Contorno fino de cards e do painel (traço, fora da grade de espaço) | Novo (1.2) |
 
 Tamanhos, espaços e raios novos usam múltiplos de 4. Cantos de pílula não têm token: o raio é metade do tamanho que já é token (`progress.height / 2`, `achievement.size / 2`).
