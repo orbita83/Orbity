@@ -322,4 +322,52 @@ describe("useNewRoutineViewModel (navegação)", () => {
     await act(async () => result.current[1].handleLeave());
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/routine-details", params: { id: routine.id, from: "home" } });
   });
+
+  it("#465: ao criar com texto em draft sem chamar addTask, inclui o passo no fim de tasks", async () => {
+    const { useCases } = createUseCases();
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].setName("Matemática"));
+    await act(async () => result.current[1].toggleDay(1));
+    await act(async () => result.current[1].setDraft("Revisar"));
+    await act(async () => result.current[1].addTask());
+    await act(async () => result.current[1].setDraft("  Resolver lista  "));
+
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    const details = await useCases.getRoutine("id-1");
+    expect(details?.tasks.map((item) => item.task.title)).toEqual(["Revisar", "Resolver lista"]);
+    expect(result.current[0].draft).toBe("");
+  });
+
+  it("#465: ao editar com texto em draft sem chamar addTask, inclui o passo no fim de tasks", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].setDraft("Praticar"));
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    const details = await useCases.getRoutine(routine.id);
+    expect(details?.tasks.map((item) => item.task.title)).toEqual(["Revisar", "Praticar"]);
+    expect(result.current[0].draft).toBe("");
+  });
+
+  it("#465: ignora draft só com espaços ao salvar", async () => {
+    const { useCases } = createUseCases();
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].setName("Matemática"));
+    await act(async () => result.current[1].toggleDay(1));
+    await act(async () => result.current[1].setDraft("Revisar"));
+    await act(async () => result.current[1].addTask());
+    await act(async () => result.current[1].setDraft("   "));
+
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    const details = await useCases.getRoutine("id-1");
+    expect(details?.tasks.map((item) => item.task.title)).toEqual(["Revisar"]);
+  });
 });
