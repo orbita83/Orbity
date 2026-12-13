@@ -7,18 +7,19 @@ import type { HomeAchievements, HomeConstellation, HomeState, HomeTodayItem } fr
 import { getCategoryHue, getCategorySymbol } from "./categoryCopy";
 import { CheckCircle } from "./components/CheckCircle";
 import { CoinIcon } from "./components/CoinIcon";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { EarnedStarNotice } from "./components/EarnedStarNotice";
 import { GradientSurface } from "./components/GradientSurface";
 import { IconTile } from "./components/IconTile";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { PrimaryButton } from "./components/PrimaryButton";
-import { ProgressRing } from "./components/ProgressRing";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
+import { StrikeText } from "./components/StrikeText";
 import { StreakWeekCard } from "./components/StreakWeekCard";
-import { HOME_COPY, formatCopy, formatHomeDate, greetingFor, starsUnit } from "./homeCopy";
-import { cosmicBorders, cosmicColors, cosmicGradientStops, cosmicGradients, themes } from "./theme/tokens";
+import { HOME_COPY, formatCopy, formatHomeDate, greetingFor } from "./homeCopy";
+import { STARDUST_NAME, formatStardust, formatStardustBalance } from "./stardustCopy";
+import { coinTokens, cosmicBorders, cosmicColors, cosmicGradientStops, cosmicGradients, themes } from "./theme/tokens";
 
 const theme = themes.cosmic;
 const motion = theme.motion;
@@ -53,6 +54,8 @@ export type HomeScreenContentProps = {
   onOpenCosmos?: () => void;
   onOpenTasks?: () => void;
   onToggleTodayItem?: (item: HomeTodayItem) => void;
+  /** Abre o detalhe do item de "Para hoje" (toque no ícone ou no texto da linha). */
+  onOpenTodayItem?: (item: HomeTodayItem) => void;
   /** Sobe quando concluir rende a estrela de hoje: mostra o aviso e anima o saldo (passo 7). */
   starCelebration?: number;
   /** Tela fora de foco: param as animações contínuas (chama, semana, anel e brilho do botão). */
@@ -131,8 +134,7 @@ const CoinTile = ({
   reduceMotion: boolean;
   onPress?: () => void;
 }) => {
-  const value = balance ?? 0;
-  const balanceText = `${value} ${starsUnit(value)}`;
+  const balanceText = formatStardustBalance(balance ?? 0);
   // Enquanto o saldo carrega, a tela mostra "–" e o leitor de tela diz que está carregando, não "0".
   const label =
     balance === null
@@ -170,19 +172,20 @@ const CoinTile = ({
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
       <CardSurface />
-      <Animated.View style={coinStyle}>
-        <CoinIcon size="balance" />
-      </Animated.View>
-      <View style={styles.tileValueRow}>
+      {/* O número conta moedas: fica ao lado da moeda, com o nome "Poeira estelar" embaixo (#435). */}
+      <View style={styles.coinRow}>
+        <Animated.View style={coinStyle}>
+          <CoinIcon size="balance" />
+        </Animated.View>
         <Animated.Text allowFontScaling style={[styles.tileValue, styles.bumpOrigin, valueStyle]}>
           {balance ?? "–"}
         </Animated.Text>
-        <Text allowFontScaling style={styles.tileUnit}>
-          {starsUnit(value)}
-        </Text>
       </View>
+      <Text allowFontScaling style={styles.tileUnit}>
+        {STARDUST_NAME}
+      </Text>
       {constellation ? (
-        <View style={styles.tileFootRow}>
+        <View style={[styles.tileFootRow, styles.tileFootEnd]}>
           <View style={styles.dots}>
             {Array.from({ length: constellation.total }, (_, index) => (
               <View key={index} style={[styles.dot, index < constellation.lit && styles.dotLit]} />
@@ -242,8 +245,14 @@ const TrophyTile = ({
               progress: formatCopy("achievements.progress", { current: next.current, target: next.definition.target }),
             })
           : HOME_COPY["achievements.allDone"],
+        pending: achievements.pendingStars
+          ? formatCopy("achievements.labelPending", {
+              amount: formatStardust(achievements.pendingStars),
+            })
+          : "",
       })
     : HOME_COPY["achievements.title"];
+  const pendingStars = achievements?.pendingStars ?? 0;
   const ratio = next ? Math.min(1, next.current / next.definition.target) : 1;
   return (
     <Pressable
@@ -256,7 +265,16 @@ const TrophyTile = ({
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
       <CardSurface />
-      <MaterialSymbol name="emoji_events" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
+      <View style={styles.trophyRow}>
+        <MaterialSymbol name="emoji_events" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
+        {pendingStars > 0 ? (
+          <View testID="home-pending-stars" style={styles.pendingPill}>
+            <Text allowFontScaling style={styles.pendingLabel}>
+              {formatCopy("achievements.pending", { count: pendingStars })}
+            </Text>
+          </View>
+        ) : null}
+      </View>
       <View style={styles.tileValueRow}>
         <Text allowFontScaling style={styles.tileValue}>
           {achievements ? achievements.unlocked : "–"}
@@ -292,7 +310,17 @@ const FocusOrbit = () => {
   );
 };
 
-const TodayRow = ({ item, onToggle }: { item: HomeTodayItem; onToggle?: (item: HomeTodayItem) => void }) => {
+type TodayRowProps = {
+  item: HomeTodayItem;
+  onToggle?: (item: HomeTodayItem) => void;
+  onOpen?: (item: HomeTodayItem) => void;
+};
+
+/**
+ * Linha de "Para hoje": o círculo conclui ou desfaz; o resto da linha (ícone e texto) abre o detalhe (#402).
+ * São dois alvos separados, cada um com nome e papel próprios.
+ */
+const TodayRow = ({ item, onToggle, onOpen }: TodayRowProps) => {
   const kind = HOME_COPY[item.kind === "task" ? "today.task" : "today.routine"];
   const count =
     item.taskCount === undefined
@@ -308,19 +336,30 @@ const TodayRow = ({ item, onToggle }: { item: HomeTodayItem; onToggle?: (item: H
         onToggle={() => onToggle?.(item)}
         accessibilityLabel={formatCopy(item.done ? "today.reopen" : "today.complete", { title: item.title })}
       />
-      <IconTile
-        icon={item.categoryIcon ? getCategorySymbol(item.categoryIcon) : item.kind === "task" ? "assignment" : "autorenew"}
-        hue={getCategoryHue(item.categoryIcon)}
-        size="sm"
-      />
-      <View style={styles.todayText}>
-        <Text allowFontScaling style={[styles.todayTitle, item.done && styles.todayTitleDone]}>
-          {item.title}
-        </Text>
-        <Text allowFontScaling style={styles.todayMeta}>
-          {meta ? `${kind} · ${meta}` : kind}
-        </Text>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title}, ${meta ? `${kind} · ${meta}` : kind}`}
+        accessibilityHint={HOME_COPY[item.kind === "task" ? "today.openTaskHint" : "today.openRoutineHint"]}
+        accessibilityState={{ disabled: !onOpen }}
+        disabled={!onOpen}
+        onPress={() => onOpen?.(item)}
+        style={({ pressed }) => [styles.todayOpen, pressed && styles.pressed]}
+      >
+        <IconTile
+          icon={item.categoryIcon ? getCategorySymbol(item.categoryIcon) : item.kind === "task" ? "assignment" : "autorenew"}
+          hue={getCategoryHue(item.categoryIcon)}
+          size="sm"
+        />
+        <View style={styles.todayText}>
+          <StrikeText text={item.title} struck={item.done} style={[styles.todayTitle, item.done && styles.todayTitleDone]} />
+          <Text allowFontScaling style={styles.todayMeta}>
+            {meta ? `${kind} · ${meta}` : kind}
+          </Text>
+        </View>
+        {onOpen ? (
+          <MaterialSymbol name="chevron_right" color={theme.color["on-surface-variant"]} size={theme.navbar.iconSize - theme.primitive["space-4"]} />
+        ) : null}
+      </Pressable>
     </View>
   );
 };
@@ -343,6 +382,7 @@ export const HomeScreenContent = ({
   onOpenCosmos,
   onOpenTasks,
   onToggleTodayItem,
+  onOpenTodayItem,
   starCelebration = 0,
   paused = false,
   toggleFailed = false,
@@ -357,7 +397,7 @@ export const HomeScreenContent = ({
 
   return (
     <View style={styles.screen}>
-      <CosmicSky />
+      <OrbitBackground />
       <ScrollView
         testID="home-scroll"
         contentContainerStyle={[
@@ -416,50 +456,50 @@ export const HomeScreenContent = ({
                 week={summary.week ?? []}
                 reduceMotion={reduceMotion}
                 paused={paused}
+                progress={{
+                  ratio: summary.progress.ratio ?? 0,
+                  percent: formatCopy("progress.percent", { percent: Math.round((summary.progress.ratio ?? 0) * 100) }),
+                  count: formatCopy("progress.count", { completed: summary.progress.completed, total: summary.progress.total }),
+                  unit: HOME_COPY["progress.unit"],
+                  message: progressMessage(summary),
+                  accessibilityLabel: `${HOME_COPY["progress.title"]}: ${formatCopy("progress.value", { completed: summary.progress.completed, total: summary.progress.total })}. ${progressMessage(summary)}`,
+                }}
               />
             </Cascade>
 
             <Cascade index={1} reduceMotion={reduceMotion}>
-              <View style={styles.tiles}>
-                <CoinTile
-                  balance={balance}
-                  constellation={constellation}
-                  celebration={starCelebration}
-                  reduceMotion={reduceMotion}
-                  onPress={onOpenCosmos}
-                />
-                <TrophyTile achievements={achievements} reduceMotion={reduceMotion} onPress={onOpenAchievements} />
+              <View style={styles.todaySection}>
+                <View style={styles.todayHead}>
+                  <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                    {HOME_COPY["today.title"]}
+                  </Text>
+                  {onOpenTasks ? (
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={HOME_COPY["today.seeAllLabel"]}
+                      onPress={onOpenTasks}
+                      style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}
+                    >
+                      <Text allowFontScaling style={styles.seeAllLabel}>
+                        {HOME_COPY["today.seeAll"]}
+                      </Text>
+                      <MaterialSymbol name="chevron_right" color={cosmicColors.focus} size={theme.navbar.iconSize - theme.primitive["space-4"]} />
+                    </Pressable>
+                  ) : null}
+                </View>
+                {todayItems.length === 0 ? (
+                  <Text allowFontScaling style={styles.muted}>
+                    {HOME_COPY["today.empty"]}
+                  </Text>
+                ) : (
+                  todayItems.map((item) => (
+                    <TodayRow key={`${item.kind}:${item.id}`} item={item} onToggle={onToggleTodayItem} onOpen={onOpenTodayItem} />
+                  ))
+                )}
               </View>
             </Cascade>
 
             <Cascade index={2} reduceMotion={reduceMotion}>
-              <View
-                accessible
-                accessibilityLabel={`${HOME_COPY["progress.title"]}. ${formatCopy("progress.value", { completed: summary.progress.completed, total: summary.progress.total })}. ${progressMessage(summary)}`}
-                style={[styles.card, styles.progressCard]}
-              >
-                <CardSurface />
-                <ProgressRing
-                  ratio={summary.progress.ratio ?? 0}
-                  label={formatCopy("progress.percent", { percent: Math.round((summary.progress.ratio ?? 0) * 100) })}
-                  reduceMotion={reduceMotion}
-                  paused={paused}
-                />
-                <View style={styles.progressText}>
-                  <Text allowFontScaling style={styles.cardTitle}>
-                    {HOME_COPY["progress.title"]}
-                  </Text>
-                  <Text allowFontScaling style={styles.progressValue}>
-                    {formatCopy("progress.value", { completed: summary.progress.completed, total: summary.progress.total })}
-                  </Text>
-                  <Text allowFontScaling style={styles.muted}>
-                    {progressMessage(summary)}
-                  </Text>
-                </View>
-              </View>
-            </Cascade>
-
-            <Cascade index={3} reduceMotion={reduceMotion}>
               <View style={[styles.card, styles.focusCard]}>
                 <GradientSurface
                   from={cosmicGradients.focusCard[0]}
@@ -505,35 +545,16 @@ export const HomeScreenContent = ({
               </View>
             </Cascade>
 
-            <Cascade index={4} reduceMotion={reduceMotion}>
-              <View style={styles.todaySection}>
-                <View style={styles.todayHead}>
-                  <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
-                    {HOME_COPY["today.title"]}
-                  </Text>
-                  {onOpenTasks ? (
-                    <Pressable
-                      accessibilityRole="link"
-                      accessibilityLabel={HOME_COPY["today.seeAllLabel"]}
-                      onPress={onOpenTasks}
-                      style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}
-                    >
-                      <Text allowFontScaling style={styles.seeAllLabel}>
-                        {HOME_COPY["today.seeAll"]}
-                      </Text>
-                      <MaterialSymbol name="chevron_right" color={cosmicColors.focus} size={theme.navbar.iconSize - theme.primitive["space-4"]} />
-                    </Pressable>
-                  ) : null}
-                </View>
-                {todayItems.length === 0 ? (
-                  <Text allowFontScaling style={styles.muted}>
-                    {HOME_COPY["today.empty"]}
-                  </Text>
-                ) : (
-                  todayItems.map((item) => (
-                    <TodayRow key={`${item.kind}:${item.id}`} item={item} onToggle={onToggleTodayItem} />
-                  ))
-                )}
+            <Cascade index={3} reduceMotion={reduceMotion}>
+              <View style={styles.tiles}>
+                <CoinTile
+                  balance={balance}
+                  constellation={constellation}
+                  celebration={starCelebration}
+                  reduceMotion={reduceMotion}
+                  onPress={onOpenCosmos}
+                />
+                <TrophyTile achievements={achievements} reduceMotion={reduceMotion} onPress={onOpenAchievements} />
               </View>
             </Cascade>
           </>
@@ -594,12 +615,24 @@ const styles = StyleSheet.create({
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.card,
   },
+  // Com a fonte ampliada e um saldo longo, o número desce em vez de ser cortado pelo card.
+  coinRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: theme.space.sm },
+  // O rodapé do saldo fica na mesma altura do rodapé do troféu.
+  tileFootEnd: { marginTop: "auto" },
   tileValueRow: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: theme.space.sm },
   tileValue: { ...theme.font.title, color: theme.color["on-surface"] },
-  // O número pula a partir da esquerda, sem empurrar a palavra ao lado.
+  // O número pula a partir da esquerda, sem cobrir a moeda.
   bumpOrigin: { transformOrigin: "left center" },
   tileTotal: { ...theme.font.body, fontWeight: MEDIUM, color: theme.color["on-surface-variant"] },
   tileUnit: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
+  trophyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  // Moedas a resgatar: selo dourado da moeda, com o total em texto (#435).
+  pendingPill: {
+    paddingHorizontal: theme.space.sm,
+    borderRadius: theme.radius.md,
+    backgroundColor: coinTokens.base,
+  },
+  pendingLabel: { ...theme.font.caption, fontWeight: theme.font.title.fontWeight, color: coinTokens.glyph },
   tileFoot: { gap: theme.primitive["space-4"] },
   tileFootRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: theme.space.sm },
   tileCaption: { ...theme.font.caption, fontWeight: MEDIUM, color: theme.color["on-surface-variant"] },
@@ -619,9 +652,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   miniFill: { height: MINI_BAR_HEIGHT, borderRadius: MINI_BAR_HEIGHT / 2, backgroundColor: cosmicColors.focus },
-  progressCard: { flexDirection: "row", alignItems: "center", gap: theme.space.md },
-  progressText: { flex: 1, gap: theme.primitive["space-4"] },
-  progressValue: { ...theme.font.label, color: theme.color["on-surface"] },
   focusCard: { borderColor: cosmicBorders.sheet },
   orbit: { position: "absolute", right: ORBIT.right, top: ORBIT.top, opacity: ORBIT.opacity },
   focusHead: { flexDirection: "row", alignItems: "center", gap: GAP },
@@ -660,8 +690,16 @@ const styles = StyleSheet.create({
     borderColor: cosmicBorders.card,
     backgroundColor: theme.color["surface-variant"],
   },
+  todayOpen: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    minHeight: theme.target.minSize,
+    borderRadius: theme.radius.md,
+  },
   todayText: { flex: 1 },
   todayTitle: { ...theme.font.body, color: theme.color["on-surface"] },
-  todayTitleDone: { color: theme.color["on-surface-variant"], textDecorationLine: "line-through" },
+  todayTitleDone: { color: theme.color["on-surface-variant"] },
   todayMeta: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
 });

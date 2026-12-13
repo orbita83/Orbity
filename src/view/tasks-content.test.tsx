@@ -18,6 +18,7 @@ const listProps = (overrides: Partial<TasksScreenContentProps> = {}): TasksScree
   pendingCount: 3,
   totalCount: 4,
   filter: "all",
+  query: "",
   selectionMode: false,
   selectedIds: [],
   allSelectedPinned: false,
@@ -27,6 +28,7 @@ const listProps = (overrides: Partial<TasksScreenContentProps> = {}): TasksScree
   loading: false,
   errorKey: null,
   selectFilter: jest.fn(),
+  setQuery: jest.fn(),
   toggleCompleted: jest.fn(),
   startSelection: jest.fn(),
   toggleSelected: jest.fn(),
@@ -62,6 +64,88 @@ describe("TasksScreenContent", () => {
 
     await fireEvent.press(screen.getByRole("checkbox", { name: "Concluir tarefa: Estudar para PDM" }));
     expect(props.toggleCompleted).toHaveBeenCalledWith("b");
+  });
+
+  it("#477: busca abaixo do título, com mensagem própria sem resultado, e some na seleção", async () => {
+    const props = listProps();
+    const view = await renderInSafeArea(<TasksScreenContent {...props} />);
+    await fireEvent.changeText(screen.getByLabelText(TASKS_COPY.search), "pdm");
+    expect(props.setQuery).toHaveBeenCalledWith("pdm");
+
+    const show = (overrides: Partial<TasksScreenContentProps>) =>
+      view.rerender(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <TasksScreenContent {...listProps(overrides)} />
+        </SafeAreaProvider>,
+      );
+    await show({ visibleTasks: [], query: "xyz" });
+    expect(screen.getByText(TASKS_COPY["noResults.title"])).toBeTruthy();
+    expect(screen.queryByText(TASKS_COPY["empty.title"])).toBeNull();
+    await show({ visibleTasks: [], totalCount: 0, pendingCount: 0, query: "xyz" });
+    expect(screen.getByText(TASKS_COPY["empty.title"])).toBeTruthy();
+    await show({ selectionMode: true, selectedIds: ["a"] });
+    expect(screen.queryByLabelText(TASKS_COPY.search)).toBeNull();
+  });
+
+  it("#406: o grupo Concluídas fica fechado no fim, abre pelo cabeçalho e anuncia o estado", async () => {
+    const pending = PROTOTYPE_TASKS.filter((task) => !task.completed);
+    const done = PROTOTYPE_TASKS.filter((task) => task.completed);
+    const toggleCompletedGroup = jest.fn();
+    const props = listProps({ visibleTasks: pending, completedTasks: done, completedExpanded: false, toggleCompletedGroup });
+    const view = await renderInSafeArea(<TasksScreenContent {...props} />);
+
+    const header = screen.getByRole("button", { name: `Concluídas, ${done.length}` });
+    expect(header.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.getByText(`Concluídas (${done.length})`)).toBeTruthy();
+    expect(screen.queryByText(done[0].title)).toBeNull();
+    await fireEvent.press(header);
+    expect(toggleCompletedGroup).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TasksScreenContent {...props} completedExpanded />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole("button", { name: `Concluídas, ${done.length}` }).props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.getByText(done[0].title)).toBeTruthy();
+  });
+
+  it("#407: a lista é virtualizada: com muitas tarefas, só as primeiras são montadas de início", async () => {
+    const many = Array.from({ length: 40 }, (_, index) => ({ ...PROTOTYPE_TASKS[0], id: `t-${index}`, title: `Tarefa ${index}` }));
+    await renderInSafeArea(<TasksScreenContent {...listProps({ visibleTasks: many, pendingCount: 40, totalCount: 40 })} />);
+
+    expect(screen.getByRole("header", { name: TASKS_COPY.title })).toBeTruthy();
+    expect(screen.getByText("Tarefa 0")).toBeTruthy();
+    expect(screen.queryByText("Tarefa 39")).toBeNull();
+  });
+
+  it("#408: Nova tarefa flutua fora da lista e some na seleção múltipla", async () => {
+    const props = listProps();
+    const view = await renderInSafeArea(<TasksScreenContent {...props} />);
+
+    expect(screen.getByTestId("tasks-new-fab")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY.new }));
+    expect(props.onCreateTask).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TasksScreenContent {...props} selectionMode selectedIds={["a"]} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByTestId("tasks-new-fab")).toBeNull();
+    expect(screen.queryByRole("button", { name: TASKS_COPY.new })).toBeNull();
+  });
+
+  it("#459: em Todos, só com concluídas no grupo, mostra o grupo e o resumo sem o planeta", async () => {
+    const done = PROTOTYPE_TASKS.filter((task) => task.completed);
+    await renderInSafeArea(
+      <TasksScreenContent {...listProps({ visibleTasks: [], completedTasks: done, pendingCount: 0, totalCount: done.length })} />,
+    );
+
+    expect(screen.getByRole("button", { name: `Concluídas, ${done.length}` })).toBeTruthy();
+    expect(screen.getByText(TASKS_COPY["summary.allDone"])).toBeTruthy();
+    expect(screen.queryByText(TASKS_COPY["empty.pending.title"])).toBeNull();
+    expect(screen.queryByText(TASKS_COPY["empty.title"])).toBeNull();
   });
 
   it("#25: mostra a tag de categoria antes do prazo, separada dele, só nas tarefas com categoria", async () => {
@@ -508,5 +592,12 @@ describe("NewTaskScreenContent", () => {
     expect(screen.getByRole("radio", { name: "Física" }).props.accessibilityState.checked).toBe(true);
     expect(screen.getByRole("radio", { name: "Violão" })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "Idiomas" })).toBeNull();
+  });
+
+  it("#423: TaskCard mantém espaçamento mínimo de 8 dp entre alvos adjacentes", async () => {
+    await renderInSafeArea(<TasksScreenContent {...listProps()} />);
+    const [checkCircle] = screen.getAllByRole("checkbox", { name: /Concluir tarefa/ });
+    const cardContainer = checkCircle.parent;
+    expect(StyleSheet.flatten(cardContainer?.props.style).gap).toBe(themes.cosmic.space.sm);
   });
 });

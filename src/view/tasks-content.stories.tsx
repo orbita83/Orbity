@@ -78,6 +78,7 @@ const baseArgs: TasksScreenContentProps = {
   pendingCount: 3,
   totalCount: 4,
   filter: "all",
+  query: "",
   selectionMode: false,
   selectedIds: [],
   allSelectedPinned: false,
@@ -87,6 +88,7 @@ const baseArgs: TasksScreenContentProps = {
   loading: false,
   errorKey: null,
   selectFilter: fn(),
+  setQuery: fn(),
   toggleCompleted: fn(),
   startSelection: fn(),
   toggleSelected: fn(),
@@ -108,6 +110,43 @@ const meta = {
   title: "Telas/Tarefas",
   component: TasksScreenContent,
   args: baseArgs,
+  argTypes: {
+    filter: { control: "inline-radio", options: ["all", "pending", "completed"] },
+    completedExpanded: { control: "boolean" },
+    pendingCount: { control: "number" },
+    totalCount: { control: "number" },
+    selectionMode: { control: "boolean" },
+    allSelectedPinned: { control: "boolean" },
+    allSelected: { control: "boolean" },
+    confirmDeleteVisible: { control: "boolean" },
+    deleteCount: { control: "number" },
+    loading: { control: "boolean" },
+    errorKey: { control: false },
+    visibleTasks: { control: false },
+    completedTasks: { control: false },
+    selectedIds: { control: false },
+    deleteItems: { control: false },
+    deletedTasksNotice: { control: false },
+    categories: { control: false },
+    toggleCompletedGroup: { control: false },
+    selectFilter: { control: false },
+    toggleCompleted: { control: false },
+    startSelection: { control: false },
+    toggleSelected: { control: false },
+    cancelSelection: { control: false },
+    toggleSelectAll: { control: false },
+    pinSelected: { control: false },
+    togglePinTask: { control: false },
+    requestDelete: { control: false },
+    requestDeleteTask: { control: false },
+    cancelDelete: { control: false },
+    confirmDelete: { control: false },
+    undoDelete: { control: false },
+    reload: { control: false },
+    onCreateTask: { control: false },
+    onEditTask: { control: false },
+    onOpenTask: { control: false },
+  },
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story) => (
@@ -124,9 +163,39 @@ export default meta;
 type Story = StoryObj<TasksScreenContentProps>;
 
 export const Lista: Story = { name: "2 · Lista de tarefas" };
+export const ConcluidasRecolhidas: Story = {
+  name: "2 · Concluídas no grupo recolhido (#406)",
+  args: {
+    visibleTasks: PROTOTYPE_TASKS.filter((task) => !task.completed),
+    completedTasks: PROTOTYPE_TASKS.filter((task) => task.completed),
+    completedExpanded: false,
+  },
+};
+export const ConcluidasAbertas: Story = {
+  name: "2 · Concluídas no grupo aberto (#406)",
+  args: {
+    visibleTasks: PROTOTYPE_TASKS.filter((task) => !task.completed),
+    completedTasks: PROTOTYPE_TASKS.filter((task) => task.completed),
+    completedExpanded: true,
+  },
+};
+export const SoConcluidas: Story = {
+  name: "2 · Só concluídas, sem o planeta (#459)",
+  args: {
+    visibleTasks: [],
+    completedTasks: PROTOTYPE_TASKS.filter((task) => task.completed),
+    completedExpanded: false,
+    pendingCount: 0,
+    totalCount: PROTOTYPE_TASKS.filter((task) => task.completed).length,
+  },
+};
 export const Vazia: Story = {
   name: "2 · Sem tarefas",
   args: { visibleTasks: [], pendingCount: 0, totalCount: 0 },
+};
+export const BuscaSemResultado: Story = {
+  name: "2 · Busca sem resultado (#477)",
+  args: { visibleTasks: [], query: "xyz" },
 };
 export const Selecao: Story = {
   name: "2.3 · Seleção múltipla",

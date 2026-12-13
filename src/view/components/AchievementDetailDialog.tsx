@@ -6,8 +6,8 @@ import {
   formatAchievementProgress,
   formatAchievementRemaining,
   formatAchievementsCopy,
-  formatStars,
 } from "../achievementsCopy";
+import { formatStardust } from "../stardustCopy";
 import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { AchievementBadge } from "./AchievementBadge";
@@ -181,7 +181,7 @@ const ProgressBox = ({ item }: { item: AchievementProgress }) => {
         <View style={styles.reward}>
           <CoinIcon size="badge" />
           <Text allowFontScaling style={styles.statusMeta}>
-            {formatAchievementsCopy("worth", { stars: formatStars(definition.reward) })}
+            {formatAchievementsCopy("worth", { amount: formatStardust(definition.reward) })}
           </Text>
         </View>
       </View>

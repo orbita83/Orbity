@@ -36,6 +36,15 @@ function validateRoutineFields(input: RoutineFields): NormalizedRoutineFields {
   return { title, description, icon, days };
 }
 
+/** Nome de uma tarefa adicionada direto na rotina (#504): obrigatório, sem espaços nas pontas. */
+export function validateRoutineTaskTitle(value: string): string {
+  const title = value.trim();
+  if (title.length === 0) {
+    throw new ValidationError("Dê um nome para a tarefa.");
+  }
+  return title;
+}
+
 /** Valida e normaliza a criação de rotina (RF-0007, RF-0012). Tarefas vazias são ignoradas. */
 export function validateCreateRoutineInput(input: CreateRoutineInput): NormalizedCreateRoutineInput {
   const tasks = input.tasks.map((task) => task.trim()).filter((task) => task.length > 0);

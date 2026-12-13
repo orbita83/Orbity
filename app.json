@@ -14,7 +14,12 @@
         "foregroundImage": "./assets/app/icon/adaptive-foreground.png",
         "monochromeImage": "./assets/app/icon/adaptive-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -107,7 +112,8 @@
           ]
         }
       ],
-      "./scripts/with-android-r8.cjs"
+      "./scripts/with-android-r8.cjs",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -16,6 +16,7 @@ export const HOME_COPY = {
   "streak.empty": "Sua jornada começa com a primeira atividade concluída.",
   "streak.focusActive": "Modo Foco ativo (evolução {stage} de 4).",
   "streak.week": "Sua semana: {days}. Hoje é {today}.",
+  "streak.today": "Hoje",
   "streak.weekEmpty": "nenhum dia de estudo ainda",
   "streak.weekStudied": "estudou {days}",
   "error.persistence": "Não conseguimos carregar seus dados agora.",
@@ -29,30 +30,32 @@ export const HOME_COPY = {
   "focus.resume": "Retomar foco",
   "focus.blocked": "Para iniciar o foco, crie uma tarefa ou rotina primeiro.",
   "progress.title": "Seu progresso",
-  "starEarned.notice": "Você conquistou uma nova estrela no seu cosmos hoje.",
-  "progress.starEarnedToday": "A estrela de hoje já está no seu cosmos.",
-  "progress.starInvite": "Conclua uma atividade e ganhe a estrela de hoje.",
+  "starEarned.notice": "Você ganhou poeira estelar pelo estudo de hoje.",
+  "progress.starEarnedToday": "A poeira estelar de hoje já é sua.",
+  "progress.starInvite": "Conclua uma atividade e ganhe a poeira estelar de hoje.",
   "progress.allDone": "Tudo concluído por hoje.",
   "progress.empty": "Crie uma tarefa ou rotina para começar.",
   "progress.value": "{completed} de {total} atividades concluídas",
+  "progress.count": "{completed} de {total}",
+  "progress.unit": "concluídas",
   "progress.percent": "{percent}%",
-  "stars.unit.one": "estrela",
-  "stars.unit.other": "estrelas",
   "stars.constellation": "{name} {lit}/{total}",
-  "stars.label": "Saldo de {balance}. {name}: {lit} de {total} estrelas acesas para liberar {planet}. Abrir Cosmos",
-  "stars.loading": "Carregando saldo. Abrir Cosmos",
+  "stars.label": "{balance}. {name}: {lit} de {total} estrelas acesas para liberar {planet}. Abrir Cosmos",
+  "stars.loading": "Carregando sua poeira estelar. Abrir Cosmos",
   "achievements.title": "Conquistas",
   "achievements.unit": "conquistas",
   "achievements.next": "Próxima: {title} · {current}/{target}",
   "achievements.allDone": "Todas alcançadas",
-  "achievements.label": "Conquistas: {unlocked} de {total} alcançadas. {next}. Abrir conquistas",
+  "achievements.label": "Conquistas: {unlocked} de {total} alcançadas. {pending}{next}. Abrir conquistas",
+  "achievements.labelPending": "{amount} para coletar. ",
+  "achievements.pending": "+{count}",
   "achievements.labelNext": "Próxima, {title}, {progress}",
   "achievements.progress": "{current} de {target}",
   "lastSession.summary": "Última sessão: {minutes} min em \"{title}\"",
   "lastSession.underOneMinute": "Última sessão: menos de 1 min em \"{title}\"",
   "today.title": "Para hoje",
-  "today.seeAll": "Ver tudo",
-  "today.seeAllLabel": "Ver tudo: todas as tarefas",
+  "today.seeAll": "Ver tarefas",
+  "today.seeAllLabel": "Ver tarefas",
   "today.empty": "Nada marcado para hoje. Quando quiser, planeje uma tarefa.",
   "today.task": "Tarefa",
   "today.routine": "Rotina",
@@ -60,6 +63,8 @@ export const HOME_COPY = {
   "today.taskCount.other": "{count} tarefas",
   "today.complete": "Concluir {title}",
   "today.reopen": "Desmarcar {title}",
+  "today.openTaskHint": "Abre o detalhe da tarefa.",
+  "today.openRoutineHint": "Abre o detalhe da rotina.",
   loading: "Carregando seu progresso",
 } as const;
 
@@ -79,14 +84,10 @@ export function streakUnit(days: number): string {
   return HOME_COPY[days === 1 ? "streak.unit.one" : "streak.unit.other"];
 }
 
-export function starsUnit(count: number): string {
-  return HOME_COPY[count === 1 ? "stars.unit.one" : "stars.unit.other"];
-}
-
 const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 const WEEKDAY_SHORT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-/** Letras da semana, de segunda a domingo. */
-export const WEEK_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"] as const;
+/** Abreviações da semana, de segunda a domingo: três letras, para nenhum dia se confundir com outro (#380). */
+export const WEEK_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 const weekdayIndex = (date: LocalDate): number => new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay();

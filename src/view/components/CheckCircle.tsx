@@ -1,11 +1,34 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import { themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
 const POP_EASING = Easing.bezier(...theme.motion.popEasing);
+
+export type CheckCircleMarkProps = {
+  checked: boolean;
+  inactive?: boolean;
+  disabled?: boolean;
+};
+
+/** Marca visual do círculo de concluir (24 dp dentro do quadro de 48 dp), para uso em controles compostos (#493). */
+export const CheckCircleMark = ({ checked, inactive = false, disabled = false }: CheckCircleMarkProps) => (
+  <View
+    accessible={false}
+    accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants"
+    style={styles.target}
+  >
+    <View
+      testID="check-circle-mark"
+      style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked]}
+    >
+      {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
+    </View>
+  </View>
+);
 
 export type CheckCircleProps = {
   checked: boolean;
@@ -65,7 +88,10 @@ export const CheckCircle = ({
         pressed && !reduceMotion && styles.pressedScale,
       ]}
     >
-      <Animated.View style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked, popStyle]}>
+      <Animated.View
+        testID="check-circle-mark"
+        style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked, popStyle]}
+      >
         {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
       </Animated.View>
     </Pressable>
@@ -89,6 +115,8 @@ const styles = StyleSheet.create({
     borderRadius: theme.navbar.iconSize / 2,
     borderWidth: theme.focus.ringWidth,
     borderColor: theme.color.action,
+    // Explícito: sem valor, o Android mantém o tracejado do estado anterior (#462).
+    borderStyle: "solid",
     alignItems: "center",
     justifyContent: "center",
   },

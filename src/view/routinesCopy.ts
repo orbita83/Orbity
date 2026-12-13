@@ -10,20 +10,32 @@ import type { MaterialSymbolName } from "./components/MaterialSymbol";
  */
 export const ROUTINES_COPY = {
   title: "Rotinas",
-  subtitle: "Seus hábitos, todos os dias",
   search: "Buscar rotinas",
   new: "Nova rotina",
-  today: "Hoje",
   "summary.allDone": "Tudo concluído por hoje",
-  "summary.progress": "{done} de {total} concluídas",
-  "summary.empty": "Nenhuma rotina por enquanto",
+  "summary.one": "1 rotina pendente hoje",
+  "summary.other": "{n} rotinas pendentes hoje",
   "summary.noneToday": "Nenhuma rotina para hoje",
+  filters: "Filtrar rotinas",
+  "filter.all": "Todos",
+  "filter.pending": "Pendentes",
+  "filter.completed": "Concluídas",
+  otherDays: "Outros dias",
+  "completedGroup.title": "Concluídas ({n})",
+  "completedGroup.label": "Concluídas, {n}",
+  "completedGroup.hint": "Mostra ou esconde as rotinas concluídas hoje.",
   "empty.title": "Nenhuma rotina em órbita",
   "empty.message": "Crie uma rotina para dar ritmo à sua semana de estudos.",
+  "empty.pending.title": "Nenhuma rotina pendente hoje",
+  "empty.pending.message": "Você está em dia. As rotinas dos outros dias ficam em Todos.",
+  "empty.completed.title": "Nenhuma rotina concluída hoje",
+  "empty.completed.message": "As rotinas que você concluir hoje aparecem aqui.",
   "noResults.title": "Nenhuma rotina encontrada",
   "noResults.message": "Tente outro nome ou crie uma rotina nova.",
   "card.tasks.one": "1 tarefa",
   "card.tasks.other": "{n} tarefas",
+  "card.tasks.progress.one": "{done} de 1 tarefa",
+  "card.tasks.progress.other": "{done} de {total} tarefas",
   "card.open": "Abrir rotina {name}, {detail}",
   "card.complete": "Concluir rotina {name} hoje",
   "card.uncomplete": "Desmarcar rotina {name} hoje",
@@ -68,9 +80,10 @@ export const ROUTINES_COPY = {
   "error.save": "Não foi possível salvar agora. Nada do que você fez antes se perdeu.",
   "error.retry": "Tentar novamente",
   "deleted.message": "Rotina {name} excluída.",
+  "undo.deletedMany": "{count} rotinas excluídas.",
   "deleted.undo": "Desfazer",
   "form.title": "Nova rotina",
-  "form.back": "Fechar sem criar",
+  "form.back": "Voltar sem criar",
   "form.name": "Nome da rotina",
   "form.name.label": "Nome",
   "form.name.placeholder": "Nome da rotina",
@@ -102,7 +115,7 @@ export const ROUTINES_COPY = {
   "created.fallbackName": "Sua rotina",
   "created.action": "Ver minhas rotinas",
   "form.editTitle": "Editar rotina",
-  "form.editBack": "Fechar sem salvar",
+  "form.editBack": "Voltar sem salvar",
   "form.editSubmit": "Salvar",
   "updated.title": "Rotina atualizada!",
   "updated.message": "As alterações foram salvas.",
@@ -111,10 +124,17 @@ export const ROUTINES_COPY = {
   "discard.message": "A rotina continua como estava.",
   "discard.cancel": "Continuar editando",
   "discard.confirm": "Descartar",
+  "details.title": "Rotina",
   "details.back": "Voltar para Rotinas",
   "details.edit": "Editar",
   "details.edit.hint": "Abre a edição da rotina",
   "details.tasks.add": "Adicionar tarefas",
+  "details.tasks.draft": "Nome da tarefa",
+  "details.tasks.draft.add": "Adicionar",
+  "details.tasks.draft.addLabel": "Adicionar a tarefa na rotina",
+  "details.tasks.draft.close": "Fechar",
+  "details.tasks.draft.closeLabel": "Fechar o campo de tarefa nova",
+  "details.tasks.draft.added": "Tarefa “{name}” adicionada.",
   "details.tasks": "Tarefas da rotina",
   "details.tasks.empty": "Nenhuma tarefa nesta rotina",
   "details.progress": "{done} de {total} concluídas",
@@ -124,6 +144,8 @@ export const ROUTINES_COPY = {
   "details.loading": "Carregando a rotina…",
   "details.progress.label": "Tarefas concluídas hoje",
   "details.allDone": "Rotina de hoje concluída. Mais um passo no seu cosmos.",
+  "details.suggestComplete.message": "Todas as tarefas foram marcadas. Quer concluir a rotina de hoje?",
+  "details.suggestComplete.action": "Concluir rotina",
   "details.completeAll": "Marcar como concluída",
   "details.undoAll": "Desmarcar todos",
   "details.delete": "Excluir rotina",
@@ -132,7 +154,7 @@ export const ROUTINES_COPY = {
   "delete.title": "Excluir a rotina {name}?",
   "delete.message.one": "Ela sai da sua lista e não aparece mais nos próximos dias. A tarefa dela também será excluída.",
   "delete.message.other": "Ela sai da sua lista e não aparece mais nos próximos dias. As {n} tarefas dela também serão excluídas.",
-  "delete.note": "Sua sequência, suas estrelas e suas conquistas continuam do mesmo jeito.",
+  "delete.note": "Sua sequência, sua poeira estelar e suas conquistas continuam do mesmo jeito.",
   "delete.cancel": "Manter rotina",
   "delete.confirm": "Excluir rotina",
 } as const;
@@ -200,6 +222,12 @@ export const ROUTINE_STEP_SUGGESTIONS: Readonly<Record<RoutineIcon, readonly str
 
 export const taskCountLabel = (n: number) =>
   n === 1 ? ROUTINES_COPY["card.tasks.one"] : formatRoutinesCopy("card.tasks.other", { n });
+
+/** Andamento das tarefas concluídas hoje no card da lista de Rotinas (#492). */
+export const taskProgressLabel = (done: number, total: number) =>
+  total === 1
+    ? formatRoutinesCopy("card.tasks.progress.one", { done })
+    : formatRoutinesCopy("card.tasks.progress.other", { done, total });
 
 /**
  * Texto acolhedor indicando quando a rotina volta a ficar ativa (issue #210).

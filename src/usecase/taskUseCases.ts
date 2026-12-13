@@ -15,6 +15,7 @@ import {
 } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
@@ -92,7 +93,12 @@ export class TaskUseCases implements ITaskUseCases {
     private readonly notificationService?: INotificationService,
     private readonly focusSessionDataSource?: IFocusSessionDataSource,
     private readonly achievements?: IAchievementUseCases,
+    private readonly dataVersionDataSource?: IDataVersionDataSource,
   ) {}
+
+  dataVersion(): number | undefined {
+    return this.dataVersionDataSource?.current();
+  }
 
   /**
    * A categoria precisa existir (categorias.md, RF-0020). Sem o DataSource de categorias, só as
@@ -137,6 +143,7 @@ export class TaskUseCases implements ITaskUseCases {
   }
 
   async createTask(input: CreateTaskInput): Promise<Task> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const normalized = validateCreateTaskInput(input);
     await this.assertCategoryExists(normalized.category);
     const now = this.clock.now();
@@ -161,6 +168,7 @@ export class TaskUseCases implements ITaskUseCases {
   }
 
   async updateTask(input: UpdateTaskInput): Promise<Task> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const existing = await this.taskDataSource.findById(input.id);
     if (!existing) {
       throw new ValidationError("Tarefa não encontrada.");
@@ -214,7 +222,23 @@ export class TaskUseCases implements ITaskUseCases {
     return updated;
   }
 
+  /**
+   * Efeitos que não precisam segurar a resposta ao toque (conquistas e lembrete), em fila: rodam na ordem
+   * das ações, depois que a tarefa foi salva (#398). Cada passo já trata as próprias falhas.
+   */
+  private sideEffects: Promise<void> = Promise.resolve();
+
+  private enqueueSideEffect(job: () => Promise<void>): void {
+    this.sideEffects = this.sideEffects.then(job).catch(() => undefined);
+  }
+
+  /** Espera os efeitos em fila terminarem (testes e quem precisa do lembrete já ajustado). */
+  whenSideEffectsSettled(): Promise<void> {
+    return this.sideEffects;
+  }
+
   async toggleTaskCompletion(id: string): Promise<Task> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const existing = await this.taskDataSource.findById(id);
     if (!existing) {
       throw new ValidationError("Tarefa não encontrada.");
@@ -234,10 +258,15 @@ export class TaskUseCases implements ITaskUseCases {
       const today = this.clock.todayLocal();
       await this.dailyActivityDataSource.recordDay(today, now);
       await this.starDataSource?.awardIfNew(createStreakStar(today, now));
-      await this.achievements?.checkAfterAction({ kind: "task", at: now });
     }
 
-    await this.syncTaskReminder(updated);
+    // A sequência e a estrela ficam antes da resposta (a Início lê "estrela de hoje" logo depois);
+    // conquistas e lembrete vêm em seguida, sem segurar o toque.
+    const completedNow = !existing.completed && updated.completed;
+    this.enqueueSideEffect(async () => {
+      if (completedNow) await this.achievements?.checkAfterAction({ kind: "task", at: now });
+      await this.syncTaskReminder(updated);
+    });
     return updated;
   }
 
@@ -271,6 +300,7 @@ export class TaskUseCases implements ITaskUseCases {
   }
 
   async deleteTasks(ids: readonly string[]): Promise<void> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const uniqueIds = [...new Set(ids)];
     if (uniqueIds.length === 0) {
       return;
@@ -296,11 +326,38 @@ export class TaskUseCases implements ITaskUseCases {
     }
   }
 
+  /**
+   * Os lembretes estão em dia com a permissão concedida: só vira `true` depois de uma reconciliação completa
+   * com a permissão concedida. Sem permissão, falha do serviço ou permissão ainda desconhecida, fica `false`.
+   */
+  private remindersReconciled = false;
+
+  async reconcileRemindersIfPermissionGranted(): Promise<void> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
+    if (!this.notificationService) {
+      return;
+    }
+    let status: NotificationPermissionStatus;
+    try {
+      status = await this.notificationService.getPermissionStatus();
+    } catch {
+      return;
+    }
+    // Sem permissão, não há o que agendar; quando ela voltar a valer, a próxima volta à aba reconcilia.
+    if (status !== "granted") {
+      this.remindersReconciled = false;
+    } else if (!this.remindersReconciled) {
+      await this.reconcileScheduledReminders();
+    }
+  }
+
   async reconcileScheduledReminders(): Promise<void> {
+    await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     if (!this.notificationService) {
       return;
     }
     try {
+      this.remindersReconciled = false;
       const status = await this.notificationService.getPermissionStatus();
       if (status !== "granted") {
         return;
@@ -335,6 +392,7 @@ export class TaskUseCases implements ITaskUseCases {
           await this.notificationService.schedule(desired);
         }
       }
+      this.remindersReconciled = true;
     } catch {
       // Falha no serviço nativo nunca impede listar ou manipular tarefas (RF-0021 CA-05).
     }

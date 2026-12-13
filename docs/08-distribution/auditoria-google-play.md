@@ -4,6 +4,27 @@
 
 ## 1. Escopo, referência e conclusão
 
+**Complemento de 11/12/2026 — #176:** referências para a avaliação de GP17 e GP18, sem reclassificar os resultados da seção 5:
+- **GP17:** o operador testou o acesso à política no app `0.1.0`, `versionCode 2`, da faixa fechada ([registro](./politica-de-privacidade.md#evidência-do-aab-versioncode-2-e-teste-da-política--04122026)). Esse teste identifica o build do acesso, mas não o do relato de 30/11/2026, que antecede o build 2 e continua sem versão identificada.
+- **GP18:** a página está pública em [orbita83.github.io/Orbity/privacidade](https://orbita83.github.io/Orbity/privacidade/), e o texto foi [revisto para a versão 0.2.0](./politica-de-privacidade.md#revisão-do-texto-em-11122026--versão-020). O vínculo no Console continua na [#177](https://github.com/orbita83/Orbity/issues/177) e não é presumido aqui.
+
+**Complemento de 10/12/2026 — #79:** a [evidência E13](#configuração-gerada-pelo-prebuild-em-10122026) registra os valores extraídos de um Prebuild local da `development` em `0093638418bcad29e030593a968d17b499eff195` (Expo SDK 58.1.2, React Native 0.88.2), com o manifesto release mesclado pelo Gradle (`:app:processReleaseMainManifest`). Não foram gerados AAB, APK ou assinatura, e não houve acesso a credenciais, keystore ou Console. Os valores de GP05, GP06, GP07, GP12 e GP13 valem para a configuração atual, não para o AAB já enviado (`versionCode 2`); a confirmação no artefato depende de um novo AAB. Fatos posteriores ao recorte original:
+- o projeto passou ao Expo SDK 58 ([PR #384](https://github.com/orbita83/Orbity/pull/384));
+- R8 e a redução de recursos estão habilitados no release ([PR #368](https://github.com/orbita83/Orbity/pull/368), [#356](https://github.com/orbita83/Orbity/issues/356)), mas a ofuscação só se confirma no Console com um novo AAB;
+- a política foi publicada e tem acesso no app ([#176](https://github.com/orbita83/Orbity/issues/176), [PR #292](https://github.com/orbita83/Orbity/pull/292), [PR #361](https://github.com/orbita83/Orbity/pull/361));
+- o app está em rascunho no Console, com exigência de teste fechado de 12 pessoas por 14 dias ([#177](https://github.com/orbita83/Orbity/issues/177));
+- o público foi definido a partir de 13 anos ([PR #361](https://github.com/orbita83/Orbity/pull/361)).
+
+Continuam pendentes (resumo que pode não ser exaustivo; o checklist completo e a situação de cada requisito estão na [seção 5](#5-checklist-de-conformidade)):
+- da confirmação no artefato, com um novo AAB de produção: GP04–GP13, GP15 e a ofuscação (GP05–GP07, GP12 e GP13 já têm os valores da configuração atual em E13). **Em 11/12/2026**, a [evidência E14](#inspeção-do-aab-versioncode-3-em-11122026) leu esses valores no AAB `versionCode 3`, gerado com Expo SDK 57 e compileSdk 36. Continuam pendentes a inspeção de um novo AAB com a configuração atual (Expo SDK 58, compileSdk 37 e R8), a execução em aparelhos, o certificado do Play e a ofuscação;
+- da [#78](https://github.com/orbita83/Orbity/issues/78): GP14;
+- da análise de dados e SDKs: GP16 e GP20;
+- da avaliação da equipe e do vínculo no Console: GP17 e GP18;
+- do Console: GP19, GP22–GP24 e GP26–GP31;
+- da revisão da equipe: GP32.
+
+Os resultados e as contagens históricos da seção 5 não foram reclassificados.
+
 **Complemento de 03/12/2026 — #356:** o operador relatou ofuscação DEX de 1% no pacote `2.aab` (`versionCode 2`, `versionName 0.1.0`), abaixo do limite de 25% exibido no Console. Os logs do Actions confirmam o incremento para 2 no build EAS `b5e1f31c-57e4-44b0-91fb-c0b8d0b1ab00`, perfil production, checkout `353ddff3ef8cead35e038e8e22ba50c2c951d69a`, resultado FINISHED. O [diagnóstico e roteiro R8](./otimizacao-dex-android.md) distinguem a configuração reproduzida no Prebuild, a rastreabilidade documental e as verificações ainda necessárias no AAB/Android/Console. O alerta requer correção, mas não demonstra bloqueio atual da faixa fechada. Nenhum resultado de conformidade histórico é reclassificado e a resolução do aviso permanece pendente de novo artefato validado.
 
 **Complemento de 01/12/2026 — #177:** o [registro de preparação do Console](./preparacao-google-play-console.md#5-evidências-e-retorno-à-auditoria) inclui P177-05/P177-06: inspeção autenticada do cadastro com nome e pacote aprovados, estado Rascunho e painel exigindo teste fechado com 12 participantes por 14 dias; zero participantes e solicitação de produção desabilitada. Não há captura sanitizada anexada; os revisores autorizados podem reconferir na conta, em Página inicial → Orbity → Painel. A evidência reduz a pendência de cadastro de GP22 e identifica a exigência exibida em GP24; não comprova identidade/dispositivo, declarações finais, cumprimento do teste ou elegibilidade de produção. Os resultados e contagens históricos permanecem no recorte original. Por decisão do operador, os testes distribuídos aguardam a conclusão da versão; nenhum build foi enviado nesta preparação.
@@ -27,7 +48,7 @@ Não foram alterados código, dependências, configurações, credenciais ou dec
 | ID | Evidência consultada | Constatação e limite |
 | --- | --- | --- |
 | E01 | [Identidade e propriedade](./identidade-e-propriedade.md), [PR #106](https://github.com/orbita83/Orbity/pull/106) | Decisões da T0009 integradas em `ea29b08`. Conta pessoal Play e titular definidos; registro histórico, anterior à confirmação do titular atual em E11; elegibilidade integral não comprovada. |
-| E02 | [Versionamento](./versionamento-do-app.md), [PR #107](https://github.com/orbita83/Orbity/pull/107), [app.json](../../app.json), [package.json](../../package.json), [lockfile](../../package-lock.json) | T0010 integrada em `ef44d0d`. Configuração atual: pacote `io.github.orbita83.orbity`, nome Orbity, versão `0.1.0`, código `1`. Valores declarados, não extraídos do AAB. |
+| E02 | [Versionamento](./versionamento-do-app.md), [PR #107](https://github.com/orbita83/Orbity/pull/107), [app.json](../../app.json), [package.json](../../package.json), [lockfile](../../package-lock.json) | T0010 integrada em `ef44d0d`. Configuração atual: pacote igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado), nome Orbity, versão `0.1.0`, código `1`. Valores declarados, não extraídos do AAB. |
 | E03 | [EAS](./eas-build.md), [PR #110](https://github.com/orbita83/Orbity/pull/110), [eas.json](../../eas.json) | T0011 integrada em `65f356c`. Perfil production solicita app-bundle; versão local, sem autoIncrement. Validação EAS de 09/11/2026 é histórica. |
 | E04 | [Assinatura e builds, seção 10](./assinatura-e-builds-android.md#10-registro-de-validação-t0012), [PR #119](https://github.com/orbita83/Orbity/pull/119) | T0012 integrada em `fbb3eae`, com pendências expressas: APK não instalado; AAB solicitado. A confirmação posterior de geração está em E10, ainda fora da development. Fechamento da #78 não substitui evidência dos critérios. |
 | E05 | [Build development](https://expo.dev/accounts/mailsons/projects/orbity/builds/394582b2-5ca0-42fa-942c-8f5ded32cfb9) | Geração concluída segundo E04 em 10/11/2026; instalação e abertura não validadas. |
@@ -38,6 +59,13 @@ Não foram alterados código, dependências, configurações, credenciais ou dec
 | E10 | [PR #178](https://github.com/orbita83/Orbity/pull/178), [registro proposto no commit 5f878137](https://github.com/orbita83/Orbity/blob/5f878137e44548e89a23b5ffeedb1d4086b2ae82/docs/08-distribution/assinatura-e-builds-android.md) | Confirmação de @MailsonSousa88 em 20/11/2026 por consulta EAS: build `1a321ab4-c93e-4bd2-8cbb-f89c5a66fee8`, status FINISHED, perfil production, artefato .aab, versão 0.1.0 e versionCode 1. PR aberto, não integrado à development no recorte consultado. O SHA citado é do registro documental, não o commit de origem do build. |
 | E11 | Confirmações do titular @Cassiosampaio2016 ao operador desta auditoria em 20/11/2026; contexto registrado na [#177](https://github.com/orbita83/Orbity/issues/177) | Conta pessoal adquirida e utilizada pelo titular; identidade verificada conforme notificação relatada no Play Console; app ainda não cadastrado. Não houve consulta direta do Console pelo auditor nem cópia sanitizada da notificação nesta sessão. Dispositivo, data de criação e acesso à produção seguem sem comprovação. |
 | E12 | [#176](https://github.com/orbita83/Orbity/issues/176) e [#177](https://github.com/orbita83/Orbity/issues/177) | Encaminhamentos de política pública/no app e preparação administrativa. A criação das issues comprova rastreabilidade, não resolução. |
+| E13 | Prebuild local de 10/12/2026 da `development` em `0093638418bcad29e030593a968d17b499eff195` (Expo SDK 58), manifesto release mesclado e relatório do manifest merger; [seção 4](#configuração-gerada-pelo-prebuild-em-10122026) | Valores da configuração atual, gerados sem AAB, APK, assinatura ou credenciais. A pasta `android/` gerada foi apagada e não foi versionada. Não comprova o conteúdo do AAB enviado (`versionCode 2`). |
+| E14 | AAB `versionCode 3` (`0.2.0`) fornecido pelo operador e inspecionado localmente em 11/12/2026 com bundletool 1.18.3, `jarsigner` e `keytool` (JDK 17.0.21) e leitura dos cabeçalhos ELF; [seção 4](#inspeção-do-aab-versioncode-3-em-11122026) | Valores extraídos do arquivo, sem instalar nem executar o app. Não comprova o que está no Play Console. |
+| E15 | Captura da página inicial do Play Console enviada pelo titular em 11/12/2026. Não foi publicada, porque contém o identificador da conta | Conta pessoal; app cadastrado com o nome e o pacote aprovados, em **teste fechado**, com última atualização em 05/12/2026; nos últimos 28 dias, 22 aquisições, 17 primeiros acessos e 16 dispositivos ativos. Há um app em "Tarefas da política" e em "Envios para publicação", sem detalhes na tela. O nome da conta exibido difere do nome do desenvolvedor na política de privacidade: alinhar os dois (GP18, [#177](https://github.com/orbita83/Orbity/issues/177)). Não comprova a versão ativa, a contagem de testadores por 14 dias, as declarações, o Play App Signing nem a verificação da conta. |
+| E16 | Capturas do painel do app, do filtro "Tarefas da política" e do pesquisador de pacotes do Play Console, enviadas pelo titular em 11/12/2026. Não foram publicadas, porque contêm identificadores da conta e do app | **Painel:** produção, teste aberto e teste interno inativos; teste fechado ativo, com 1 faixa; versão publicada e mínimo de 12 testadores concluídos; 12 testadores participando continuamente há 8 dias, de 14 exigidos; pedido de produção ainda desabilitado. **Pacote `3.aab` (`0.2.0`), ativo, enviado em 05/12/2026:** API 24+, SDK de destino 36, as quatro ABIs de E14, 19.776 dispositivos compatíveis, só o recurso `android.hardware.faketouch` e "Aceita 16 KB", com a ressalva do Console de que erros ainda são possíveis. **Aviso:** otimização de código DEX "Baixa" e ofuscação de 1%, já tratadas na [#356](https://github.com/orbita83/Orbity/issues/356) e dependentes de um novo AAB. O Console conta 31 permissões e E14 leu 30 entradas `uses-permission`; a lista do Console não foi aberta para comparar. O filtro de tarefas da política indica 1 app, mas abriu sem resultados, e por isso não permite concluir se há pendência. Não comprova execução em aparelhos, relatório de pré-lançamento, Play App Signing, declarações nem que o arquivo de E14 é o mesmo enviado. |
+| E17 | Telas da conta de desenvolvedor e "Protegido com o Google Play", enviadas pelo titular em 11/12/2026. Não foram publicadas. A tela da conta tem dados pessoais e foi registrada só por resumo, sem conferência direta da imagem nesta auditoria | **Conta:** pessoal, com e-mail e telefone de contato e do perfil público verificados. **Proteção do app:** "Proteção boa"; proteção automática ativa; 6 de 7 serviços de proteção da Play Store ativos; 23 instalações protegidas nos últimos 30 dias, 100% pelo Google Play. A API Play Integrity e a proteção do Play Faturamento estão inativas; o app não vende nada pelo Google Play. Não comprova a verificação de identidade e de dispositivo, que segue por relato (P177-03 e P177-04), nem mostra o certificado do Play App Signing (GP11). |
+| E18 | Leitura do Play Console em 11/12/2026, com a conta aberta pelo titular, só para consulta; resumo sem dados pessoais nem identificadores; [seção 4](#declarações-do-console-e-políticas-em-11122026) | Declarações, status da política, Play App Signing, acessos e conta. Nada foi alterado no Console. Não há relatório de pré-lançamento para nenhum build. |
+| E19 | Relato do titular em 11/12/2026, depois da leitura de E18; sem nova leitura do Console | O titular informou que as declarações estão em revisão pela Google, após a orientação para desmarcar a faixa 9–12 anos. O resultado da revisão ainda não é conhecido. |
 
 **Proveniência das novas evidências:** E10 é uma confirmação documental verificável do proprietário, suficiente para registrar geração/perfil/formato do AAB; não é inspeção independente do arquivo. Sua incorporação ao registro oficial de builds depende da integração do PR #178 à development. O arquivo daquele PR não foi alterado nesta branch. E11 é informação confirmada pelo titular, com limite de comprovação indicado; não é certificado de elegibilidade da conta. A divergência histórica de titularidade em E01 será formalizada pela #177. A aprovação de releases/submissões não é transferida automaticamente ao titular atual.
 
@@ -84,11 +112,112 @@ Todas consultadas em **20/11/2026**. Páginas dinâmicas sem versão editorial e
 | Certificado de distribuição Play e adesão ao Play App Signing | Pendente de verificação | Somente Console autorizado comprova ativação e vínculo |
 | ABIs, bibliotecas .so, alinhamento ELF/ZIP e execução 16 KB | Pendente de verificação | Exigem artefato e testes específicos |
 
+> Nota de 10/12/2026: o projeto passou para o Expo SDK 58 no [PR #384](https://github.com/orbita83/Orbity/pull/384) (Expo `~58.1.2`, React Native `0.88.2`, SQLite `58.0.18`). Os dois parágrafos abaixo registram a configuração da data desta auditoria; as versões atuais estão no [inventário de dados e SDKs](./inventario-dados-sdks.md).
+
 Configuração atual: Expo `~57.0.30`, React Native `0.86.3`, SQLite `57.0.7` (atualizado de 57.0.5 na [#231](https://github.com/orbita83/Orbity/issues/231)), Reanimated `4.5.1`, Worklets `0.10.1`, Screens `~4.26.0`, Gesture Handler `~2.32.0`, SVG `15.15.4`; demais pacotes e resolução estão em E02. São componentes a inventariar no binário, não prova de suporte a 16 KB ou de segurança. `expo-dev-client` está declarado, mas sua presença no projeto não prova inclusão ou ausência no AAB de produção. Plugins declarados: expo-router, expo-splash-screen e expo-sqlite. Não há Gradle ou AndroidManifest versionados encontrados por `git ls-files`; não foi executado prebuild para criá-los.
 
 Inspeção de dependências locais, com versões instaladas correspondentes ao lockfile: o catálogo `node_modules/react-native/gradle/libs.versions.toml` de React Native 0.86.3 declara minSdk 24, targetSdk/compileSdk 36, NDK 27.1.12297006 e AGP 8.12.0. O manifesto `node_modules/expo-image/android/src/main/AndroidManifest.xml` de expo-image 57.0.5 declara INTERNET, ACCESS_NETWORK_STATE e READ_EXTERNAL_STORAGE limitada a maxSdkVersion 32. Isso identifica valores e origens potenciais no ambiente local, sem demonstrar o SDK do aplicativo, o merge final de permissões ou o conteúdo do AAB histórico. Nenhum arquivo de dependência foi alterado.
 
 O AAB histórico foi solicitado em 10/11/2026 e sua geração foi confirmada documentalmente em 20/11/2026; a base atual contém persistência e funcionalidades posteriores. Mesmo se recuperado, ele não poderá representar automaticamente o comportamento do código atual: primeiro comparar o commit e o lockfile usados no build.
+
+### Configuração gerada pelo Prebuild em 10/12/2026
+
+Evidência E13. A origem é `npx expo prebuild --platform android --no-install --clean` sobre a `development` em `0093638418bcad29e030593a968d17b499eff195`, seguido de `gradlew :app:processReleaseMainManifest` com o download automático de componentes do SDK desativado. O ambiente local tinha JDK 17.0.21 e Android SDK com platforms 36 e 37.0, build-tools 35.0.0 e 36.0.0 e NDK 27.1.12297006. Os valores descrevem a configuração atual, não o AAB enviado.
+
+| Campo | Valor extraído | Origem e limite |
+| --- | --- | --- |
+| Pacote (`applicationId`) | Igual à [decisão aprovada](./identidade-e-propriedade.md) | `app.json` → `app/build.gradle` e manifesto mesclado |
+| versionName / versionCode | `0.2.0` / `1` | O `versionCode` gerado é provisório: `eas.json` usa `appVersionSource: remote` com `autoIncrement` no perfil production, e o último AAB enviado é o `versionCode 2` |
+| minSdk / targetSdk / compileSdk | 24 / 36 / 37 | Catálogo do React Native 0.88.2 lido pelo `expo-root-project`; `uses-sdk` do manifesto mesclado confirma 24 e 36 |
+| Build tools | 37.0.0 configurado | Não instalado localmente; a mesclagem do manifesto não precisou dele |
+| AGP / Gradle / Kotlin | 9.2.1 / 9.4.1 / 2.2.10 | `gradlew buildEnvironment`, wrapper gerado e log do `expo-root-project` |
+| NDK | 27.1.12297006 | `ndkVersion` do catálogo do React Native |
+| ABIs (`reactNativeArchitectures`) | `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` | `gradle.properties` gerado; inclui ABIs de 64 bits, mas as `.so` e o alinhamento de 16 KB só se confirmam no AAB |
+| R8 e redução de recursos | `minifyEnabled` e `shrinkResources` ativos no release, com `proguard-android-optimize.txt` | `android.enableMinifyInReleaseBuilds=true` e `android.enableShrinkResourcesInReleaseBuilds=true` via `expo-build-properties`; arquivo otimizado garantido por `scripts/with-android-r8.cjs` |
+| uses-feature | Nenhum | Manifesto mesclado e relatório do merger sem `uses-feature` |
+
+Permissões do manifesto release mesclado, com a origem pelo `manifest-merger-release-report.txt`:
+
+| Permissão | Origem | Justificativa aparente |
+| --- | --- | --- |
+| `INTERNET` | Template do Prebuild; também `expo-file-system` 58.0.17 | Necessária ao runtime do Expo/React Native |
+| `ACCESS_NETWORK_STATE` | `expo-image` 58.0.19; também `androidx.media3:media3-exoplayer` 1.9.1 | Dependências de imagem e áudio |
+| `MODIFY_AUDIO_SETTINGS` | Template do Prebuild (plugin `expo-audio`); também `expo-audio` 58.0.12 | Reprodução de áudio pelo `expo-audio` |
+| `VIBRATE` | Template do Prebuild | Plausível para lembretes; sem uso direto identificado no código |
+| `READ_EXTERNAL_STORAGE` (`maxSdkVersion` 32) | Template do Prebuild; também `expo-file-system` 58.0.17 | Sem uso identificado (ver achados) |
+| `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion` 32) | Template do Prebuild; também `expo-file-system` 58.0.17 | Sem uso identificado (ver achados) |
+| `SYSTEM_ALERT_WINDOW` | Template do Prebuild | Sem uso identificado (ver achados) |
+| `SCHEDULE_EXACT_ALARM` | Módulo local `modules/exact-alarm` | Lembretes no horário exato (RN-0011, ADR-0004), concedida pelo estudante |
+| `RECEIVE_BOOT_COMPLETED` | `expo-notifications` 58.1.11 | Reagendar lembretes após reiniciar |
+| `POST_NOTIFICATIONS` | `expo-notifications` 58.1.11; também `firebase-messaging` 25.0.1 | Lembretes locais |
+| `WAKE_LOCK` | `androidx.media3:media3-exoplayer` 1.9.1; também `firebase-messaging` 25.0.1 | Dependências de áudio e de mensagens |
+| `com.google.android.c2dm.permission.RECEIVE` | `firebase-messaging` 25.0.1 (via `expo-notifications`); também `play-services-cloud-messaging` 17.2.0 | Push remoto, que o app não usa (ver achados) |
+| `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | `com.android.installreferrer:installreferrer` 2.2 (via `expo-application` 58.1.2, dependência do `expo-notifications`) | Sem uso identificado (ver achados) |
+| `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core:core` 1.18.0 | Permissão interna de assinatura do AndroidX |
+| 16 permissões de contador de ícone de launchers (Samsung, HTC, Sony, Apex, Solid, Huawei, OPPO, EvMe e `READ_APP_BADGE`) | `me.leolin:ShortcutBadger` 1.1.22 (via `expo-notifications`) | Contador de notificações no ícone; sem acesso a dados pessoais |
+
+Achados, sem correção de código nesta entrega (responsável sugerido: @MailsonSousa88, com decisão da equipe):
+
+- **targetSdk 36** atende F01 na configuração atual. O AAB enviado não foi inspecionado.
+- **`SYSTEM_ALERT_WINDOW`** é uma permissão especial, vem só do template e não tem uso identificado. Avaliar a remoção por `android.blockedPermissions` no `app.json`. Em 11/12/2026, bloqueada no `app.json` ([#430](https://github.com/orbita83/Orbity/issues/430)); os builds gerados antes disso ainda a declaram.
+- **`READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE`** (até a API 32) não têm uso identificado, porque o app guarda dados no SQLite interno. Avaliar a remoção. Em 11/12/2026, bloqueadas no `app.json` ([#430](https://github.com/orbita83/Orbity/issues/430)); os builds gerados antes disso ainda as declaram.
+- **`c2dm.permission.RECEIVE` e o Firebase Messaging** chegam pelo `expo-notifications`, embora o app só use lembretes locais. Avaliar a remoção e conferir o reflexo no formulário de Segurança dos dados (GP19).
+- **`BIND_GET_INSTALL_REFERRER_SERVICE`** chega pelo `expo-application`, dependência transitiva do `expo-notifications`, sem uso identificado. Conferir se pode ser removida e como aparece no inventário de SDKs (GP16).
+- **Ausência de `uses-feature`** é coerente com um app sem câmera, localização ou outro hardware obrigatório. A filtragem de dispositivos no Console continua pendente (GP13).
+
+### Inspeção do AAB versionCode 3 em 11/12/2026
+
+Evidência E14. O arquivo tem 124.737.440 bytes e SHA-256 `18cf644ea777e2b6df090d608241ffc09b2d6fd816bb3a75c63a0eb1f574335f`. O `versionCode 3` corresponde à [execução 47503055937](https://github.com/orbita83/Orbity/actions/runs/47503055937) do Actions: perfil `production`, checkout `eab25914c5d504379620dc90627c93db3f4b5ce5`, build EAS `00a03048-605d-4b60-b275-f3713a4ffc7f`, que incrementou o código de 2 para 3 em 05/12/2026. **A origem é provisória:** a ligação é só pelo `versionCode`, que outros perfis podem reutilizar. O checkout e o perfil só ficam confirmados com a comparação do SHA-256 com o artefato do EAS, que não foi consultado.
+
+| Campo | Valor no AAB | Comparação |
+| --- | --- | --- |
+| Pacote | Igual à [decisão aprovada](./identidade-e-propriedade.md) | Confere (GP04) |
+| versionName / versionCode | `0.2.0` / `3` | Confere com o `app.json` do checkout e com o incremento remoto (GP04) |
+| targetSdk / minSdk / compileSdk | 36 / 24 / 36 | targetSdk atende F01 (GP05). O compileSdk atual é 37, por causa do Expo SDK 58 (E13) |
+| AGP / Expo SDK | 8.12.0 / 57 | O build é anterior à migração para o Expo SDK 58 |
+| ABIs | `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` | As mesmas 27 bibliotecas `.so` em cada ABI, com versões de 64 bits (GP08) |
+| Alinhamento de 16 KB | Segmentos `LOAD` das bibliotecas de 64 bits com 16.384 bytes ou mais; `PAGE_ALIGNMENT_16K` na configuração do bundle | Parte estática de F02 atendida. Falta executar num ambiente de 16 KB (GP09) |
+| Assinatura | `jarsigner -verify`: "jar verified" | O SHA-256 do certificado é igual ao da chave de upload [registrada na T0012](./assinatura-e-builds-android.md) (GP10) |
+| Estrutura | `bundletool validate` sem erros; só o módulo `base` | — |
+| `uses-feature` | Nenhum | O app não exige hardware específico (GP13). O catálogo de dispositivos do Console não foi consultado |
+| Backup | `allowBackup="true"` | Coerente com a política de privacidade |
+| Permissões | As mesmas da tabela de E13 | Os achados de E13 também valem para este AAB (GP12) |
+| Ofuscação | Sem `mapping` no bundle e sem sinais de ofuscação no DEX | O checkout atribuído é anterior à ativação do R8 ([PR #368](https://github.com/orbita83/Orbity/pull/368)) |
+
+O arquivo do `versionCode 2` (SHA-256 `6cbd104a86c39f363e6da3733a04cde1dffac0ed3b6567ab39ce88f742b7eeab`), que estava no mesmo computador, também foi lido. Pacote, níveis de API, assinatura, ABIs e alinhamento são iguais. A única diferença de permissões é `MODIFY_AUDIO_SETTINGS`, que só existe no `versionCode 3`.
+
+Continuam sem comprovação: instalação e abertura em aparelhos e versões do Android (GP06, GP15), execução com páginas de 16 KB (GP09), Play App Signing (GP11), comportamento de rede das bibliotecas (GP16) e tudo o que depende do Console. Um novo AAB com Expo SDK 58 e R8 precisa repetir esta inspeção. Os resultados da seção 5 não foram reclassificados.
+
+### Declarações do Console e políticas em 11/12/2026
+
+Evidência E18, comparada com o código, com o AAB de E14 e com as páginas oficiais de [dados do usuário](https://support.google.com/googleplay/android-developer/answer/10144311), [segurança dos dados](https://support.google.com/googleplay/android-developer/answer/10787469), [permissões](https://support.google.com/googleplay/android-developer/answer/16558241), [famílias](https://support.google.com/googleplay/android-developer/answer/9893335), [público-alvo](https://support.google.com/googleplay/android-developer/answer/9867159) e [anúncios](https://support.google.com/googleplay/android-developer/answer/9857753), consultadas na mesma data.
+
+| Tema | No Console | Conferência |
+| --- | --- | --- |
+| Público-alvo (GP27) | Na leitura de E18: 9–12, 13–15, 16–17 e 18+ | Divergia da decisão do titular, a partir de 13 anos, como na política pública. O titular relatou a mudança, em revisão pela Google (E19) |
+| Política de privacidade (GP17, GP18) | URL pública cadastrada | Abre em HTTPS, sem login, e tem acesso no app. Traz contato, dados tratados, proteção, retenção e exclusão. A regra pede o nome do desenvolvedor da ficha ou o nome do app no texto, e o app é citado. Alinhar também o nome do desenvolvedor é recomendável, mas não obrigatório por essa regra |
+| Segurança dos dados (GP16, GP19) | Não coleta nem compartilha dados | Coerente com a análise estática abaixo. O tráfego não foi capturado |
+| Anúncios (GP28) | Sem anúncios | Coerente: não há SDK de anúncios nem a permissão `AD_ID` no AAB |
+| Classificação (GP26) | Enviada em 02/12/2026 e válida | Há um questionário novo incompleto em rascunho: concluir ou descartar |
+| Status da política | Nenhum problema encontrado | — |
+| Assinatura (GP11) | Play App Signing ativo, com chave de upload cadastrada | Completa a conferência do certificado de upload em E14 |
+| Acessos (GP23) | Só o proprietário | Não há outros usuários nem grupos |
+| Conta (GP22) | Pessoal, contatos verificados e pacote registrado na verificação de desenvolvedor Android | O acesso à produção ainda depende dos 14 dias de teste (E16) |
+
+**Dados e bibliotecas.** A regra oficial trata como coleta a transmissão para fora do aparelho; o que é processado só no aparelho não precisa ser declarado. No código e no AAB:
+
+- O código do produto não faz requisições de rede. As cenas em WebView usam HTML embutido no app.
+- O `expo-notifications` envia o token de push ao servidor da Expo quando o app chama `getExpoPushTokenAsync`; essa chamada também ativa o registro automático, que reenvia o token quando ele muda. O app não chama essa função nem ativa o registro.
+- O Firebase Messaging está no AAB, mas sem a configuração do projeto (`google_app_id`), e sem ela não é inicializado.
+- O Expo Updates está desativado no manifesto.
+
+**Consentimento (GP20).** Sem coleta, não foi identificada exigência de divulgação destacada no app. A permissão de notificações é pedida pelo Android e pode ser recusada.
+
+**Permissões (GP12).** `SCHEDULE_EXACT_ALARM` é a alternativa que a política indica a quem não é despertador ou calendário, e o estudante concede o acesso. `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE` não têm uso identificado, e a política só admite permissões necessárias às funções do app: remover antes do próximo AAB ([#430](https://github.com/orbita83/Orbity/issues/430)).
+
+**Famílias (GP27).** O titular decidiu retirar a faixa 9–12, mas a mudança ainda está em revisão (E19), e a última leitura do Console mostrava essa faixa marcada (E18). Retirá-la não basta para concluir que o público não inclui crianças: a Google orienta que, se houver usuários com menos de 21 anos, se verifique quem é considerado criança pela lei local. Essa avaliação está pendente, incluindo a LGPD e o ECA Digital. A Google Play também pode avaliar por conta própria se os textos e as imagens do app e da ficha parecem dirigidos a crianças.
+
+Os resultados da seção 5 não foram reclassificados.
 
 ## 5. Checklist de conformidade
 
@@ -124,7 +253,7 @@ Responsáveis: @Cassiosampaio2016 coordena #78/#79 e informa titularidade Play e
 | GP24 | Testes Play | Identificar exigência de teste fechado e acesso à produção | F11 | Conta pessoal aprovada, data de criação desconhecida | Pendente de verificação | Aplicabilidade e histórico sem comprovação | Confirmar data; se aplicável, 12 adesões contínuas/14 dias e pedido aprovado | @Cassiosampaio2016 | 20/11/2026 |
 | GP25 | Conta organização | Verificações exclusivas de organização/D-U-N-S | F10 | E01: conta pessoal aprovada | Não aplicável | Não é o tipo de conta aprovado | Reavaliar somente se mudar o tipo | @Cassiosampaio2016 | 20/11/2026 |
 | GP26 | Conteúdo | Classificação indicativa e formulário de conteúdo | F12 | Sem Console/formulário | Pendente de verificação | Classificação não comprovada | Responder questionário com funcionalidades reais e registrar resultado | @Cassiosampaio2016 e equipe | 20/11/2026 |
-| GP27 | Público | Faixa etária e Famílias avaliadas | F12–F13 | Design System define estudantes, sem decisão etária suficiente | Pendente de verificação | Não se pode excluir crianças por suposição | Definir público e conferir regras Famílias, SDKs e conteúdo | Equipe; aprovação @Cassiosampaio2016 | 20/11/2026 |
+| GP27 | Público | Faixa etária e Famílias avaliadas | F12–F13 | Design System define estudantes, sem decisão etária suficiente | Pendente de verificação | Não se pode excluir crianças por suposição | Definir público e conferir regras Famílias, SDKs e conteúdo. Em 11/12/2026: o titular decidiu o público a partir de 13 anos; o Console ainda mostrava 9–12 na leitura de E18; a mudança está em revisão pela Google, por relato do titular, sem resultado confirmado (E19). Falta avaliar quem é criança pela lei local | Equipe; aprovação @Cassiosampaio2016 | 20/11/2026 |
 | GP28 | Conteúdo | Declarar anúncios, acesso do revisor e demais formulários aplicáveis | F12 | E08 sem login/SDK publicitário identificado no código; sem Console | Pendente de verificação | Não confirma ausência no binário ou declarações | Conferir painel de conteúdo, publicidade, permissões restritas e eventuais declarações adicionais | @Cassiosampaio2016 com apoio técnico | 20/11/2026 |
 | GP29 | Ficha | Nome, descrições, categoria, idioma, contato e imagens corretos | F14 | Nome aprovado; sem ficha Play comprovada | Pendente de verificação | Descrições, ícone de loja, gráfico, screenshots e contato não aprovados | Preparar materiais do app real e validar limites/dimensões na fonte e Console | Equipe; aprovação @Cassiosampaio2016 | 20/11/2026 |
 | GP30 | Cadastro do app | Cadastrar Orbity com identidade aprovada antes da submissão | F14 | E11: titular confirma app ainda não cadastrado | Não atendido | Cadastro do aplicativo não concluído | Concluir cadastro pela #177, sem enviar versão; confirmar pacote e histórico antes de uso do código 1 | @Cassiosampaio2016 | 20/11/2026 |

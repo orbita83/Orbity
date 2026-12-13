@@ -9,8 +9,8 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 
 <br>
 
-[![React Native](https://img.shields.io/badge/React_Native-0.86-7C3AED?style=for-the-badge&logo=react&logoColor=white)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo_SDK-57-4F46E5?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
+[![React Native](https://img.shields.io/badge/React_Native-0.88-7C3AED?style=for-the-badge&logo=react&logoColor=white)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo_SDK-58-4F46E5?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-2563EB?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Android](https://img.shields.io/badge/Android-alvo_principal-9333EA?style=for-the-badge&logo=android&logoColor=white)](#-build-e-distribuição-android)
 
@@ -34,7 +34,7 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 
 ## 🪐 Sobre o Orbity
 
-O **Orbity** reúne, em um só lugar, tudo o que o estudante precisa para organizar o dia a dia acadêmico: **tarefas**, **rotinas** e **sessões de foco**. Cada dia de constância alimenta uma **sequência** representada por um planeta em órbita, e cada marco vira uma **estrela** no seu Cosmos pessoal.
+O **Orbity** reúne, em um só lugar, tudo o que o estudante precisa para organizar o dia a dia acadêmico: **tarefas**, **rotinas** e **sessões de foco**. Cada dia de constância alimenta uma **sequência** com a sua semana à vista e rende **poeira estelar**. Com ela, você acende estrelas, completa constelações e libera planetas no seu Cosmos pessoal.
 
 A proposta nasce de uma convicção simples: **organização deve acolher, não cobrar**. Por isso o Orbity:
 
@@ -58,7 +58,7 @@ A proposta nasce de uma convicção simples: **organização deve acolher, não 
 <td width="50%" valign="top">
 
 #### 🏠 Tela Início
-Planeta da sequência em órbita, progresso do dia e painel arrastável do **Modo Foco**, que fica bloqueado com uma orientação enquanto não houver tarefa ou rotina para vincular.
+Sequência com a semana, atalhos de **Poeira estelar** e **Conquistas**, anel de progresso, card do **Modo Foco** e a lista **Para hoje**, para concluir tarefas e rotinas sem sair da tela.
 
 #### ✅ Tarefas
 Filtros *Todos / Pendentes / Concluídas*, criação com data, hora e categoria, **seleção múltipla** para fixar ou excluir em lote e confirmação antes de ações destrutivas.
@@ -69,14 +69,20 @@ Rotinas com ícone, dias da semana e tarefas próprias. Detalhe com progresso do
 </td>
 <td width="50%" valign="top">
 
+#### ⏱️ Modo Foco
+Ciclos de 5 a 30 minutos ligados a uma tarefa ou rotina, com pausas curta e longa. Fica bloqueado com uma orientação enquanto não houver o que vincular.
+
 #### 🔥 Sequência (streak)
-Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém o planeta girando.
+Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém a sequência.
+
+#### 🌠 Cosmos e Conquistas
+Conquistas rendem **poeira estelar** para coletar. No **Cosmos**, ela acende as estrelas das constelações e libera planetas para equipar.
 
 #### 👤 Perfil
 Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas e Categorias.
 
-#### 🌠 Em construção
-**Cosmos** (constelação de estrelas de sequência e conquistas), **Conquistas**, **Categorias** e **Configurações** já têm rota e estão especificados no Design System.
+#### 🏷️ Categorias
+Seis categorias iniciais e as que você criar, com nome e ícone próprios, para organizar tarefas e rotinas.
 
 </td>
 </tr>
@@ -84,15 +90,18 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 
 | Módulo | Domínio e casos de uso | Persistência (SQLite) | Tela |
 | :--- | :---: | :---: | :---: |
-| Início (sequência, progresso e trava do Modo Foco) | ✅ | ✅ | ✅ |
-| Sessão do Modo Foco (cronômetro) | 🗓️ | 🗓️ | 🚧 parcial |
+| Início (sequência, progresso, atalhos e "Para hoje") | ✅ | ✅ | ✅ |
+| Sessão do Modo Foco (cronômetro) | ✅ | ✅ | ✅ |
 | Tarefas | ✅ | ✅ | ✅ |
 | Rotinas | ✅ | ✅ | ✅ |
 | Sequência | ✅ | ✅ | ✅ |
 | Perfil | ✅ | ✅ | ✅ |
-| Cosmos, Conquistas, Categorias e Ajustes | 🗓️ | 🗓️ | 🚧 provisória |
+| Cosmos | ✅ | ✅ | ✅ |
+| Conquistas | ✅ | ✅ | ✅ |
+| Categorias | ✅ | ✅ | ✅ |
+| Configurações (perfil, atalhos e privacidade) | ✅ | ✅ | ✅ |
 
-<sub>✅ implementado · 🚧 tela provisória · 🗓️ planejado</sub>
+<sub>✅ implementado</sub>
 
 ---
 
@@ -106,13 +115,13 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 
 | Camada | Tecnologia | Versão |
 | :--- | :--- | :--- |
-| **UI mobile** | React Native · React | `0.86.3` · `19.2.3` |
-| **Plataforma e rotas** | Expo SDK · Expo Router | `~57.0.30` · `~57.0.28` |
+| **UI mobile** | React Native · React | `0.88.2` · `19.3.0` |
+| **Plataforma e rotas** | Expo SDK · Expo Router | `~58.1.2` · `~58.0.35` |
 | **Linguagem** | TypeScript (`"strict": true`) | `~6.0.3` |
-| **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.5.1` · `~2.32.0` · `15.15.4` |
-| **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `57.0.7` · Node.js 24 |
+| **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.7.1` · `~3.3.0` · `15.16.0` |
+| **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `58.0.18` · Node.js 24 |
 | **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.6` |
-| **Testes** | Jest · `jest-expo` · Testing Library | `~29.7.0` · `~57.0.6` · `^14.1.0` |
+| **Testes** | Jest · `jest-expo` · Testing Library | `~30.5.2` · `~58.0.16` · `^14.1.0` |
 | **Qualidade** | ESLint · Husky · lint-staged · Commitlint | `^9` · `^9.1.7` · `^16.4.0` · `^21.2.3` |
 | **Build e distribuição** | EAS CLI (fixado em `devDependencies`) | `27.11.0` |
 
@@ -127,7 +136,7 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 | **Node.js** | 24 LTS | Fixado no [`.nvmrc`](./.nvmrc), lido também pelo [CI](./.github/workflows/ci.yml). Os testes usam o `node:sqlite`, embutido no Node.js. |
 | **npm** | 11 (`11.19.1`) | Fixado no campo `packageManager` do `package.json` e distribuído com o Node.js 24.22.3. O `package-lock.json` só pode ser gerado com o npm 11 ([`CONTRIBUTING.md` — Seção 2.2](./CONTRIBUTING.md#22-preparação-da-branch)). |
 | **Git** | 2.38+ | Com suporte a `git switch`. |
-| **Android** *(opcional)* | — | Aparelho com **Expo Go** (SDK 57) ou *development build*, **ou** emulador do Android Studio com `adb`. |
+| **Android** *(opcional)* | — | Aparelho com **Expo Go** (SDK 58) ou *development build*, **ou** emulador do Android Studio com `adb`. |
 
 > [!TIP]
 > Nenhuma variável de ambiente, chave ou conta externa é necessária para clonar, rodar o app em desenvolvimento, abrir o Storybook ou executar os testes.
@@ -155,7 +164,7 @@ npm ci
 ```bash
 npm start          # Servidor de desenvolvimento do Expo (Metro)
 npm run android    # Compila o app nativo e instala no emulador ou no aparelho via adb (exige o SDK Android)
-npm run storybook  # Catálogo de componentes em http://localhost:6006
+npm run storybook:dev  # Catálogo de componentes em http://localhost:6006
 ```
 
 <details>
@@ -173,7 +182,7 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | `npm run typecheck` | `expo customize tsconfig.json && tsc --noEmit` | Regenera rotas tipadas do Expo Router e verifica tipos TypeScript. |
 | `npm test` | `jest --watchAll=false` | Suíte completa, não interativa. |
 | `npm run test:watch` | `jest --watch` | Jest em modo interativo. |
-| `npm run storybook` | `storybook dev -p 6006` | Storybook na porta 6006. |
+| `npm run storybook:dev` | `storybook dev -p 6006` | Storybook na porta 6006. |
 | `npm run build-storybook` | `storybook build` | Build estático em `storybook-static/`. |
 | `npm run build:planet-scene` | `node scripts/build-planet-bundle.mjs` | Regenera `src/view/planets/planetSceneHtml.ts` (cena 3D dos planetas) depois de alterar `src/view/planets/`. |
 | `npm run build:planet-posters` | `node scripts/render-planet-posters.mjs` | Regenera os pôsteres PNG dos planetas em `assets/cosmos/` (precisa de Chrome; `CHROME_BIN` sobrepõe). |

@@ -17,18 +17,18 @@ Fora do escopo: builds pelo GitHub Actions ([`build-sob-demanda.md`](./build-sob
 | Requisito | Detalhe |
 | --------- | ------- |
 | Conta Expo autorizada | Somente o proprietário do projeto `@mailsons/orbity` executa builds na nuvem enquanto o projeto pertencer a uma conta individual ([T0009 — Seção 4.3](./identidade-e-propriedade.md#43-riscos-aceitos-e-regras)). |
-| Dependências sincronizadas | `npm ci` na raiz do repositório. Sem isso, `npx eas-cli` pode executar uma versão antiga instalada na máquina, recusada pela faixa `cli.version` (`>= 27.5.0`) do `eas.json`. |
-| Autenticação | `npx eas-cli login` e `npx eas-cli whoami` (deve retornar `mailsons`). |
+| Versão do EAS CLI | Os comandos usam `npx eas-cli@27.11.0`, a mesma versão do workflow de build. O EAS CLI não fica nas dependências do projeto (#385); a faixa `cli.version` (`>= 27.5.0`) do `eas.json` recusa versões antigas. |
+| Autenticação | `npx eas-cli@27.11.0 login` e `npx eas-cli@27.11.0 whoami` (deve retornar `mailsons`). |
 | Dispositivo Android | Aparelho físico ou emulador, para instalar o build de desenvolvimento. |
 | Cota do EAS | Builds consomem a cota mensal do plano. No plano gratuito, os builds entram em fila de baixa prioridade e podem demorar. |
 
-O aviso `eas-cli@X is now available` pode ser ignorado: o projeto usa a versão local fixada no `package.json`. O aviso `Found eas-cli in your project dependencies` também é esperado, pois o `eas.json` já define `cli.version`.
+O aviso `eas-cli@X is now available` pode ser ignorado: o projeto fixa a versão nos comandos e no workflow. Para trocar de versão, siga a linha "Atualizar o EAS CLI" do [guia de build sob demanda](./build-sob-demanda.md).
 
 ## 3. Assinatura Android
 
 ### 3.1. O que é o keystore e por que ele é único
 
-O Android só instala aplicativos assinados, e **toda atualização precisa ser assinada pela mesma chave** do aplicativo já instalado ou publicado. Por isso o Orbity usa **um único keystore para o aplicativo**, associado ao pacote `io.github.orbita83.orbity`, e não um keystore por integrante.
+O Android só instala aplicativos assinados, e **toda atualização precisa ser assinada pela mesma chave** do aplicativo já instalado ou publicado. Por isso o Orbity usa **um único keystore para o aplicativo**, associado ao pacote da [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado), e não um keystore por integrante.
 
 | Chave | Quantas | Onde fica | Uso |
 | ----- | ------- | --------- | --- |
@@ -48,7 +48,7 @@ Um aplicativo assinado por uma chave não pode ser atualizado por um APK assinad
 | ---- | ----- |
 | Configuração | `Build Credentials 2XZlO4RCyx` (padrão) |
 | Tipo | JKS |
-| Pacote | `io.github.orbita83.orbity` |
+| Pacote | Igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado) |
 | SHA-1 (chave de upload) | `BC:0A:89:F9:17:6B:FD:09:A7:B2:39:08:7B:81:0A:C6:08:FF:A9:99` |
 | SHA-256 (chave de upload) | `73:BC:94:7B:10:93:81:42:87:8D:9A:D2:AE:5B:91:60:DC:D9:74:FD:51:40:E6:D6:0B:07:07:9D:51:73:EB:E9` |
 
@@ -57,7 +57,7 @@ Impressões digitais (SHA-1, SHA-256) e o alias são dados públicos e podem ser
 Para consultar novamente:
 
 ```bash
-npx eas-cli credentials -p android
+npx eas-cli@27.11.0 credentials -p android
 ```
 
 ### 3.3. Dois SHA-1: chave de upload e chave da Google Play
@@ -66,7 +66,7 @@ Com o [Play App Signing](https://support.google.com/googleplay/android-developer
 
 | Chave | Quem guarda | Onde consultar o SHA-1 |
 | ----- | ----------- | ---------------------- |
-| Chave de upload (o keystore do EAS) | EAS e backup do responsável | `npx eas-cli credentials -p android` (Seção 3.2) |
+| Chave de upload (o keystore do EAS) | EAS e backup do responsável | `npx eas-cli@27.11.0 credentials -p android` (Seção 3.2) |
 | Chave de assinatura do app | Google | Play Console → *Integridade do app* → *Assinatura de apps*, disponível após o primeiro envio |
 
 O aplicativo instalado pela loja é assinado pela chave do Google, e não pela chave de upload. Se o Orbity vier a usar login com Google, Firebase ou chaves de API restritas por SHA-1, **os dois SHA-1 devem ser registrados** nesses serviços. Caso contrário, a integração funciona nos builds internos e falha na versão da loja.
@@ -105,7 +105,7 @@ Riscos aceitos: o keystore, o backup e a execução de builds dependem de um ún
 ### 6.1. Desenvolvimento (APK com development client)
 
 ```bash
-npx eas-cli build --platform android --profile development
+npx eas-cli@27.11.0 build --platform android --profile development
 ```
 
 O comando mostra o link do build e, ao final, um QR code para instalação. Para não aguardar a fila com o terminal aberto, use `--no-wait` e acompanhe pelo link.
@@ -113,7 +113,7 @@ O comando mostra o link do build e, ao final, um QR code para instalação. Para
 ### 6.2. Produção (AAB)
 
 ```bash
-npx eas-cli build --platform android --profile production
+npx eas-cli@27.11.0 build --platform android --profile production
 ```
 
 O artefato é um Android App Bundle (`.aab`) assinado com o keystore da Seção 3.2. **Não** responda afirmativamente a ofertas de envio à loja: a submissão é manual e segue [`submissao-google-play.md`](./submissao-google-play.md).
@@ -141,7 +141,7 @@ O Android exibe essa mensagem genérica por vários motivos. Para obter o códig
 | ------ | ----- | ---- |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Já existe um Orbity assinado por outra chave (ex.: build local de debug) | Desinstalar a versão existente |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Espaço insuficiente (o APK de desenvolvimento tem ~270 MB) | Liberar espaço e baixar novamente |
-| `INSTALL_FAILED_OLDER_SDK` | Android abaixo da versão mínima do Expo SDK 57 | Usar outro aparelho ou emulador recente |
+| `INSTALL_FAILED_OLDER_SDK` | Android abaixo da versão mínima do Expo SDK 58 | Usar outro aparelho ou emulador recente |
 | `INSTALL_FAILED_NO_MATCHING_ABIS` | Arquitetura de processador não incluída | Usar emulador x86_64 ou aparelho ARM64 |
 
 Downloads interrompidos e bloqueios do Play Protect ou de camadas do fabricante (ex.: MIUI/HyperOS) também geram a mensagem.
@@ -150,7 +150,7 @@ Downloads interrompidos e bloqueios do Play Protect ou de camadas do fabricante 
 
 Se o app abre, mas a tela inicial mostra "Não conseguimos carregar seus dados agora." e o `adb logcat` registra `dlopen failed: library "libexpo-sqlite.so" not found`, o APK foi gerado sem a biblioteca nativa do `expo-sqlite` para a arquitetura do aparelho.
 
-O `expo-sqlite` entra no build como uma biblioteca nativa pré-compilada (`node_modules/expo-sqlite/local-maven-repo/`). A versão 57.0.5 publicou essa biblioteca só para `arm64-v8a`, o que deixava sem banco os emuladores x86_64 e os aparelhos 32 bits (`armeabi-v7a`) ([#231](https://github.com/orbita83/Orbity/issues/231)). A partir da 57.0.7, ela traz as quatro arquiteturas. Para conferir:
+O `expo-sqlite` entra no build como uma biblioteca nativa pré-compilada (`node_modules/expo-sqlite/local-maven-repo/`). A versão 57.0.5 publicou essa biblioteca só para `arm64-v8a`, o que deixava sem banco os emuladores x86_64 e os aparelhos 32 bits (`armeabi-v7a`) ([#231](https://github.com/orbita83/Orbity/issues/231)). A partir da 57.0.7, ela traz as quatro arquiteturas, e a 58.0.18, instalada com o Expo SDK 58, continua com as quatro. Para conferir:
 
 - a biblioteca instalada: `unzip -l node_modules/expo-sqlite/local-maven-repo/host/exp/exponent/expo.modules.sqlite/<versão>/*.aar | grep libexpo-sqlite` deve listar `arm64-v8a`, `armeabi-v7a`, `x86` e `x86_64`;
 - o APK gerado: `unzip -l caminho/do/arquivo.apk | grep libexpo-sqlite` deve listar `lib/<arquitetura>/libexpo-sqlite.so` para cada arquitetura do build.
@@ -172,7 +172,7 @@ Gerar um AAB **não** equivale a aprová-lo ou publicá-lo na Google Play. Como 
 
 - Lista de builds: <https://expo.dev/accounts/mailsons/projects/orbity/builds> (acesso restrito ao proprietário da conta).
 - Cada build tem uma página com status, perfil, versão, `versionCode`, fingerprint, artefato para download e logs por etapa (ex.: *Install dependencies*, *Run gradlew*). Em caso de falha, a etapa com erro aparece destacada.
-- Pelo terminal: `npx eas-cli build:list --platform android` e `npx eas-cli build:view <id>`.
+- Pelo terminal: `npx eas-cli@27.11.0 build:list --platform android` e `npx eas-cli@27.11.0 build:view <id>`.
 
 ## 9. Identidade e versionamento
 
@@ -180,7 +180,7 @@ Os builds usam os valores descritos em [`versionamento-do-app.md`](./versionamen
 
 | Campo | Valor / Origem |
 | ----- | -------------- |
-| Pacote | `io.github.orbita83.orbity` (`app.json`) |
+| Pacote | Igual à [decisão aprovada](./identidade-e-propriedade.md#33-validação-do-pacote-aprovado) (`app.json`) |
 | `version` (`versionName`) | `0.1.0` (`app.json`, manual por release) |
 | `versionCode` | Gerenciado remotamente pelo EAS (inicializado em `1`; `+1` automático em `production`) |
 

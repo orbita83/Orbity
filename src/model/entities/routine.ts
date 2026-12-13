@@ -75,6 +75,8 @@ export type NextActiveDay = {
 export type RoutineOverview = {
   readonly routine: Routine;
   readonly taskCount: number;
+  /** Quantas tarefas da rotina foram marcadas na ocorrência de hoje (#492). */
+  readonly completedTaskCount: number;
   /** Hoje é um dos dias configurados (RF-0012 CA-04). */
   readonly activeToday: boolean;
   /** A ocorrência de hoje está concluída (RF-0011). */

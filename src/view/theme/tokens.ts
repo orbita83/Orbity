@@ -98,6 +98,24 @@ export const cosmicBorders = {
   card: "#232044",
 } as const;
 
+// Fundo das telas (#373): órbitas paradas no lugar do céu animado, que fica só na sessão de foco.
+// Linhas finas (de fora para dentro: card, painel e controle tracejado), dois astros e um brilho
+// suave de `color.action` no canto de cima. Decorativo: nada carrega texto nem se move.
+export const orbitBackgroundTokens = {
+  glow: cosmicColors.action,
+  glowOpacity: 0.22,
+  lineOuter: cosmicBorders.card,
+  lineMiddle: cosmicBorders.sheet,
+  lineInner: cosmicColors.borderControl,
+  lineInnerOpacity: 0.45,
+  lineInnerDash: "3 6",
+  planet: cosmicColors.focus,
+  moon: cosmicColors.streakFlame,
+  // Os astros ficam fixos enquanto o conteúdo rola e crescem com o `slice` em telas largas: a 0,3, qualquer
+  // texto que passe sobre eles mantém 4,5:1, mesmo no pico do brilho (#508).
+  bodyOpacity: 0.3,
+} as const;
+
 // Moeda (02-tokens.md, "Moeda (1.4)"): a estrela que se ganha e se gasta. Decorativa: o valor fica em texto.
 export const coinTokens = {
   light: cosmicColors.streakFlameCore,
@@ -233,11 +251,24 @@ export const motionTokens = {
   formRiseDistance: 8,
   formBlock: 400,
   coinFlipScale: 1.25,
+  // 1.4: desbloqueio de planeta no Cosmos (motion.unlock.*): balanço e saída do cadeado e pulo do planeta.
+  unlockShakeDegrees: 14,
+  unlockReleaseScale: 1.6,
+  unlockPulseScale: 1.2,
+  // 1.4: toast guia do Cosmos (motion.toast.guideVisible, motion.guide.*): fica mais tempo que o de
+  // conquista porque traz uma demonstração em loop; cada volta da demonstração dura guideLoop.
+  toastGuideVisible: 8000,
+  guideLoop: 2400,
+  guideTapScale: 0.85,
+  // 1.4: nave alienígena de ajuda do Cosmos (motion.ship.*): descida lenta e uma volta do disco.
+  shipFlight: 4000,
+  shipSpin: 2400,
 } as const;
 
 export const sizeTokens = {
   progressHeight: 20,
   handle: { width: 40, height: 4 },
+  strike: 2,
   achievementBadge: 60,
   // Tela Conquistas (#216): medalha da lista, medalha do detalhe e barra de progresso da meta.
   achievementBadgeList: 56,
@@ -257,6 +288,9 @@ export const sizeTokens = {
   timeBarInset: 3,
   progressRing: 80,
   progressRingStroke: 10,
+  // #380: anel compacto dentro do card de sequência da Tela Inicial.
+  progressRingCompact: 56,
+  progressRingCompactStroke: 8,
   // 1.4: seleção (marca de 28 dp com ✓ de 18 dp, botões do dock e espaço no fim da lista).
   selectionMark: 28,
   selectionCheck: 18,
@@ -321,6 +355,8 @@ function createTheme(mode: ThemeMode, cosmic = false) {
     motion: sharedTokens.motion,
     size: sharedTokens.size,
     border: sharedTokens.border,
+    // Risco de tarefa ou rotina concluída (#435): 3 dp, na cor do texto principal (branco no cósmico).
+    strike: { width: sharedTokens.size.strike, color: color["on-surface"] },
     primitive: primitives,
     font: {
       title: {

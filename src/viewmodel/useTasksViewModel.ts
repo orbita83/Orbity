@@ -22,6 +22,10 @@ export type TaskListItem = {
   category?: TaskCategoryId;
   completed: boolean;
   pinned: boolean;
+  /** Início (`dd/mm/aaaa` e `hh:mm`) e última mudança: ordenam a lista (#405). */
+  startDate?: string;
+  startTime?: string;
+  updatedAt?: string;
 };
 
 export type TaskFilter = DomainTaskFilter;
@@ -29,11 +33,20 @@ export type TaskFilter = DomainTaskFilter;
 export type DeletedTasksNotice = { count: number; title?: string };
 
 export type TasksState = {
-  /** Tarefas do filtro atual, com as fixadas primeiro. */
+  /**
+   * Tarefas da lista principal do filtro atual: fixadas primeiro, pendentes por data e horário, concluídas no
+   * fim (#405). Em "Todos", só as pendentes e as concluídas nesta visita; as demais concluídas ficam no grupo.
+   */
   visibleTasks: TaskListItem[];
+  /** Grupo "Concluídas (N)" no fim de "Todos" (#406); vazio nos outros filtros. */
+  completedTasks: TaskListItem[];
+  /** O grupo de concluídas está aberto (começa fechado). */
+  completedExpanded: boolean;
   pendingCount: number;
   totalCount: number;
   filter: TaskFilter;
+  /** Busca pelo título, somada ao filtro (#477). */
+  query: string;
   selectionMode: boolean;
   selectedIds: string[];
   /** Verdadeiro quando todas as selecionadas estão fixadas; a ação passa a desafixar. */
@@ -54,7 +67,10 @@ export type TasksState = {
 };
 
 export type TasksActions = {
+  /** Abre ou fecha o grupo "Concluídas (N)" de "Todos" (#406). */
+  toggleCompletedGroup: () => void;
   selectFilter: (filter: TaskFilter) => void;
+  setQuery: (query: string) => void;
   toggleCompleted: (id: string) => void;
   startSelection: (id: string) => void;
   toggleSelected: (id: string) => void;
@@ -122,6 +138,9 @@ const toTaskListItem = (task: Task): TaskListItem => ({
   category: task.category,
   completed: task.completed,
   pinned: task.pinned,
+  startDate: task.startDate,
+  startTime: task.startTime,
+  updatedAt: task.updatedAt,
 });
 
 const resolveErrorKey = (caught: unknown, fallback: "error.load" | "error.save"): "error.load" | "error.save" => {
@@ -151,6 +170,7 @@ export const useTasksViewModel = (
   const [items, setItems] = useState<TaskListItem[]>(() => (isPrototypeMode ? [...source] : []));
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [filter, setFilter] = useState<TaskFilter>("all");
+  const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
   const [confirmDeleteVisible, setConfirmDeleteVisible] = useState(false);
   // Exclusão de uma tarefa só, aberta pelo "•••" fora da seleção múltipla.
@@ -158,7 +178,17 @@ export const useTasksViewModel = (
   const [deletedTasksNotice, setDeletedTasksNotice] = useState<DeletedTasksNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<"error.load" | "error.save" | null>(null);
+  const [completedExpanded, setCompletedExpanded] = useState(false);
+  // Concluídas nesta visita: ficam na lista principal, riscadas, até sair da aba ou trocar de filtro (#406).
+  const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
   const mountedRef = useRef(true);
+  // Versão dos dados na última leitura: voltar à aba sem gravações no meio não relê o banco (#407).
+  const lastReadVersionRef = useRef<number | undefined>(undefined);
+  // Só a leitura mais recente publica a lista: uma antiga não sobrescreve dados mais novos.
+  const latestReadRef = useRef(0);
+  // Muda ao sair da aba ou trocar de filtro: uma conclusão que responde depois não volta para a lista principal.
+  const visitRef = useRef(0);
+  const pendingTogglesRef = useRef(new Set<string>());
   const pendingDeletionRef = useRef<{
     ids: string[];
     items: TaskListItem[];
@@ -185,24 +215,29 @@ export const useTasksViewModel = (
       return;
     }
     setErrorKey(null);
+    const request = ++latestReadRef.current;
+    const isLatest = () => request === latestReadRef.current;
+    lastReadVersionRef.current = useCases.dataVersion?.();
     try {
       const [loaded, loadedCategories] = await Promise.all([
         useCases.listTasks(),
         useCases.listCategories(),
       ]);
       await useCases.reconcileScheduledReminders?.();
-      if (mountedRef.current) {
+      if (mountedRef.current && isLatest()) {
         const pendingIds = pendingDeletionRef.current?.ids ?? [];
         const mapped = loaded.map(toTaskListItem);
         setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
         setCategories(loadedCategories);
       }
     } catch (caught) {
+      if (!isLatest()) return;
+      lastReadVersionRef.current = undefined;
       if (mountedRef.current) {
         setErrorKey(resolveErrorKey(caught, "error.load"));
       }
     } finally {
-      if (mountedRef.current) {
+      if (mountedRef.current && isLatest()) {
         setLoading(false);
       }
     }
@@ -213,13 +248,16 @@ export const useTasksViewModel = (
       return;
     }
     let active = true;
+    const request = ++latestReadRef.current;
+    const isLatest = () => active && request === latestReadRef.current;
+    lastReadVersionRef.current = useCases.dataVersion?.();
     Promise.all([
       useCases.listTasks(),
       useCases.listCategories(),
     ]).then(
       ([loaded, loadedCategories]) => {
         void useCases.reconcileScheduledReminders?.();
-        if (active) {
+        if (isLatest()) {
           const pendingIds = pendingDeletionRef.current?.ids ?? [];
           const mapped = loaded.map(toTaskListItem);
           setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
@@ -229,10 +267,10 @@ export const useTasksViewModel = (
         }
       },
       (caught: unknown) => {
-        if (active) {
-          setErrorKey(resolveErrorKey(caught, "error.load"));
-          setLoading(false);
-        }
+        if (!isLatest()) return;
+        lastReadVersionRef.current = undefined;
+        setErrorKey(resolveErrorKey(caught, "error.load"));
+        setLoading(false);
       },
     );
     return () => {
@@ -240,7 +278,45 @@ export const useTasksViewModel = (
     };
   }, [isPrototypeMode, useCases]);
 
-  const visibleTasks = useMemo(() => filterAndSortTasks(items, filter), [filter, items]);
+  const foundItems = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("pt-BR");
+    return term === "" ? items : items.filter((task) => task.title.toLocaleLowerCase("pt-BR").includes(term));
+  }, [items, query]);
+  // Em "Todos", a concluída nesta visita ordena como pendente: fica riscada no mesmo lugar (#406).
+  const sortedTasks = useMemo(() => {
+    if (filter !== "all" || justCompletedIds.length === 0) return filterAndSortTasks(foundItems, filter);
+    const byId = new Map(foundItems.map((task) => [task.id, task]));
+    const forSort = foundItems.map((task) => (justCompletedIds.includes(task.id) ? { ...task, completed: false } : task));
+    return filterAndSortTasks(forSort, filter).map((task) => byId.get(task.id) ?? task);
+  }, [filter, foundItems, justCompletedIds]);
+  const visibleTasks = useMemo(
+    () =>
+      filter === "all"
+        ? sortedTasks.filter((task) => !task.completed || justCompletedIds.includes(task.id))
+        : sortedTasks,
+    [filter, justCompletedIds, sortedTasks],
+  );
+  const completedTasks = useMemo(
+    () => (filter === "all" ? sortedTasks.filter((task) => task.completed && !justCompletedIds.includes(task.id)) : []),
+    [filter, justCompletedIds, sortedTasks],
+  );
+  // Selecionar todas vale para o que está à vista: com o grupo aberto, as concluídas entram.
+  const selectableTasks = useMemo(
+    () => (completedExpanded ? [...visibleTasks, ...completedTasks] : visibleTasks),
+    [completedExpanded, completedTasks, visibleTasks],
+  );
+  const selectFilter = useCallback((next: TaskFilter) => {
+    visitRef.current += 1;
+    setJustCompletedIds([]);
+    setFilter(next);
+  }, []);
+  const toggleCompletedGroup = useCallback(() => setCompletedExpanded((current) => !current), []);
+  const rememberCompletion = useCallback((id: string, completed: boolean) => {
+    setJustCompletedIds((current) => {
+      const others = current.filter((item) => item !== id);
+      return completed ? [...others, id] : others;
+    });
+  }, []);
   const deleteItems = useMemo(() => {
     if (!confirmDeleteVisible) return [];
     const ids = new Set(deleteTargetId ? [deleteTargetId] : (selectedIds ?? []));
@@ -259,25 +335,51 @@ export const useTasksViewModel = (
   const toggleCompleted = useCallback(
     (id: string) => {
       if (isPrototypeMode) {
+        const target = items.find((task) => task.id === id);
+        if (target) rememberCompletion(id, !target.completed);
         setItems((current) => current.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task)));
         return;
       }
+      // Um toque por vez em cada tarefa: com a gravação anterior pendente, a tela mostraria um estado não salvo,
+      // e a reversão de uma falha poderia restaurar outra marcação otimista (#398).
+      if (pendingTogglesRef.current.has(id)) return;
+      const target = items.find((task) => task.id === id);
+      const wasJustCompleted = justCompletedIds.includes(id);
+      pendingTogglesRef.current.add(id);
       void (async () => {
         setErrorKey(null);
+        const visit = visitRef.current;
+        // Marca na hora (#398): a gravação confirma o estado salvo e, se falhar, desfaz a marcação.
+        if (target) {
+          rememberCompletion(id, !target.completed);
+          setItems((current) => current.map((task) => (task.id === id ? { ...task, completed: !target.completed } : task)));
+        }
         try {
           const updated = await useCases.toggleTaskCompletion(id);
           if (mountedRef.current) {
             const mapped = toTaskListItem(updated);
+            if (visit === visitRef.current) rememberCompletion(id, mapped.completed);
             setItems((current) => current.map((task) => (task.id === id ? mapped : task)));
           }
         } catch (caught) {
           if (mountedRef.current) {
+            if (target) {
+              // Volta ao grupo de antes: reabrir uma concluída que falha não a leva para a lista principal.
+              if (visit === visitRef.current) rememberCompletion(id, wasJustCompleted);
+              const revert = (task: TaskListItem) => (task.id === id ? { ...task, completed: target.completed } : task);
+              setItems((current) => current.map(revert));
+              // Excluída enquanto gravava: o "Desfazer" devolve o valor salvo, não o otimista.
+              const pending = pendingDeletionRef.current;
+              if (pending) pending.items = pending.items.map(revert);
+            }
             setErrorKey(resolveErrorKey(caught, "error.save"));
           }
+        } finally {
+          pendingTogglesRef.current.delete(id);
         }
       })();
     },
-    [isPrototypeMode, useCases],
+    [isPrototypeMode, items, justCompletedIds, rememberCompletion, useCases],
   );
 
   const startSelection = useCallback((id: string) => setSelectedIds([id]), []);
@@ -292,12 +394,12 @@ export const useTasksViewModel = (
     setConfirmDeleteVisible(false);
   }, []);
   const allSelected = useMemo(
-    () => visibleTasks.length > 0 && visibleTasks.every((task) => (selectedIds ?? []).includes(task.id)),
-    [selectedIds, visibleTasks],
+    () => selectableTasks.length > 0 && selectableTasks.every((task) => (selectedIds ?? []).includes(task.id)),
+    [selectedIds, selectableTasks],
   );
   const toggleSelectAll = useCallback(
-    () => setSelectedIds(allSelected ? [] : visibleTasks.map((task) => task.id)),
-    [allSelected, visibleTasks],
+    () => setSelectedIds(allSelected ? [] : selectableTasks.map((task) => task.id)),
+    [allSelected, selectableTasks],
   );
 
   const pinSelected = useCallback(() => {
@@ -445,8 +547,20 @@ export const useTasksViewModel = (
   // Recarrega ao voltar para a aba, para refletir o que mudou em Nova tarefa.
   useFocusEffect(
     useCallback(() => {
-      void reload();
-    }, [reload]),
+      const version = useCases.dataVersion?.();
+      // Sem gravações desde a última leitura, a lista já está em dia (#407).
+      if (version === undefined || version !== lastReadVersionRef.current) {
+        void reload();
+      } else {
+        // Sem gravação, a lista não é relida; só os lembretes, se a permissão foi ligada nas configurações.
+        void useCases.reconcileRemindersIfPermissionGranted?.();
+      }
+      // Ao sair da aba, as concluídas desta visita vão para o grupo "Concluídas".
+      return () => {
+        visitRef.current += 1;
+        setJustCompletedIds([]);
+      };
+    }, [reload, useCases]),
   );
 
   // A barra de abas some durante a seleção múltipla, para dar lugar à barra de ações.
@@ -473,15 +587,18 @@ export const useTasksViewModel = (
   }, []);
 
   const handleOpenTask = useCallback((id: string) => {
-    router.navigate({ pathname: "/task-details", params: { id } });
+    router.navigate({ pathname: "/task-details", params: { id, from: "tasks" } });
   }, []);
 
   return [
     {
       visibleTasks,
+      completedTasks,
+      completedExpanded,
       pendingCount: items.filter((task) => !task.completed).length,
       totalCount: items.length,
       filter,
+      query,
       selectionMode,
       selectedIds: selectedIds ?? [],
       allSelectedPinned,
@@ -495,7 +612,9 @@ export const useTasksViewModel = (
       errorKey,
     },
     {
-      selectFilter: setFilter,
+      selectFilter,
+      setQuery,
+      toggleCompletedGroup,
       toggleCompleted,
       startSelection,
       toggleSelected,

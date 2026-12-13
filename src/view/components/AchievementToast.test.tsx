@@ -26,9 +26,9 @@ describe("AchievementToast", () => {
       <AchievementToast achievement={byId("tasks-10")} queued={0} leaving={false} reduceMotion onPress={onPress} />,
     );
 
-    const toast = screen.getByRole("button", { name: /Conquista alcançada! Ritmo de estudo\. 2 estrelas para coletar\. Toque/ });
+    const toast = screen.getByRole("button", { name: /Conquista alcançada! Ritmo de estudo\. 2 de poeira estelar para coletar\. Toque/ });
     expect(toast.props.accessibilityLiveRegion).toBe("polite");
-    expect(screen.getByText("2 estrelas para coletar")).toBeTruthy();
+    expect(screen.getByText("2 de poeira estelar para coletar")).toBeTruthy();
     await fireEvent.press(toast);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -55,12 +55,12 @@ describe("AchievementToast", () => {
     );
 
     const toast = screen.getByRole("button", {
-      name: "Planeta desbloqueado! Cristais de Lyra. +4 estrelas bônus. Toque para fechar.",
+      name: "Planeta desbloqueado! Cristais de Lyra. +4 de poeira estelar de bônus. Toque para fechar.",
     });
     expect(toast.props.accessibilityLiveRegion).toBe("polite");
     expect(screen.getByText("Planeta desbloqueado!")).toBeTruthy();
     expect(screen.getByText("Cristais de Lyra")).toBeTruthy();
-    expect(screen.getByText("+4 estrelas bônus")).toBeTruthy();
+    expect(screen.getByText("+4 de poeira estelar de bônus")).toBeTruthy();
     expect(findImageSource(screen.toJSON())).toBe(planetImages["world-lyra"]);
 
     await fireEvent.press(toast);

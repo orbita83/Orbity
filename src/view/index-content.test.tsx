@@ -61,7 +61,8 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     // ODS 1.4 (revisto em 04/12/2026): o convite de 0 dias fica só no nome acessível do card.
     expect(screen.queryByText(HOME_COPY["streak.empty"])).toBeNull();
     expect(screen.getByLabelText(new RegExp(HOME_COPY["streak.empty"]))).toBeTruthy();
-    expect(screen.getByText(formatCopy("progress.value", { completed: 0, total: 0 }))).toBeTruthy();
+    expect(screen.getByText(formatCopy("progress.count", { completed: 0, total: 0 }))).toBeTruthy();
+    expect(screen.getByText(HOME_COPY["progress.unit"])).toBeTruthy();
     expect(screen.getByText(HOME_COPY["progress.empty"])).toBeTruthy();
 
     const start = screen.getByRole("button", { name: HOME_COPY["focus.start"] });
@@ -90,12 +91,36 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     expect(screen.getByRole("button", { name: HOME_COPY.settings }).props.accessibilityState.disabled).toBe(true);
   });
 
-  it("sequência: o card lê os dias, a semana e o dia de hoje num só rótulo", async () => {
+  it("sequência: o card lê os dias, a semana, o dia de hoje e o progresso do dia num só rótulo (#380)", async () => {
     await renderContent(propsWith({ summary: activeSummary }));
 
     expect(
-      screen.getByLabelText("2 dias de sequência. Sua semana: estudou quarta e quinta. Hoje é quinta."),
+      screen.getByLabelText(
+        new RegExp(
+          "^2 dias de sequência\\. Sua semana: estudou quarta e quinta\\. Hoje é quinta\\. " +
+            "Seu progresso: 1 de 4 atividades concluídas\\.",
+        ),
+      ),
     ).toBeTruthy();
+  });
+
+  it("semana: dias com três letras e hoje marcado com o rótulo \"Hoje\" (#380)", async () => {
+    await renderContent(propsWith({ summary: activeSummary }));
+
+    for (const day of ["Seg", "Ter", "Qua", "Sex", "Sáb", "Dom"]) expect(screen.getByText(day)).toBeTruthy();
+    expect(screen.getByText(HOME_COPY["streak.today"])).toBeTruthy();
+    // Hoje é quinta: "Qui" dá lugar a "Hoje".
+    expect(screen.queryByText("Qui")).toBeNull();
+  });
+
+  it("ordem: \"Para hoje\" vem logo depois do resumo, antes do Modo Foco e dos atalhos (#380)", async () => {
+    await renderContent(propsWith({ summary: activeSummary }));
+
+    const text = allText();
+    const position = (value: string) => text.indexOf(value);
+    expect(position(HOME_COPY["streak.today"])).toBeLessThan(position(HOME_COPY["today.title"]));
+    expect(position(HOME_COPY["today.title"])).toBeLessThan(position(HOME_COPY["focus.title"]));
+    expect(position(HOME_COPY["focus.title"])).toBeLessThan(position(HOME_COPY["achievements.unit"]));
   });
 
   it("atalhos: saldo abre o Cosmos e o troféu abre Conquistas, com o contexto no rótulo", async () => {
@@ -106,16 +131,20 @@ describe("HomeScreenContent (ODS 1.4)", () => {
         summary: activeSummary,
         balance: 12,
         constellation: { name: "Lyra", lit: 3, total: 5, planetName: "Aurora" },
-        achievements: { unlocked: 2, total: 20, next: null },
+        achievements: { unlocked: 2, total: 20, next: null, pendingStars: 0 },
         onOpenCosmos,
         onOpenAchievements,
       }),
     );
 
     const coin = screen.getByRole("button", {
-      name: "Saldo de 12 estrelas. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
+      name: "Poeira estelar: 12. Lyra: 3 de 5 estrelas acesas para liberar Aurora. Abrir Cosmos",
     });
     expect(screen.getByText("Lyra 3/5")).toBeTruthy();
+    // #435: o número conta moedas, com o nome "Poeira estelar", e não estrelas.
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.getByText("Poeira estelar")).toBeTruthy();
+    expect(screen.queryByText("estrelas")).toBeNull();
     await fireEvent.press(coin);
     expect(onOpenCosmos).toHaveBeenCalledTimes(1);
 
@@ -123,6 +152,45 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     expect(screen.getByText("2/20")).toBeTruthy();
     await fireEvent.press(trophy);
     expect(onOpenAchievements).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [0, null, "Conquistas: 2 de 20 alcançadas. Todas alcançadas. Abrir conquistas"],
+    [1, "+1", "Conquistas: 2 de 20 alcançadas. 1 de poeira estelar para coletar. Todas alcançadas. Abrir conquistas"],
+    [5, "+5", "Conquistas: 2 de 20 alcançadas. 5 de poeira estelar para coletar. Todas alcançadas. Abrir conquistas"],
+  ])("#435: com %i moedas a resgatar, o selo do troféu mostra %s", async (pendingStars, badge, name) => {
+    await renderContent(
+      propsWith({
+        summary: activeSummary,
+        achievements: { unlocked: 2, total: 20, next: null, pendingStars },
+        onOpenAchievements: jest.fn(),
+      }),
+    );
+
+    expect(screen.getByRole("button", { name })).toBeTruthy();
+    if (badge) expect(screen.getByText(badge)).toBeTruthy();
+    else expect(screen.queryByTestId("home-pending-stars")).toBeNull();
+  });
+
+  it("#435: o risco de \"Para hoje\" aparece e some na hora, sem reabrir a tela", async () => {
+    const item: HomeTodayItem = { id: "t1", kind: "task", title: "Ler capítulo 3", done: false };
+    const tree = (done: boolean) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <HomeScreenContent {...propsWith({ summary: activeSummary, todayItems: [{ ...item, done }] })} />
+      </SafeAreaProvider>
+    );
+    const strikes = () => screen.queryAllByTestId("strike-line", { includeHiddenElements: true });
+    const view = await render(tree(false));
+    await fireEvent(screen.getByText("Ler capítulo 3"), "textLayout", {
+      nativeEvent: { lines: [{ x: 0, y: 0, width: 120, height: 24 }] },
+    });
+    expect(strikes()).toHaveLength(0);
+
+    await view.rerender(tree(true));
+    expect(strikes()).toHaveLength(1);
+
+    await view.rerender(tree(false));
+    expect(strikes()).toHaveLength(0);
   });
 
   it("progresso e foco: porcentagem em texto, estrela do dia e última sessão", async () => {
@@ -137,7 +205,7 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     expect(onStartFocus).toHaveBeenCalledTimes(1);
   });
 
-  it("Para hoje: concluir pelo círculo e Ver tudo abre Tarefas", async () => {
+  it("Para hoje: concluir pelo círculo e Ver tarefas abre Tarefas", async () => {
     const items: HomeTodayItem[] = [
       { id: "t1", kind: "task", title: "Lista de cálculo", done: false, categoryIcon: "mathematics", timeRange: "14:00" },
       { id: "r1", kind: "routine", title: "Manhã", done: true, taskCount: 1 },
@@ -154,6 +222,32 @@ describe("HomeScreenContent (ODS 1.4)", () => {
 
     await fireEvent.press(screen.getByRole("link", { name: HOME_COPY["today.seeAllLabel"] }));
     expect(onOpenTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it("#402: o resto da linha de Para hoje é um botão à parte que abre o detalhe", async () => {
+    const items: HomeTodayItem[] = [
+      { id: "t1", kind: "task", title: "Lista de cálculo", done: false, timeRange: "14:00" },
+      { id: "r1", kind: "routine", title: "Manhã", done: false, taskCount: 2 },
+    ];
+    const onToggleTodayItem = jest.fn();
+    const onOpenTodayItem = jest.fn();
+    await renderContent(propsWith({ summary: activeSummary, todayItems: items, onToggleTodayItem, onOpenTodayItem }));
+
+    const task = screen.getByRole("button", { name: "Lista de cálculo, Tarefa · 14:00" });
+    expect(task.props.accessibilityHint).toBe(HOME_COPY["today.openTaskHint"]);
+    await fireEvent.press(task);
+    expect(onOpenTodayItem).toHaveBeenCalledWith(items[0]);
+    expect(onToggleTodayItem).not.toHaveBeenCalled();
+
+    const routine = screen.getByRole("button", { name: "Manhã, Rotina · 2 tarefas" });
+    expect(routine.props.accessibilityHint).toBe(HOME_COPY["today.openRoutineHint"]);
+    await fireEvent.press(routine);
+    expect(onOpenTodayItem).toHaveBeenLastCalledWith(items[1]);
+  });
+
+  it("#402: o link de Para hoje diz para onde leva", () => {
+    expect(HOME_COPY["today.seeAll"]).toBe("Ver tarefas");
+    expect(HOME_COPY["today.seeAllLabel"].startsWith(HOME_COPY["today.seeAll"])).toBe(true);
   });
 
   it("ODS 1.4, passo 7: o aviso da estrela do dia aparece só depois do ganho", async () => {

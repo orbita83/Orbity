@@ -17,7 +17,7 @@ const PRESENTATION_PACKAGES = [
   "react-native-reanimated", "react-native-gesture-handler", "@shopify/react-native-skia", "@expo/ui",
   "expo-font", "expo-image", "expo-glass-effect", "expo-symbols",
 ];
-const LAYOUT_PACKAGES = ["react", "expo-router", "expo-status-bar", "expo-system-ui"];
+const LAYOUT_PACKAGES = ["react", "expo-router", "expo-splash-screen", "expo-status-bar", "expo-system-ui"];
 const VIEWMODEL_PACKAGES = ["react", "react-native", "expo-router"];
 const SQLITE_EXECUTOR = "src/infra/database/expoSqlExecutor.ts";
 const NOTIFICATION_SERVICE = "src/infra/services/expoNotificationService.ts";

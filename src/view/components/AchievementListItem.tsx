@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { type ComponentRef, forwardRef } from "react";
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import type { AchievementProgress } from "@/model/entities/achievement";
 import {
@@ -6,8 +6,8 @@ import {
   ACHIEVEMENT_ICON_SYMBOLS,
   formatAchievementProgress,
   formatAchievementsCopy,
-  formatStars,
 } from "../achievementsCopy";
+import { formatStardust } from "../stardustCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { AchievementBadge } from "./AchievementBadge";
@@ -44,14 +44,14 @@ export type AchievementListItemProps = {
  * quanto a conquista vale. Com estrelas a coletar, o card ganha contorno âmbar e o botão Coletar
  * embaixo (ODS 1.4). O estado tem sempre mais de um sinal além da cor (06-acessibilidade.md).
  */
-export const AchievementListItem = forwardRef<View, AchievementListItemProps>(function AchievementListItem(
+export const AchievementListItem = forwardRef<ComponentRef<typeof View>, AchievementListItemProps>(function AchievementListItem(
   { item, unlockedOn, highlighted = false, pending = 0, collecting = false, collectDisabled = false, shineDelay = 0, onPress, onCollect },
   ref,
 ) {
   const reduceMotion = useReduceMotion();
   const { definition, current, unlocked, collected } = item;
   const progress = formatAchievementProgress(definition.metric, current, definition.target);
-  const reward = formatAchievementsCopy("reward.a11y", { stars: formatStars(definition.reward) });
+  const reward = formatAchievementsCopy("reward.a11y", { amount: formatStardust(definition.reward) });
   const label = `${
     unlocked
       ? formatAchievementsCopy("badge.unlocked", { title: definition.title, date: unlockedOn ?? "" })

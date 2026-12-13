@@ -61,6 +61,7 @@ describe("RoutineUseCases", () => {
       {
         routine,
         taskCount: 3,
+        completedTaskCount: 0,
         activeToday: true,
         doneToday: false,
         nextActiveDay: {
@@ -70,6 +71,24 @@ describe("RoutineUseCases", () => {
         },
       },
     ]);
+  });
+
+  it("#492: listRoutines calcula completedTaskCount nas rotinas ativas hoje e mantém 0 fora do dia", async () => {
+    const { useCases, setDay } = setup(MONDAY);
+    const routine = await createMath(useCases);
+    const details = await useCases.getRoutine(routine.id);
+
+    await useCases.toggleRoutineTask(routine.id, details!.tasks[0].task.id);
+    const activeOverview = (await useCases.listRoutines())[0];
+    expect(activeOverview).toMatchObject({ taskCount: 3, completedTaskCount: 1, activeToday: true, doneToday: false });
+
+    await useCases.completeOccurrence(routine.id);
+    const doneOverview = (await useCases.listRoutines())[0];
+    expect(doneOverview).toMatchObject({ taskCount: 3, completedTaskCount: 3, activeToday: true, doneToday: true });
+
+    setDay(SATURDAY);
+    const inactiveOverview = (await useCases.listRoutines())[0];
+    expect(inactiveOverview).toMatchObject({ taskCount: 3, completedTaskCount: 0, activeToday: false, doneToday: false });
   });
 
   it("rejeita a criação sem nome ou sem dia, sem gravar nada", async () => {
@@ -199,6 +218,71 @@ describe("RoutineUseCases", () => {
     const unchanged = await useCases.moveRoutineTaskUp(routine.id, 0);
     expect(unchanged.tasks.map((item) => item.task.title)).toEqual(["Revisar", "Anotar", "Resolver"]);
     expect((await useCases.getRoutine(routine.id))!.tasks.map((item) => item.task.position)).toEqual([0, 1, 2]);
+  });
+
+  it("#467: a versão dos dados muda a cada gravação e na virada do dia", () => {
+    const tasks = new MemoryTaskDataSource();
+    const { clock, setDay } = createClock();
+    let writes = 1;
+    const build = (source?: { current: () => number }) =>
+      new RoutineUseCases(
+        new MemoryRoutineDataSource(tasks),
+        tasks,
+        new MemoryDailyActivityDataSource(),
+        clock,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        source,
+      );
+    const useCases = build({ current: () => writes });
+    const first = useCases.dataVersion();
+    expect(useCases.dataVersion()).toBe(first);
+    writes = 2;
+    const second = useCases.dataVersion();
+    expect(second).not.toBe(first);
+    setDay(TUESDAY);
+    expect(useCases.dataVersion()).not.toBe(second);
+    expect(build().dataVersion()).toBeUndefined();
+  });
+
+  describe("#504: adicionar tarefa direto na rotina (R12)", () => {
+    it("entra no fim, desmarcada, com o nome sem espaços nas pontas, em qualquer dia", async () => {
+      const { useCases, setDay } = setup();
+      const routine = await createMath(useCases);
+      setDay(SATURDAY);
+      const details = await useCases.addRoutineTask(routine.id, "  Listar dúvidas ");
+      expect(details.tasks.map(({ task }) => [task.title, task.position])).toEqual([
+        ["Revisar", 0],
+        ["Resolver", 1],
+        ["Anotar", 2],
+        ["Listar dúvidas", 3],
+      ]);
+      expect(details.routine.updatedAt).toBe(`${SATURDAY}T08:00:00-03:00`);
+      expect((await useCases.listRoutines())[0].taskCount).toBe(4);
+    });
+
+    it("não muda a conclusão de hoje, as marcações nem a sequência", async () => {
+      const { useCases, dailyActivity } = setup();
+      const routine = await createMath(useCases);
+      await useCases.completeOccurrence(routine.id);
+      const details = await useCases.addRoutineTask(routine.id, "Nova");
+      expect(details.doneToday).toBe(true);
+      expect(checked(details)).toEqual(["Revisar", "Resolver", "Anotar"]);
+      expect(await days(dailyActivity)).toEqual([MONDAY]);
+    });
+
+    it("recusa nome vazio e rotina que não existe", async () => {
+      const { useCases } = setup();
+      const routine = await createMath(useCases);
+      await expect(useCases.addRoutineTask(routine.id, "  ")).rejects.toThrow(new ValidationError("Dê um nome para a tarefa."));
+      await expect(useCases.addRoutineTask("nada", "Nova")).rejects.toThrow(new ValidationError("Rotina não encontrada."));
+      expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(3);
+    });
   });
 
   describe("#137: editar rotina (RF-0009, UC-0007)", () => {

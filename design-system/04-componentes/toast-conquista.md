@@ -22,7 +22,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 3. Medalha: [caixa de conquista](cartao-conquista.md) desbloqueada com lado `target.min-size` (48 dp).
 4. Título: "Conquista alcançada!" (ou "Conquista secreta descoberta!") em `font.label` e `color.focus`.
 5. Nome da conquista em `font.card-title` e `color.on-surface`, sem limite de linhas.
-6. Recompensa (1.4): [moeda](moeda.md) `coin.size.badge` e "N estrelas para coletar" em `font.caption` com `color.on-surface-variant`. As estrelas só entram no saldo quando o estudante coleta na tela Conquistas.
+6. Recompensa (1.4): [moeda](moeda.md) `coin.size.badge` e "N de poeira estelar para coletar" em `font.caption` com `color.on-surface-variant`. A poeira estelar só entra no saldo quando o estudante coleta na tela Conquistas.
 7. Fila (opcional): "+N na fila" em `font.caption` com `cosmicColors.inactive`.
 
 ## Variantes
@@ -31,7 +31,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 | --- | --- | --- |
 | Conquista | Conquista do catálogo visível | Título "Conquista alcançada!" |
 | Secreta | Conquista secreta descoberta (D13) | Título "Conquista secreta descoberta!" |
-| Planeta desbloqueado | Constelação concluída no Cosmos | Pôster transparente do planeta (`48 × 48 dp`, `contain`, sem recorte nem borda) no lugar da medalha, título "Planeta desbloqueado!", nome do planeta, recompensa "+N estrelas bônus" e toque apenas dispensa o aviso |
+| Planeta desbloqueado | Constelação concluída no Cosmos | Pôster transparente do planeta (`48 × 48 dp`, `contain`, sem recorte nem borda) no lugar da medalha, título "Planeta desbloqueado!", nome do planeta, recompensa "+N de poeira estelar de bônus" e toque apenas dispensa o aviso |
 | Com fila | Mais de uma conquista na mesma ação | Mostra "+N na fila" |
 
 ## Estados
@@ -47,15 +47,17 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 ## Acessibilidade
 
 - Contraste: mesmos pares do [snackbar](snackbar.md) (`on-surface` e `focus` sobre `surface-variant`), mais `on-surface-variant` na recompensa; os valores ainda precisam ser calculados e registrados em `06-acessibilidade.md`.
-- O nome acessível repete o texto visível, na ordem (WCAG 2.5.3): "Conquista alcançada! Primeira tarefa. 1 estrela para coletar. Toque para ver suas conquistas."
+- O nome acessível repete o texto visível, na ordem (WCAG 2.5.3): "Conquista alcançada! Primeira tarefa. 1 de poeira estelar para coletar. Toque para ver suas conquistas."
 - Com movimento reduzido, o toque não aplica `motion.scale-pressed`; fica só a opacidade.
 - O nome da conquista não tem limite de linhas: com a fonte ampliada, o cartão cresce.
+- O som respeita o modo silencioso do aparelho, não interrompe o áudio de outro app e nunca é o único aviso: o toast mostra e anuncia o mesmo em texto.
 - O aviso some sozinho, mas nada se perde: a conquista e a data ficam na tela Conquistas (WCAG 2.2.1 não se aplica a um aviso que não exige ação).
 
 ## Faça e evite
 
 - **Faça:** mostre um aviso por vez, em fila.
-- **Evite:** som, vibração ou brilho em volta do cartão.
+- **Faça:** ao desbloquear uma conquista, toque a fanfarra curta (`assets/sounds/achievement.wav`, [ADR-0006](../../docs/05-architecture/decisions/ADR-0006.md)), uma vez por ação, mesmo com várias na fila.
+- **Evite:** vibração ou brilho em volta do cartão, e som no aviso de planeta desbloqueado.
 - **Evite:** cobrir a barra de abas: o aviso fica no topo.
 
 ## Código

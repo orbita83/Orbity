@@ -97,6 +97,7 @@
 | `size.selection-mark` | 28 dp (✓ de 18 dp) | Marca de seleção dos cards | Novo (1.4) |
 | `size.dock-action` | 56 dp | Altura dos botões do dock da seleção | Novo (1.4) |
 | `size.dock-clearance` | 112 dp | Espaço no fim da lista para o dock não cobrir o último card | Novo (1.4) |
+| `strike.width` / `strike.color` | 2 dp / `color.on-surface` | Risco do título de tarefa ou rotina concluída, igual em todas as telas (`StrikeText`, #435; 2 dp desde a #459) | Novo (1.4) |
 | `size.achievement-badge` | 60 dp | Caixa da conquista no painel      | Novo (1.2) |
 | `size.achievement-badge-list` | 56 dp | Caixa da conquista na lista da tela Conquistas (#216) | Novo (1.4, proposta) |
 | `size.achievement-medal` | 120 dp | Medalha da conquista no toast ampliado e no detalhe (#216, #333) | Novo (1.4, proposta) |
@@ -107,7 +108,8 @@
 | `size.form-tile` | 88 dp, cantos `radius.sheet`, ícone de 44 dp | Quadro de ícone no topo dos formulários de tarefa e rotina | Novo (1.4) |
 | `size.day-chip` | 56 × 72 dp, cantos `radius.lg` | Dia da faixa "Quando" e atalhos de período do Horário (72 dp de altura) | Novo (1.4) |
 | `size.time-bar` | 24 dp, bloco a 3 dp da borda | Faixa do dia, das 6h à meia-noite, no Horário da Nova tarefa | Novo (1.4) |
-| `size.progress-ring` | 80 dp, traço de 10 dp | Anel de progresso do dia na Tela Inicial (revisto em 04/12/2026; antes 88 dp e traço de 8 dp) | Novo (1.4) |
+| `size.progress-ring` | 80 dp, traço de 10 dp | Anel de progresso padrão (revisto em 04/12/2026; antes 88 dp e traço de 8 dp) | Novo (1.4) |
+| `size.progress-ring-compact` | 56 dp, traço de 8 dp | Anel compacto do progresso do dia, dentro do card de sequência da Tela Inicial (#380) | Novo (1.4) |
 | `border.width-thin` | 1 dp | Contorno fino de cards e do painel (traço, fora da grade de espaço) | Novo (1.2) |
 
 Tamanhos, espaços e raios novos usam múltiplos de 4. Cantos de pílula não têm token: o raio é metade do tamanho que já é token (`progress.height / 2`, `achievement.size / 2`).
@@ -118,7 +120,7 @@ Tamanhos, espaços e raios novos usam múltiplos de 4. Cantos de pílula não t�
 
 **Regra 1.4 — três efeitos de luz com lugar marcado.** A regra 1.2 continua valendo para o resto da interface. A 1.4 libera só estes efeitos, cada um num lugar, com os tokens de [Efeitos de luz (1.4)](#efeitos-de-luz-14) e sem carregar informação (o valor sempre está em texto):
 
-- **Reflexo laminado** (`effect.shine.*`): uma faixa clara inclinada atravessa o botão. Só no botão principal da tela (ex.: "Iniciar foco") e nos botões de coletar estrelas. Nunca em mais de um tipo de botão por tela, nem em chips, cards ou abas.
+- **Reflexo laminado** (`effect.shine.*`): uma faixa clara inclinada atravessa o botão. Só no botão principal da tela (ex.: "Iniciar foco") e nos botões de coletar poeira estelar. Nunca em mais de um tipo de botão por tela, nem em chips, cards ou abas.
 - **Carga do ciclo** (`effect.charge.*`): listras de energia, aura e núcleo na ponta da barra do ciclo, só na sessão do Modo Foco. A barra de progresso da Tela Inicial e as demais barras não usam.
 - **Luz líquida** (`effect.liquid.*`): dois brilhos borrados que escorrem dentro do trecho preenchido do anel de progresso da Tela Inicial, mascarados pelo arco.
 
@@ -158,11 +160,14 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.planet.rotation` | 24 s, linear, contínua       | Volta das crateras do planeta | Novo (1.2) |
 | `motion.planet.pulse`    | 4 s, `ease-in-out`, alternada | Pulso do brilho do planeta   | Novo (1.2) |
 | `motion.planet.ring-orbit` | 9 s, linear, contínua      | Volta dos aglomerados de poeira do anel do planeta procedural (#221) | Novo (1.4, proposta) |
-| `motion.ambient.star-cell` | 36 dp                      | Célula da grade do céu animado: no máximo uma estrela por célula (#286) | Novo (1.4, proposta) |
+| `motion.ambient.star-cell` | 36 dp                      | Célula da grade do céu animado: no máximo uma estrela por célula (#286). Desde a #373, o céu animado fica só na sessão de foco, no splash e no onboarding | Novo (1.4, proposta) |
 | `motion.ambient.twinkle-min` / `twinkle-max` | 2,6 s a 7 s | Ritmo do cintilar de cada estrela, sorteado por estrela | Novo (1.4, proposta) |
 | `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
 | `motion.ambient.shooting-duration` | 1,1 s              | Tempo de uma estrela cadente atravessar a tela | Novo (1.4, proposta) |
 | `motion.toast.visible` | 4 s                            | Tempo visível de cada toast de conquista na fila (#216); a entrada e a saída usam `motion.duration.medium` | Novo (1.4, proposta) |
+| `motion.toast.guideVisible` | 8 s                       | Tempo visível do [toast guia](04-componentes/toast-guia.md) do Cosmos, que traz uma demonstração em loop | Novo (1.4) |
+| `motion.ship.*`        | descida de 4 s (`motion.ship.flight`, `motion.easing.standard`); uma volta do disco a cada 2,4 s (`motion.ship.spin`, linear, contínua) | Descida e giro do disco da [nave de ajuda](04-componentes/nave-ajuda.md) do Cosmos | Novo (1.4) |
+| `motion.guide.*`       | volta de 2,4 s (`motion.guide.loop`), toque do dedo a 0,85× (`motion.guide.tapScale`) | Demonstração em loop do [toast guia](04-componentes/toast-guia.md) | Novo (1.4) |
 | `motion.coin.flight`   | 760 ms, `cubic-bezier(0.55, 0, 0.3, 1)`, 70 ms entre moedas | Moedas que voam do botão Coletar até o saldo (até 6 por coleta) | Novo (1.4) |
 | `motion.coin.bump`     | 480 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, escala 1,2 | Pulo do saldo e do contador quando o valor muda | Novo (1.4) |
 | `motion.week.float`    | 3,2 s, `ease-in-out`, 4 dp, 0,18 s entre os dias | Onda suave da semana da sequência na Tela Inicial | Novo (1.4) |
@@ -173,6 +178,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.selection.pop` | 280 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,4 | Pulo do número e das marcas a cada mudança na seleção | Novo (1.4) |
 | `motion.selection.card` | 200 ms, `motion.easing.standard` | Troca de fundo e borda do card ao selecionar | Novo (1.4) |
 | `motion.pop`           | 360 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, de escala 0,4 | Dia estudado da semana ao entrar (200 ms + 50 ms por dia) e ✓ do círculo de concluir em "Para hoje" | Novo (1.4) |
+| `motion.unlock.*`      | balanço de 14° (`motion.duration.short` por lado), cadeado a 1,6× ao sumir, pulo do planeta a 1,2× | Revelação do planeta no preview do Cosmos ao completar a constelação ([grafo-constelacao.md](04-componentes/grafo-constelacao.md#meus-astros)) | Novo (1.4) |
 | `motion.flame.flicker` | 1,8 s, `ease-in-out`, contínua; escala até 1,05 × 0,96 e giro de ±2°, com a base fixa | Chama da sequência quando há dias de sequência | Novo (1.4) |
 | `motion.ring.fill`     | 800 ms, `motion.easing.standard` | Preenchimento do anel de progresso quando o valor muda | Novo (1.4) |
 | `motion.bar.fill`      | 500 ms, `motion.easing.standard` | Barra curta da próxima conquista na Tela Inicial | Novo (1.4) |
@@ -181,7 +187,7 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.form.tick`     | 240 ms, `motion.easing.standard`, subindo 6 dp | Horário de início e de término quando mudam | Novo (1.4) |
 | `motion.form.rise`     | 240 ms, `motion.easing.standard`, subindo 8 dp | Seção que aparece no formulário (Horário, descrição, erro do título) e conteúdo da grade de horas | Novo (1.4) |
 | `motion.form.block`    | 400 ms, `motion.easing.standard` | Bloco da faixa do dia quando o horário ou a duração mudam | Novo (1.4) |
-| `motion.coin.flip`     | 700 ms, `motion.easing.standard`; volta inteira no eixo vertical, crescendo até 1,25 no meio | Moeda do atalho do saldo quando a estrela do dia é ganha | Novo (1.4) |
+| `motion.coin.flip`     | 700 ms, `motion.easing.standard`; volta inteira no eixo vertical, crescendo até 1,25 no meio | Moeda do atalho do saldo quando a poeira estelar do dia é ganha | Novo (1.4) |
 | `motion.sheet.item`    | 360 ms, `cubic-bezier(0.34, 1.3, 0.64, 1)`, de 12 dp abaixo e escala 0,96 | Entrada em cascata (`motion.stagger`) dos itens listados na folha de confirmação | Novo (1.4) |
 
 O estado pressionado combina `scale-pressed` e `opacity-pressed` em `motion.duration.short` com `motion.easing.standard`. Isso resolve a lacuna de cor do estado pressionado sem inventar uma cor nova. Com movimento reduzido, a escala, a rotação e o pulso são desligados; a opacidade continua como feedback. O céu animado (`motion.ambient.*`) também para, e a estrela cadente não aparece. O céu é decorativo: usa só `on-surface`, `on-surface-variant` e `focus`, fica fora do leitor de tela e nunca fica atrás de texto solto.
@@ -216,6 +222,11 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `cosmicTokens.color.sheetBorder` | `#373064` | Contorno do painel | Adaptado |
 | `cosmicTokens.color.card`, `cardEnd` | `#141332` → `#0D0E26` | Gradiente dos cards | Adaptado |
 | `cosmicTokens.color.cardBorder` | `#232044` | Contorno dos cards | Adaptado |
+| `orbit.glow`, `orbit.glow-opacity` | `color.action` (`#7137F5`) a 0,22 → transparente | Brilho radial no canto de cima à direita do [fundo de órbitas](03-fundamentos.md#cor); o pico vira `#1B0F48`, com texto principal a 16,60:1 e secundário a 9,03:1 (#373) | Novo (1.4) |
+| `orbit.line-outer`, `orbit.line-middle` | `cosmicTokens.color.cardBorder` (`#232044`), `cosmicTokens.color.sheetBorder` (`#373064`) | Órbitas externa e do meio do fundo de órbitas, traço `border.width-thin` (#373) | Novo (1.4) |
+| `orbit.line-inner` | `color.border-control` (`#7A70B8`) a 0,45, tracejado `3 6` | Órbita interna, tracejada (#373) | Novo (1.4) |
+| `orbit.planet`, `orbit.moon` | `color.focus` (`#D4A3FF`), `cosmicTokens.color.streakFlame` (`#FFB52E`) | Os dois astros parados nas órbitas (#373) | Novo (1.4) |
+| `orbit.body-opacity` | 0,3 | Opacidade dos dois astros. Eles ficam parados enquanto o texto rola e crescem em telas largas e em paisagem; a 0,3, o texto que passa por cima mantém 4,5:1 mesmo no pico do brilho (#508) | Novo (1.4) |
 | `cosmicTokens.color.text` | `#FAF9FF` | Texto principal e texto claro da ação | Adaptado |
 | `cosmicTokens.color.muted` | `#BBB6E3` | Texto secundário | Adaptado |
 | `cosmicTokens.color.inactive` | `#9990CB` | Navegação inativa e chevrons | Adaptado |
@@ -242,13 +253,13 @@ Esta paleta é a direção global escura do Orbity, aplicável a qualquer tela. 
 | `cosmicTokens.planet.ringHighlight` | `#E8B5FF` | Realce do anel | Adaptado |
 | `cosmicTokens.planet.glow` | `#8236D9` | Brilho decorativo | Adaptado |
 
-No código, `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore`, `achievementPendingIcon` e `achievementPendingBorder`, e `planetColors` exporta as camadas do planeta com os nomes desta tabela. Nas linhas com dois nomes, ambos pertencem ao mesmo grupo `cosmicTokens.color`. Os nomes para hover, conquistas pendentes e camadas do planeta formalizam papéis descritos no protótipo, sem afirmar sua implementação.
+No código, `orbitBackgroundTokens` exporta os tokens `orbit.*` (`glow`, `glowOpacity`, `lineOuter`, `lineMiddle`, `lineInner`, `lineInnerOpacity`, `lineInnerDash`, `planet`, `moon` e `bodyOpacity`). `cosmicColors` exporta `iconAccent`, `streakFlame`, `streakFlameCore`, `achievementPendingIcon` e `achievementPendingBorder`, e `planetColors` exporta as camadas do planeta com os nomes desta tabela. Nas linhas com dois nomes, ambos pertencem ao mesmo grupo `cosmicTokens.color`. Os nomes para hover, conquistas pendentes e camadas do planeta formalizam papéis descritos no protótipo, sem afirmar sua implementação.
 
 **Lacunas:** o estado pressionado da ação cósmica foi resolvido na 1.2 por escala e opacidade (ver Movimento). O estado desabilitado ainda precisa de validação visual e de contraste. Os gradientes de ação, painel, card e progresso estão exportados em `cosmicGradients`, mas ainda não são desenhados pelos componentes. O teste `tests/ods-theme.test.cjs` amostra os gradientes de ação e de progresso; os de painel e card não carregam texto direto.
 
 #### Moeda (1.4)
 
-A estrela que se ganha e se gasta é desenhada como **moeda**: um círculo com gradiente âmbar e uma estrela escura gravada no meio. A estrela comum (sem moeda) fica só para as estrelas de constelação já acesas no Cosmos, para as duas não se confundirem. A moeda reaproveita a chama da sequência e acrescenta dois valores.
+A **poeira estelar**, que se ganha e se gasta, é desenhada como **moeda**: um círculo com gradiente âmbar e uma estrela escura gravada no meio. A estrela comum (sem moeda) fica só para as estrelas de constelação já acesas no Cosmos, para as duas não se confundirem. A moeda reaproveita a chama da sequência e acrescenta dois valores.
 
 | Token | Valor | Uso | Origem |
 | --- | --- | --- | --- |
@@ -259,7 +270,7 @@ A estrela que se ganha e se gasta é desenhada como **moeda**: um círculo com g
 | `coin.size.badge` / `text` / `button` / `balance` | 16 / 20 / 20 / 28 dp | Selo de valor, texto e chips, botões e saldo. A estrela gravada ocupa 60% do lado | Novo (1.4) |
 | `coin.collected-opacity` | 0.5 | Moeda de um valor já coletado, sempre com o texto "coletada(s)" ao lado | Novo (1.4) |
 
-O **saldo** (`CoinBalance`) é uma pílula de 40 dp de altura com a moeda de `coin.size.balance`, o número em `font.card-title` com algarismos tabulares, fundo `color.surface-variant`, contorno `cosmicTokens.color.sheetBorder` e raio igual à metade da altura. Aparece no topo do Cosmos e das Conquistas e tem rótulo acessível "N estrelas disponíveis". A moeda é decorativa: o valor sempre está escrito ao lado.
+O **saldo** (`CoinBalance`) é uma pílula de 40 dp de altura com a moeda de `coin.size.balance`, o número em `font.card-title` com algarismos tabulares, fundo `color.surface-variant`, contorno `cosmicTokens.color.sheetBorder` e raio igual à metade da altura. Aparece no topo do Cosmos e das Conquistas e tem rótulo acessível "Poeira estelar: N". A moeda é decorativa: o valor sempre está escrito ao lado.
 
 #### Cores de categoria (1.4)
 

@@ -1,8 +1,14 @@
 import React from "react";
-import { StyleSheet } from "react-native";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { themes } from "../theme/tokens";
 import { EditProfileNameModal } from "./EditProfileNameModal";
+
+const createTouchEvent = () => ({
+  persist: jest.fn(),
+  currentTarget: 1,
+  nativeEvent: { pageX: 0, pageY: 0, locationX: 0, locationY: 0, timestamp: 0, touches: [] },
+});
 
 describe("EditProfileNameModal", () => {
   const defaultProps = {
@@ -17,7 +23,10 @@ describe("EditProfileNameModal", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   it("deve renderizar o título, o campo de texto e os botões quando visible for true", async () => {
     // Act
@@ -25,7 +34,9 @@ describe("EditProfileNameModal", () => {
 
     // Assert
     expect(screen.getByText("Editar nome")).toBeTruthy();
-    expect(screen.getByDisplayValue("Alex Silva")).toBeTruthy();
+    const input = screen.getByDisplayValue("Alex Silva");
+    expect(input).toBeTruthy();
+    expect(input.props.autoComplete).toBe("name");
     expect(screen.getByText("Salvar")).toBeTruthy();
     expect(screen.getByText("Cancelar")).toBeTruthy();
     expect(screen.getByText("10/60")).toBeTruthy();
@@ -108,6 +119,8 @@ describe("EditProfileNameModal", () => {
     const saveButton = screen.getByRole("button", { name: "Salvando..." });
     expect(saveButton.props.accessibilityState.busy).toBe(true);
     expect(saveButton.props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Fechar modal de edição" }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Cancelar edição do nome" }).props.accessibilityState.disabled).toBe(true);
 
     // Ao tentar clicar em salvar durante saving, onSave não deve ser acionado
     fireEvent.press(saveButton);
@@ -127,5 +140,28 @@ describe("EditProfileNameModal", () => {
     expect(cancelStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(cancelStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
     expect(cancelStyle.opacity).toBeUndefined();
+  });
+
+  it("deve respeitar reduceMotion no animationType e na escala ao pressionar (issue #327)", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+
+    await render(<EditProfileNameModal {...defaultProps} />);
+
+    await waitFor(() => {
+      const tree = screen.toJSON() as { props?: { animationType?: string } };
+      expect(tree.props?.animationType).toBe("none");
+    });
+
+    const closeButton = screen.getByLabelText("Fechar modal de edição");
+    await fireEvent(closeButton, "responderGrant", createTouchEvent());
+    const closeStyle = StyleSheet.flatten(closeButton.props.style);
+    expect(closeStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+    expect(closeStyle.transform).toBeUndefined();
+
+    const cancelButton = screen.getByRole("button", { name: "Cancelar edição do nome" });
+    await fireEvent(cancelButton, "responderGrant", createTouchEvent());
+    const cancelStyle = StyleSheet.flatten(cancelButton.props.style);
+    expect(cancelStyle.opacity).toBeUndefined();
+    expect(cancelStyle.transform).toBeUndefined();
   });
 });

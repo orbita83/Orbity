@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { BackHandler, Platform } from "react-native";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
@@ -39,6 +40,11 @@ jest.mock("expo-router", () => ({
     }, []);
   },
   useLocalSearchParams: () => mockParams,
+}));
+const mockRequestRoutineDeletion = jest.fn();
+jest.mock("@/viewmodel/useRoutinesViewModel", () => ({
+  ...jest.requireActual<typeof import("@/viewmodel/useRoutinesViewModel")>("@/viewmodel/useRoutinesViewModel"),
+  requestRoutineDeletion: (...args: unknown[]) => mockRequestRoutineDeletion(...args),
 }));
 const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
 
@@ -147,6 +153,62 @@ describe("useRoutineDetailsViewModel (caso de uso)", () => {
     await waitFor(() => expect(result.current[0].doneToday).toBe(false));
   });
 
+  it("#468: ao abrir outra rotina, mostra o carregamento e nada da anterior até ela chegar", async () => {
+    const { useCases } = createUseCases();
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [2], tasks: [] });
+    const { result, rerender } = await renderHook(({ id }: { id: string }) => useRoutineDetailsViewModel(id, useCases), {
+      initialProps: { id: second.id },
+    });
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Inglês"));
+    // Terça: fora do dia, o toque deixa um aviso; a confirmação de exclusão também fica aberta.
+    await act(async () => result.current[1].completeAll());
+    await act(async () => result.current[1].requestDelete());
+    expect(result.current[0].inactiveNotice).not.toBeNull();
+
+    const read = useCases.getRoutine.bind(useCases);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    jest.spyOn(useCases, "getRoutine").mockImplementation((id) => gate.then(() => read(id)));
+    await rerender({ id: "id-1" });
+    expect(result.current[0]).toMatchObject({
+      routine: null,
+      loading: true,
+      errorKey: null,
+      inactiveNotice: null,
+      confirmDeleteVisible: false,
+    });
+
+    await act(async () => release());
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Matemática"));
+    expect(result.current[0].loading).toBe(false);
+  });
+
+  it("#468: a falha de uma ação da rotina anterior não traz os dados dela para a nova", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    let fail: () => void = () => undefined;
+    jest.spyOn(useCases, "completeOccurrence").mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new DataSourceError());
+      }),
+    );
+    const { result, rerender } = await renderHook(({ id }: { id: string }) => useRoutineDetailsViewModel(id, useCases), {
+      initialProps: { id: first.id },
+    });
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Matemática"));
+    await act(async () => result.current[1].completeAll());
+
+    await rerender({ id: second.id });
+    await waitFor(() => expect(result.current[0].routine?.title).toBe("Inglês"));
+    await act(async () => fail());
+    expect(result.current[0].routine?.title).toBe("Inglês");
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
   it("issue #210: detalhe aberto na virada do dia desmarca as tarefas e atualiza o estado de hoje (R2)", async () => {
     const { useCases, dayChange, setDay } = createUseCases("2026-11-16"); // segunda
     await useCases.createRoutine({ title: "Matemática", days: [1, 2], tasks: ["Revisar", "Resolver"] });
@@ -201,6 +263,16 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].routine?.title).toBe("Matemática"));
   });
 
+  it("#402: aberta pela Início, o voltar leva de volta à Início", async () => {
+    mockParams = { from: "home" };
+    const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
+    result.current[1].handleBack();
+    expect(mockNavigate).toHaveBeenLastCalledWith("/");
+    // A edição leva a origem junto, para o detalhe ainda voltar à Início depois.
+    result.current[1].handleEdit("r1");
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/new-routine", params: { id: "r1", from: "home" } });
+  });
+
   it("volta para a lista, abre a edição e devolve a exclusão para a lista", async () => {
     const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
     result.current[1].handleBack();
@@ -208,7 +280,8 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     result.current[1].handleEdit("r1");
     expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/new-routine", params: { id: "r1" } });
     result.current[1].handleDeleted("r1");
-    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routines", params: { deleted: "r1" } });
+    expect(mockNavigate).toHaveBeenLastCalledWith("/routines");
+    expect(mockRequestRoutineDeletion).toHaveBeenCalledWith("r1");
   });
 
   it("recarrega quando a tela ganha foco", async () => {
@@ -386,5 +459,273 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
     expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
     expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("#466: no Android, hardwareBackPress fecha confirmação de exclusão aberta ou volta pela handleBack", async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    const remove = jest.fn();
+    const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove });
+    mockNavigate.mockClear();
+
+    try {
+      const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
+      await act(async () => {
+        focusScreen();
+      });
+
+      await act(async () => result.current[1].requestDelete());
+      expect(result.current[0].confirmDeleteVisible).toBe(true);
+      await act(async () => {
+        focusScreen();
+      });
+
+      const handlerWhenConfirmOpen = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+      await act(async () => {
+        expect(handlerWhenConfirmOpen({} as never)).toBe(true);
+      });
+      expect(result.current[0].confirmDeleteVisible).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        focusScreen();
+      });
+      const handlerWhenClosed = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+      await act(async () => {
+        expect(handlerWhenClosed({} as never)).toBe(true);
+      });
+      expect(mockNavigate).toHaveBeenCalledWith("/routines");
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+      addSpy.mockRestore();
+    }
+  });
+});
+
+describe("useRoutineDetailsViewModel (#504, adicionar tarefa)", () => {
+  const setup = async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: ["Ler"] });
+    const view = await renderHook(({ id }: { id: string }) => useRoutineDetailsViewModel(id, useCases), {
+      initialProps: { id: routine.id },
+    });
+    await waitFor(() => expect(view.result.current[0].loading).toBe(false));
+    const titles = () => view.result.current[0].routine?.tasks.map((task) => task.title);
+    return { useCases, routine, titles, ...view };
+  };
+
+  it("grava no fim da rotina, avisa e deixa o campo pronto para a próxima, sem navegar", async () => {
+    mockNavigate.mockClear();
+    const { useCases, routine, titles, result } = await setup();
+    expect(result.current[0].taskDraft).toBeNull();
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft(" Ouvir um podcast "));
+    await act(async () => result.current[1].submitTaskDraft());
+
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Ouvir um podcast"]));
+    expect(result.current[0].taskDraft).toBe("");
+    expect(result.current[0].addedTaskTitle).toBe("Ouvir um podcast");
+    expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(2);
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await act(async () => result.current[1].closeTaskDraft());
+    expect(result.current[0].taskDraft).toBeNull();
+  });
+
+  it("texto vazio não grava, e um toque repetido não cria a tarefa duas vezes", async () => {
+    const { useCases, titles, result } = await setup();
+    const add = jest.spyOn(useCases, "addRoutineTask");
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("   "));
+    await act(async () => result.current[1].submitTaskDraft());
+    expect(add).not.toHaveBeenCalled();
+
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => {
+      result.current[1].submitTaskDraft();
+      result.current[1].submitTaskDraft();
+    });
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it("numa falha, mostra o erro e mantém o texto; a nova tentativa grava", async () => {
+    const { useCases, titles, result } = await setup();
+    jest.spyOn(useCases, "addRoutineTask").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].taskDraft).toBe("Escrever");
+    expect(result.current[0].addedTaskTitle).toBeNull();
+
+    await act(async () => result.current[1].submitTaskDraft());
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("duas tarefas com o mesmo nome geram duas confirmações distintas", async () => {
+    const { titles, result } = await setup();
+    await act(async () => result.current[1].openTaskDraft());
+    for (const count of [1, 2]) {
+      await act(async () => result.current[1].setTaskDraft("Revisar"));
+      await act(async () => result.current[1].submitTaskDraft());
+      await waitFor(() => expect(result.current[0].addedTaskCount).toBe(count));
+      expect(result.current[0].addedTaskTitle).toBe("Revisar");
+    }
+    expect(titles()).toEqual(["Ler", "Revisar", "Revisar"]);
+  });
+
+  /** Segura a resposta da inclusão, que só é gravada quando o teste chama a função devolvida. */
+  const holdAdd = (useCases: RoutineUseCases) => {
+    const add = useCases.addRoutineTask.bind(useCases);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    jest.spyOn(useCases, "addRoutineTask").mockImplementationOnce(async (...args) => {
+      await gate;
+      return add(...args);
+    });
+    return () => release();
+  };
+
+  it("fechar e reabrir o campo durante a gravação não apaga o texto novo", async () => {
+    const { useCases, titles, result } = await setup();
+    const release = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await act(async () => result.current[1].closeTaskDraft());
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => release());
+
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(result.current[0].taskDraft).toBe("Escrever");
+  });
+
+  it("uma releitura durante a gravação não deixa a tarefa confirmada fora da lista", async () => {
+    const { useCases, titles, result } = await setup();
+    const release = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await act(async () => result.current[1].reload());
+    expect(titles()).toEqual(["Ler"]);
+    await act(async () => release());
+
+    await waitFor(() => expect(result.current[0].addedTaskTitle).toBe("Escrever"));
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+  });
+
+  it("marcar uma tarefa durante a gravação mantém a marcação e mostra a tarefa nova", async () => {
+    const { useCases, routine, titles, result } = await setup();
+    const release = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    const first = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+    await act(async () => result.current[1].toggleTask(first));
+    await act(async () => release());
+
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(result.current[0].routine?.tasks.map((task) => task.done)).toEqual([true, false]);
+  });
+
+  it("se outra rotina foi aberta durante a gravação, a tela continua na nova", async () => {
+    const { useCases, result, rerender } = await setup();
+    const other = await useCases.createRoutine({ title: "Música", days: [1], tasks: [] });
+    const release = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await rerender({ id: other.id });
+    await waitFor(() => expect(result.current[0].routine?.id).toBe(other.id));
+    await act(async () => release());
+    expect(result.current[0].routine?.id).toBe(other.id);
+  });
+
+  it("o campo é da rotina em que foi aberto: ao abrir outra, ele não aparece", async () => {
+    const { useCases, result, rerender } = await setup();
+    const other = await useCases.createRoutine({ title: "Música", days: [1], tasks: [] });
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await rerender({ id: other.id });
+    await waitFor(() => expect(result.current[0].routine?.id).toBe(other.id));
+    expect(result.current[0].taskDraft).toBeNull();
+  });
+
+  it("no Android, o voltar fecha o campo antes de sair da tela", async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove: jest.fn() });
+    mockNavigate.mockClear();
+    try {
+      const { result } = await setup();
+      await act(async () => result.current[1].openTaskDraft());
+      await act(async () => focusScreen());
+      const handler = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+      await act(async () => {
+        expect(handler({} as never)).toBe(true);
+      });
+      expect(result.current[0].taskDraft).toBeNull();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+      addSpy.mockRestore();
+    }
+  });
+});
+
+describe("useRoutineDetailsViewModel (#494, sugestão de concluir rotina)", () => {
+  it("sugere concluir ao marcar a última tarefa sem concluir automaticamente (R3) e some ao desmarcar ou concluir", async () => {
+    const { useCases, dailyActivity } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Ler", "Praticar"] });
+    const { result } = await renderHook(() => useRoutineDetailsViewModel(routine.id, useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+    const [first, second] = result.current[0].routine!.tasks;
+
+    await act(async () => result.current[1].toggleTask(first.id));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(1));
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+
+    await act(async () => result.current[1].toggleTask(second.id));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(2));
+    expect(result.current[0].suggestCompleteRoutine).toBe(true);
+    // R3: marcar todas as tarefas não conclui a rotina nem registra o dia na sequência.
+    expect(result.current[0].doneToday).toBe(false);
+    expect(await dailyActivity.listDays()).toEqual([]);
+
+    // Desmarcar uma tarefa oculta a sugestão.
+    await act(async () => result.current[1].toggleTask(first.id));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(1));
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+
+    // Marcar novamente reexibe a sugestão; concluir a rotina oculta a sugestão e registra o dia.
+    await act(async () => result.current[1].toggleTask(first.id));
+    await waitFor(() => expect(result.current[0].suggestCompleteRoutine).toBe(true));
+
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+    expect((await dailyActivity.listDays()).map(String)).toEqual(["2026-11-16"]);
+  });
+
+  it("não sugere concluir para rotina sem tarefas ou fora do dia", async () => {
+    const { result: emptyResult } = await renderHook(() =>
+      useRoutineDetailsViewModel({ ...PROTOTYPE_ROUTINE_DETAILS, tasks: [], activeToday: true, doneToday: false }),
+    );
+    expect(emptyResult.current[0].suggestCompleteRoutine).toBe(false);
+
+    const { result: inactiveResult } = await renderHook(() =>
+      useRoutineDetailsViewModel({
+        ...PROTOTYPE_ROUTINE_DETAILS,
+        tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task) => ({ ...task, done: true })),
+        activeToday: false,
+        doneToday: false,
+      }),
+    );
+    expect(inactiveResult.current[0].suggestCompleteRoutine).toBe(false);
   });
 });

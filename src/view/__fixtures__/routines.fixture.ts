@@ -3,14 +3,15 @@ import type { RoutineListItem } from "@/viewmodel/useRoutinesViewModel";
 
 /** Rotinas do protótipo 3 (Claude Design), só para histórias e testes; o app começa sem rotinas. */
 export const PROTOTYPE_ROUTINES: readonly RoutineListItem[] = [
-  { id: "mat", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, activeToday: true, doneToday: true },
-  { id: "ing", title: "Inglês", icon: "languages", days: [1, 3, 5], taskCount: 2, activeToday: true, doneToday: false },
+  { id: "mat", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, completedTaskCount: 3, activeToday: true, doneToday: true },
+  { id: "ing", title: "Inglês", icon: "languages", days: [1, 3, 5], taskCount: 2, completedTaskCount: 1, activeToday: true, doneToday: false },
   {
     id: "leitura",
     title: "Leitura antes de dormir",
     icon: "reading",
     days: [0, 1, 2, 3, 4, 5, 6],
     taskCount: 1,
+    completedTaskCount: 0,
     activeToday: true,
     doneToday: false,
   },
@@ -23,6 +24,7 @@ export const PROTOTYPE_INACTIVE_ROUTINE: RoutineListItem = {
   icon: "general",
   days: [0, 6],
   taskCount: 2,
+  completedTaskCount: 0,
   activeToday: false,
   doneToday: false,
 };
