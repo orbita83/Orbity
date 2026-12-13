@@ -781,6 +781,43 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     expect(result.current[0].visibleRoutines).toEqual([]);
   });
 
+  it("uma reabertura antiga que falha depois não tira do lugar a conclusão mais nova", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    await useCases.completeOccurrence(routine.id);
+    let failReopen: (error: Error) => void = () => undefined;
+    jest.spyOn(useCases, "reopenOccurrence").mockImplementation(() => new Promise((_, reject) => (failReopen = reject)));
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]));
+
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    expect(ids(result.current[0].visibleRoutines)).toEqual([routine.id]);
+    await act(async () => failReopen(new DataSourceError()));
+
+    expect(ids(result.current[0].visibleRoutines)).toEqual([routine.id]);
+    expect(result.current[0].visibleRoutines[0].doneToday).toBe(true);
+    expect(result.current[0].completedRoutines).toEqual([]);
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("se a conclusão foi gravada e um passo seguinte falhou, a rotina continua riscada no lugar", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const complete = useCases.completeOccurrence.bind(useCases);
+    jest.spyOn(useCases, "completeOccurrence").mockImplementation(async (id) => {
+      await complete(id);
+      throw new DataSourceError();
+    });
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines).toMatchObject([{ id: routine.id, doneToday: true }]);
+    expect(result.current[0].completedRoutines).toEqual([]);
+  });
+
   it("Selecionar todas inclui outros dias e, com o grupo aberto, as concluídas", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel(ALL));
     await act(async () => result.current[1].startSelection("ing"));
@@ -796,7 +833,7 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
   it("voltar à aba só relê quando houve gravação, mudou o dia ou a leitura falhou", async () => {
     const { useCases, dayChange } = createUseCases();
     let version = 1;
-    useCases.dataVersion = () => version;
+    useCases.dataVersion = () => String(version);
     const list = jest.spyOn(useCases, "listRoutines");
     const { result } = await renderHook(() => useRoutinesViewModel(useCases));
     await waitFor(() => expect(result.current[0].loading).toBe(false));
@@ -820,7 +857,7 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
   it("o aviso de falha ao salvar sai ao voltar para a aba, mesmo sem gravação nova", async () => {
     const { useCases } = createUseCases();
     const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
-    useCases.dataVersion = () => 1;
+    useCases.dataVersion = () => "1";
     jest.spyOn(useCases, "completeOccurrence").mockRejectedValue(new DataSourceError());
     const { result } = await renderHook(() => useRoutinesViewModel(useCases));
     await waitFor(() => expect(result.current[0].loading).toBe(false));

@@ -168,7 +168,7 @@ export const useRoutinesViewModel = (
   const mounted = useRef(true);
   const latestRequest = useRef(0);
   // Versão dos dados na última leitura: voltar à aba sem gravações no meio não relê o banco (#467).
-  const lastReadVersion = useRef<number | undefined>(undefined);
+  const lastReadVersion = useRef<string | undefined>(undefined);
   // Muda ao sair da aba ou trocar de filtro: uma falha que responde depois não mexe na nova visita.
   const visit = useRef(0);
   const latestActionByRoutine = useRef<Map<string, number>>(new Map());
@@ -249,9 +249,17 @@ export const useRoutinesViewModel = (
     }));
   }, []);
 
-  /** Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. */
+  /**
+   * Roda uma ação do caso de uso; em falha, mostra o aviso e recarrega o estado verdadeiro. `reconcile` recebe a
+   * lista relida (ou `null`, se a releitura falhar), só quando a ação que falhou ainda é a mais nova da rotina.
+   */
   const runAction = useCallback(
-    (action: () => Promise<unknown>, targetRoutineId?: string, checkInactiveOnValidationError = false) => {
+    (
+      action: () => Promise<unknown>,
+      targetRoutineId?: string,
+      checkInactiveOnValidationError = false,
+      reconcile?: (reloaded: readonly RoutineListItem[] | null) => void,
+    ) => {
       const actionId = targetRoutineId ? bumpRoutineAction(targetRoutineId) : undefined;
       void action().then(
         () => reload(),
@@ -260,6 +268,7 @@ export const useRoutinesViewModel = (
           if (error instanceof ValidationError && targetRoutineId && checkInactiveOnValidationError) {
             return loadRoutines().then((reloaded) => {
               if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
+              reconcile?.(reloaded);
               const updated = reloaded?.find((routine) => routine.id === targetRoutineId);
               if (updated && !updated.activeToday) {
                 showInactiveNotice(updated);
@@ -269,8 +278,9 @@ export const useRoutinesViewModel = (
             });
           }
           setErrorKey("error.save");
-          return reload().then(() => {
+          return loadRoutines().then((reloaded) => {
             if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
+            reconcile?.(reloaded);
             setErrorKey("error.save");
             // O aviso sai ao voltar para a aba: sem versão lida, a lista é relida mesmo sem gravação nova.
             lastReadVersion.current = undefined;
@@ -331,16 +341,18 @@ export const useRoutinesViewModel = (
       rememberCompletion(id, !target.doneToday);
       if (isPrototypeMode) return;
       const startedIn = visit.current;
-      const save = async () => {
-        try {
-          await (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id));
-        } catch (error) {
-          // Volta ao grupo de antes: reabrir uma concluída que falha não a deixa na lista principal.
-          if (mounted.current && startedIn === visit.current) rememberCompletion(id, wasJustCompleted);
-          throw error;
-        }
-      };
-      runAction(save, id, true);
+      runAction(
+        () => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)),
+        id,
+        true,
+        (reloaded) => {
+          const saved = reloaded?.find((routine) => routine.id === id);
+          if (!saved || startedIn !== visit.current) return;
+          // Vale o que ficou gravado: uma conclusão salva continua no lugar, mesmo que um passo seguinte falhe, e
+          // uma concluída cuja reabertura falhou volta ao grupo em que estava.
+          rememberCompletion(id, saved.doneToday && (!target.doneToday || wasJustCompleted));
+        },
+      );
     },
     [isPrototypeMode, justCompletedIds, rememberCompletion, routines, runAction, showInactiveNotice, useCases],
   );
@@ -424,7 +436,7 @@ export const useRoutinesViewModel = (
   }, [inactiveNotice, lastDeleted]);
 
   // Recarrega ao voltar para a aba, para refletir o que mudou no detalhe ou em Nova rotina. Sem gravações desde
-  // a última leitura, a lista já está em dia (#467); a virada do dia recarrega por `subscribeDayChange`.
+  // a última leitura e no mesmo dia, a lista já está em dia (#467).
   useFocusEffect(
     useCallback(() => {
       const version = useCases.dataVersion?.();
