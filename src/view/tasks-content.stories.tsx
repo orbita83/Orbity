@@ -78,6 +78,7 @@ const baseArgs: TasksScreenContentProps = {
   pendingCount: 3,
   totalCount: 4,
   filter: "all",
+  query: "",
   selectionMode: false,
   selectedIds: [],
   allSelectedPinned: false,
@@ -87,6 +88,7 @@ const baseArgs: TasksScreenContentProps = {
   loading: false,
   errorKey: null,
   selectFilter: fn(),
+  setQuery: fn(),
   toggleCompleted: fn(),
   startSelection: fn(),
   toggleSelected: fn(),
@@ -153,6 +155,10 @@ export const SoConcluidas: Story = {
 export const Vazia: Story = {
   name: "2 · Sem tarefas",
   args: { visibleTasks: [], pendingCount: 0, totalCount: 0 },
+};
+export const BuscaSemResultado: Story = {
+  name: "2 · Busca sem resultado (#477)",
+  args: { visibleTasks: [], query: "xyz" },
 };
 export const Selecao: Story = {
   name: "2.3 · Seleção múltipla",

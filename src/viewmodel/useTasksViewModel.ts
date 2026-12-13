@@ -45,6 +45,8 @@ export type TasksState = {
   pendingCount: number;
   totalCount: number;
   filter: TaskFilter;
+  /** Busca pelo título, somada ao filtro (#477). */
+  query: string;
   selectionMode: boolean;
   selectedIds: string[];
   /** Verdadeiro quando todas as selecionadas estão fixadas; a ação passa a desafixar. */
@@ -68,6 +70,7 @@ export type TasksActions = {
   /** Abre ou fecha o grupo "Concluídas (N)" de "Todos" (#406). */
   toggleCompletedGroup: () => void;
   selectFilter: (filter: TaskFilter) => void;
+  setQuery: (query: string) => void;
   toggleCompleted: (id: string) => void;
   startSelection: (id: string) => void;
   toggleSelected: (id: string) => void;
@@ -167,6 +170,7 @@ export const useTasksViewModel = (
   const [items, setItems] = useState<TaskListItem[]>(() => (isPrototypeMode ? [...source] : []));
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const [filter, setFilter] = useState<TaskFilter>("all");
+  const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
   const [confirmDeleteVisible, setConfirmDeleteVisible] = useState(false);
   // Exclusão de uma tarefa só, aberta pelo "•••" fora da seleção múltipla.
@@ -274,13 +278,17 @@ export const useTasksViewModel = (
     };
   }, [isPrototypeMode, useCases]);
 
+  const foundItems = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("pt-BR");
+    return term === "" ? items : items.filter((task) => task.title.toLocaleLowerCase("pt-BR").includes(term));
+  }, [items, query]);
   // Em "Todos", a concluída nesta visita ordena como pendente: fica riscada no mesmo lugar (#406).
   const sortedTasks = useMemo(() => {
-    if (filter !== "all" || justCompletedIds.length === 0) return filterAndSortTasks(items, filter);
-    const byId = new Map(items.map((task) => [task.id, task]));
-    const forSort = items.map((task) => (justCompletedIds.includes(task.id) ? { ...task, completed: false } : task));
+    if (filter !== "all" || justCompletedIds.length === 0) return filterAndSortTasks(foundItems, filter);
+    const byId = new Map(foundItems.map((task) => [task.id, task]));
+    const forSort = foundItems.map((task) => (justCompletedIds.includes(task.id) ? { ...task, completed: false } : task));
     return filterAndSortTasks(forSort, filter).map((task) => byId.get(task.id) ?? task);
-  }, [filter, items, justCompletedIds]);
+  }, [filter, foundItems, justCompletedIds]);
   const visibleTasks = useMemo(
     () =>
       filter === "all"
@@ -590,6 +598,7 @@ export const useTasksViewModel = (
       pendingCount: items.filter((task) => !task.completed).length,
       totalCount: items.length,
       filter,
+      query,
       selectionMode,
       selectedIds: selectedIds ?? [],
       allSelectedPinned,
@@ -604,6 +613,7 @@ export const useTasksViewModel = (
     },
     {
       selectFilter,
+      setQuery,
       toggleCompletedGroup,
       toggleCompleted,
       startSelection,

@@ -67,10 +67,10 @@ A variante Texto (uma ou várias linhas) está em [TextField.tsx](../../src/view
 
 ## Busca em listas (SearchField)
 
-Busca pelo nome no topo da lista de Rotinas (#467). Filtra enquanto o estudante digita e soma com o filtro escolhido.
+Busca pelo nome no topo das listas de Rotinas (#467) e de Tarefas (#477). Filtra enquanto o estudante digita e soma com o filtro escolhido.
 
 - **Anatomia:** ícone `search` e placeholder em `cosmicTokens.color.inactive`, texto em `font.body` e `color.on-surface`, fundo `navbar.bg`, contorno de `border.width-thin` em `color.border-control`, cantos `radius.md`, altura mínima `target.min-size` e padding `space.md`. Em foco, contorno `focus.ring-width` em `color.focus`.
-- **Rótulo:** é a exceção à regra do rótulo visível acima do campo: o placeholder ("Buscar rotinas") é também o nome no leitor de tela, e o ícone mantém a função clara depois de digitar.
+- **Rótulo:** é a exceção à regra do rótulo visível acima do campo: o placeholder ("Buscar rotinas", "Buscar tarefas") é também o nome no leitor de tela, e o ícone mantém a função clara depois de digitar.
 - **Posição:** abaixo do título e acima dos [chips de filtro](chips-filtro.md). Some na seleção múltipla.
 - **Sem resultado:** mensagem própria, diferente da lista vazia.
 - **Código:** [SearchField.tsx](../../src/view/components/SearchField.tsx).
