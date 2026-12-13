@@ -268,6 +268,65 @@ describe("useRoutinesViewModel (navegação)", () => {
     expect(mockSetParams).toHaveBeenCalledWith({ deleted: undefined });
   });
 
+  describe("exclusão vinda do detalhe com a aba ainda não visitada (#463)", () => {
+    // Como no roteador, limpar o parâmetro muda o que a tela lê no próximo render.
+    beforeEach(() => {
+      mockSetParams.mockReset();
+      mockSetParams.mockImplementation((params: Record<string, string | undefined>) => {
+        mockParams = { ...mockParams, ...params };
+      });
+    });
+    afterEach(() => mockSetParams.mockReset());
+
+    it("espera a primeira leitura, exclui e oferece Desfazer", async () => {
+      const { useCases } = createUseCases();
+      const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+      const listed = await useCases.listRoutines();
+      let finishReading: () => void = () => undefined;
+      const reading = new Promise<typeof listed>((resolve) => {
+        finishReading = () => resolve(listed);
+      });
+      const list = jest.spyOn(useCases, "listRoutines").mockReturnValue(reading);
+
+      mockParams = { deleted: routine.id };
+      const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+      await act(async () => focusScreen());
+      expect(result.current[0].loading).toBe(true);
+      expect(mockSetParams).not.toHaveBeenCalled();
+
+      await act(async () => finishReading());
+      list.mockRestore();
+      // O efeito de foco roda de novo quando a lista chega.
+      await act(async () => focusScreen());
+
+      await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(routine.id));
+      expect(mockSetParams).toHaveBeenCalledWith({ deleted: undefined });
+      await waitFor(async () => expect(await useCases.listRoutines()).toHaveLength(0));
+
+      await act(async () => result.current[1].undoDelete());
+      await waitFor(async () => expect(await useCases.listRoutines()).toHaveLength(1));
+    });
+
+    it("se a leitura falhar, guarda o pedido e exclui quando a lista volta a ser lida", async () => {
+      const { useCases } = createUseCases();
+      const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+      const list = jest.spyOn(useCases, "listRoutines").mockRejectedValue(new DataSourceError());
+
+      mockParams = { deleted: routine.id };
+      const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+      await act(async () => focusScreen());
+      await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+      await act(async () => focusScreen());
+      expect(mockSetParams).not.toHaveBeenCalled();
+
+      list.mockRestore();
+      await act(async () => result.current[1].reload());
+      await act(async () => focusScreen());
+      await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(routine.id));
+      await waitFor(async () => expect(await useCases.listRoutines()).toHaveLength(0));
+    });
+  });
+
   it("recarrega a lista quando a aba ganha foco", async () => {
     const { useCases } = createUseCases();
     const { result } = await renderHook(() => useRoutinesViewModel(useCases));
