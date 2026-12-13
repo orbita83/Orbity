@@ -182,7 +182,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | Situação | O que vê | Tokens |
 | :--- | :--- | :--- |
 | **Carregando** | Esqueleto (*skeleton*) estrutural dos cards da rotina, também ao passar de uma rotina para outra no detalhe, sem mostrar a anterior (#468) | `color.surface`, `radius.lg`, `motion.duration.short` |
-| **Erro** | Na falha de leitura da lista e do detalhe, cartão com a mensagem e **Tentar novamente**, sem o planeta de lista vazia; na falha ao salvar, só a mensagem (#468) | `color.error` no ícone, `color.on-surface` no texto, `color.surface-variant`, `color.border-subtle` |
+| **Erro** | Cartão com a mensagem. Na lista, **Tentar novamente** só aparece na falha de leitura, sem o planeta de lista vazia; na falha ao salvar, fica só a mensagem (#468). No detalhe, o cartão mostra **Tentar novamente** em qualquer falha, que relê a rotina (o mesmo ajuste da lista fica para a #503) | `color.error` no ícone, `color.on-surface` no texto, `color.surface-variant`, `color.border-subtle` |
 | **Lista vazia** | O planeta de Tarefas, com texto por caso: sem rotinas, "Nenhuma rotina em órbita"; busca sem resultado, "Nenhuma rotina encontrada"; Pendentes, "Nenhuma rotina pendente hoje"; Concluídas, "Nenhuma rotina concluída hoje" (#467) | Os mesmos do estado vazio de Tarefas |
 | **Vazio** | "Nenhuma tarefa nesta rotina" com atalho para adicionar | `font.body`, `button.bg`, `button.label`, `space.md` |
 | **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `strike.*`, `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
