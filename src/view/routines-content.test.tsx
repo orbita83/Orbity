@@ -164,6 +164,22 @@ describe("RoutinesScreenContent", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
   });
 
+  it("#468: na falha de leitura sem rotinas, oferece Tentar novamente e não diz que a lista está vazia", async () => {
+    const props = listProps({ visibleRoutines: [], totalCount: 0, doneTodayCount: 0, errorKey: "error.load" });
+    await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
+    expect(screen.queryByText(ROUTINES_COPY["empty.title"])).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["error.retry"] }));
+    expect(props.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("#468: na falha ao salvar, mostra a mensagem sem Tentar novamente, que só releria a lista", async () => {
+    await inSafeArea(<RoutinesScreenContent {...listProps({ errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.save"]);
+    expect(screen.queryByRole("button", { name: ROUTINES_COPY["error.retry"] })).toBeNull();
+  });
+
   it("issue #210: mostra quando a rotina volta tanto fora do dia quanto concluída hoje, acessível ao leitor de tela", async () => {
     expect(formatRoutineReturn({ date: LocalDate.parse("2026-11-17"), weekday: 2, daysAhead: 1 })).toBe("Volta amanhã");
     expect(formatRoutineReturn({ date: LocalDate.parse("2026-11-18"), weekday: 3, daysAhead: 2 })).toBe("Volta na quarta-feira");
