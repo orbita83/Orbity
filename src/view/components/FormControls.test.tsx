@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { CategoryChooser } from "@/view/components/CategoryChooser";
 import { CheckCircle } from "@/view/components/CheckCircle";
 import { DayStrip } from "@/view/components/DayStrip";
 import { ScreenHeader } from "@/view/components/ScreenHeader";
@@ -100,5 +101,24 @@ describe("DayStrip", () => {
     const flatStyle = StyleSheet.flatten(chip.props.style);
     expect(flatStyle.minWidth).toBe(themes.cosmic.size.dayChipWidth);
     expect(flatStyle.width).toBeUndefined();
+  });
+});
+
+describe("CategoryChooser", () => {
+  it("#423: mantém espaçamento mínimo de 8 dp entre os botões de categoria", async () => {
+    await render(
+      <CategoryChooser
+        accessibilityLabel="Categoria"
+        options={[
+          { id: "", label: "Sem categoria", symbol: "label" },
+          { id: "math", label: "Matemática", symbol: "calculate" },
+        ]}
+        selectedId=""
+        onSelect={jest.fn()}
+      />,
+    );
+
+    const group = screen.getByRole("radio", { name: "Sem categoria" }).parent;
+    expect(StyleSheet.flatten(group?.props.style).gap).toBe(themes.cosmic.space.sm);
   });
 });

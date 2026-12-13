@@ -1,6 +1,8 @@
 import React from "react";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { EMPTY_NAME_PROMPT, ProfileHeaderCard } from "./ProfileHeaderCard";
+import { themes } from "../theme/tokens";
 
 describe("ProfileHeaderCard", () => {
   it("deve renderizar o nome do estudante e sua inicial no avatar", async () => {
@@ -49,5 +51,23 @@ describe("ProfileHeaderCard", () => {
 
     // Assert
     expect(onEditMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("#423: com reduce motion ativo, pressionar editar mantém opacidade sem escala", async () => {
+    const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    try {
+      await render(<ProfileHeaderCard name="Alex Silva" onEditPress={jest.fn()} />);
+      const editButton = screen.getByLabelText("Editar nome do perfil");
+      await fireEvent(editButton, "responderGrant", {
+        persist: jest.fn(),
+        currentTarget: 1,
+        nativeEvent: { pageX: 0, pageY: 0, locationX: 0, locationY: 0, timestamp: 0, touches: [] },
+      });
+      const style = StyleSheet.flatten(editButton.props.style);
+      expect(style.opacity).toBe(themes.cosmic.motion.opacityPressed);
+      expect(style.transform).toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

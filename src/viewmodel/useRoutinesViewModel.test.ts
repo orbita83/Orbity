@@ -10,21 +10,19 @@ import type { IClockService } from "@/model/services/iClockService";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINES } from "@/view/__fixtures__/routines.fixture";
-import { INACTIVE_NOTICE_MS, UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
+import { INACTIVE_NOTICE_MS, requestRoutineDeletion, UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
 const mockNavigate = jest.fn();
 const mockSetOptions = jest.fn();
 const mockNavigation = { setOptions: mockSetOptions };
-const mockSetParams = jest.fn();
 let mockParams: Record<string, string | undefined> = {};
 const mockFocusCallbacks = new Set<() => void>();
 jest.mock("expo-router", () => ({
   useNavigation: () => mockNavigation,
   router: {
     navigate: (...args: unknown[]) => mockNavigate(...args),
-    setParams: (...args: unknown[]) => mockSetParams(...args),
   },
   // Registra o efeito de foco enquanto o hook está montado; `focusScreen()` simula a tela ganhando foco.
   useFocusEffect: (callback: () => void | (() => void)) => {
@@ -47,6 +45,7 @@ const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
 
 beforeEach(() => {
   mockParams = {};
+  requestRoutineDeletion(null);
   mockFocusCallbacks.clear();
 });
 
@@ -256,28 +255,31 @@ describe("useRoutinesViewModel (navegação)", () => {
     expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: PROTOTYPE_ROUTINES[0].id, from: "routines" } });
   });
 
-  it("conclui a exclusão confirmada no detalhe (?deleted=) e limpa o parâmetro da rota", async () => {
-    const target = PROTOTYPE_ROUTINES[0];
-    mockParams = { deleted: target.id };
+  it("conclui a exclusão confirmada no detalhe uma única vez", async () => {
+    const target = PROTOTYPE_ROUTINES[1];
+    requestRoutineDeletion(target.id);
     const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
     await act(async () => {
       focusScreen();
     });
     await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(target.id));
     expect(ids(result.current[0].visibleRoutines)).not.toContain(target.id);
-    expect(mockSetParams).toHaveBeenCalledWith({ deleted: undefined });
+
+    // O pedido já foi atendido: desfazer e voltar à aba não exclui de novo.
+    await act(async () => result.current[1].undoDelete());
+    await act(async () => focusScreen());
+    expect(ids(result.current[0].visibleRoutines)).toContain(target.id);
+  });
+
+  it("ignora um link externo com ?deleted= (#475)", async () => {
+    mockParams = { deleted: PROTOTYPE_ROUTINES[1].id };
+    const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
+    await act(async () => focusScreen());
+    expect(result.current[0].lastDeleted).toBeNull();
+    expect(ids(result.current[0].visibleRoutines)).toContain(PROTOTYPE_ROUTINES[1].id);
   });
 
   describe("exclusão vinda do detalhe com a aba ainda não visitada (#463)", () => {
-    // Como no roteador, limpar o parâmetro muda o que a tela lê no próximo render.
-    beforeEach(() => {
-      mockSetParams.mockReset();
-      mockSetParams.mockImplementation((params: Record<string, string | undefined>) => {
-        mockParams = { ...mockParams, ...params };
-      });
-    });
-    afterEach(() => mockSetParams.mockReset());
-
     it("espera a primeira leitura, exclui e oferece Desfazer", async () => {
       const { useCases } = createUseCases();
       const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
@@ -288,11 +290,11 @@ describe("useRoutinesViewModel (navegação)", () => {
       });
       const list = jest.spyOn(useCases, "listRoutines").mockReturnValue(reading);
 
-      mockParams = { deleted: routine.id };
+      requestRoutineDeletion(routine.id);
       const { result } = await renderHook(() => useRoutinesViewModel(useCases));
       await act(async () => focusScreen());
       expect(result.current[0].loading).toBe(true);
-      expect(mockSetParams).not.toHaveBeenCalled();
+      expect(result.current[0].lastDeleted).toBeNull();
 
       await act(async () => finishReading());
       list.mockRestore();
@@ -300,7 +302,6 @@ describe("useRoutinesViewModel (navegação)", () => {
       await act(async () => focusScreen());
 
       await waitFor(() => expect(result.current[0].lastDeleted?.id).toBe(routine.id));
-      expect(mockSetParams).toHaveBeenCalledWith({ deleted: undefined });
       await waitFor(async () => expect(await useCases.listRoutines()).toHaveLength(0));
 
       await act(async () => result.current[1].undoDelete());
@@ -312,12 +313,12 @@ describe("useRoutinesViewModel (navegação)", () => {
       const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
       const list = jest.spyOn(useCases, "listRoutines").mockRejectedValue(new DataSourceError());
 
-      mockParams = { deleted: routine.id };
+      requestRoutineDeletion(routine.id);
       const { result } = await renderHook(() => useRoutinesViewModel(useCases));
       await act(async () => focusScreen());
       await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
       await act(async () => focusScreen());
-      expect(mockSetParams).not.toHaveBeenCalled();
+      expect(result.current[0].lastDeleted).toBeNull();
 
       list.mockRestore();
       await act(async () => result.current[1].reload());

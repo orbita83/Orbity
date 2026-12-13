@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { DEFAULT_CATEGORY_IDS, type Category } from "@/model/entities/category";
@@ -162,5 +162,27 @@ describe("CategoriesScreenContent", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(CATEGORIES_COPY["error.load"]);
     await fireEvent.press(screen.getByRole("button", { name: CATEGORIES_COPY["error.retry"] }));
     expect(errorProps.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("#423: com reduce motion ativo, o modal de formulário usa animationType none", async () => {
+    const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    try {
+      await renderInSafeArea(<CategoriesScreenContent {...buildProps({ formVisible: true })} />);
+      type JsonNode = { type?: string; props?: { visible?: boolean; animationType?: string }; children?: JsonNode[] };
+      const findVisibleModal = (node: JsonNode | null): JsonNode | undefined => {
+        if (!node) return undefined;
+        if (node.type === "Modal" && node.props?.visible === true) return node;
+        for (const child of node.children ?? []) {
+          if (typeof child === "object") {
+            const match = findVisibleModal(child);
+            if (match) return match;
+          }
+        }
+        return undefined;
+      };
+      expect(findVisibleModal(screen.toJSON() as JsonNode)?.props?.animationType).toBe("none");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
