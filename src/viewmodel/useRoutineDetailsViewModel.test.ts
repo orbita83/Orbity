@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { BackHandler, Platform } from "react-native";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
@@ -39,6 +40,11 @@ jest.mock("expo-router", () => ({
     }, []);
   },
   useLocalSearchParams: () => mockParams,
+}));
+const mockRequestRoutineDeletion = jest.fn();
+jest.mock("@/viewmodel/useRoutinesViewModel", () => ({
+  ...jest.requireActual<typeof import("@/viewmodel/useRoutinesViewModel")>("@/viewmodel/useRoutinesViewModel"),
+  requestRoutineDeletion: (...args: unknown[]) => mockRequestRoutineDeletion(...args),
 }));
 const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
 
@@ -274,7 +280,8 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     result.current[1].handleEdit("r1");
     expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/new-routine", params: { id: "r1" } });
     result.current[1].handleDeleted("r1");
-    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routines", params: { deleted: "r1" } });
+    expect(mockNavigate).toHaveBeenLastCalledWith("/routines");
+    expect(mockRequestRoutineDeletion).toHaveBeenCalledWith("r1");
   });
 
   it("recarrega quando a tela ganha foco", async () => {
@@ -452,5 +459,45 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
     expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
     expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("#466: no Android, hardwareBackPress fecha confirmação de exclusão aberta ou volta pela handleBack", async () => {
+    const originalOs = Platform.OS;
+    Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+    const remove = jest.fn();
+    const addSpy = jest.spyOn(BackHandler, "addEventListener").mockReturnValue({ remove });
+    mockNavigate.mockClear();
+
+    try {
+      const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
+      await act(async () => {
+        focusScreen();
+      });
+
+      await act(async () => result.current[1].requestDelete());
+      expect(result.current[0].confirmDeleteVisible).toBe(true);
+      await act(async () => {
+        focusScreen();
+      });
+
+      const handlerWhenConfirmOpen = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+      await act(async () => {
+        expect(handlerWhenConfirmOpen({} as never)).toBe(true);
+      });
+      expect(result.current[0].confirmDeleteVisible).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        focusScreen();
+      });
+      const handlerWhenClosed = addSpy.mock.calls[addSpy.mock.calls.length - 1][1];
+      await act(async () => {
+        expect(handlerWhenClosed({} as never)).toBe(true);
+      });
+      expect(mockNavigate).toHaveBeenCalledWith("/routines");
+    } finally {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+      addSpy.mockRestore();
+    }
   });
 });

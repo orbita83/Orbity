@@ -57,8 +57,10 @@ export class RoutineUseCases implements IRoutineUseCases {
     private readonly dataVersionDataSource?: IDataVersionDataSource,
   ) {}
 
-  dataVersion(): number | undefined {
-    return this.dataVersionDataSource?.current();
+  dataVersion(): string | undefined {
+    const version = this.dataVersionDataSource?.current();
+    // O dia entra na versão: na virada, o estado de hoje muda sem nenhuma gravação.
+    return version === undefined ? undefined : `${version}|${this.clock.todayLocal().toString()}`;
   }
 
   /**

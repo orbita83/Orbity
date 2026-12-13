@@ -201,6 +201,36 @@ describe("RoutineUseCases", () => {
     expect((await useCases.getRoutine(routine.id))!.tasks.map((item) => item.task.position)).toEqual([0, 1, 2]);
   });
 
+  it("#467: a versão dos dados muda a cada gravação e na virada do dia", () => {
+    const tasks = new MemoryTaskDataSource();
+    const { clock, setDay } = createClock();
+    let writes = 1;
+    const build = (source?: { current: () => number }) =>
+      new RoutineUseCases(
+        new MemoryRoutineDataSource(tasks),
+        tasks,
+        new MemoryDailyActivityDataSource(),
+        clock,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        source,
+      );
+    const useCases = build({ current: () => writes });
+    const first = useCases.dataVersion();
+    expect(useCases.dataVersion()).toBe(first);
+    writes = 2;
+    const second = useCases.dataVersion();
+    expect(second).not.toBe(first);
+    setDay(TUESDAY);
+    expect(useCases.dataVersion()).not.toBe(second);
+    expect(build().dataVersion()).toBeUndefined();
+  });
+
   describe("#137: editar rotina (RF-0009, UC-0007)", () => {
     const draftsOf = (details: RoutineDetails) => details.tasks.map(({ task }) => ({ id: task.id, title: task.title }));
 

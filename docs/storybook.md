@@ -28,7 +28,7 @@ npm run build-storybook
 
 A saída fica em `storybook-static/` e não deve ser versionada.
 O workflow de CI também executa esse comando em Pull Requests destinados à
-`development`; uma falha no catálogo faz o job `validate` falhar. Tornar esse
+`development`; uma falha no catálogo faz o job `storybook` e, com ele, o `validate` falharem. Tornar esse
 status obrigatório para o merge é uma configuração administrativa da proteção
 da branch `development`.
 
@@ -76,7 +76,7 @@ e acessibilidade no Android/iOS deve ocorrer no aplicativo nativo.
 
 ## Teste de fumaça
 
-`npm run test:storybook` abre cada história do build estático num Chromium e falha se alguma quebrar ao abrir (#403). O CI roda esse passo depois do `build-storybook`. Para rodar localmente:
+`npm run test:storybook` abre cada história do build estático num Chromium e falha se alguma quebrar ao abrir (#403). O CI roda esse passo depois do `build-storybook`, no job `storybook`, abrindo até quatro histórias ao mesmo tempo. Para rodar localmente:
 
 ```sh
 npx playwright install chromium   # só na primeira vez; no Linux, use --with-deps
