@@ -103,6 +103,8 @@ export const ROUTINES_COPY = {
   "form.steps.other": "{n} passos",
   "form.steps.add": "Adicionar passo",
   "form.steps.draftLabel": "Novo passo",
+  "form.steps.edit": "Editar passo {name}",
+  "form.steps.editInput": "Nome do passo",
   "form.steps.suggest": "Adicionar o passo {name}",
   "form.submit": "Criar rotina",
   "task.moveUp": "Mover {name} para cima",
