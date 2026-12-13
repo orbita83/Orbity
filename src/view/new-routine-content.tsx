@@ -81,6 +81,7 @@ export const NewRoutineScreenContent = ({
   setDraft,
   addTask,
   addSuggestedTask,
+  renameTask,
   removeTask,
   submit,
   requestLeave,
@@ -93,6 +94,48 @@ export const NewRoutineScreenContent = ({
   const reduceMotion = useReduceMotion();
   const [descriptionFocused, setDescriptionFocused] = useState(false);
   const [focusDescription, setFocusDescription] = useState(false);
+  const [editingStepIndex, setEditingStepIndex] = useState<number | null>(null);
+  const [editingStepText, setEditingStepText] = useState("");
+
+  const startEditingStep = (index: number, currentTitle: string) => {
+    setEditingStepIndex(index);
+    setEditingStepText(currentTitle);
+  };
+
+  const commitEditingStep = () => {
+    if (editingStepIndex === null) return;
+    const trimmed = editingStepText.trim();
+    if (trimmed !== "") {
+      renameTask(editingStepIndex, trimmed);
+    }
+    setEditingStepIndex(null);
+    setEditingStepText("");
+  };
+
+  const handleRemoveStep = (index: number) => {
+    if (editingStepIndex === index) {
+      setEditingStepIndex(null);
+      setEditingStepText("");
+    } else if (editingStepIndex !== null && index < editingStepIndex) {
+      setEditingStepIndex(editingStepIndex - 1);
+    }
+    removeTask(index);
+  };
+
+  const handleSubmit = () => {
+    if (editingStepIndex !== null) {
+      const pending = { index: editingStepIndex, title: editingStepText };
+      const trimmed = editingStepText.trim();
+      if (trimmed !== "") {
+        renameTask(editingStepIndex, trimmed);
+      }
+      setEditingStepIndex(null);
+      setEditingStepText("");
+      submit(pending);
+      return;
+    }
+    submit();
+  };
 
   const iconOptions: readonly string[] =
     categories && categories.length > 0 ? ["general", ...categories.map((category) => category.id)] : ROUTINE_ICONS;
@@ -232,15 +275,39 @@ export const NewRoutineScreenContent = ({
                   ) : null}
                 </View>
                 {tasks.map((title, index) => (
-                  <EnterTransition key={`${title}-${index}`} style={styles.step}>
+                  <EnterTransition key={index} style={styles.step}>
                     <View style={styles.stepMark} />
-                    <Text allowFontScaling style={styles.stepTitle}>
-                      {title}
-                    </Text>
+                    {editingStepIndex === index ? (
+                      <TextInput
+                        accessibilityLabel={ROUTINES_COPY["form.steps.editInput"]}
+                        allowFontScaling
+                        autoFocus
+                        value={editingStepText}
+                        onChangeText={setEditingStepText}
+                        onSubmitEditing={commitEditingStep}
+                        onBlur={commitEditingStep}
+                        returnKeyType="done"
+                        selectionColor={cosmicColors.focus}
+                        cursorColor={cosmicColors.focus}
+                        style={styles.stepEditInput}
+                      />
+                    ) : (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={formatRoutinesCopy("form.steps.edit", { name: title })}
+                        onPress={() => startEditingStep(index, title)}
+                        style={({ pressed }) => [styles.stepEditButton, ...pressedStyles(pressed)]}
+                      >
+                        <Text allowFontScaling style={styles.stepTitle}>
+                          {title}
+                        </Text>
+                        <MaterialSymbol name="edit" color={cosmicColors.inactive} size={theme.space.md} />
+                      </Pressable>
+                    )}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={formatRoutinesCopy("task.remove", { name: title })}
-                      onPress={() => removeTask(index)}
+                      onPress={() => handleRemoveStep(index)}
                       style={({ pressed }) => [styles.stepRemove, ...pressedStyles(pressed)]}
                     >
                       <MaterialSymbol name="close" color={cosmicColors.inactive} size={SMALL_ICON} />
@@ -355,7 +422,7 @@ export const NewRoutineScreenContent = ({
           <PrimaryButton
             theme={theme}
             label={editing ? ROUTINES_COPY["form.editSubmit"] : ROUTINES_COPY["form.submit"]}
-            onPress={submit}
+            onPress={handleSubmit}
             disabled={submitting || loading}
             shineCalm
           />
@@ -448,6 +515,27 @@ const styles = StyleSheet.create({
     borderRadius: STEP_MARK / 2,
     borderWidth: theme.focus.ringWidth,
     borderColor: theme.color["border-control"],
+  },
+  stepEditButton: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    borderRadius: theme.radius.md,
+  },
+  stepEditInput: {
+    ...theme.font.body,
+    flex: 1,
+    minWidth: 0,
+    minHeight: theme.target.minSize,
+    paddingHorizontal: theme.space.sm,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicColors.focus,
+    backgroundColor: theme.color["surface-variant"],
+    color: theme.color["on-surface"],
   },
   stepTitle: { ...theme.font.body, color: theme.color["on-surface"], flex: 1, minWidth: 0 },
   stepRemove: {

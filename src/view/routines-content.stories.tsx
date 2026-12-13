@@ -208,6 +208,7 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDraft: fn(),
   addTask: fn(),
   addSuggestedTask: fn(),
+  renameTask: fn(),
   removeTask: fn(),
   moveTaskUp: fn(),
   submit: fn(),
@@ -222,6 +223,14 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
 export const NovaRotinaPreenchida: Story = {
   name: "Nova rotina · preenchida (1.4)",
   render: () => <NewRoutineScreenContent {...fixedForm()} />,
+};
+export const EditarPassoRotina: Story = {
+  name: "Nova rotina · editar passo no lugar (#495)",
+  render: () => <NewRoutineScreenContent {...fixedForm()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: formatRoutinesCopy("form.steps.edit", { name: "Resolver exercícios" }) }));
+  },
 };
 export const NovaRotinaErros: Story = {
   name: "Nova rotina · sem nome e sem dia (1.4)",
