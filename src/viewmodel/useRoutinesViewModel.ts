@@ -309,14 +309,17 @@ export const useRoutinesViewModel = (
   );
 
   // A exclusão confirmada no detalhe volta para cá com `?deleted=<id>`: ao ganhar foco, exclui,
-  // mostra o aviso com "Desfazer" e tira o parâmetro da rota.
+  // mostra o aviso com "Desfazer" e tira o parâmetro da rota. Com a aba ainda não visitada, a lista
+  // não foi lida: o pedido espera a leitura (ou a próxima, se ela falhar) em vez de se perder (#463).
   const { deleted } = useLocalSearchParams<{ deleted?: string }>();
+  const listUnread = loading || errorKey === "error.load";
   useFocusEffect(
     useCallback(() => {
       if (!deleted) return;
+      if (listUnread && !routines.some((routine) => routine.id === deleted)) return;
       deleteRoutine(deleted);
       router.setParams({ deleted: undefined });
-    }, [deleteRoutine, deleted]),
+    }, [deleteRoutine, deleted, listUnread, routines]),
   );
 
   const selectionMode = selectedIds !== null;
