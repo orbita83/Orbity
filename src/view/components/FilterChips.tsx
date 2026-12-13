@@ -107,9 +107,8 @@ const createChipStyles = (
 ) =>
   StyleSheet.create({
     focusContainer: {
-      // 1.2: colunas de largura igual que ocupam a linha (chips-filtro.md).
-      flex: 1,
-      minWidth: 0,
+      flexGrow: 1,
+      flexShrink: 0,
       borderColor: theme.color.focus,
       borderRadius:
         theme.radius.md +
@@ -148,6 +147,7 @@ const createContainerStyles = (theme: OrbityTheme) =>
     container: {
       alignItems: "stretch",
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: theme.space.sm,
     },
   });
