@@ -11,7 +11,7 @@
 
 ## 2. Contexto
 
-Permite ao estudante iniciar a edição de uma rotina pela ação **Editar** exibida no detalhe da rotina.
+Permite ao estudante iniciar a edição de uma rotina pela ação **Editar** exibida no detalhe da rotina ou no menu "•••" do card, na lista de rotinas.
 
 A edição reaproveita o formulário de Nova rotina (protótipo 3.1), com o título **Editar rotina** e os campos já preenchidos: nome, ícone, descrição, dias da semana e tarefas (adicionar, remover e reordenar). A confirmação é a ação **Salvar alterações**, seguida da mensagem **Rotina atualizada!**. A edição vale em qualquer dia, inclusive fora dos dias da rotina.
 
@@ -25,7 +25,7 @@ As alterações não punem o estudante (decisão de refinamento da issue #137):
 ## 3. Pré-condições
 
 - Deve existir ao menos uma rotina cadastrada.
-- O detalhe da rotina deve estar aberto.
+- O detalhe da rotina ou a lista de rotinas deve estar aberto.
 
 ## 4. Pós-condições
 

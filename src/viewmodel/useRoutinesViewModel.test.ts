@@ -326,7 +326,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
   it("\"•••\" → Editar abre o formulário da rotina", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel([...PROTOTYPE_ROUTINES]));
     result.current[1].handleEditRoutine("mat");
-    expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/new-routine", params: { id: "mat" } });
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/new-routine", params: { id: "mat", from: "routines" } });
   });
 
   it("issue #344: tocar numa rotina fora do dia exibe aviso temporário sem concluir", async () => {

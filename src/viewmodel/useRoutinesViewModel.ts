@@ -397,7 +397,8 @@ export const useRoutinesViewModel = (
   }, [cancelSelection, selectionMode]);
 
   const handleEditRoutine = useCallback((id: string) => {
-    router.navigate({ pathname: "/new-routine", params: { id } });
+    // `from` faz o formulário voltar para a lista ao fechar (#461).
+    router.navigate({ pathname: "/new-routine", params: { id, from: "routines" } });
   }, []);
 
   const handleCreateRoutine = useCallback(() => {

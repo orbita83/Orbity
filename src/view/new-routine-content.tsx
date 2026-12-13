@@ -42,10 +42,10 @@ const STEP_MARK = SMALL_ICON;
 const ADD_BUTTON = theme.space.lg;
 
 export type NewRoutineScreenContentProps = NewRoutineState &
-  Omit<NewRoutineActions, "handleLeave"> & {
-    /** Sai sem salvar: volta para a lista (criação) ou para o detalhe (edição). */
+  Omit<NewRoutineActions, "handleLeave" | "handleFinish"> & {
+    /** Sai do formulário, sem salvar ou pelo ✕ do aviso de sucesso: volta para a tela de origem. */
     onBack: () => void;
-    /** Fecha o "Rotina criada!"/"Rotina atualizada!" e volta (05-padroes.md, F7, passo 4). */
+    /** Botão do aviso de sucesso: "Ver minhas rotinas" ou "Ver rotina" (05-padroes.md, F7, passo 4). */
     onFinish: () => void;
   };
 
@@ -372,7 +372,8 @@ export const NewRoutineScreenContent = ({
             <IconTile icon={currentIcon.symbol} hue={currentIcon.hue} size="xl" />
           </EnterTransition>
         }
-        onClose={onFinish}
+        onClose={onBack}
+        onAction={onFinish}
       />
       {/* Variante Descarte do Modal (1.4): sem ícone e sem ✕; "Continuar editando" e o voltar fecham. */}
       <ConfirmDialog
