@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RoutineDetailsActions, RoutineDetailsState } from "../viewmodel/useRoutineDetailsViewModel";
-import { CheckCircle } from "./components/CheckCircle";
+import { CheckCircleMark } from "./components/CheckCircle";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { GradientSurface } from "./components/GradientSurface";
 import { IconTile } from "./components/IconTile";
@@ -279,16 +279,20 @@ export const RoutineDetailsScreenContent = ({
                     size={theme.navbar.iconSize}
                   />
                 </Pressable>
-                <CheckCircle
-                  checked={task.done}
-                  onToggle={() => toggleTask(task.id)}
-                  inactive={inactive}
+                <Pressable
+                  accessibilityRole="checkbox"
                   accessibilityLabel={formatRoutinesCopy(task.done ? "task.uncomplete" : "task.complete", { name: task.title })}
                   accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
-                />
-                <View style={styles.taskTitleBox}>
-                  <StrikeText text={task.title} struck={task.done} style={[styles.taskTitle, task.done && styles.taskDone]} />
-                </View>
+                  accessibilityState={{ checked: task.done }}
+                  aria-checked={task.done}
+                  onPress={() => toggleTask(task.id)}
+                  style={({ pressed }) => [styles.taskToggle, pressed && styles.pressed]}
+                >
+                  <CheckCircleMark checked={task.done} inactive={inactive} />
+                  <View style={styles.taskTitleBox}>
+                    <StrikeText text={task.title} struck={task.done} style={[styles.taskTitle, task.done && styles.taskDone]} />
+                  </View>
+                </Pressable>
               </View>
             ))}
 
@@ -573,6 +577,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   handle: { width: theme.target.minSize, height: theme.target.minSize, alignItems: "center", justifyContent: "center", borderRadius: theme.radius.md },
+  taskToggle: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: theme.radius.md,
+  },
   taskTitleBox: { flex: 1, minWidth: 0, paddingRight: theme.space.sm },
   taskTitle: { ...theme.font.body, color: theme.color["on-surface"] },
   taskDone: { color: theme.color["on-surface-variant"] },
