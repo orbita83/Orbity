@@ -8,9 +8,9 @@ import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { ContextualActionBar, ContextualHeader } from "./components/ContextualActionBar";
 import { IconTile } from "./components/IconTile";
 import { EmptyOrbitState } from "./components/EmptyOrbitState";
+import { ExtendedFab } from "./components/ExtendedFab";
 import { MaterialSymbol } from "./components/MaterialSymbol";
 import { OptionsMenu, type OptionsMenuAnchor } from "./components/OptionsMenu";
-import { PrimaryButton } from "./components/PrimaryButton";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
 import {
@@ -218,6 +218,9 @@ export const RoutinesScreenContent = ({
   // Muda a cada mudança na seleção: o número e as marcas preenchidas pulam (motion.selection.pop).
   const selectionKey = selectedIds.join(",");
   const deleteTasks = pendingDelete?.taskCount ?? 0;
+  const [fabHeight, setFabHeight] = useState(0);
+  // Com o botão flutuante à vista, os avisos ficam acima dele.
+  const noticeBottom = theme.space.md + (selectionMode ? 0 : fabHeight + theme.space.sm);
 
   return (
     <View style={styles.screen}>
@@ -238,7 +241,8 @@ export const RoutinesScreenContent = ({
           styles.content,
           {
             paddingTop: selectionMode ? theme.space.sm : insets.top + theme.primitive["space-32"],
-            ...(selectionMode ? { paddingBottom: theme.size.dockClearance + insets.bottom } : null),
+            // #460: espaço no fim para o último card não ficar atrás do botão flutuante (ou do dock da seleção).
+            paddingBottom: theme.size.dockClearance + (selectionMode ? insets.bottom : 0),
             paddingLeft: theme.space.md + insets.left,
             paddingRight: theme.space.md + insets.right,
           },
@@ -270,13 +274,6 @@ export const RoutinesScreenContent = ({
             style={styles.searchInput}
           />
         </View>
-
-        <PrimaryButton
-          theme={theme}
-          label={ROUTINES_COPY.new}
-          icon={<MaterialSymbol name="add" color={theme.button.label} size={theme.navbar.iconSize} />}
-          onPress={onCreateRoutine}
-        />
           </>
         )}
 
@@ -318,6 +315,17 @@ export const RoutinesScreenContent = ({
           ) : null}
         </View>
       </ScrollView>
+
+      {selectionMode ? null : (
+        <ExtendedFab
+          theme={theme}
+          testID="routines-new-fab"
+          label={ROUTINES_COPY.new}
+          icon={<MaterialSymbol name="add" color={theme.button.label} size={theme.navbar.iconSize} />}
+          onPress={onCreateRoutine}
+          onLayout={(event) => setFabHeight(event.nativeEvent.layout.height)}
+        />
+      )}
 
       {selectionMode ? (
         <ContextualActionBar
@@ -389,6 +397,7 @@ export const RoutinesScreenContent = ({
           style={[
             styles.snackbar,
             {
+              bottom: noticeBottom,
               left: theme.space.md + insets.left,
               right: theme.space.md + insets.right,
             },
@@ -405,6 +414,7 @@ export const RoutinesScreenContent = ({
           style={[
             styles.snackbar,
             {
+              bottom: noticeBottom,
               left: theme.space.md + insets.left,
               right: theme.space.md + insets.right,
             },
@@ -423,7 +433,7 @@ export const RoutinesScreenContent = ({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.surface },
   scroll: { flex: 1 },
-  content: { gap: theme.space.md, paddingHorizontal: theme.space.md, paddingBottom: theme.space.lg },
+  content: { gap: theme.space.md, paddingHorizontal: theme.space.md },
   heading: { gap: theme.primitive["space-4"] },
   title: { ...theme.font.title, color: theme.color["on-surface"] },
   muted: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
@@ -471,7 +481,7 @@ const styles = StyleSheet.create({
   cardTitle: { ...theme.font["card-title"], color: theme.color["on-surface"] },
   done: { color: theme.color["on-surface-variant"] },
   pressed: { opacity: theme.motion.opacityPressed },
-  snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md, bottom: theme.space.md },
+  snackbar: { position: "absolute", left: theme.space.md, right: theme.space.md },
   // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md, F4/F7; WCAG 1.4.1).
   alert: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   alertText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },

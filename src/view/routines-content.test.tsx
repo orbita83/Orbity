@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
@@ -67,6 +67,34 @@ describe("RoutinesScreenContent", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY.new }));
     expect(props.onCreateRoutine).toHaveBeenCalledTimes(1);
+  });
+
+  it("#460: Nova rotina flutua sobre a lista, com espaço no fim, e some na seleção múltipla", async () => {
+    const view = await inSafeArea(<RoutinesScreenContent {...listProps()} />);
+    const fab = screen.getByTestId("routines-new-fab");
+    expect(StyleSheet.flatten(fab.props.style)).toMatchObject({ position: "absolute", bottom: themes.cosmic.space.md });
+    expect(within(fab).getByRole("button", { name: ROUTINES_COPY.new })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: ROUTINES_COPY.new })).toHaveLength(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...listProps({ selectionMode: true, selectedIds: ["ing"] })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByTestId("routines-new-fab")).toBeNull();
+  });
+
+  it.each([
+    ["rotina excluída", { lastDeleted: PROTOTYPE_ROUTINES[0] }, "Rotina Matemática excluída."],
+    ["rotina fora do dia", { inactiveNotice: { days: [], nonce: 1 } }, ROUTINES_COPY["inactive.notice.fallback"]],
+  ])("#460: o aviso de %s fica acima do botão flutuante", async (_name, overrides, message) => {
+    await inSafeArea(<RoutinesScreenContent {...listProps(overrides)} />);
+    await fireEvent(screen.getByTestId("routines-new-fab"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 180, height: 56 } } });
+
+    const { space } = themes.cosmic;
+    let node = screen.getByText(message).parent;
+    while (node && StyleSheet.flatten(node.props.style)?.position !== "absolute") node = node.parent;
+    expect(StyleSheet.flatten(node?.props.style).bottom).toBe(space.md + 56 + space.sm);
   });
 
   it("busca sem resultado e lista vazia têm mensagens próprias", async () => {
