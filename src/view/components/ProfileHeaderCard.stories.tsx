@@ -9,6 +9,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     name: "Alex Silva",
+    subtitle: "Explorando Observatório de Índigo",
     loading: false,
     onEditPress: fn(),
   },
@@ -19,6 +20,10 @@ const meta = {
       control: "text",
       description: "Nome completo do estudante exibido no cartão de identificação.",
     },
+    subtitle: {
+      control: "text",
+      description: "Linha abaixo do nome: o planeta que o estudante explora no Cosmos.",
+    },
     loading: {
       control: "boolean",
       description: "Exibe o estado de esqueleto enquanto as informações são carregadas.",
@@ -28,9 +33,9 @@ const meta = {
     docs: {
       description: {
         component:
-          "Cartão de identificação do estudante para o cabeçalho da tela Meu perfil. " +
-          "Possui avatar circular de 48 × 48 dp, nome com tipografia formal do ODS, " +
-          "esqueletos dimensionados e botão acessível com alvo mínimo de 48 × 48 dp.",
+          "Cartão de identificação do estudante no topo de Configurações (#379). " +
+          "O cartão inteiro edita o nome e mostra \"Editar\" visível; avatar de 48 × 48 dp, " +
+          "nome que quebra linha com o texto ampliado e o planeta explorado como subtítulo.",
       },
     },
   },
@@ -65,6 +70,13 @@ export const SemNome: Story = {
   name: "Sem nome (primeiro uso)",
   args: {
     name: "",
+  },
+};
+
+export const SemCosmos: Story = {
+  name: "Sem subtítulo",
+  args: {
+    subtitle: undefined,
   },
 };
 

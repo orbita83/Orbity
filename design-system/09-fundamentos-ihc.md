@@ -100,7 +100,7 @@ Toda decisão de interface afeta três tipos de fator humano. Use-os para explic
 | `NIE-7` | **Flexibilidade e eficiência de uso** | Atalhos para quem já conhece, sem prejudicar quem está começando. | [`SHN-2`](#4-shneiderman-8-regras-de-ouro); filtros por status em Tarefas ([chips-filtro.md](04-componentes/chips-filtro.md)). | A tarefa mais frequente da tela leva no máximo dois toques? |
 | `NIE-8` | **Design estético e minimalista** | Cada elemento da tela compete pela atenção; mostre só o que serve à tarefa. Uma ação principal por tela. | [`03-fundamentos.md`](03-fundamentos.md#cor) (`color.action` só na ação principal; sem brilho, exceto o planeta); camada ambiente sutil (#287). | Há mais de uma ação em `color.action` competindo? A animação ambiente atrapalha a leitura? |
 | `NIE-9` | **Ajudar a reconhecer, diagnosticar e corrigir erros** | Diga o que aconteceu, por quê e como sair, em linguagem simples, sem culpar o estudante. | Erros com ícone e texto ([06-acessibilidade.md](06-acessibilidade.md#regras-de-uso-de-cor-e-estados-de-erro)); [Princípio 1](01-principios.md) (sem mensagens punitivas). | A mensagem de erro diz o que fazer em seguida? Fica perto do campo com problema? |
-| `NIE-10` | **Ajuda e documentação** | Ofereça ajuda contextual curta onde a dúvida surge, sempre no mesmo lugar. | Card "Como funciona?" no painel (F2); onboarding planejado (F0, #147). | Funcionalidades novas ou pouco óbvias têm explicação acessível na própria tela? |
+| `NIE-10` | **Ajuda e documentação** | Ofereça ajuda contextual curta onde a dúvida surge, sempre no mesmo lugar. | "Como funciona?" em Configurações reabre a apresentação (F0, F10). | Funcionalidades novas ou pouco óbvias têm explicação acessível na própria tela? |
 
 ---
 
@@ -244,7 +244,7 @@ Critérios de nível A e AA da WCAG 2.2 que se aplicam a um app Android nativo s
 | 3.2.2 Em entrada | A | Lacuna | Este documento | `ACE-12` |
 | 3.2.3 Navegação consistente | AA | Coberto | `NavBar` fixa (F1) | `MOB-3` |
 | 3.2.4 Identificação consistente | AA | Coberto | Componentes do ODS | `SHN-1` |
-| 3.2.6 Ajuda consistente | A | Parcial | "Como funciona?" só no painel da Tela Inicial | `NIE-10` |
+| 3.2.6 Ajuda consistente | A | Coberto | "Como funciona?" fica sempre em Configurações, seção Ajuda e privacidade ([05-padroes.md](05-padroes.md#8-perfil-em-configurações-f10)) | `NIE-10` |
 | 3.3.1 Identificação do erro | A | Coberto | [06, Uso de cor e erros](06-acessibilidade.md#regras-de-uso-de-cor-e-estados-de-erro) | `NIE-9` |
 | 3.3.2 Rótulos ou instruções | A | Coberto | [campos-formulario.md](04-componentes/campos-formulario.md) | `MOB-9` |
 | 3.3.3 Sugestão de erro | AA | Parcial | Erros com texto; sem regra sobre sugerir a correção | `NIE-9` |

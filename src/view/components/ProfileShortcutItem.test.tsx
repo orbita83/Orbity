@@ -19,13 +19,30 @@ const createTouchEvent = () => ({
 });
 
 describe("ProfileShortcutItem", () => {
-  it("expõe o atalho como link com título, descrição e alvo mínimo", async () => {
+  it("expõe o atalho como link com título, descrição lida pelo leitor de tela e alvo mínimo", async () => {
     await render(<ProfileShortcutItem {...shortcutProps} />);
     const link = screen.getByRole("link", { name: "Conquistas" });
 
     expect(link.props.accessibilityHint).toBe(shortcutProps.description);
     expect(link).toHaveStyle({ minHeight: theme.target.minSize, borderRadius: theme.radius.lg });
-    expect(screen.getByText("Acompanhe suas conquistas")).toBeTruthy();
+    expect(screen.getByText("Conquistas")).toBeTruthy();
+  });
+
+  it("mostra o resumo à direita e o inclui no rótulo lido (#379)", async () => {
+    await render(<ProfileShortcutItem {...shortcutProps} value="5 de 17" />);
+
+    expect(screen.getByRole("link", { name: "Conquistas, 5 de 17" })).toBeTruthy();
+    expect(screen.getByText("5 de 17")).toBeTruthy();
+  });
+
+  it("desabilita e anuncia ocupado enquanto o destino abre", async () => {
+    const onPress = jest.fn();
+    await render(<ProfileShortcutItem {...shortcutProps} external busy onPress={onPress} />);
+    const link = screen.getByRole("link", { name: "Conquistas" });
+
+    expect(link.props.accessibilityState).toEqual({ busy: true, disabled: true });
+    await fireEvent.press(link);
+    expect(onPress).not.toHaveBeenCalled();
   });
 
   it("chama a ação da ViewModel ao tocar no atalho", async () => {

@@ -2,29 +2,39 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes, type OrbityTheme } from "../theme/tokens";
+import { useReduceMotion } from "../theme/useReduceMotion";
 
 export type ProfileHeaderCardProps = {
   readonly name?: string;
+  /** Linha abaixo do nome, como "Explorando Observatório de Índigo". Sem ela, só o nome aparece. */
+  readonly subtitle?: string;
   readonly loading?: boolean;
   readonly onEditPress?: () => void;
   readonly theme?: OrbityTheme;
 };
 
-/** Texto curto exibido no lugar do nome enquanto o estudante ainda não o informou (cabe numa linha). */
+/** Texto curto exibido no lugar do nome enquanto o estudante ainda não o informou. */
 export const EMPTY_NAME_PROMPT = "Seu nome";
 
+/** Rótulo visível da ação do cartão: o lápis sozinho não diz o que faz (NIE-6). */
+export const EDIT_LABEL = "Editar";
+
 /**
- * Cartão de identificação do Perfil (protótipo, tela 5): avatar com a inicial, nome, papel e editar.
- * Sem nome, o avatar mostra o glifo de pessoa e a linha do nome convida o estudante a informá-lo.
+ * Cartão de identificação do Perfil (#379): avatar com a inicial, nome, o planeta que o estudante explora
+ * e o "Editar" visível. O cartão inteiro é o alvo de editar o nome. O nome quebra linha em vez de ser
+ * cortado com o texto ampliado (#418), e o toque não encolhe o cartão com o movimento reduzido (#423).
  */
 export const ProfileHeaderCard = ({
   name = "",
+  subtitle,
   loading = false,
   onEditPress,
   theme = themes.cosmic,
 }: ProfileHeaderCardProps) => {
   const styles = createStyles(theme);
-  const initialLetter = name.trim().charAt(0).toUpperCase();
+  const reduceMotion = useReduceMotion();
+  const trimmedName = name.trim();
+  const initialLetter = trimmedName.charAt(0).toUpperCase();
   const hasName = initialLetter !== "";
 
   if (loading) {
@@ -45,8 +55,17 @@ export const ProfileHeaderCard = ({
     );
   }
 
+  // O rótulo termina com o "Editar" visível (WCAG 2.5.3): quem usa comando de voz diz "Editar".
+  const label = [hasName ? trimmedName : EMPTY_NAME_PROMPT, subtitle, `${EDIT_LABEL} nome`].filter(Boolean).join(". ");
+
   return (
-    <View style={styles.card}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint="Abre a edição do nome"
+      onPress={onEditPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
+    >
       <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
       <View style={styles.avatar} accessible={false} importantForAccessibility="no-hide-descendants">
         <GradientSurface from={cosmicColors.actionHover} to={cosmicColors.action} />
@@ -59,28 +78,22 @@ export const ProfileHeaderCard = ({
         )}
       </View>
       <View style={styles.texts}>
-        {hasName ? (
-          <Text allowFontScaling numberOfLines={1} style={styles.name}>
-            {name}
+        <Text allowFontScaling style={hasName ? styles.name : styles.namePrompt}>
+          {hasName ? trimmedName : EMPTY_NAME_PROMPT}
+        </Text>
+        {subtitle ? (
+          <Text allowFontScaling style={styles.subtitle}>
+            {subtitle}
           </Text>
-        ) : (
-          <Text allowFontScaling numberOfLines={1} style={styles.namePrompt}>
-            {EMPTY_NAME_PROMPT}
-          </Text>
-        )}
-        <Text allowFontScaling style={styles.role}>
-          Estudante
+        ) : null}
+      </View>
+      <View style={styles.edit} importantForAccessibility="no-hide-descendants" aria-hidden>
+        <MaterialSymbol name="edit" color={theme.color.focus} size={theme.space.lg - theme.primitive["space-4"]} />
+        <Text allowFontScaling style={styles.editLabel}>
+          {EDIT_LABEL}
         </Text>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Editar nome do perfil"
-        onPress={onEditPress}
-        style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
-      >
-        <MaterialSymbol name="edit" filled color={theme.color.focus} size={theme.navbar.iconSize} />
-      </Pressable>
-    </View>
+    </Pressable>
   );
 };
 
@@ -89,6 +102,7 @@ const createStyles = (theme: OrbityTheme) =>
     card: {
       flexDirection: "row",
       alignItems: "center",
+      minHeight: theme.target.minSize,
       gap: theme.space.md,
       padding: theme.space.md,
       borderRadius: theme.radius.lg,
@@ -107,21 +121,25 @@ const createStyles = (theme: OrbityTheme) =>
     },
     // A inicial é decorativa: o nome completo vem logo ao lado, em texto real.
     initial: { ...theme.font.title, color: theme.color["on-surface"] },
-    texts: { flex: 1, minWidth: 0 },
+    texts: { flex: 1, minWidth: 0, gap: theme.primitive["space-4"] },
     name: { ...theme.font.title, color: theme.color["on-surface"] },
     namePrompt: { ...theme.font.title, color: theme.color["on-surface-variant"] },
-    role: { ...theme.font.body, color: theme.color["on-surface-variant"] },
-    editButton: {
-      width: theme.target.minSize,
-      height: theme.target.minSize,
+    subtitle: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
+    // "Editar" visível: a pílula é parte do alvo do cartão, não um segundo botão.
+    edit: {
+      flexDirection: "row",
       alignItems: "center",
-      justifyContent: "center",
+      gap: theme.primitive["space-4"],
+      paddingVertical: theme.primitive["space-4"],
+      paddingHorizontal: theme.space.sm,
       borderRadius: theme.radius.md,
       borderWidth: theme.border.widthThin,
       borderColor: cosmicBorders.sheet,
       backgroundColor: cosmicColors.sheet,
     },
-    pressed: { opacity: theme.motion.opacityPressed, transform: [{ scale: theme.motion.scalePressed }] },
+    editLabel: { ...theme.font.label, color: theme.color.focus },
+    pressed: { opacity: theme.motion.opacityPressed },
+    pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
     avatarSkeleton: {
       width: theme.achievement.size,
       height: theme.achievement.size,
