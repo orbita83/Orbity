@@ -26,8 +26,8 @@ import {
 } from "./routinesCopy";
 import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { useReduceMotion } from "./theme/useReduceMotion";
-import { CosmicSky } from "./components/CosmicSky";
 
 const theme = themes.cosmic;
 
@@ -111,7 +111,7 @@ export const RoutineDetailsScreenContent = ({
   if (!routine && loading) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <CosmicSky />
+        <OrbitBackground />
         <ScreenHeader
           title={ROUTINES_COPY["details.title"]}
           backLabel={ROUTINES_COPY["details.back"]}
@@ -129,7 +129,7 @@ export const RoutineDetailsScreenContent = ({
   if (!routine) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <CosmicSky />
+        <OrbitBackground />
         <ScreenHeader
           title={ROUTINES_COPY["details.title"]}
           backLabel={ROUTINES_COPY["details.back"]}
@@ -183,7 +183,7 @@ export const RoutineDetailsScreenContent = ({
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <CosmicSky />
+      <OrbitBackground />
       <ScreenHeader
         title={ROUTINES_COPY["details.title"]}
         backLabel={ROUTINES_COPY["details.back"]}

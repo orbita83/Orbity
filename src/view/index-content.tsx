@@ -7,7 +7,7 @@ import type { HomeAchievements, HomeConstellation, HomeState, HomeTodayItem } fr
 import { getCategoryHue, getCategorySymbol } from "./categoryCopy";
 import { CheckCircle } from "./components/CheckCircle";
 import { CoinIcon } from "./components/CoinIcon";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { EarnedStarNotice } from "./components/EarnedStarNotice";
 import { GradientSurface } from "./components/GradientSurface";
 import { IconTile } from "./components/IconTile";
@@ -397,7 +397,7 @@ export const HomeScreenContent = ({
 
   return (
     <View style={styles.screen}>
-      <CosmicSky />
+      <OrbitBackground />
       <ScrollView
         testID="home-scroll"
         contentContainerStyle={[

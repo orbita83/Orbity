@@ -28,7 +28,7 @@ import {
 } from "./routinesCopy";
 import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
-import { CosmicSky } from "./components/CosmicSky";
+import { OrbitBackground } from "./components/OrbitBackground";
 import { GradientSurface } from "./components/GradientSurface";
 import { SelectedCardSurface } from "./components/SelectedCardSurface";
 import { SelectionMark } from "./components/SelectionMark";
@@ -313,7 +313,7 @@ export const RoutinesScreenContent = ({
 
   return (
     <View style={styles.screen}>
-      <CosmicSky />
+      <OrbitBackground />
       {selectionMode ? (
         <ContextualHeader
           count={selectedCount}
