@@ -111,6 +111,18 @@ export const useRoutineDetailsViewModel = (
   const latestAction = useRef(0);
   const latestLoad = useRef<Promise<RoutineDetails | null>>(Promise.resolve(null));
 
+  // A tela continua montada entre uma rotina e outra: ao trocar o `id` da rota, volta ao carregamento
+  // antes de desenhar, sem dados, erro, aviso ou confirmação da rotina anterior (#468).
+  const [shownRoutineId, setShownRoutineId] = useState(routineId);
+  if (shownRoutineId !== routineId) {
+    setShownRoutineId(routineId);
+    setRoutine(isPrototypeMode ? resolvedSource : null);
+    setErrorKey(null);
+    setInactiveNotice(null);
+    setConfirmDeleteVisible(false);
+    setLoading(routineId !== null);
+  }
+
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -214,6 +226,11 @@ export const useRoutineDetailsViewModel = (
     );
     await loadRoutineDetails(routineId);
   }, [loadRoutineDetails, routineId, useCases]);
+
+  useEffect(() => {
+    // Invalida a recuperação de uma ação da rotina anterior, que traria os dados dela para esta tela (#468).
+    latestAction.current += 1;
+  }, [routineId]);
 
   useEffect(() => {
     void reload();

@@ -93,6 +93,10 @@ export const ForaDoDia: Story = {
   args: { visibleRoutines: [...PROTOTYPE_ROUTINES, PROTOTYPE_INACTIVE_ROUTINE] },
 };
 
+export const ErroAoCarregar: Story = {
+  name: "3 · Erro ao carregar",
+  args: { visibleRoutines: [], totalCount: 0, doneTodayCount: 0, errorKey: "error.load" },
+};
 export const ErroAoSalvar: Story = { name: "3 · Erro ao salvar", args: { errorKey: "error.save" } };
 export const Carregando: Story = { name: "3 · Carregando (esqueleto)", args: { visibleRoutines: [], loading: true } };
 
