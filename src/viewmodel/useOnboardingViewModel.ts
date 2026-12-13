@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
@@ -25,7 +25,7 @@ export type OnboardingState = {
 export type OnboardingActions = {
   /** Encerra a splash imediatamente e mostra o primeiro passo da apresentação. */
   handleDismissSplash: () => void;
-  /** Avança um passo; no último passo conclui a apresentação e abre a Início. */
+  /** Avança um passo; no último passo conclui a apresentação e abre a Início (ou volta a Configurações). */
   handleNext: () => void;
   /** Volta um passo; no primeiro passo não faz nada. */
   handleBack: () => void;
@@ -40,9 +40,14 @@ export type OnboardingActions = {
  * do mesmo jeito (nada bloqueia o acesso, 05-padroes.md F0); a apresentação só reaparece na próxima
  * abertura. No Android, o voltar do sistema volta um passo a partir do passo 2 e, na splash ou no
  * primeiro passo, segue o comportamento padrão.
+ *
+ * Aberta por "Como funciona?" em Configurações (`from=settings`, #379), a apresentação recomeça no
+ * passo 1 sem a splash e, ao concluir ou pular, volta para Configurações em vez da Início.
  */
 export const useOnboardingViewModel = (override?: IOnboardingUseCases): [OnboardingState, OnboardingActions] => {
   const onboarding = resolveUseCase(override, container.useCases.onboarding);
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromSettings = from === "settings";
   const [showSplash, setShowSplash] = useState(true);
   const [step, setStep] = useState(1);
   const leavingRef = useRef(false);
@@ -54,10 +59,15 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
     useCallback(() => {
       focusedRef.current = true;
       leavingRef.current = false;
+      // A tela continua montada entre as visitas: rever a ajuda sempre começa do primeiro passo.
+      if (fromSettings) {
+        setShowSplash(false);
+        setStep(1);
+      }
       return () => {
         focusedRef.current = false;
       };
-    }, []),
+    }, [fromSettings]),
   );
 
   useEffect(() => {
@@ -99,9 +109,9 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
       // Falha ao registrar não impede o acesso à Início.
     }
     if (focusedRef.current) {
-      router.replace("/");
+      router.replace(fromSettings ? "/settings" : "/");
     }
-  }, [onboarding]);
+  }, [fromSettings, onboarding]);
 
   const handleNext = useCallback(() => {
     if (step < ONBOARDING_STEP_COUNT) {

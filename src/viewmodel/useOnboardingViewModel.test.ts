@@ -6,6 +6,7 @@ import {
 } from "@/viewmodel/useOnboardingViewModel";
 
 const mockReplace = jest.fn();
+let mockParams: { from?: string } = {};
 const mockFocusCleanups = new Set<() => void>();
 const simulateBlur = () => {
   for (const cleanup of [...mockFocusCleanups]) {
@@ -16,6 +17,7 @@ const simulateBlur = () => {
 
 jest.mock("expo-router", () => ({
   router: { replace: (...args: unknown[]) => mockReplace(...args) },
+  useLocalSearchParams: () => mockParams,
   useFocusEffect: (callback: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import("react")>("react");
     React.useEffect(() => {
@@ -42,6 +44,7 @@ describe("useOnboardingViewModel", () => {
   beforeEach(() => {
     mockReplace.mockClear();
     mockFocusCleanups.clear();
+    mockParams = {};
   });
 
   afterEach(() => {
@@ -180,6 +183,29 @@ describe("useOnboardingViewModel", () => {
 
     expect(complete).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith("/");
+  });
+
+  it("aberta por \"Como funciona?\" (#379), começa no passo 1 sem a splash e volta a Configurações ao concluir", async () => {
+    mockParams = { from: "settings" };
+    const complete = jest.fn().mockResolvedValue(undefined);
+    const { result } = await renderHook(() => useOnboardingViewModel(useCases(complete)));
+
+    expect(result.current[0].showSplash).toBe(false);
+    expect(result.current[0].step).toBe(1);
+
+    for (let i = 0; i < 4; i += 1) await act(async () => result.current[1].handleNext());
+
+    expect(mockReplace).toHaveBeenCalledWith("/settings");
+    expect(mockReplace).not.toHaveBeenCalledWith("/");
+  });
+
+  it("aberta por \"Como funciona?\", pular também volta a Configurações", async () => {
+    mockParams = { from: "settings" };
+    const { result } = await renderHook(() => useOnboardingViewModel(useCases()));
+
+    await act(async () => result.current[1].handleSkip());
+
+    expect(mockReplace).toHaveBeenCalledWith("/settings");
   });
 
   it("não bloqueia o acesso à Início se o registro falhar", async () => {

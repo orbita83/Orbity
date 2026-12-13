@@ -288,6 +288,8 @@ describe("useProfileViewModel (navegação)", () => {
   it.each([
     ["handleOpenAchievements", { pathname: "/achievements", params: { from: "settings" } }],
     ["handleOpenCategories", "/categories"],
+    ["handleOpenCosmos", "/cosmos"],
+    ["handleOpenHelp", { pathname: "/onboarding", params: { from: "settings" } }],
   ] as const)("%s abre a rota certa", async (action, path) => {
     const useCases: IProfileUseCases = {
       getProfile: jest.fn(async () => ({ ...mockStudentProfile })),

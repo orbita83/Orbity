@@ -32,6 +32,10 @@ export type ProfileActions = {
   readonly handleOpenAchievements: () => void;
   /** Abre o atalho Categorias. */
   readonly handleOpenCategories: () => void;
+  /** Abre o Cosmos pelo cartão "Seu cosmos". */
+  readonly handleOpenCosmos: () => void;
+  /** Reabre a apresentação ("Como funciona?"); ao sair dela, o estudante volta a Configurações. */
+  readonly handleOpenHelp: () => void;
 };
 
 /**
@@ -155,6 +159,14 @@ export function useProfileViewModel(
     router.navigate("/categories");
   }, []);
 
+  const handleOpenCosmos = useCallback((): void => {
+    router.navigate("/cosmos");
+  }, []);
+
+  const handleOpenHelp = useCallback((): void => {
+    router.navigate({ pathname: "/onboarding", params: { from: "settings" } });
+  }, []);
+
   return [
     {
       profile,
@@ -174,6 +186,8 @@ export function useProfileViewModel(
       clearError,
       handleOpenAchievements,
       handleOpenCategories,
+      handleOpenCosmos,
+      handleOpenHelp,
     },
   ];
 }

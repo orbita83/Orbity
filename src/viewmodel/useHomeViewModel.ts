@@ -4,7 +4,7 @@ import { AppState } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { pendingStarsOf, type AchievementProgress } from "@/model/entities/achievement";
 import type { Category } from "@/model/entities/category";
-import { constellations, worlds } from "@/model/entities/cosmos";
+import { currentConstellationProgress } from "@/model/entities/cosmos";
 import type { HomeSummary } from "@/model/entities/homeSummary";
 import { refreshTodayAgenda, selectTodayAgenda, type TodayAgendaItem } from "@/model/entities/todayAgenda";
 import { SchemaVersionError } from "@/model/errors";
@@ -96,15 +96,8 @@ const toErrorState = (error: unknown): NonNullable<HomeState["error"]> => {
 
 /** Primeira constelação ainda incompleta, ou a última quando todas estão completas. */
 export function selectCurrentConstellation(lit: readonly string[]): HomeConstellation {
-  const litSet = new Set(lit);
-  const current =
-    constellations.find((item) => item.stars.some((star) => !litSet.has(star.id))) ?? constellations[constellations.length - 1];
-  return {
-    name: current.name,
-    lit: current.stars.filter((star) => litSet.has(star.id)).length,
-    total: current.stars.length,
-    planetName: worlds.find((world) => world.id === current.worldId)?.name ?? "",
-  };
+  const { name, lit: litCount, total, worldName } = currentConstellationProgress(lit);
+  return { name, lit: litCount, total, planetName: worldName };
 }
 
 /**

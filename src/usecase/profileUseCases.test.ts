@@ -1,7 +1,11 @@
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
+import { ACHIEVEMENT_CATALOG } from "@/model/entities/achievement";
+import type { Category } from "@/model/entities/category";
 import { LocalDate } from "@/model/entities/localDate";
 import type { StudentIdentity } from "@/model/entities/studentProfile";
 import { DataSourceError, DomainError, ValidationError } from "@/model/errors";
+import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
 import type { IClockService } from "@/model/services/iClockService";
@@ -11,6 +15,9 @@ const fixedClock: IClockService = {
   now: () => "2026-11-14T10:00:00-03:00",
   todayLocal: () => LocalDate.parse("2026-11-14"),
 };
+
+/** Resumo sem Cosmos nem categorias: o caso de uso funciona só com o perfil e o registro diário. */
+const EMPTY_SUMMARY = { achievementsTotal: ACHIEVEMENT_CATALOG.length, litStars: 0, categoriesCount: 0, cosmos: null };
 
 describe("ProfileUseCases", () => {
   let fakeDataSource: IProfileDataSource;
@@ -37,7 +44,7 @@ describe("ProfileUseCases", () => {
       const profile = await createUseCases().getProfile();
 
       // Assert
-      expect(profile).toEqual({ id: "student-1", name: "Alex Silva", streakDays: 0, achievementsCount: 0, studyHours: 0 });
+      expect(profile).toEqual({ id: "student-1", name: "Alex Silva", streakDays: 0, achievementsCount: 0, studyHours: 0, ...EMPTY_SUMMARY });
       expect(fakeDataSource.getProfile).toHaveBeenCalledTimes(1);
     });
 
@@ -112,6 +119,7 @@ describe("ProfileUseCases", () => {
         streakDays: 0,
         achievementsCount: 0,
         studyHours: 0,
+        ...EMPTY_SUMMARY,
       });
     });
 
@@ -123,7 +131,74 @@ describe("ProfileUseCases", () => {
       const updated = await createUseCases().updateName("Ana");
 
       // Assert
-      expect(updated).toEqual({ id: "student-1", name: "Ana", streakDays: 1, achievementsCount: 0, studyHours: 0 });
+      expect(updated).toEqual({ id: "student-1", name: "Ana", streakDays: 1, achievementsCount: 0, studyHours: 0, ...EMPTY_SUMMARY });
+    });
+  });
+
+  describe("resumo da jornada (issue #379)", () => {
+    const cosmosWith = (lit: string[], equipped: string): ICosmosDataSource => ({
+      load: jest.fn(async () => ({ balance: 0, lit, equipped })),
+      purchase: jest.fn(),
+      equip: jest.fn(),
+    });
+    const categoriesWith = (count: number): ICategoryDataSource =>
+      ({ listAll: jest.fn(async () => Array.from({ length: count }, (_, index) => ({ id: `c${index}` }) as Category)) }) as unknown as ICategoryDataSource;
+
+    it("deve resumir o Cosmos: planeta equipado, constelação em andamento e estrelas acesas", async () => {
+      // Arrange
+      const cosmos = cosmosWith(["lyra-1", "lyra-2", "lyra-3"], "default-observatory");
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmos, categoriesWith(6));
+
+      // Act
+      const profile = await useCases.getProfile();
+
+      // Assert
+      expect(profile.litStars).toBe(3);
+      expect(profile.categoriesCount).toBe(6);
+      expect(profile.cosmos).toEqual({
+        worldName: "Observatório de Índigo",
+        constellationName: "Lyra",
+        constellationLit: 3,
+        constellationTotal: 5,
+      });
+    });
+
+    it("deve seguir para a próxima constelação e mostrar o planeta equipado depois de completar uma", async () => {
+      // Arrange
+      const lyra = ["lyra-1", "lyra-2", "lyra-3", "lyra-4", "lyra-5"];
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmosWith([...lyra, "cyg-1"], "world-lyra"));
+
+      // Act
+      const { cosmos, litStars } = await useCases.getProfile();
+
+      // Assert
+      expect(litStars).toBe(6);
+      expect(cosmos).toEqual({ worldName: "Cristais de Lyra", constellationName: "Cygnus", constellationLit: 1, constellationTotal: 5 });
+    });
+
+    it("deve voltar ao planeta inicial quando o planeta equipado é desconhecido", async () => {
+      // Arrange
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmosWith([], "planeta-removido"));
+
+      // Act & Assert
+      expect((await useCases.getProfile()).cosmos?.worldName).toBe("Observatório de Índigo");
+    });
+
+    it("deve informar o tamanho do catálogo de conquistas para o \"X de N\"", async () => {
+      // Act & Assert
+      expect((await createUseCases().getProfile()).achievementsTotal).toBe(ACHIEVEMENT_CATALOG.length);
+    });
+
+    it("deve propagar a falha do Cosmos, como as demais fontes do perfil", async () => {
+      // Arrange
+      const cosmos = cosmosWith([], "default-observatory");
+      cosmos.load = jest.fn(async () => {
+        throw new DataSourceError("Falha ao ler o Cosmos.");
+      });
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmos);
+
+      // Act & Assert
+      await expect(useCases.getProfile()).rejects.toThrow("Falha ao ler o Cosmos.");
     });
   });
 
