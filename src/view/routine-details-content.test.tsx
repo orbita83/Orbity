@@ -72,6 +72,69 @@ describe("RoutineDetailsScreenContent", () => {
 
     await fireEvent.press(secondUpButton);
     expect(props.moveTaskUp).toHaveBeenCalledWith(1);
+    expect(props.toggleTask).not.toHaveBeenCalled();
+  });
+
+  it("#493: tocar no nome marca ou desmarca a tarefa com um único checkbox acessível por linha e mantém a seta independente", async () => {
+    const props = baseProps({
+      routine: {
+        id: "r1",
+        title: "Rotina da manhã",
+        icon: "general",
+        days: [1, 3, 5],
+        tasks: [
+          { id: "t1", title: "Revisar resumos", done: false },
+          { id: "t2", title: "Resolver exercícios", done: true },
+        ],
+        activeToday: true,
+        doneToday: false,
+      },
+      completedCount: 1,
+    });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const checkboxes = screen.getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(2);
+    expect(checkboxes[0].props.accessibilityState).toMatchObject({ checked: false });
+    expect(checkboxes[1].props.accessibilityState).toMatchObject({ checked: true });
+
+    await fireEvent.press(screen.getByText("Revisar resumos"));
+    expect(props.toggleTask).toHaveBeenCalledWith("t1");
+
+    await fireEvent.press(screen.getByText("Resolver exercícios"));
+    expect(props.toggleTask).toHaveBeenCalledWith("t2");
+    expect(props.moveTaskUp).not.toHaveBeenCalled();
+  });
+
+  it("#493: fora dos dias da rotina, tocar no nome dispara toggleTask com a mesma dica acessível da bolinha", async () => {
+    const props = baseProps({
+      routine: {
+        id: "r1",
+        title: "Rotina da manhã",
+        icon: "general",
+        days: [6],
+        tasks: [{ id: "t1", title: "Revisar resumos", done: false }],
+        activeToday: false,
+        doneToday: false,
+      },
+    });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const checkbox = screen.getByRole("checkbox", {
+      name: formatRoutinesCopy("task.complete", { name: "Revisar resumos" }),
+    });
+    expect(checkbox.props.accessibilityHint).toBe(ROUTINES_COPY["inactive.hint"]);
+
+    await fireEvent.press(screen.getByText("Revisar resumos"));
+    expect(props.toggleTask).toHaveBeenCalledWith("t1");
   });
 
   it("mostra o título fixo no topo e o nome da rotina só no card", async () => {
