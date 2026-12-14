@@ -31,7 +31,7 @@ describe("MemoryProfileDataSource", () => {
 
   it("deve guardar só id e nome, sem métricas, mesmo recebendo um perfil completo", async () => {
     // Arrange
-    const fullProfile = { id: "student-1", name: "Ana", streakDays: 12, achievementsCount: 5, studyHours: 42 };
+    const fullProfile = { id: "student-1", name: "Ana", streakDays: 12, achievementsCount: 5, studyMinutes: 2520 };
     const dataSource = new MemoryProfileDataSource(fullProfile);
 
     // Act
