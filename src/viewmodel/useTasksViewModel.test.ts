@@ -260,6 +260,21 @@ describe("useTasksViewModel", () => {
     expect(result.current[0].errorKey).toBe("error.save");
   });
 
+  it("#487: se a tarefa foi gravada e só o registro do dia falhou, a tela mostra a conclusão salva", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+    const activityRepo = new MemoryDailyActivityDataSource();
+    jest.spyOn(activityRepo, "recordDay").mockRejectedValue(new DataSourceError("falhou"));
+    const useCases = new TaskUseCases(taskRepo, activityRepo, clock);
+
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].toggleCompleted("t1"));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect((await taskRepo.findById("t1"))?.completed).toBe(true);
+    expect(result.current[0].visibleTasks.find((task) => task.id === "t1")?.completed).toBe(true);
+  });
+
   it("ignora um segundo toque com a gravação pendente e, se reabrir falhar, a tarefa volta às concluídas (#398)", async () => {
     const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar", completed: true })]);
     const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);

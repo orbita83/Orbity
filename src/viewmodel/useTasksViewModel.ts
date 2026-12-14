@@ -362,11 +362,21 @@ export const useTasksViewModel = (
             setItems((current) => current.map((task) => (task.id === id ? mapped : task)));
           }
         } catch (caught) {
+          // A conclusão grava a tarefa antes do registro do dia: se só o registro falhar, a tarefa já está
+          // concluída no banco. A tela mostra o valor salvo, relido aqui; sem leitura, volta ao de antes.
+          const persisted =
+            target && mountedRef.current
+              ? await useCases
+                  .getTask(id)
+                  .then((task) => task.completed)
+                  .catch(() => target.completed)
+              : undefined;
           if (mountedRef.current) {
-            if (target) {
+            if (target && persisted !== undefined) {
+              const saved = persisted !== target.completed;
               // Volta ao grupo de antes: reabrir uma concluída que falha não a leva para a lista principal.
-              if (visit === visitRef.current) rememberCompletion(id, wasJustCompleted);
-              const revert = (task: TaskListItem) => (task.id === id ? { ...task, completed: target.completed } : task);
+              if (visit === visitRef.current) rememberCompletion(id, saved ? persisted : wasJustCompleted);
+              const revert = (task: TaskListItem) => (task.id === id ? { ...task, completed: persisted } : task);
               setItems((current) => current.map(revert));
               // Excluída enquanto gravava: o "Desfazer" devolve o valor salvo, não o otimista.
               const pending = pendingDeletionRef.current;
