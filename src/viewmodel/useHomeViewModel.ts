@@ -377,16 +377,22 @@ export const useHomeViewModel = (
       if (!inFlight.current) {
         if (isStale()) {
           void refreshAll();
-        } else if (keptAgenda.current) {
-          rebuildAgenda.current = true;
-          void fetchAgenda();
+        } else {
+          if (keptAgenda.current) {
+            rebuildAgenda.current = true;
+            void fetchAgenda();
+          }
+          // O fim do ciclo de foco não grava nada: com a sessão correndo, relê só o resumo, para o card
+          // do Foco não ficar em "Sessão ativa" depois de o cronômetro chegar a zero (#538).
+          const active = latestSummary.current?.focus.activeSession;
+          if (active?.status === "running" && !active.cycleCompleted) void fetchHome();
         }
       }
       return () => {
         focusedRef.current = false;
         setFocused(false);
       };
-    }, [fetchAgenda, isStale, refreshAll]),
+    }, [fetchAgenda, fetchHome, isStale, refreshAll]),
   );
 
   const retry = useCallback((): Promise<void> => {
