@@ -135,7 +135,12 @@ const RoutineCard = ({
       : null;
   const openDetail = [routine.pinned ? ROUTINES_COPY["card.pinned"] : null, detail, returnText].filter(Boolean).join(", ");
   const pinBadge = routine.pinned ? (
-    <View accessible accessibilityRole="image" accessibilityLabel={ROUTINES_COPY["card.pinned"]} style={styles.pin}>
+    <View
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.pin}
+    >
       <MaterialSymbol name="push_pin" filled color={theme.color["on-surface-variant"]} size={theme.space.md} />
     </View>
   ) : null;

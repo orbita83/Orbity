@@ -362,7 +362,8 @@ describe("RoutinesScreenContent", () => {
     });
     const view = await inSafeArea(<RoutinesScreenContent {...props} />);
 
-    expect(screen.getByRole("image", { name: ROUTINES_COPY["card.pinned"] })).toBeTruthy();
+    expect(screen.queryByRole("image", { name: ROUTINES_COPY["card.pinned"] })).toBeNull();
+    expect(screen.getAllByLabelText(/Fixada/)).toHaveLength(1);
     expect(
       screen.getByRole("link", { name: "Abrir rotina Inglês, Fixada, 1 de 2 tarefas · Seg, Qua e Sex" }),
     ).toBeTruthy();
@@ -380,6 +381,8 @@ describe("RoutinesScreenContent", () => {
         <RoutinesScreenContent {...props} selectionMode selectedIds={["ing", "leitura"]} allSelectedPinned={false} />
       </SafeAreaProvider>,
     );
+    expect(screen.queryByRole("image", { name: ROUTINES_COPY["card.pinned"] })).toBeNull();
+    expect(screen.getAllByLabelText(/Fixada/)).toHaveLength(1);
     expect(
       screen.getByRole("checkbox", { name: "Selecionar rotina Inglês, Fixada" }).props.accessibilityState.checked,
     ).toBe(true);
