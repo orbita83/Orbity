@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { AccessibilityInfo, BackHandler, Platform } from "react-native";
 import {
+  ONBOARDING_LEAVE_TIMEOUT_MS,
   ONBOARDING_SPLASH_DURATION_MS,
   useOnboardingViewModel,
 } from "@/viewmodel/useOnboardingViewModel";
@@ -228,6 +229,36 @@ describe("useOnboardingViewModel", () => {
     await act(async () => result.current[1].handleSkip());
 
     expect(mockReplace).toHaveBeenCalledWith("/");
+  });
+
+  it("#354: se o registro não responder, segue para a Início depois do prazo e o registro continua", async () => {
+    jest.useFakeTimers();
+    try {
+      let finish = () => undefined as void;
+      const complete = jest.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+      const { result } = await renderHook(() => useOnboardingViewModel(useCases(complete)));
+      await act(async () => result.current[1].handleDismissSplash());
+
+      await act(async () => {
+        void result.current[1].handleSkip();
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(ONBOARDING_LEAVE_TIMEOUT_MS - 1);
+      });
+      expect(mockReplace).not.toHaveBeenCalled();
+
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledWith("/");
+
+      await act(async () => finish());
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("ignora toques repetidos enquanto sai", async () => {
