@@ -111,6 +111,18 @@ export class SqliteFocusSessionDataSource implements IFocusSessionDataSource {
     }
   }
 
+  async getEndedFocusedMs(): Promise<number> {
+    try {
+      const executor = await this.provider.get();
+      const rows = await executor.all<{ total: number | null }>(
+        "SELECT SUM(accumulated_focus_ms) AS total FROM focus_sessions WHERE status = 'ended'",
+      );
+      return Number(rows[0]?.total ?? 0);
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
   async save(session: FocusSession): Promise<boolean> {
     try {
       const executor = await this.provider.get();

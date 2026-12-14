@@ -21,7 +21,8 @@ export interface StudentProfile {
   readonly achievementsCount: number;
   /** Tamanho do catálogo de conquistas (as secretas contam), para o "X de N". */
   readonly achievementsTotal: number;
-  readonly studyHours: number;
+  /** Minutos inteiros focados no Modo Foco, nas sessões encerradas e na ativa (#540). */
+  readonly studyMinutes: number;
   /** Estrelas acesas no Cosmos, somando todas as constelações. */
   readonly litStars: number;
   /** Categorias de estudo existentes (as padrão contam). */

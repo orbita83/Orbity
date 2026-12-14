@@ -445,6 +445,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           achievements: IAchievementDataSource;
           cosmos: ICosmosDataSource;
           categories: ICategoryDataSource;
+          focusSessions: IFocusSessionDataSource;
         }) =>
           new ProfileUseCases(
             deps.profile,
@@ -453,6 +454,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
             deps.achievements,
             deps.cosmos,
             deps.categories,
+            deps.focusSessions,
           ),
         {
           profile: dataSources.profile,
@@ -461,6 +463,7 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           achievements: dataSources.achievements,
           cosmos: dataSources.cosmos,
           categories: dataSources.categories,
+          focusSessions: dataSources.focusSessions,
         },
       ),
       onboarding: composeUseCase(

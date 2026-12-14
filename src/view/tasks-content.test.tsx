@@ -204,8 +204,21 @@ describe("TasksScreenContent", () => {
     await renderInSafeArea(<TasksScreenContent {...props} />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(TASKS_COPY["error.load"]);
+    expect(screen.queryByText(TASKS_COPY["empty.title"])).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: TASKS_COPY["error.retry"] }));
     expect(props.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("#487: na falha ao salvar, mostra a mensagem sem Tentar novamente, que só releria a lista", async () => {
+    await renderInSafeArea(<TasksScreenContent {...listProps({ errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(TASKS_COPY["error.save"]);
+    expect(screen.queryByRole("button", { name: TASKS_COPY["error.retry"] })).toBeNull();
+  });
+
+  it("#521: depois de uma falha ao salvar, a busca sem resultado continua avisando abaixo da mensagem", async () => {
+    await renderInSafeArea(<TasksScreenContent {...listProps({ visibleTasks: [], query: "xyz", errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(TASKS_COPY["error.save"]);
+    expect(screen.getByText(TASKS_COPY["noResults.title"])).toBeTruthy();
   });
 
   it("2.3: na seleção, troca o cabeçalho, mostra a barra de ações e alterna rótulo de fixar/desafixar", async () => {

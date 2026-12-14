@@ -136,6 +136,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       description: normalized.description,
       icon: normalized.icon,
       days: Object.freeze([...normalized.days]),
+      pinned: false,
       createdAt: now,
       updatedAt: now,
     });
@@ -143,6 +144,18 @@ export class RoutineUseCases implements IRoutineUseCases {
     const tasks = normalized.tasks.map((title, position) => this.newRoutineTask(routine.id, title, position, now));
     await this.routineDataSource.create(routine, tasks);
     return routine;
+  }
+
+  async duplicateRoutine(id: string): Promise<Routine> {
+    const current = await this.requireRoutine(id);
+    const tasks = await this.taskDataSource.listByRoutine(current.id);
+    return this.createRoutine({
+      title: `${current.title} (cópia)`,
+      description: current.description,
+      icon: current.icon,
+      days: current.days,
+      tasks: tasks.map((task) => task.title),
+    });
   }
 
   async updateRoutine(input: UpdateRoutineInput): Promise<RoutineDetails> {
@@ -183,6 +196,13 @@ export class RoutineUseCases implements IRoutineUseCases {
     });
     await this.routineDataSource.update(routine, { created, updated, deletedIds });
     return this.loadDetails(routine, this.clock.todayLocal());
+  }
+
+  async setPinned(id: string, pinned: boolean): Promise<Routine> {
+    const current = await this.requireRoutine(id);
+    const now = this.clock.now();
+    await this.routineDataSource.setPinned(current.id, pinned, now);
+    return Object.freeze({ ...current, pinned, updatedAt: now });
   }
 
   async deleteRoutine(id: string): Promise<void> {

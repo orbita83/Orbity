@@ -29,21 +29,18 @@ const toStar = (row: StarRow): Star =>
 export class SqliteStarDataSource implements IStarDataSource {
   constructor(private readonly provider: DatabaseProvider) {}
 
+  /**
+   * Verifica e grava numa única operação: o `RETURNING` só devolve a linha quando ela foi inserida. Uma gravação
+   * da mesma `eventKey` ignorada pela `UNIQUE` não é informada como estrela nova (#362).
+   */
   async awardIfNew(star: Star): Promise<boolean> {
     try {
       const executor = await this.provider.get();
-      const existing = await executor.all<{ id: string }>(
-        "SELECT id FROM stars WHERE event_key = ? LIMIT 1",
-        [star.eventKey],
-      );
-      if (existing.length > 0) {
-        return false;
-      }
-      await executor.run(
-        "INSERT OR IGNORE INTO stars (id, source_type, event_key, earned_date, created_at) VALUES (?, ?, ?, ?, ?)",
+      const inserted = await executor.all<{ id: string }>(
+        "INSERT OR IGNORE INTO stars (id, source_type, event_key, earned_date, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
         [star.id, star.sourceType, star.eventKey, star.earnedDate.toString(), star.createdAt],
       );
-      return true;
+      return inserted.length > 0;
     } catch (error) {
       throw toDataSourceError(error);
     }

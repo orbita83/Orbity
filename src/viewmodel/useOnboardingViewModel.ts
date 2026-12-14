@@ -13,6 +13,12 @@ export const ONBOARDING_STEP_COUNT = 4;
  */
 export const ONBOARDING_SPLASH_DURATION_MS = 1000;
 
+/**
+ * Prazo para registrar a conclusão ao sair por Pular ou Começar (ms). Se a gravação não responder, a saída
+ * segue mesmo assim, e a gravação continua em segundo plano: o acesso nunca fica preso nela (#354).
+ */
+export const ONBOARDING_LEAVE_TIMEOUT_MS = 3000;
+
 export type OnboardingState = {
   /** Verdadeiro enquanto exibe a splash inicial (tela 0) antes dos quatro passos. */
   showSplash: boolean;
@@ -108,10 +114,19 @@ export const useOnboardingViewModel = (override?: IOnboardingUseCases): [Onboard
     if (leavingRef.current) return;
     leavingRef.current = true;
     const visit = visitRef.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await onboarding.complete();
+      const saving = onboarding.complete();
+      // Se o prazo vencer, a gravação segue sozinha; uma falha depois disso não fica sem tratamento.
+      saving.catch(() => undefined);
+      const deadline = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ONBOARDING_LEAVE_TIMEOUT_MS);
+      });
+      await Promise.race([saving, deadline]);
     } catch {
       // Falha ao registrar não impede o acesso à Início.
+    } finally {
+      clearTimeout(timer);
     }
     if (visit !== null && visitRef.current === visit) {
       router.replace(fromSettings ? "/settings" : "/");

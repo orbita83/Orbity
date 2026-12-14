@@ -150,7 +150,8 @@ export const RoutineDetailsScreenContent = ({
                 {ROUTINES_COPY[errorKey]}
               </Text>
             </View>
-            {reload ? (
+            {/* O botão só relê a rotina: numa falha ao salvar, ele prometeria repetir a gravação (#503). */}
+            {reload && errorKey === "error.load" ? (
               <View style={styles.retryAction}>
                 <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
               </View>
@@ -369,7 +370,9 @@ export const RoutineDetailsScreenContent = ({
                     {ROUTINES_COPY[errorKey]}
                   </Text>
                 </View>
-                {reload ? <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} /> : null}
+                {reload && errorKey === "error.load" ? (
+                  <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+                ) : null}
               </View>
             ) : null}
 

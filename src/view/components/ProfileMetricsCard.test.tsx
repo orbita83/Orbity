@@ -12,7 +12,7 @@ const metricsOf = (overrides: Partial<ProfileMetrics> = {}): ProfileMetrics => (
   streakDays: 1,
   achievementsCount: 2,
   achievementsTotal: 17,
-  studyHours: 3,
+  studyMinutes: 180,
   litStars: 4,
   ...overrides,
 });
@@ -55,7 +55,7 @@ describe("ProfileMetricsCard", () => {
   });
 
   it("usa singular e plural na unidade e formata números em pt-BR", async () => {
-    await render(<ProfileMetricsCard metrics={metricsOf({ streakDays: 12, studyHours: 1234, litStars: 1 })} loading={false} />);
+    await render(<ProfileMetricsCard metrics={metricsOf({ streakDays: 12, studyMinutes: 1234 * 60, litStars: 1 })} loading={false} />);
 
     expect(screen.getByLabelText("12 dias de sequência")).toBeTruthy();
     expect(screen.getByLabelText("1.234 horas de estudo")).toBeTruthy();
@@ -63,8 +63,23 @@ describe("ProfileMetricsCard", () => {
     expect(screen.queryByText(/Sua jornada pode começar/)).toBeNull();
   });
 
+  it("#540: abaixo de uma hora, mostra o tempo de estudo em minutos", async () => {
+    await render(<ProfileMetricsCard metrics={metricsOf({ studyMinutes: 15 })} loading={false} />);
+
+    expect(screen.getByLabelText("15 minutos de estudo")).toBeTruthy();
+    expect(screen.getByText("minutos de estudo")).toBeTruthy();
+  });
+
+  it("#540: usa o singular do minuto e conta só as horas inteiras a partir de uma hora", async () => {
+    const view = await render(<ProfileMetricsCard metrics={metricsOf({ studyMinutes: 1 })} loading={false} />);
+    expect(screen.getByLabelText("1 minuto de estudo")).toBeTruthy();
+
+    await view.rerender(<ProfileMetricsCard metrics={metricsOf({ studyMinutes: 119 })} loading={false} />);
+    expect(screen.getByLabelText("1 hora de estudo")).toBeTruthy();
+  });
+
   it("deixa número e rótulo quebrarem linha com o texto ampliado, sem encolher nem cortar (#418)", async () => {
-    await render(<ProfileMetricsCard metrics={metricsOf({ streakDays: 2, studyHours: 123456789 })} loading={false} />);
+    await render(<ProfileMetricsCard metrics={metricsOf({ streakDays: 2, studyMinutes: 123456789 * 60 })} loading={false} />);
 
     ["dias de sequência", "conquistas", "horas de estudo", "estrelas acesas", "123.456.789"].forEach((text) => {
       const element = screen.getByText(text);
@@ -77,7 +92,7 @@ describe("ProfileMetricsCard", () => {
 
   it("acolhe somente quando todas as métricas são zero", async () => {
     await render(
-      <ProfileMetricsCard metrics={metricsOf({ streakDays: 0, achievementsCount: 0, studyHours: 0, litStars: 0 })} loading={false} />,
+      <ProfileMetricsCard metrics={metricsOf({ streakDays: 0, achievementsCount: 0, studyMinutes: 0, litStars: 0 })} loading={false} />,
     );
 
     expect(screen.getByText(/Sua jornada pode começar no seu ritmo/)).toBeTruthy();

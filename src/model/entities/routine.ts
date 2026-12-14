@@ -23,6 +23,7 @@ export type Routine = {
   readonly icon: RoutineIcon;
   /** Dias ativos, sem repetição e em ordem crescente. */
   readonly days: readonly Weekday[];
+  readonly pinned: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 };

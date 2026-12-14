@@ -5,6 +5,7 @@ import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSo
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
+import type { Routine, RoutineOverview } from "@/model/entities/routine";
 import { DataSourceError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
@@ -158,6 +159,7 @@ describe("useRoutinesViewModel (caso de uso)", () => {
         completedTaskCount: 0,
         activeToday: true,
         doneToday: false,
+        pinned: false,
         nextActiveDay: {
           date: LocalDate.parse("2026-11-17"),
           weekday: 2,
@@ -863,6 +865,30 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     expect(result.current[0].visibleRoutines).toMatchObject([{ id: routine.id, doneToday: false }]);
   });
 
+  it("#503: durante Tentar novamente, a releitura fica em andamento e o erro continua até o resultado", async () => {
+    const { useCases } = createUseCases();
+    const list = jest.spyOn(useCases, "listRoutines").mockRejectedValueOnce(new DataSourceError());
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+    expect(result.current[0].reloading).toBe(false);
+
+    let finish: (routines: Awaited<ReturnType<typeof useCases.listRoutines>>) => void = () => undefined;
+    list.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    let retry: Promise<void> = Promise.resolve();
+    await act(async () => {
+      retry = result.current[1].reload();
+    });
+    expect(result.current[0].reloading).toBe(true);
+    expect(result.current[0].errorKey).toBe("error.load");
+
+    await act(async () => {
+      finish([]);
+      await retry;
+    });
+    expect(result.current[0].reloading).toBe(false);
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
   it("tocar no filtro já escolhido não tira a concluída do lugar", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel(ALL));
     await act(async () => result.current[1].toggleDoneToday("ing"));
@@ -950,5 +976,379 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     await act(async () => focusScreen());
     await waitFor(() => expect(result.current[0].errorKey).toBeNull());
+  });
+
+  it("#497: ordena fixadas primeiro dentro de cada grupo, preservando a ordem relativa", async () => {
+    const routines = [
+      { ...PROTOTYPE_ROUTINES[1], id: "p1", title: "Pendente 1", activeToday: true, doneToday: false, pinned: false },
+      { ...PROTOTYPE_ROUTINES[2], id: "p2", title: "Pendente 2", activeToday: true, doneToday: false, pinned: true },
+      { ...PROTOTYPE_ROUTINES[1], id: "p3", title: "Pendente 3", activeToday: true, doneToday: false, pinned: true },
+      { ...PROTOTYPE_INACTIVE_ROUTINE, id: "o1", title: "Outro 1", activeToday: false, doneToday: false, pinned: false },
+      { ...PROTOTYPE_INACTIVE_ROUTINE, id: "o2", title: "Outro 2", activeToday: false, doneToday: false, pinned: true },
+      { ...PROTOTYPE_ROUTINES[0], id: "c1", title: "Concluída 1", activeToday: true, doneToday: true, pinned: false },
+      { ...PROTOTYPE_ROUTINES[0], id: "c2", title: "Concluída 2", activeToday: true, doneToday: true, pinned: true },
+    ];
+    const { result } = await renderHook(() => useRoutinesViewModel(routines));
+
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["p2", "p3", "p1"]);
+    expect(ids(result.current[0].otherDaysRoutines)).toEqual(["o2", "o1"]);
+    expect(ids(result.current[0].completedRoutines)).toEqual(["c2", "c1"]);
+
+    await act(async () => result.current[1].selectFilter("completed"));
+    expect(ids(result.current[0].visibleRoutines)).toEqual(["c2", "c1"]);
+  });
+
+  it("#497: togglePinned e togglePinSelected persistem via useCases, atualizam allSelectedPinned e tratam falha", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    expect(ids(result.current[0].visibleRoutines)).toEqual([first.id, second.id]);
+
+    // Fixar a segunda move para o topo do grupo.
+    await act(async () => result.current[1].togglePinned(second.id));
+    await waitFor(() => expect(ids(result.current[0].visibleRoutines)).toEqual([second.id, first.id]));
+    expect((await useCases.getRoutine(second.id))?.routine.pinned).toBe(true);
+
+    // Seleção mista: allSelectedPinned é false; togglePinSelected fixa todas e encerra seleção.
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    expect(result.current[0].allSelectedPinned).toBe(false);
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(result.current[0].visibleRoutines.every((item) => item.pinned)).toBe(true));
+    expect(result.current[0].selectionMode).toBe(false);
+
+    // Todas fixadas selecionadas: allSelectedPinned é true; togglePinSelected desafixa todas.
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    expect(result.current[0].allSelectedPinned).toBe(true);
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(result.current[0].visibleRoutines.every((item) => !item.pinned)).toBe(true));
+
+    // Falha ao salvar mostra error.save e recarrega o estado verdadeiro.
+    jest.spyOn(useCases, "setPinned").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].togglePinned(second.id));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines.find((item) => item.id === second.id)?.pinned).toBe(false);
+  });
+
+  it("#497: fixar uma rotina com reabertura pendente não descarta erro nem reconciliação da reabertura", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    await useCases.completeOccurrence(routine.id);
+
+    let rejectReopen: ((error: Error) => void) | undefined;
+    jest.spyOn(useCases, "reopenOccurrence").mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectReopen = reject;
+        }),
+    );
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]));
+
+    // Inicia reabertura (fica pendente) e fixa a mesma rotina enquanto a reabertura ainda não respondeu.
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await waitFor(() => expect(rejectReopen).toBeDefined());
+    expect(ids(result.current[0].visibleRoutines)).toEqual([routine.id]);
+
+    await act(async () => result.current[1].togglePinned(routine.id));
+    await waitFor(() => expect((result.current[0].visibleRoutines[0] ?? result.current[0].completedRoutines[0])?.pinned).toBe(true));
+
+    // A reabertura falha: o erro e a volta ao grupo Concluídas não podem ser descartados pela ação de fixar.
+    await act(async () => {
+      rejectReopen?.(new DataSourceError());
+    });
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines).toEqual([]);
+    expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]);
+    expect(result.current[0].completedRoutines[0].pinned).toBe(true);
+  });
+
+  it("#497: togglePinSelected aguarda todas as gravações do lote antes de reconciliar falha parcial", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const originalSetPinned = useCases.setPinned.bind(useCases);
+
+    let finishSecond: (() => void) | undefined;
+    jest.spyOn(useCases, "setPinned").mockImplementation((id, pinned) => {
+      if (id === first.id) {
+        return Promise.reject(new DataSourceError());
+      }
+      return new Promise((resolve, reject) => {
+        finishSecond = () => {
+          originalSetPinned(id, pinned).then(resolve, reject);
+        };
+      });
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(2));
+
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(finishSecond).toBeDefined());
+
+    // Enquanto a 2ª gravação ainda está em andamento, a reconciliação da falha da 1ª não disparou antes da hora.
+    expect(result.current[0].errorKey).toBeNull();
+
+    await act(async () => {
+      finishSecond?.();
+    });
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines.find((item) => item.id === first.id)?.pinned).toBe(false);
+    expect(result.current[0].visibleRoutines.find((item) => item.id === second.id)?.pinned).toBe(true);
+  });
+
+  it("#497: exclusão posterior invalida rejeição obsoleta no lote de fixação", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const originalSetPinned = useCases.setPinned.bind(useCases);
+
+    let finishSecond: (() => void) | undefined;
+    jest.spyOn(useCases, "setPinned").mockImplementation((id, pinned) => {
+      if (id === first.id) {
+        return Promise.reject(new DataSourceError());
+      }
+      return new Promise((resolve, reject) => {
+        finishSecond = () => {
+          originalSetPinned(id, pinned).then(resolve, reject);
+        };
+      });
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(2));
+
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(finishSecond).toBeDefined());
+
+    // O estudante exclui as duas rotinas antes da 2ª gravação terminar.
+    await act(async () => result.current[1].requestDelete([first.id, second.id]));
+    await act(async () => result.current[1].confirmDelete());
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(0));
+
+    await act(async () => {
+      finishSecond?.();
+      await Promise.resolve();
+    });
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("#497: exclusão de um alvo no lote mantém o erro do outro alvo ainda vigente", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+
+    let rejectSecond: ((error: Error) => void) | undefined;
+    jest.spyOn(useCases, "setPinned").mockImplementation((id) => {
+      if (id === first.id) {
+        return Promise.reject(new DataSourceError());
+      }
+      return new Promise((_resolve, reject) => {
+        rejectSecond = reject;
+      });
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(2));
+
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(rejectSecond).toBeDefined());
+
+    // Apenas a 1ª rotina é excluída; a 2ª continua vigente e sua falha deve aparecer.
+    await act(async () => result.current[1].deleteRoutine(first.id));
+    await waitFor(() => expect(ids(result.current[0].visibleRoutines)).toEqual([second.id]));
+
+    await act(async () => {
+      rejectSecond?.(new DataSourceError());
+    });
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines.find((item) => item.id === second.id)?.pinned).toBe(false);
+  });
+
+  it("#496: duplicateRoutine cria cópia pendente no caso de uso e atualiza a lista", async () => {
+    const { useCases } = createUseCases();
+    const original = await useCases.createRoutine({
+      title: "Matemática",
+      description: "Treino diário",
+      icon: "mathematics",
+      days: [1, 2, 3, 4, 5],
+      tasks: ["Revisar", "Resolver"],
+    });
+    await useCases.completeOccurrence(original.id);
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].duplicateRoutine(original.id));
+    await waitFor(() => expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)"));
+    expect(result.current[0].visibleRoutines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: "Matemática (cópia)",
+          icon: "mathematics",
+          days: [1, 2, 3, 4, 5],
+          taskCount: 2,
+          doneToday: false,
+        }),
+      ]),
+    );
+  });
+
+  it("#496: duplicar com filtro Concluídas ativo define duplicatedNotice sem trocar o filtro e limpa ao dispensar ou excluir", async () => {
+    const { useCases } = createUseCases();
+    const original = await useCases.createRoutine({
+      title: "Matemática",
+      icon: "mathematics",
+      days: [1, 2, 3, 4, 5],
+      tasks: ["Revisar"],
+    });
+    await useCases.completeOccurrence(original.id);
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    await act(async () => result.current[1].selectFilter("completed"));
+    expect(result.current[0].filter).toBe("completed");
+
+    await act(async () => result.current[1].duplicateRoutine(original.id));
+    await waitFor(() => expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)"));
+    expect(result.current[0].filter).toBe("completed");
+    expect(result.current[0].inactiveNotice).toBeNull();
+
+    await act(async () => result.current[1].dismissDuplicatedNotice());
+    expect(result.current[0].duplicatedNotice).toBeNull();
+
+    await act(async () => result.current[1].duplicateRoutine(original.id));
+    await waitFor(() => expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)"));
+
+    await act(async () => result.current[1].deleteRoutine(original.id));
+    expect(result.current[0].duplicatedNotice).toBeNull();
+    expect(result.current[0].lastDeleted?.id).toBe(original.id);
+  });
+
+  it("#496: em modo protótipo, duplicateRoutine duplica em memória com doneToday falso e define duplicatedNotice", async () => {
+    const { result } = await renderHook(() => useRoutinesViewModel(PROTOTYPE_ROUTINES));
+    await act(async () => result.current[1].selectFilter("completed"));
+    await act(async () => result.current[1].duplicateRoutine("mat"));
+    expect(result.current[0].filter).toBe("completed");
+    expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+
+    await act(async () => result.current[1].selectFilter("all"));
+    expect(result.current[0].visibleRoutines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: "Matemática (cópia)",
+          taskCount: 3,
+          doneToday: false,
+        }),
+      ]),
+    );
+  });
+
+  it("#496: duplicar a mesma rotina duas vezes seguidas reinicia o prazo completo do aviso, inclusive no filtro Concluídas", async () => {
+    jest.useFakeTimers();
+    try {
+      const original: Routine = {
+        id: "routine-1",
+        title: "Matemática",
+        icon: "mathematics",
+        days: [1, 2, 3, 4, 5],
+        pinned: false,
+        createdAt: "2026-11-16T08:00:00-03:00",
+        updatedAt: "2026-11-16T08:00:00-03:00",
+      };
+      const items: RoutineOverview[] = [
+        {
+          routine: original,
+          taskCount: 1,
+          completedTaskCount: 1,
+          activeToday: true,
+          doneToday: true,
+        },
+      ];
+      let copyCount = 0;
+      const unexpected = async (): Promise<never> => {
+        throw new Error("Unexpected IRoutineUseCases call");
+      };
+      const useCases: IRoutineUseCases = {
+        listRoutines: async () => [...items],
+        listCategories: async () => [],
+        duplicateRoutine: async () => {
+          copyCount += 1;
+          const copy: Routine = {
+            ...original,
+            id: `routine-copy-${copyCount}`,
+            title: "Matemática (cópia)",
+          };
+          items.push({
+            routine: copy,
+            taskCount: 1,
+            completedTaskCount: 0,
+            activeToday: true,
+            doneToday: false,
+          });
+          return copy;
+        },
+        getRoutine: unexpected,
+        createRoutine: unexpected,
+        updateRoutine: unexpected,
+        deleteRoutine: unexpected,
+        restoreRoutine: unexpected,
+        completeOccurrence: unexpected,
+        reopenOccurrence: unexpected,
+        toggleRoutineTask: unexpected,
+        addRoutineTask: unexpected,
+        moveRoutineTaskUp: unexpected,
+        setPinned: unexpected,
+      };
+
+      const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(result.current[0].loading).toBe(false);
+
+      await act(async () => result.current[1].selectFilter("completed"));
+      expect(result.current[0].filter).toBe("completed");
+
+      await act(async () => result.current[1].duplicateRoutine(original.id));
+      expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+
+      // Avança quase todo o prazo do 1º aviso sem dispensá-lo e duplica a mesma rotina novamente.
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS - 100);
+      });
+      expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+
+      await act(async () => result.current[1].duplicateRoutine(original.id));
+      expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+      expect(result.current[0].filter).toBe("completed");
+
+      // Passando os 100 ms restantes do 1º prazo (e quase todo o 2º), o aviso continua visível.
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS - 1);
+      });
+      expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+
+      // Ao completar o prazo cheio da 2ª duplicação, o aviso expira.
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(result.current[0].duplicatedNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
