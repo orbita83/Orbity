@@ -308,7 +308,7 @@ export const DetalheAdicionandoTarefa: Story = {
     await userEvent.type(field, "Corrigir o simulado");
   },
 };
-export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina", render: () => <InteractiveDetails confirm /> };
+export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina (folha #499)", render: () => <InteractiveDetails confirm /> };
 
 const styles = StyleSheet.create({
   frame: { width: 390, height: 844, backgroundColor: themes.cosmic.color.surface },

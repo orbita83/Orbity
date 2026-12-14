@@ -192,7 +192,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 | **Vazio** | "Nenhuma tarefa nesta rotina" com **Adicionar tarefas**, que abre o campo na própria tela (#504) | `font.body-sm`, `color.action-subtle`, `color.border-control`, `font.label`, `space.sm` |
 | **Sucesso** | Tarefas riscadas e feedback comemorativo de avanço no Cosmos | `strike.*`, `color.action`, `radius.lg`, `font.body`, `motion.duration.short` |
 
-- **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão na lista de rotinas pela folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14) (1.4; o detalhe da rotina segue com o `ConfirmDialog`, "Excluir rotina" e "Manter rotina", até ser redesenhado), com as rotinas listadas e quantas tarefas saem junto ("5 tarefas saem junto. Dá para desfazer."), "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14), e aviso com "Desfazer" após excluir.
+- **Faça:** Permita reverter a conclusão sem perda punitiva de sequência e confirme a exclusão de rotina — tanto na lista quanto no detalhe (#499) — pela folha de confirmação do [modal](04-componentes/modal.md#confirmação-em-folha-14) (1.4), com a rotina listada e quantas tarefas saem junto ("5 tarefas saem junto. Dá para desfazer."), "Cancelar" e "Excluir" no [botão destrutivo](04-componentes/botao.md#destrutivo-14), e aviso com "Desfazer" após excluir.
 - **Evite:** Bloquear a reorganização de hábitos na rotina.
 
 ---
