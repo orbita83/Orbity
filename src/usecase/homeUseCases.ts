@@ -1,5 +1,5 @@
 import { DEFAULT_FOCUS_DURATION, FOCUS_DURATIONS } from "@/model/entities/focusDuration";
-import { computeTotalFocusedMinutes } from "@/model/entities/focusSession";
+import { computeTotalFocusedMinutes, isCycleCompleted } from "@/model/entities/focusSession";
 import type { HomeSummary } from "@/model/entities/homeSummary";
 import { createProgress } from "@/model/entities/progress";
 import { buildStreakWeek, calculateStreak } from "@/model/entities/streak";
@@ -62,6 +62,7 @@ export class HomeUseCases implements IHomeUseCases {
                   targetTitle: activeSession.targetTitle,
                   phase: activeSession.phase,
                   status: activeSession.status,
+                  cycleCompleted: isCycleCompleted(activeSession, this.clock.now()),
                 }
               : null,
           lastSession:
