@@ -6,7 +6,8 @@ import { useNewRoutineViewModel } from "../viewmodel/useNewRoutineViewModel";
 import { useRoutineDetailsViewModel } from "../viewmodel/useRoutineDetailsViewModel";
 import { useRoutinesViewModel } from "../viewmodel/useRoutinesViewModel";
 import { createDefaultCategories } from "../model/entities/category";
-import type { RoutineDetails as RoutineDetailsEntity } from "../model/entities/routine";
+import { LocalDate } from "../model/entities/localDate";
+import { buildRoutineWeek, type RoutineDetails as RoutineDetailsEntity } from "../model/entities/routine";
 import type { IRoutineUseCases } from "../usecase/iRoutineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINE_DETAILS, PROTOTYPE_ROUTINES } from "./__fixtures__/routines.fixture";
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "./new-routine-content";
@@ -159,6 +160,12 @@ export const Carregando: Story = { name: "3 · Carregando (esqueleto)", args: { 
 
 /** Rotina que a história de edição carrega pelo dublê. */
 const STORY_AT = "2026-11-16T08:00:00-03:00";
+const STORY_WEDNESDAY = LocalDate.parse("2026-11-18");
+const STORY_WEEK = buildRoutineWeek(
+  { days: [1, 2, 3, 4, 5] },
+  [LocalDate.parse("2026-11-16"), LocalDate.parse("2026-11-17")],
+  STORY_WEDNESDAY,
+);
 const STORY_DETAILS: RoutineDetailsEntity = {
   routine: {
     id: "story-routine",
@@ -187,6 +194,7 @@ const STORY_DETAILS: RoutineDetailsEntity = {
     },
     checkedToday: task.done,
   })),
+  week: STORY_WEEK,
 };
 
 /** Dublê do caso de uso: a história não grava nada nem importa a composição real. */
@@ -310,10 +318,14 @@ const InteractiveDetails = ({
     : allDone
     ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task) => ({ ...task, done: true })) }
     : PROTOTYPE_ROUTINE_DETAILS;
-  const [state, actions] = useRoutineDetailsViewModel({ ...initial, activeToday: !inactive });
+  const [state, actions] = useRoutineDetailsViewModel({ ...initial, activeToday: !inactive, week: STORY_WEEK });
   return <RoutineDetailsScreenContent {...state} {...actions} confirmDeleteVisible={confirm || state.confirmDeleteVisible} onBack={noop} onEdit={noop} onDeleted={noop} />;
 };
 export const Detalhe: Story = { name: "3.2 · Detalhe da rotina (interativa)", render: () => <InteractiveDetails /> };
+export const DetalheSemanaConcluida: Story = {
+  name: "3.2 · Semana atual concluída (#498)",
+  render: () => <InteractiveDetails allDone />,
+};
 export const DetalheCompleto: Story = { name: "3.2 · Detalhe com 100% concluído (#220)", render: () => <InteractiveDetails allDone /> };
 export const DetalheSugestaoConcluir: Story = { name: "3.2 · Sugestão de concluir rotina (#494)", render: () => <InteractiveDetails allDone /> };
 export const DetalheForaDoDia: Story = { name: "3.2 · Detalhe fora do dia (R6)", render: () => <InteractiveDetails inactive /> };

@@ -747,4 +747,64 @@ describe("useRoutineDetailsViewModel (#494, sugestão de concluir rotina)", () =
     );
     expect(inactiveResult.current[0].suggestCompleteRoutine).toBe(false);
   });
+
+  it("#498: expõe week e atualiza otimisticamente o dia de hoje em completeAll e undoAll", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1, 2, 3, 4, 5], tasks: ["Ler"] });
+    await useCases.completeOccurrence(routine.id);
+
+    setDay("2026-11-18"); // quarta
+    const originalComplete = useCases.completeOccurrence.bind(useCases);
+    const originalReopen = useCases.reopenOccurrence.bind(useCases);
+    let releaseComplete: (() => void) | undefined;
+    let releaseReopen: (() => void) | undefined;
+    jest.spyOn(useCases, "completeOccurrence").mockImplementationOnce(
+      (id) =>
+        new Promise((resolve, reject) => {
+          releaseComplete = () => {
+            originalComplete(id).then(resolve, reject);
+          };
+        }),
+    );
+    jest.spyOn(useCases, "reopenOccurrence").mockImplementationOnce(
+      (id) =>
+        new Promise((resolve, reject) => {
+          releaseReopen = () => {
+            originalReopen(id).then(resolve, reject);
+          };
+        }),
+    );
+
+    const { result } = await renderHook(() => useRoutineDetailsViewModel(routine.id, useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+    expect(result.current[0].week).toHaveLength(7);
+    expect(result.current[0].week[0].completed).toBe(true);
+    expect(result.current[0].week[2].isToday).toBe(true);
+    expect(result.current[0].week[2].completed).toBe(false);
+
+    // Atualização otimista antes de `completeOccurrence` resolver.
+    await act(async () => result.current[1].completeAll());
+    expect(releaseComplete).toBeDefined();
+    expect(result.current[0].doneToday).toBe(true);
+    expect(result.current[0].week[2].completed).toBe(true);
+
+    await act(async () => {
+      releaseComplete?.();
+    });
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    expect(result.current[0].week[2].completed).toBe(true);
+
+    // Atualização otimista antes de `reopenOccurrence` resolver.
+    await act(async () => result.current[1].undoAll());
+    expect(releaseReopen).toBeDefined();
+    expect(result.current[0].doneToday).toBe(false);
+    expect(result.current[0].week[2].completed).toBe(false);
+
+    await act(async () => {
+      releaseReopen?.();
+    });
+    await waitFor(() => expect(result.current[0].doneToday).toBe(false));
+    expect(result.current[0].week[2].completed).toBe(false);
+  });
 });

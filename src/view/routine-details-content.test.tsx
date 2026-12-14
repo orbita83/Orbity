@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ScrollView } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
+import { LocalDate } from "@/model/entities/localDate";
+import { buildRoutineWeek } from "@/model/entities/routine";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
 import { formatRoutinesCopy, ROUTINES_COPY } from "@/view/routinesCopy";
 
@@ -249,6 +251,91 @@ describe("RoutineDetailsScreenContent", () => {
         </SafeAreaProvider>,
       );
       expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
+    });
+  });
+
+  describe("#498: semana atual concluída no Detalhe da Rotina", () => {
+    it("exibe os 7 dias da semana atual com rótulos distintos, estado semântico e sem mensagem punitiva", async () => {
+      const wednesday = LocalDate.parse("2026-11-18");
+      const week = buildRoutineWeek(
+        { days: [1, 3, 5] },
+        [LocalDate.parse("2026-11-16"), LocalDate.parse("2026-11-18")],
+        wednesday,
+      );
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ week })} />
+        </SafeAreaProvider>,
+      );
+
+      expect(screen.getByRole("header", { name: ROUTINES_COPY["details.week.title"] })).toBeTruthy();
+      expect(screen.getByRole("checkbox", { name: "Segunda-feira, concluída" }).props.accessibilityState).toEqual({
+        checked: true,
+        disabled: true,
+      });
+      expect(screen.getByRole("checkbox", { name: "Terça-feira, fora dos dias da rotina" }).props.accessibilityState).toEqual({
+        checked: false,
+        disabled: true,
+      });
+      expect(screen.getByRole("checkbox", { name: "Quarta-feira, hoje, concluída" }).props.accessibilityState).toEqual({
+        checked: true,
+        disabled: true,
+      });
+      expect(screen.getByRole("checkbox", { name: "Quinta-feira, fora dos dias da rotina" }).props.accessibilityState).toEqual({
+        checked: false,
+        disabled: true,
+      });
+      expect(screen.getByRole("checkbox", { name: "Sexta-feira, programada" }).props.accessibilityState).toEqual({
+        checked: false,
+        disabled: true,
+      });
+      expect(screen.getByRole("checkbox", { name: "Sábado, fora dos dias da rotina" }).props.accessibilityState).toEqual({
+        checked: false,
+        disabled: true,
+      });
+      expect(screen.getByRole("checkbox", { name: "Domingo, fora dos dias da rotina" }).props.accessibilityState).toEqual({
+        checked: false,
+        disabled: true,
+      });
+      // Nenhum texto punitivo, indicação de falta ou "não concluída" para futuro/fora da rotina.
+      expect(screen.queryByText(/falta|perdeu|atras/i)).toBeNull();
+      expect(screen.queryByLabelText(/não concluída/i)).toBeNull();
+    });
+
+    it("diferencia hoje pendente, passado sem registro e hoje fora dos dias da rotina", async () => {
+      const wednesday = LocalDate.parse("2026-11-18");
+      const week = buildRoutineWeek({ days: [1, 3, 5] }, [], wednesday);
+      const view = await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ week })} />
+        </SafeAreaProvider>,
+      );
+
+      expect(screen.getByRole("checkbox", { name: "Segunda-feira, sem registro" }).props.accessibilityState).toEqual({
+        checked: false,
+        disabled: true,
+      });
+      expect(screen.getByRole("checkbox", { name: "Quarta-feira, hoje, pendente" }).props.accessibilityState).toEqual({
+        checked: false,
+        disabled: true,
+      });
+      expect(screen.getByRole("checkbox", { name: "Sexta-feira, programada" }).props.accessibilityState).toEqual({
+        checked: false,
+        disabled: true,
+      });
+
+      const unscheduledTodayWeek = buildRoutineWeek({ days: [1, 5] }, [], wednesday);
+      await view.rerender(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ week: unscheduledTodayWeek })} />
+        </SafeAreaProvider>,
+      );
+      expect(
+        screen.getByRole("checkbox", { name: "Quarta-feira, hoje, fora dos dias da rotina" }).props.accessibilityState,
+      ).toEqual({
+        checked: false,
+        disabled: true,
+      });
     });
   });
 

@@ -1,6 +1,6 @@
 import { createRoutineFixture } from "@/model/__fixtures__/routine.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { isRoutineActiveOn, nextActiveDay, weekdayOf } from "@/model/entities/routine";
+import { buildRoutineWeek, isRoutineActiveOn, nextActiveDay, weekdayOf } from "@/model/entities/routine";
 import { isStandaloneTask } from "@/model/entities/task";
 import { ValidationError } from "@/model/errors";
 
@@ -66,5 +66,46 @@ describe("isStandaloneTask (RN-0002)", () => {
   it("só a tarefa sem rotina é avulsa", () => {
     expect(isStandaloneTask({})).toBe(true);
     expect(isStandaloneTask({ routineId: "routine-1" })).toBe(false);
+  });
+});
+
+describe("buildRoutineWeek (#498)", () => {
+  it("monta segunda a domingo contendo today com completed, scheduled, isToday e isFuture", () => {
+    const routine = createRoutineFixture({ days: [1, 3, 5] });
+    const wednesday = LocalDate.parse("2026-11-18");
+    const week = buildRoutineWeek(
+      routine,
+      [LocalDate.parse("2026-11-16"), LocalDate.parse("2026-11-18"), LocalDate.parse("2026-11-20")],
+      wednesday,
+    );
+
+    expect(week).toHaveLength(7);
+    expect(week.map((day) => day.date.toString())).toEqual([
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+    ]);
+    expect(week.map((day) => day.weekday)).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    // Segunda e quarta concluídas; sexta é futura (não conta como concluída).
+    expect(week.map((day) => day.completed)).toEqual([true, false, true, false, false, false, false]);
+    expect(week.map((day) => day.scheduled)).toEqual([true, false, true, false, true, false, false]);
+    expect(week.map((day) => day.isToday)).toEqual([false, false, true, false, false, false, false]);
+    expect(week.map((day) => day.isFuture)).toEqual([false, false, false, true, true, true, true]);
+  });
+
+  it("quando today é domingo, a semana começa na segunda anterior e termina em today", () => {
+    const routine = createRoutineFixture({ days: [0, 6] });
+    const sunday = LocalDate.parse("2026-11-22");
+    const week = buildRoutineWeek(routine, [LocalDate.parse("2026-11-21")], sunday);
+
+    expect(week[0].date.toString()).toBe("2026-11-16");
+    expect(week[6].date.toString()).toBe("2026-11-22");
+    expect(week[6].isToday).toBe(true);
+    expect(week[5].completed).toBe(true);
+    expect(week.every((day) => !day.isFuture)).toBe(true);
   });
 });

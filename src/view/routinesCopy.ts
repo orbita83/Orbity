@@ -1,5 +1,5 @@
 import type { Category } from "@/model/entities/category";
-import type { NextActiveDay } from "@/model/entities/routine";
+import type { NextActiveDay, RoutineWeekDay } from "@/model/entities/routine";
 import type { RoutineIcon } from "../viewmodel/useRoutinesViewModel";
 import { CATEGORY_ICON_SYMBOLS, TASK_CATEGORY_SYMBOLS, getCategoryLabel, getCategorySymbol } from "./categoryCopy";
 import type { MaterialSymbolName } from "./components/MaterialSymbol";
@@ -154,6 +154,14 @@ export const ROUTINES_COPY = {
   "details.progress.a11y": "{done} de {total} concluídas, {percent}%",
   "details.loading": "Carregando a rotina…",
   "details.progress.label": "Tarefas concluídas hoje",
+  "details.week.title": "Esta semana",
+  "details.week.dayCompleted": "{day}, concluída",
+  "details.week.dayTodayCompleted": "{day}, hoje, concluída",
+  "details.week.dayTodayPending": "{day}, hoje, pendente",
+  "details.week.dayUpcoming": "{day}, programada",
+  "details.week.dayUnscheduled": "{day}, fora dos dias da rotina",
+  "details.week.dayTodayUnscheduled": "{day}, hoje, fora dos dias da rotina",
+  "details.week.dayNeutral": "{day}, sem registro",
   "details.allDone": "Rotina de hoje concluída. Mais um passo no seu cosmos.",
   "details.suggestComplete.message": "Todas as tarefas foram marcadas. Quer concluir a rotina de hoje?",
   "details.suggestComplete.action": "Concluir rotina",
@@ -183,6 +191,31 @@ const DAY_LONG = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "q
 /** Dia da semana (0 = domingo) abreviado e por extenso, para chips e leitores de tela. */
 export const weekdayShort = (day: number) => DAY_SHORT[day];
 export const weekdayLong = (day: number) => DAY_LONG[day];
+
+/** Rótulo acessível de um dia da semana atual no Detalhe da Rotina (#498). */
+export function formatRoutineWeekDayLabel(
+  day: Pick<RoutineWeekDay, "weekday" | "completed" | "scheduled" | "isToday" | "isFuture">,
+): string {
+  const longName = DAY_LONG[day.weekday];
+  const dayLabel = longName.charAt(0).toLocaleUpperCase("pt-BR") + longName.slice(1);
+  if (day.completed) {
+    return formatRoutinesCopy(day.isToday ? "details.week.dayTodayCompleted" : "details.week.dayCompleted", {
+      day: dayLabel,
+    });
+  }
+  if (!day.scheduled) {
+    return formatRoutinesCopy(day.isToday ? "details.week.dayTodayUnscheduled" : "details.week.dayUnscheduled", {
+      day: dayLabel,
+    });
+  }
+  if (day.isFuture) {
+    return formatRoutinesCopy("details.week.dayUpcoming", { day: dayLabel });
+  }
+  if (day.isToday) {
+    return formatRoutinesCopy("details.week.dayTodayPending", { day: dayLabel });
+  }
+  return formatRoutinesCopy("details.week.dayNeutral", { day: dayLabel });
+}
 
 /** Resumo dos dias ativos: "Todos os dias", "Seg a Sex" ou "Seg, Qua e Sex". */
 export function formatDays(days: readonly number[]): string {

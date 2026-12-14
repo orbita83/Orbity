@@ -156,6 +156,37 @@ export function runRoutineDataSourceContractTests(createHarness: () => Promise<R
       expect(await routines.findById(routine.id)).toEqual(routine);
     });
 
+    it("#498: listCompletedDates retorna em ordem crescente só as datas concluídas da rotina no intervalo", async () => {
+      const { routines } = await createHarness();
+      await routines.create(createRoutineFixture({ id: "routine-1" }), []);
+      await routines.create(createRoutineFixture({ id: "routine-2", title: "Inglês" }), []);
+
+      const prevSunday = LocalDate.parse("2026-11-15");
+      const wednesday = LocalDate.parse("2026-11-18");
+      const nextMonday = LocalDate.parse("2026-11-23");
+
+      await routines.completeOccurrence("routine-1", prevSunday, [], AT);
+      await routines.completeOccurrence("routine-1", wednesday, [], AT);
+      await routines.completeOccurrence("routine-1", MONDAY, [], AT);
+      await routines.completeOccurrence("routine-1", nextMonday, [], AT);
+      await routines.completeOccurrence("routine-2", TUESDAY, [], AT);
+
+      const dates = await routines.listCompletedDates(
+        "routine-1",
+        LocalDate.parse("2026-11-16"),
+        LocalDate.parse("2026-11-22"),
+      );
+      expect(dates.map(String)).toEqual(["2026-11-16", "2026-11-18"]);
+
+      await routines.reopenOccurrence("routine-1", MONDAY);
+      const afterReopen = await routines.listCompletedDates(
+        "routine-1",
+        LocalDate.parse("2026-11-16"),
+        LocalDate.parse("2026-11-22"),
+      );
+      expect(afterReopen.map(String)).toEqual(["2026-11-18"]);
+    });
+
     it("#497: fixa e desafixa uma rotina ativa, preserva pinned ao editar e ignora excluídas", async () => {
       const { routines } = await createHarness();
       const routine = createRoutineFixture();

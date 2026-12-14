@@ -2,7 +2,7 @@ import type { DatabaseProvider } from "@/infra/database/databaseProvider";
 import type { SqlStatement } from "@/infra/database/iSqlExecutor";
 import { toDataSourceError } from "@/infra/database/persistenceError";
 import { insertTaskStatement, updateTaskStatement } from "@/infra/datasources/sqliteTaskDataSource";
-import type { LocalDate } from "@/model/entities/localDate";
+import { LocalDate } from "@/model/entities/localDate";
 import { isWeekday, type Routine, type Weekday } from "@/model/entities/routine";
 import type { Task } from "@/model/entities/task";
 import type { IRoutineDataSource, RoutineTaskChanges } from "@/model/datasources/iRoutineDataSource";
@@ -178,6 +178,19 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
         [date.toString()],
       );
       return rows.map((row) => row.routine_id);
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
+  async listCompletedDates(routineId: string, from: LocalDate, to: LocalDate): Promise<LocalDate[]> {
+    try {
+      const executor = await this.db.get();
+      const rows = await executor.all<{ local_date: string }>(
+        "SELECT local_date FROM routine_occurrences WHERE routine_id = ? AND local_date >= ? AND local_date <= ? ORDER BY local_date ASC",
+        [routineId, from.toString(), to.toString()],
+      );
+      return rows.map((row) => LocalDate.parse(row.local_date));
     } catch (error) {
       throw toDataSourceError(error);
     }
