@@ -1008,4 +1008,75 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     expect(result.current[0].visibleRoutines.find((item) => item.id === second.id)?.pinned).toBe(false);
   });
+
+  it("#497: fixar uma rotina com reabertura pendente não descarta erro nem reconciliação da reabertura", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    await useCases.completeOccurrence(routine.id);
+
+    let rejectReopen: ((error: Error) => void) | undefined;
+    jest.spyOn(useCases, "reopenOccurrence").mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectReopen = reject;
+        }),
+    );
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]));
+
+    // Inicia reabertura (fica pendente) e fixa a mesma rotina enquanto a reabertura ainda não respondeu.
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await waitFor(() => expect(rejectReopen).toBeDefined());
+    expect(ids(result.current[0].visibleRoutines)).toEqual([routine.id]);
+
+    await act(async () => result.current[1].togglePinned(routine.id));
+    await waitFor(() => expect((result.current[0].visibleRoutines[0] ?? result.current[0].completedRoutines[0])?.pinned).toBe(true));
+
+    // A reabertura falha: o erro e a volta ao grupo Concluídas não podem ser descartados pela ação de fixar.
+    await act(async () => {
+      rejectReopen?.(new DataSourceError());
+    });
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines).toEqual([]);
+    expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]);
+    expect(result.current[0].completedRoutines[0].pinned).toBe(true);
+  });
+
+  it("#497: togglePinSelected aguarda todas as gravações do lote antes de reconciliar falha parcial", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const originalSetPinned = useCases.setPinned.bind(useCases);
+
+    let finishSecond: (() => void) | undefined;
+    jest.spyOn(useCases, "setPinned").mockImplementation((id, pinned) => {
+      if (id === first.id) {
+        return Promise.reject(new DataSourceError());
+      }
+      return new Promise((resolve, reject) => {
+        finishSecond = () => {
+          originalSetPinned(id, pinned).then(resolve, reject);
+        };
+      });
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(2));
+
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(finishSecond).toBeDefined());
+
+    // Enquanto a 2ª gravação ainda está em andamento, a reconciliação da falha da 1ª não disparou antes da hora.
+    expect(result.current[0].errorKey).toBeNull();
+
+    await act(async () => {
+      finishSecond?.();
+    });
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines.find((item) => item.id === first.id)?.pinned).toBe(false);
+    expect(result.current[0].visibleRoutines.find((item) => item.id === second.id)?.pinned).toBe(true);
+  });
 });

@@ -380,6 +380,12 @@ describe("RoutinesScreenContent", () => {
         <RoutinesScreenContent {...props} selectionMode selectedIds={["ing", "leitura"]} allSelectedPinned={false} />
       </SafeAreaProvider>,
     );
+    expect(
+      screen.getByRole("checkbox", { name: "Selecionar rotina Inglês, Fixada" }).props.accessibilityState.checked,
+    ).toBe(true);
+    expect(
+      screen.getByRole("checkbox", { name: "Selecionar rotina Leitura antes de dormir" }).props.accessibilityState.checked,
+    ).toBe(true);
     await fireEvent.press(screen.getByRole("button", { name: "Fixar 2 rotinas" }));
     expect(props.togglePinSelected).toHaveBeenCalledTimes(1);
 

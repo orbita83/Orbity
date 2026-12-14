@@ -414,7 +414,7 @@ export const useRoutinesViewModel = (
         current.map((routine) => (routine.id === id ? { ...routine, pinned: nextPinned } : routine)),
       );
       if (isPrototypeMode) return;
-      runAction(() => useCases.setPinned(id, nextPinned), id);
+      runAction(() => useCases.setPinned(id, nextPinned), `pin:${id}`);
     },
     [isPrototypeMode, routines, runAction, useCases],
   );
@@ -424,6 +424,7 @@ export const useRoutinesViewModel = (
       const index = routines.findIndex((routine) => routine.id === id);
       if (index < 0) return;
       bumpRoutineAction(id);
+      bumpRoutineAction(`pin:${id}`);
       setInactiveNotice(null);
       setLastDeleted([{ item: routines[index], index }]);
       setRoutines(routines.filter((routine) => routine.id !== id));
@@ -566,11 +567,21 @@ export const useRoutinesViewModel = (
     );
     if (isPrototypeMode) return;
     if (targets.length === 1) {
-      runAction(() => useCases.setPinned(targets[0].id, nextPinned), targets[0].id);
+      runAction(() => useCases.setPinned(targets[0].id, nextPinned), `pin:${targets[0].id}`);
       return;
     }
-    for (const target of targets) bumpRoutineAction(target.id);
-    runAction(() => Promise.all(targets.map((target) => useCases.setPinned(target.id, nextPinned))));
+    for (const target of targets) bumpRoutineAction(`pin:${target.id}`);
+    runAction(async () => {
+      const results = await Promise.allSettled(
+        targets.map((target) => useCases.setPinned(target.id, nextPinned)),
+      );
+      const firstRejected = results.find(
+        (result): result is PromiseRejectedResult => result.status === "rejected",
+      );
+      if (firstRejected) {
+        throw firstRejected.reason;
+      }
+    });
   }, [bumpRoutineAction, isPrototypeMode, routines, runAction, selectedIds, useCases]);
 
   const requestDelete = useCallback(
@@ -601,7 +612,10 @@ export const useRoutinesViewModel = (
     if (deletedEntries.length === 0) return;
     setInactiveNotice(null);
     setLastDeleted(deletedEntries);
-    for (const id of ids) bumpRoutineAction(id);
+    for (const id of ids) {
+      bumpRoutineAction(id);
+      bumpRoutineAction(`pin:${id}`);
+    }
     setRoutines((current) => current.filter((routine) => !ids.includes(routine.id)));
     if (isPrototypeMode) return;
     runAction(() => Promise.all(ids.map((id) => useCases.deleteRoutine(id))));

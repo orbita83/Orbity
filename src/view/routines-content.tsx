@@ -161,10 +161,11 @@ const RoutineCard = ({
   );
 
   if (selectionMode) {
+    const selectionLabel = formatRoutinesCopy("selection.item", { name: routine.title });
     return (
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityLabel={formatRoutinesCopy("selection.item", { name: routine.title })}
+        accessibilityLabel={routine.pinned ? `${selectionLabel}, ${ROUTINES_COPY["card.pinned"]}` : selectionLabel}
         accessibilityState={{ checked: selected }}
         aria-checked={selected}
         onPress={onToggleSelected}
