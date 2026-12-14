@@ -864,6 +864,30 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     expect(result.current[0].visibleRoutines).toMatchObject([{ id: routine.id, doneToday: false }]);
   });
 
+  it("#503: durante Tentar novamente, a releitura fica em andamento e o erro continua até o resultado", async () => {
+    const { useCases } = createUseCases();
+    const list = jest.spyOn(useCases, "listRoutines").mockRejectedValueOnce(new DataSourceError());
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+    expect(result.current[0].reloading).toBe(false);
+
+    let finish: (routines: Awaited<ReturnType<typeof useCases.listRoutines>>) => void = () => undefined;
+    list.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    let retry: Promise<void> = Promise.resolve();
+    await act(async () => {
+      retry = result.current[1].reload();
+    });
+    expect(result.current[0].reloading).toBe(true);
+    expect(result.current[0].errorKey).toBe("error.load");
+
+    await act(async () => {
+      finish([]);
+      await retry;
+    });
+    expect(result.current[0].reloading).toBe(false);
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
   it("tocar no filtro já escolhido não tira a concluída do lugar", async () => {
     const { result } = await renderHook(() => useRoutinesViewModel(ALL));
     await act(async () => result.current[1].toggleDoneToday("ing"));
