@@ -5,6 +5,7 @@ import { ACHIEVEMENTS_COPY } from "@/view/achievementsCopy";
 import {
   AchievementToast,
   DISMISS_DRAG,
+  createUpwardDrag,
   isUpwardDrag,
   shouldDismissOnRelease,
 } from "@/view/components/AchievementToast";
@@ -53,6 +54,48 @@ describe("AchievementToast", () => {
     expect(isUpwardDrag(2, -10)).toBe(true);
     expect(shouldDismissOnRelease(-(DISMISS_DRAG - 1))).toBe(false);
     expect(shouldDismissOnRelease(-DISMISS_DRAG)).toBe(true);
+  });
+
+  it("#539: um botão visível dispensa o aviso sem abrir Conquistas (MOB-6, ACE-9)", async () => {
+    const onPress = jest.fn();
+    const onDismiss = jest.fn();
+    await render(
+      <AchievementToast
+        achievement={byId("tasks-10")}
+        queued={0}
+        leaving={false}
+        reduceMotion
+        onPress={onPress}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole("button", { name: ACHIEVEMENTS_COPY["toast.dismiss"] }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("#539: sem onDismiss, o aviso não mostra o botão de dispensar", async () => {
+    await render(
+      <AchievementToast achievement={byId("tasks-10")} queued={0} leaving={false} reduceMotion onPress={jest.fn()} />,
+    );
+
+    expect(screen.queryByRole("button", { name: ACHIEVEMENTS_COPY["toast.dismiss"] })).toBeNull();
+  });
+
+  it("#539: o trecho que fez o gesto assumir conta no arrasto, porque o PanResponder zera o dy ao assumir", () => {
+    const upward = createUpwardDrag();
+    // O dedo sobe 8 dp e o gesto assume; a partir daí o PanResponder mede o dy do zero.
+    upward.capture(-8);
+    // Mais 16 dp depois de assumir: o arrasto total chega a 24 dp e dispensa.
+    expect(upward.distance(-16)).toBe(-DISMISS_DRAG);
+    expect(shouldDismissOnRelease(upward.distance(-16))).toBe(true);
+    expect(shouldDismissOnRelease(-16)).toBe(false);
+
+    // Cada gesto começa do zero.
+    upward.reset();
+    expect(upward.distance(-16)).toBe(-16);
+    expect(shouldDismissOnRelease(upward.distance(-16))).toBe(false);
   });
 
 

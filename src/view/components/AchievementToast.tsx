@@ -18,6 +18,7 @@ import { planetImages } from "../planetImages";
 import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
 import { AchievementBadge } from "./AchievementBadge";
 import { CoinIcon } from "./CoinIcon";
+import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
 const [x1, y1, x2, y2] = theme.motion.easingStandard;
@@ -34,6 +35,23 @@ export const isUpwardDrag = (dx: number, dy: number): boolean => dy < -DRAG_SLOP
 /** Ao soltar, dispensa se o aviso subiu pelo menos `DISMISS_DRAG`. */
 export const shouldDismissOnRelease = (dy: number): boolean => dy <= -DISMISS_DRAG;
 
+/**
+ * Distância do arrasto desde o toque. O `PanResponder` zera `dy` quando assume o gesto, então o trecho que
+ * fez o gesto assumir é guardado e somado ao resto do arrasto; `reset` limpa para o próximo gesto (#539).
+ */
+export const createUpwardDrag = () => {
+  let captured = 0;
+  return {
+    capture: (dy: number) => {
+      captured = dy;
+    },
+    distance: (dy: number) => captured + dy,
+    reset: () => {
+      captured = 0;
+    },
+  };
+};
+
 export type AchievementToastProps = {
   achievement?: AchievementDefinition;
   planet?: UnlockedWorldEvent;
@@ -43,7 +61,7 @@ export type AchievementToastProps = {
   reduceMotion: boolean;
   onPress: () => void;
   /**
-   * Dispensa sem abrir nada: arrastar para cima ou a ação "Dispensar aviso" do leitor de tela. O aviso
+   * Dispensa sem abrir nada: o botão de fechar, arrastar para cima ou a ação "Dispensar aviso". O aviso
    * fica no topo e pode cobrir o cabeçalho da tela, então o estudante precisa tirá-lo da frente (#539).
    */
   onDismiss?: () => void;
@@ -53,7 +71,7 @@ export type AchievementToastProps = {
  * Toast global de conquista ou planeta desbloqueado (toast-conquista.md): cartão escuro que desliza
  * do topo, com a medalha ou imagem circular do planeta, título, nome e recompensa em poeira estelar. Com
  * movimento reduzido, só aparece e some (opacidade). É anunciado de forma educada pelo leitor de tela.
- * Arrastar para cima dispensa o aviso, que assim não prende o cabeçalho da tela (#539).
+ * O botão de fechar e o arrasto para cima dispensam o aviso, que assim não prende o cabeçalho da tela (#539).
  */
 export const AchievementToast = ({
   achievement,
@@ -66,21 +84,32 @@ export const AchievementToast = ({
 }: AchievementToastProps) => {
   const [progress] = useState(() => new Animated.Value(0));
   const [drag] = useState(() => new Animated.Value(0));
+  const [upward] = useState(createUpwardDrag);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, gesture) => Boolean(onDismiss) && isUpwardDrag(gesture.dx, gesture.dy),
-        onPanResponderMove: (_, gesture) => drag.setValue(Math.min(0, gesture.dy)),
+        onMoveShouldSetPanResponderCapture: (_, gesture) => {
+          if (!onDismiss || !isUpwardDrag(gesture.dx, gesture.dy)) return false;
+          upward.capture(gesture.dy);
+          return true;
+        },
+        onPanResponderGrant: () => drag.setValue(Math.min(0, upward.distance(0))),
+        onPanResponderMove: (_, gesture) => drag.setValue(Math.min(0, upward.distance(gesture.dy))),
         onPanResponderRelease: (_, gesture) => {
-          if (shouldDismissOnRelease(gesture.dy)) {
+          const distance = upward.distance(gesture.dy);
+          upward.reset();
+          if (shouldDismissOnRelease(distance)) {
             onDismiss?.();
             return;
           }
           drag.setValue(0);
         },
-        onPanResponderTerminate: () => drag.setValue(0),
+        onPanResponderTerminate: () => {
+          upward.reset();
+          drag.setValue(0);
+        },
       }),
-    [drag, onDismiss],
+    [drag, onDismiss, upward],
   );
   const itemKey = planet ? planet.world.id : achievement?.id ?? "";
 
@@ -127,53 +156,66 @@ export const AchievementToast = ({
       {...panResponder.panHandlers}
       style={[styles.motion, { opacity: progress, transform: [{ translateY }] }]}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLiveRegion="polite"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityActions={onDismiss ? [{ name: "dismiss", label: ACHIEVEMENTS_COPY["toast.dismiss"] }] : undefined}
-        onAccessibilityAction={onAccessibilityAction}
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.toast,
-          pressed && styles.pressed,
-          pressed && !reduceMotion && styles.pressedScale,
-        ]}
-      >
-        {planet ? (
-          <Image
-            accessible={false}
-            source={planetImages[planet.world.id]}
-            resizeMode="contain"
-            style={styles.planetImage}
-          />
-        ) : (
-          <AchievementBadge
-            icon={ACHIEVEMENT_ICON_SYMBOLS[achievement!.icon]}
-            unlocked
-            size={theme.target.minSize}
-          />
-        )}
-        <View style={styles.text}>
-          <Text allowFontScaling style={styles.heading}>
-            {heading}
-          </Text>
-          <Text allowFontScaling style={styles.title}>
-            {title}
-          </Text>
-          <View style={styles.reward}>
-            <CoinIcon size="badge" />
-            <Text allowFontScaling style={styles.rewardLabel}>
-              {rewardText}
+      <View style={[styles.toast, !onDismiss && styles.toastEnd]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityActions={onDismiss ? [{ name: "dismiss", label: ACHIEVEMENTS_COPY["toast.dismiss"] }] : undefined}
+          onAccessibilityAction={onAccessibilityAction}
+          onPress={onPress}
+          style={({ pressed }) => [
+            styles.main,
+            pressed && styles.pressed,
+            pressed && !reduceMotion && styles.pressedScale,
+          ]}
+        >
+          {planet ? (
+            <Image
+              accessible={false}
+              source={planetImages[planet.world.id]}
+              resizeMode="contain"
+              style={styles.planetImage}
+            />
+          ) : (
+            <AchievementBadge
+              icon={ACHIEVEMENT_ICON_SYMBOLS[achievement!.icon]}
+              unlocked
+              size={theme.target.minSize}
+            />
+          )}
+          <View style={styles.text}>
+            <Text allowFontScaling style={styles.heading}>
+              {heading}
             </Text>
+            <Text allowFontScaling style={styles.title}>
+              {title}
+            </Text>
+            <View style={styles.reward}>
+              <CoinIcon size="badge" />
+              <Text allowFontScaling style={styles.rewardLabel}>
+                {rewardText}
+              </Text>
+            </View>
           </View>
-        </View>
-        {queued > 0 ? (
-          <Text allowFontScaling style={styles.queue}>
-            {formatAchievementsCopy("toast.queue", { count: queued })}
-          </Text>
+          {queued > 0 ? (
+            <Text allowFontScaling style={styles.queue}>
+              {formatAchievementsCopy("toast.queue", { count: queued })}
+            </Text>
+          ) : null}
+        </Pressable>
+        {onDismiss ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ACHIEVEMENTS_COPY["toast.dismiss"]}
+            onPress={onDismiss}
+            hitSlop={theme.primitive["space-4"]}
+            style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+          >
+            <MaterialSymbol name="close" color={theme.color["on-surface-variant"]} size={theme.space.md} />
+          </Pressable>
         ) : null}
-      </Pressable>
+      </View>
     </Animated.View>
   );
 };
@@ -184,15 +226,28 @@ const styles = StyleSheet.create({
     minHeight: theme.target.minSize,
     flexDirection: "row",
     alignItems: "center",
-    gap: theme.space.md,
-    paddingVertical: theme.space.sm,
-    paddingLeft: theme.space.sm,
-    paddingRight: theme.space.md,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.sheet,
     backgroundColor: theme.color["surface-variant"],
     boxShadow: theme.shadow.modal,
+  },
+  /** Sem o botão de fechar, o conteúdo ganha o respiro à direita. */
+  toastEnd: { paddingRight: theme.space.md },
+  main: {
+    flex: 1,
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.md,
+    paddingVertical: theme.space.sm,
+    paddingLeft: theme.space.sm,
+  },
+  close: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    alignItems: "center",
+    justifyContent: "center",
   },
   pressed: { opacity: theme.motion.opacityPressed },
   pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },

@@ -14,7 +14,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Toast de conquista desbloqueada (toast-conquista.md): desliza do topo, fica 4 s e sai; vários entram em fila. Tocar abre a tela Conquistas; arrastar para cima dispensa.",
+          "Toast de conquista desbloqueada (toast-conquista.md): desliza do topo, fica 4 s e sai; vários entram em fila. Tocar abre a tela Conquistas; o botão de fechar ou arrastar para cima dispensa.",
       },
     },
   },
