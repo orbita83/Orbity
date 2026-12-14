@@ -4,7 +4,7 @@ import type { FocusWorld } from "../../viewmodel/useCosmosViewModel";
 import { planetImages } from "../planetImages";
 import PlanetScene from "../planets/planet-scene";
 
-const SCENE_BOOT_TIMEOUT_MS = 6000;
+const SLOW_BOOT_WARNING_MS = 6000;
 
 type FocusWorldPlanetProps = {
   world: FocusWorld;
@@ -30,16 +30,17 @@ const FocusWorldScene = ({
     worldIdRef.current = world.id;
   }, [world.id]);
 
+  // Boot lento não é falha: em aparelho de entrada a WebView leva alguns segundos para gerar as texturas.
+  // O poster cobre a espera e a cena é revelada quando ficar pronta; só erro real descarta o 3D (#551).
   useEffect(() => {
     if (failed || ready) return;
     const timer = setTimeout(() => {
       if (__DEV__) {
-        console.warn("[FocusWorldPlanet] Fallback 2D após timeout de inicialização 3D.", {
+        console.warn("[FocusWorldPlanet] Inicialização 3D lenta; poster 2D mantido até a cena ficar pronta.", {
           worldId: worldIdRef.current,
         });
       }
-      setFailed(true);
-    }, SCENE_BOOT_TIMEOUT_MS);
+    }, SLOW_BOOT_WARNING_MS);
     return () => clearTimeout(timer);
   }, [failed, ready]);
 
