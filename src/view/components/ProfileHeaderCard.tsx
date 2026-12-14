@@ -7,7 +7,7 @@ import { useReduceMotion } from "../theme/useReduceMotion";
 
 export type ProfileHeaderCardProps = {
   readonly name?: string;
-  /** Linha abaixo do nome, como "Explorando Observatório de Índigo". Sem ela, só o nome aparece. */
+  /** Linha opcional abaixo do nome. Sem ela, só o nome aparece. */
   readonly subtitle?: string;
   readonly loading?: boolean;
   readonly onEditPress?: () => void;
@@ -21,8 +21,8 @@ export const EMPTY_NAME_PROMPT = "Seu nome";
 export const EDIT_LABEL = "Editar";
 
 /**
- * Cartão de identificação do Perfil (#379): avatar com a inicial, nome, o planeta que o estudante explora
- * e o "Editar" visível. O cartão inteiro é o alvo de editar o nome. O nome quebra linha em vez de ser
+ * Cartão de identificação do Perfil (#379): avatar com a inicial, nome e o "Editar" visível
+ * (com subtítulo opcional quando fornecido). O cartão inteiro é o alvo de editar o nome. O nome quebra linha em vez de ser
  * cortado com o texto ampliado (#418), e o toque não encolhe o cartão com o movimento reduzido (#423).
  */
 export const ProfileHeaderCard = ({
