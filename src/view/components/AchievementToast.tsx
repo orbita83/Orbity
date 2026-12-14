@@ -209,7 +209,6 @@ export const AchievementToast = ({
             accessibilityRole="button"
             accessibilityLabel={ACHIEVEMENTS_COPY["toast.dismiss"]}
             onPress={onDismiss}
-            hitSlop={theme.primitive["space-4"]}
             style={({ pressed }) => [styles.close, pressed && styles.pressed]}
           >
             <MaterialSymbol name="close" color={theme.color["on-surface-variant"]} size={theme.space.md} />
@@ -226,6 +225,8 @@ const styles = StyleSheet.create({
     minHeight: theme.target.minSize,
     flexDirection: "row",
     alignItems: "center",
+    // Separa o botão principal do de fechar: alvos vizinhos ficam a pelo menos 8 dp (#539).
+    gap: theme.space.sm,
     borderRadius: theme.radius.md,
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.sheet,

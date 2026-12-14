@@ -24,7 +24,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 5. Nome da conquista em `font.card-title` e `color.on-surface`, sem limite de linhas.
 6. Recompensa (1.4): [moeda](moeda.md) `coin.size.badge` e "N de poeira estelar para coletar" em `font.caption` com `color.on-surface-variant`. A poeira estelar só entra no saldo quando o estudante coleta na tela Conquistas.
 7. Fila (opcional): "+N na fila" em `font.caption` com `cosmicColors.inactive`.
-8. Dispensar: botão com o ícone `close` (`space.md`, `color.on-surface-variant`) na borda direita, alvo de `target.min-size`, com o nome "Dispensar aviso". Sem ele, o conteúdo tem respiro `space.md` à direita (#539).
+8. Dispensar: botão com o ícone `close` (`space.md`, `color.on-surface-variant`) na borda direita, alvo de `target.min-size` sem área extra de toque, separado do resto do aviso por `space.sm`, com o nome "Dispensar aviso". Sem ele, o conteúdo tem respiro `space.md` à direita (#539).
 
 ## Variantes
 
