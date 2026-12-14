@@ -363,26 +363,28 @@ export const useTasksViewModel = (
           }
         } catch (caught) {
           // A conclusão grava a tarefa antes do registro do dia: se só o registro falhar, a tarefa já está
-          // concluída no banco. A tela mostra o valor salvo, relido aqui; sem leitura, volta ao de antes.
-          const persisted =
+          // concluída no banco. A tela mostra a tarefa salva (marcação e `updatedAt`, que ordena as concluídas),
+          // relida aqui; sem leitura, volta à marcação de antes.
+          const recovered =
             target && mountedRef.current
-              ? await useCases
-                  .getTask(id)
-                  .then((task) => task.completed)
-                  .catch(() => target.completed)
-              : undefined;
+              ? await useCases.getTask(id).then(toTaskListItem).catch(() => null)
+              : null;
           if (mountedRef.current) {
-            if (target && persisted !== undefined) {
-              const saved = persisted !== target.completed;
+            if (target) {
+              const saved = recovered !== null && recovered.completed !== target.completed;
               // Volta ao grupo de antes: reabrir uma concluída que falha não a leva para a lista principal.
-              if (visit === visitRef.current) rememberCompletion(id, saved ? persisted : wasJustCompleted);
-              const revert = (task: TaskListItem) => (task.id === id ? { ...task, completed: persisted } : task);
+              if (visit === visitRef.current) rememberCompletion(id, saved ? recovered.completed : wasJustCompleted);
+              const revert = (task: TaskListItem) =>
+                task.id === id ? (recovered ?? { ...task, completed: target.completed }) : task;
               setItems((current) => current.map(revert));
               // Excluída enquanto gravava: o "Desfazer" devolve o valor salvo, não o otimista.
               const pending = pendingDeletionRef.current;
               if (pending) pending.items = pending.items.map(revert);
             }
-            setErrorKey(resolveErrorKey(caught, "error.save"));
+            // Uma releitura que falhou enquanto esta recuperação esperava fica com o aviso dela, que oferece a
+            // nova tentativa: o toque limpou o aviso anterior, então um `error.load` aqui é mais recente.
+            const saveError = resolveErrorKey(caught, "error.save");
+            setErrorKey((current) => (current === "error.load" ? current : saveError));
           }
         } finally {
           pendingTogglesRef.current.delete(id);
