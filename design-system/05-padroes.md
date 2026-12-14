@@ -9,7 +9,7 @@
 - **Passos:**
   1. A splash nativa fica na tela até o app saber se a apresentação deve aparecer (com prazo, para nunca bloquear o acesso). Em seguida, a splash interna exibe o planeta, a marca **Orbity**, o slogan e três pontos pulsando; avança automaticamente para o passo 1 após cerca de 1 s ou imediatamente por toque em "Continuar". Com o leitor de tela ligado, não avança sozinha: espera o toque em "Continuar" (WCAG 2.2.1).
   2. Carrossel apresenta recursos; estudante avança com "Próximo" ou sai via "Pular". Ao trocar de passo, o foco do leitor de tela vai para o título do passo novo, que anuncia a posição ("Passo 2 de 4: …").
-  3. Fim do fluxo direciona para **1. Tela Inicial**.
+  3. Fim do fluxo direciona para **1. Tela Inicial**. "Pular" e "Começar" registram que a apresentação foi vista; se o registro falhar ou não responder em cerca de 3 s, a saída segue mesmo assim, e o registro continua em segundo plano (#354).
   4. **Rever a apresentação:** "Como funciona?", em Configurações (F10), reabre o carrossel no passo 1, sem a splash. Concluir ou pular volta a Configurações, não à Tela Inicial.
 - **Estados:**
 
