@@ -110,7 +110,7 @@ const anchorOf = (event?: GestureResponderEvent): OptionsMenuAnchor | null => {
 
 /**
  * Card da rotina (protótipo 3 e 3.5): abrir pelo card e concluir o dia pelo círculo, em toques separados;
- * o toque longo seleciona e o "•••" abre Editar e Excluir. Fora dos dias da rotina, o círculo fica
+ * o toque longo seleciona e o "•••" abre Editar, Fixar e Excluir. Fora dos dias da rotina, o círculo fica
  * desabilitado e o motivo aparece em texto (rotinas.md, R6).
  */
 const RoutineCard = ({
@@ -136,7 +136,17 @@ const RoutineCard = ({
     inactive || (routine.doneToday && routine.nextActiveDay !== undefined)
       ? formatRoutineReturn(routine.nextActiveDay)
       : null;
-  const openDetail = returnText ? `${detail}, ${returnText}` : detail;
+  const openDetail = [routine.pinned ? ROUTINES_COPY["card.pinned"] : null, detail, returnText].filter(Boolean).join(", ");
+  const pinBadge = routine.pinned ? (
+    <View
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.pin}
+    >
+      <MaterialSymbol name="push_pin" filled color={theme.color["on-surface-variant"]} size={theme.space.md} />
+    </View>
+  ) : null;
   const body = (
     <>
       <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
@@ -159,10 +169,11 @@ const RoutineCard = ({
   );
 
   if (selectionMode) {
+    const selectionLabel = formatRoutinesCopy("selection.item", { name: routine.title });
     return (
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityLabel={formatRoutinesCopy("selection.item", { name: routine.title })}
+        accessibilityLabel={routine.pinned ? `${selectionLabel}, ${ROUTINES_COPY["card.pinned"]}` : selectionLabel}
         accessibilityState={{ checked: selected }}
         aria-checked={selected}
         onPress={onToggleSelected}
@@ -171,6 +182,7 @@ const RoutineCard = ({
         <SelectedCardSurface selected={selected} />
         <SelectionMark selected={selected} popKey={selectionKey} />
         <View style={styles.cardMain}>{body}</View>
+        {pinBadge}
       </Pressable>
     );
   }
@@ -200,6 +212,7 @@ const RoutineCard = ({
       >
         {body}
       </Pressable>
+      {pinBadge}
       <CheckCircle
         checked={routine.doneToday}
         onToggle={onToggle}
@@ -244,10 +257,13 @@ export const RoutinesScreenContent = ({
   toggleCompletedGroup,
   reload,
   toggleDoneToday,
+  togglePinned,
+  togglePinSelected,
   duplicateRoutine,
   undoDelete,
   selectionMode,
   selectedIds,
+  allSelectedPinned,
   pendingDelete,
   startSelection,
   toggleSelected,
@@ -343,7 +359,7 @@ export const RoutinesScreenContent = ({
         renderItem={renderRow}
         ItemSeparatorComponent={ListSeparator}
         // Alternar o grupo ou a seleção redesenha as linhas já montadas.
-        extraData={`${selectionKey}|${completedExpanded}|${filter}`}
+        extraData={`${selectionKey}|${completedExpanded}|${filter}|${allSelectedPinned}`}
         initialNumToRender={8}
         windowSize={7}
         // Com o teclado da busca aberto, o primeiro toque já abre ou conclui a rotina (#468).
@@ -424,6 +440,21 @@ export const RoutinesScreenContent = ({
           accessibilityLabel={ROUTINES_COPY["selection.actions"]}
           actions={[
             {
+              id: "pin",
+              label: allSelectedPinned ? ROUTINES_COPY["menu.unpin"] : ROUTINES_COPY["menu.pin"],
+              accessibilityLabel: allSelectedPinned
+                ? selectedCount === 1
+                  ? ROUTINES_COPY["selection.unpin.one"]
+                  : formatRoutinesCopy("selection.unpin.other", { n: selectedCount })
+                : selectedCount === 1
+                  ? ROUTINES_COPY["selection.pin.one"]
+                  : formatRoutinesCopy("selection.pin.other", { n: selectedCount }),
+              icon: "push_pin",
+              variant: "tonal",
+              onPress: togglePinSelected,
+              disabled: selectedCount === 0,
+            },
+            {
               id: "delete",
               label: ROUTINES_COPY["selection.deleteLabel"],
               accessibilityLabel:
@@ -452,6 +483,12 @@ export const RoutinesScreenContent = ({
                   label: ROUTINES_COPY["menu.duplicate"],
                   icon: "content_copy",
                   onPress: () => duplicateRoutine?.(menuRoutine.id),
+                },
+                {
+                  id: "pin",
+                  label: menuRoutine.pinned ? ROUTINES_COPY["menu.unpin"] : ROUTINES_COPY["menu.pin"],
+                  icon: "push_pin",
+                  onPress: () => togglePinned(menuRoutine.id),
                 },
                 {
                   id: "delete",
@@ -579,6 +616,7 @@ const styles = StyleSheet.create({
   cardSelected: { borderColor: theme.color.action, borderWidth: theme.focus.ringWidth },
   cardHolding: { borderColor: theme.color.action },
   holdFill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  pin: { justifyContent: "center", minHeight: theme.target.minSize },
   optionsButton: {
     alignItems: "center",
     justifyContent: "center",

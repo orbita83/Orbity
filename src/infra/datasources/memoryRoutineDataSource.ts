@@ -61,6 +61,14 @@ export class MemoryRoutineDataSource implements IRoutineDataSource {
     }
   }
 
+  async setPinned(id: string, pinned: boolean, updatedAt: string): Promise<void> {
+    const entry = this.routines.get(id);
+    if (!entry || entry.deletedAt !== null) {
+      return;
+    }
+    this.routines.set(id, { ...entry, routine: Object.freeze({ ...entry.routine, pinned, updatedAt }) });
+  }
+
   async markDeleted(id: string, deletedAt: string): Promise<void> {
     const entry = this.routines.get(id);
     if (entry && entry.deletedAt === null) {

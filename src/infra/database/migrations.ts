@@ -264,4 +264,13 @@ FROM daily_activity`,
       },
     ],
   },
+  {
+    // Issue #497: fixar rotinas no topo de cada grupo da lista, como em Tarefas.
+    version: 12,
+    statements: [
+      {
+        sql: `ALTER TABLE routines ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1))`,
+      },
+    ],
+  },
 ];

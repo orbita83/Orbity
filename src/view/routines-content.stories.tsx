@@ -37,12 +37,15 @@ const baseArgs: RoutinesScreenContentProps = {
   selectFilter: fn(),
   toggleCompletedGroup: fn(),
   toggleDoneToday: fn(),
+  togglePinned: fn(),
+  togglePinSelected: fn(),
   duplicateRoutine: fn(),
   deleteRoutine: fn(),
   undoDelete: fn(),
   dismissDeleted: fn(),
   selectionMode: false,
   selectedIds: [],
+  allSelectedPinned: false,
   pendingDelete: null,
   startSelection: fn(),
   toggleSelected: fn(),
@@ -103,11 +106,38 @@ export const ForaDoDia: Story = {
   args: {
     visibleRoutines: [
       ...PROTOTYPE_ROUTINES.slice(1),
-      { id: "sem-tarefas", title: "Alongamento rápido", icon: "general", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false },
+      { id: "sem-tarefas", title: "Alongamento rápido", icon: "general", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false, pinned: false },
     ],
     otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE],
     routineCount: 5,
     totalCount: 4,
+  },
+};
+/** #497: rotinas fixadas aparecem no topo de cada grupo com o alfinete no card e Fixar/Desafixar na seleção. */
+export const FixadasNoTopo: Story = {
+  name: "3 · Rotinas fixadas no topo (#497)",
+  args: {
+    visibleRoutines: [
+      { ...PROTOTYPE_ROUTINES[2], pinned: true },
+      PROTOTYPE_ROUTINES[1],
+    ],
+    otherDaysRoutines: [{ ...PROTOTYPE_INACTIVE_ROUTINE, pinned: true }],
+    completedRoutines: [{ ...PROTOTYPE_ROUTINES[0], pinned: true }],
+    completedExpanded: true,
+    routineCount: 4,
+    totalCount: 3,
+  },
+};
+export const SelecaoComFixar: Story = {
+  name: "3.5 · Seleção múltipla com Fixar (#497)",
+  args: {
+    visibleRoutines: [
+      { ...PROTOTYPE_ROUTINES[2], pinned: true },
+      PROTOTYPE_ROUTINES[1],
+    ],
+    selectionMode: true,
+    selectedIds: [PROTOTYPE_ROUTINES[2].id, PROTOTYPE_ROUTINES[1].id],
+    allSelectedPinned: false,
   },
 };
 /** #467: o grupo "Concluídas (N)" aberto, depois de "Outros dias". */
@@ -136,6 +166,7 @@ const STORY_DETAILS: RoutineDetailsEntity = {
     description: PROTOTYPE_ROUTINE_DETAILS.description,
     icon: PROTOTYPE_ROUTINE_DETAILS.icon,
     days: [1, 2, 3, 4, 5],
+    pinned: false,
     createdAt: STORY_AT,
     updatedAt: STORY_AT,
   },
@@ -169,11 +200,13 @@ const storyRoutineUseCases: IRoutineUseCases = {
     title: input.title,
     icon: "general",
     days: [],
+    pinned: false,
     createdAt: "2026-11-16T08:00:00-03:00",
     updatedAt: "2026-11-16T08:00:00-03:00",
   }),
   duplicateRoutine: unsaved,
   updateRoutine: unsaved,
+  setPinned: unsaved,
   deleteRoutine: async () => undefined,
   restoreRoutine: async () => undefined,
   completeOccurrence: unsaved,

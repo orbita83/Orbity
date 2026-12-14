@@ -13,11 +13,12 @@ type RoutineRow = {
   description: string | null;
   icon: string;
   days: string;
+  pinned: number;
   created_at: string;
   updated_at: string;
 };
 
-const SELECT_COLUMNS = "id, title, description, icon, days, created_at, updated_at";
+const SELECT_COLUMNS = "id, title, description, icon, days, pinned, created_at, updated_at";
 
 /** Dias guardados como texto "1,3,5" (0 = domingo). */
 const serializeDays = (days: readonly Weekday[]): string => days.join(",");
@@ -35,6 +36,7 @@ const mapRowToRoutine = (row: RoutineRow): Routine =>
     description: row.description ?? undefined,
     icon: row.icon,
     days: Object.freeze(parseDays(row.days)),
+    pinned: row.pinned === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   });
@@ -73,13 +75,14 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
       const executor = await this.db.get();
       const statements: SqlStatement[] = [
         {
-          sql: `INSERT INTO routines (${SELECT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT INTO routines (${SELECT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           params: [
             routine.id,
             routine.title,
             routine.description ?? null,
             routine.icon,
             serializeDays(routine.days),
+            routine.pinned ? 1 : 0,
             routine.createdAt,
             routine.updatedAt,
           ],
@@ -122,6 +125,18 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
         );
       }
       await executor.runInTransaction(statements);
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
+  async setPinned(id: string, pinned: boolean, updatedAt: string): Promise<void> {
+    try {
+      const executor = await this.db.get();
+      await executor.run(
+        "UPDATE routines SET pinned = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL",
+        [pinned ? 1 : 0, updatedAt, id],
+      );
     } catch (error) {
       throw toDataSourceError(error);
     }

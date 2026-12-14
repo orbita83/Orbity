@@ -155,5 +155,36 @@ export function runRoutineDataSourceContractTests(createHarness: () => Promise<R
 
       expect(await routines.findById(routine.id)).toEqual(routine);
     });
+
+    it("#497: fixa e desafixa uma rotina ativa, preserva pinned ao editar e ignora excluídas", async () => {
+      const { routines } = await createHarness();
+      const routine = createRoutineFixture();
+      await routines.create(routine, []);
+
+      await routines.setPinned(routine.id, true, "2026-11-16T09:00:00-03:00");
+      expect(await routines.findById(routine.id)).toEqual({
+        ...routine,
+        pinned: true,
+        updatedAt: "2026-11-16T09:00:00-03:00",
+      });
+
+      // Editar a rotina sem mexer na fixação mantém `pinned`.
+      const edited = createRoutineFixture({ title: "Cálculo", pinned: true, updatedAt: "2026-11-16T10:00:00-03:00" });
+      await routines.update(edited, { created: [], updated: [], deletedIds: [] });
+      expect((await routines.findById(routine.id))?.pinned).toBe(true);
+
+      await routines.setPinned(routine.id, false, "2026-11-16T11:00:00-03:00");
+      expect(await routines.findById(routine.id)).toEqual({
+        ...edited,
+        pinned: false,
+        updatedAt: "2026-11-16T11:00:00-03:00",
+      });
+
+      // Excluída: setPinned não altera.
+      await routines.markDeleted(routine.id, AT);
+      await routines.setPinned(routine.id, true, "2026-11-16T12:00:00-03:00");
+      await routines.restore(routine.id);
+      expect((await routines.findById(routine.id))?.pinned).toBe(false);
+    });
   });
 }
