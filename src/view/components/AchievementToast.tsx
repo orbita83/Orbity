@@ -1,5 +1,15 @@
-import { useEffect, useState } from "react";
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Animated,
+  Easing,
+  Image,
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type AccessibilityActionEvent,
+} from "react-native";
 import type { AchievementDefinition } from "@/model/entities/achievement";
 import type { UnlockedWorldEvent } from "@/model/entities/cosmos";
 import { ACHIEVEMENTS_COPY, ACHIEVEMENT_ICON_SYMBOLS, formatAchievementsCopy } from "../achievementsCopy";
@@ -14,6 +24,15 @@ const [x1, y1, x2, y2] = theme.motion.easingStandard;
 const EASING = Easing.bezier(x1, y1, x2, y2);
 /** Distância de entrada: o aviso desce de fora da tela, a partir do topo. */
 const ENTER_OFFSET = -theme.size.achievementMedal;
+/** Arrasto mínimo para cima que dispensa o aviso: metade do alvo mínimo de toque (#539). */
+export const DISMISS_DRAG = theme.target.minSize / 2;
+/** Arrasto que ainda conta como toque, antes de o gesto assumir. */
+const DRAG_SLOP = theme.primitive["space-4"];
+
+/** O gesto só assume um arrasto vertical para cima, para não roubar o toque nem a rolagem lateral. */
+export const isUpwardDrag = (dx: number, dy: number): boolean => dy < -DRAG_SLOP && Math.abs(dy) > Math.abs(dx);
+/** Ao soltar, dispensa se o aviso subiu pelo menos `DISMISS_DRAG`. */
+export const shouldDismissOnRelease = (dy: number): boolean => dy <= -DISMISS_DRAG;
 
 export type AchievementToastProps = {
   achievement?: AchievementDefinition;
@@ -23,12 +42,18 @@ export type AchievementToastProps = {
   leaving: boolean;
   reduceMotion: boolean;
   onPress: () => void;
+  /**
+   * Dispensa sem abrir nada: arrastar para cima ou a ação "Dispensar aviso" do leitor de tela. O aviso
+   * fica no topo e pode cobrir o cabeçalho da tela, então o estudante precisa tirá-lo da frente (#539).
+   */
+  onDismiss?: () => void;
 };
 
 /**
  * Toast global de conquista ou planeta desbloqueado (toast-conquista.md): cartão escuro que desliza
  * do topo, com a medalha ou imagem circular do planeta, título, nome e recompensa em poeira estelar. Com
  * movimento reduzido, só aparece e some (opacidade). É anunciado de forma educada pelo leitor de tela.
+ * Arrastar para cima dispensa o aviso, que assim não prende o cabeçalho da tela (#539).
  */
 export const AchievementToast = ({
   achievement,
@@ -37,8 +62,26 @@ export const AchievementToast = ({
   leaving,
   reduceMotion,
   onPress,
+  onDismiss,
 }: AchievementToastProps) => {
   const [progress] = useState(() => new Animated.Value(0));
+  const [drag] = useState(() => new Animated.Value(0));
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, gesture) => Boolean(onDismiss) && isUpwardDrag(gesture.dx, gesture.dy),
+        onPanResponderMove: (_, gesture) => drag.setValue(Math.min(0, gesture.dy)),
+        onPanResponderRelease: (_, gesture) => {
+          if (shouldDismissOnRelease(gesture.dy)) {
+            onDismiss?.();
+            return;
+          }
+          drag.setValue(0);
+        },
+        onPanResponderTerminate: () => drag.setValue(0),
+      }),
+    [drag, onDismiss],
+  );
   const itemKey = planet ? planet.world.id : achievement?.id ?? "";
 
   useEffect(() => {
@@ -70,16 +113,26 @@ export const AchievementToast = ({
         title,
         reward: rewardText,
       });
-  const translateY = reduceMotion
+  const enter = reduceMotion
     ? 0
     : progress.interpolate({ inputRange: [0, 1], outputRange: [ENTER_OFFSET, 0] });
+  // O aviso acompanha o dedo: é movimento comandado pelo estudante, então vale também com movimento reduzido.
+  const translateY = Animated.add(enter, drag);
+  const onAccessibilityAction = (event: AccessibilityActionEvent) => {
+    if (event.nativeEvent.actionName === "dismiss") onDismiss?.();
+  };
 
   return (
-    <Animated.View style={[styles.motion, { opacity: progress, transform: [{ translateY }] }]}>
+    <Animated.View
+      {...panResponder.panHandlers}
+      style={[styles.motion, { opacity: progress, transform: [{ translateY }] }]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLiveRegion="polite"
         accessibilityLabel={accessibilityLabel}
+        accessibilityActions={onDismiss ? [{ name: "dismiss", label: ACHIEVEMENTS_COPY["toast.dismiss"] }] : undefined}
+        onAccessibilityAction={onAccessibilityAction}
         onPress={onPress}
         style={({ pressed }) => [
           styles.toast,

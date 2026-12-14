@@ -41,6 +41,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 | Entrada | Desce do topo e aparece (`motion.duration.medium`, `motion.easing.standard`) | Fica `motion.toast.visible` (4 s) | Anunciado em região ao vivo educada |
 | Saída | Sobe e some em `motion.duration.medium` | O próximo da fila entra depois | — |
 | Pressionado | `motion.scale-pressed` + `motion.opacity-pressed` | Abre a tela Conquistas com o detalhe da conquista aberto (#333) e dispensa o aviso | Papel `button`, nome com título, conquista e recompensa |
+| Arrastado para cima | O aviso acompanha o dedo, só para cima | A partir de metade de `target.min-size` (24 dp), soltar dispensa o aviso sem abrir nada; menos que isso, ele volta ao lugar. Tira o aviso da frente do cabeçalho da tela (#539) | Ação de acessibilidade "Dispensar aviso", com o mesmo efeito |
 | Movimento reduzido | Sem deslocamento: só aparece e some | Mesmo tempo | — |
 | Desabilitado | Não se aplica | — | — |
 
@@ -51,6 +52,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 - Com movimento reduzido, o toque não aplica `motion.scale-pressed`; fica só a opacidade.
 - O nome da conquista não tem limite de linhas: com a fonte ampliada, o cartão cresce.
 - O som respeita o modo silencioso do aparelho, não interrompe o áudio de outro app e nunca é o único aviso: o toast mostra e anuncia o mesmo em texto.
+- O gesto de arrastar tem alternativa: o aviso some sozinho em 4 s, e o leitor de tela oferece a ação "Dispensar aviso" (WCAG 2.5.1). Com movimento reduzido, o aviso ainda acompanha o dedo, porque é movimento comandado pelo estudante.
 - O aviso some sozinho, mas nada se perde: a conquista e a data ficam na tela Conquistas (WCAG 2.2.1 não se aplica a um aviso que não exige ação).
 
 ## Faça e evite
@@ -58,7 +60,7 @@ Referências locais: [snackbar.md](snackbar.md), [cartao-conquista.md](cartao-co
 - **Faça:** mostre um aviso por vez, em fila.
 - **Faça:** ao desbloquear uma conquista, toque a fanfarra curta (`assets/sounds/achievement.wav`, [ADR-0006](../../docs/05-architecture/decisions/ADR-0006.md)), uma vez por ação, mesmo com várias na fila.
 - **Evite:** vibração ou brilho em volta do cartão, e som no aviso de planeta desbloqueado.
-- **Evite:** cobrir a barra de abas: o aviso fica no topo.
+- **Evite:** cobrir a barra de abas: o aviso fica no topo. Ali ele pode cobrir o cabeçalho (botão Voltar e título); por isso some sozinho e pode ser arrastado para cima.
 
 ## Código
 

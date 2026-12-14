@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ACHIEVEMENT_CATALOG } from "@/model/entities/achievement";
 import { worlds } from "@/model/entities/cosmos";
 import { ACHIEVEMENTS_COPY } from "@/view/achievementsCopy";
-import { AchievementToast } from "@/view/components/AchievementToast";
+import {
+  AchievementToast,
+  DISMISS_DRAG,
+  isUpwardDrag,
+  shouldDismissOnRelease,
+} from "@/view/components/AchievementToast";
 import { planetImages } from "@/view/planetImages";
 
 const byId = (id: string) => ACHIEVEMENT_CATALOG.find((definition) => definition.id === id)!;
@@ -20,6 +25,37 @@ const findImageSource = (node: unknown): unknown => {
 };
 
 describe("AchievementToast", () => {
+  it("#539: o leitor de tela pode dispensar o aviso sem abrir Conquistas", async () => {
+    const onPress = jest.fn();
+    const onDismiss = jest.fn();
+    await render(
+      <AchievementToast
+        achievement={byId("tasks-10")}
+        queued={0}
+        leaving={false}
+        reduceMotion
+        onPress={onPress}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    const toast = screen.getByRole("button", { name: /Conquista alcançada!/ });
+    expect(toast.props.accessibilityActions).toEqual([{ name: "dismiss", label: ACHIEVEMENTS_COPY["toast.dismiss"] }]);
+    await fireEvent(toast, "accessibilityAction", { nativeEvent: { actionName: "dismiss" } });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("#539: só o arrasto vertical para cima assume o gesto, e ele dispensa a partir de metade do alvo", () => {
+    expect(isUpwardDrag(0, -2)).toBe(false);
+    expect(isUpwardDrag(0, 10)).toBe(false);
+    expect(isUpwardDrag(30, -10)).toBe(false);
+    expect(isUpwardDrag(2, -10)).toBe(true);
+    expect(shouldDismissOnRelease(-(DISMISS_DRAG - 1))).toBe(false);
+    expect(shouldDismissOnRelease(-DISMISS_DRAG)).toBe(true);
+  });
+
+
   it("anuncia a conquista, as estrelas para coletar e abre ao tocar", async () => {
     const onPress = jest.fn();
     await render(

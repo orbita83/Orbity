@@ -9,12 +9,12 @@ const byId = (id: string) => ACHIEVEMENT_CATALOG.find((definition) => definition
 const meta = {
   title: "Feedback/AchievementToast",
   component: AchievementToast,
-  args: { achievement: byId("first-task"), queued: 0, leaving: false, reduceMotion: false, onPress: fn() },
+  args: { achievement: byId("first-task"), queued: 0, leaving: false, reduceMotion: false, onPress: fn(), onDismiss: fn() },
   parameters: {
     docs: {
       description: {
         component:
-          "Toast de conquista desbloqueada (toast-conquista.md): desliza do topo, fica 4 s e sai; vários entram em fila. Tocar abre a tela Conquistas.",
+          "Toast de conquista desbloqueada (toast-conquista.md): desliza do topo, fica 4 s e sai; vários entram em fila. Tocar abre a tela Conquistas; arrastar para cima dispensa.",
       },
     },
   },
