@@ -1,4 +1,6 @@
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
+import { MemoryFocusSessionDataSource } from "@/infra/datasources/memoryFocusSessionDataSource";
+import { createFocusSessionFixture } from "@/model/__fixtures__/focusSession.fixture";
 import { ACHIEVEMENT_CATALOG } from "@/model/entities/achievement";
 import type { Category } from "@/model/entities/category";
 import { LocalDate } from "@/model/entities/localDate";
@@ -44,7 +46,7 @@ describe("ProfileUseCases", () => {
       const profile = await createUseCases().getProfile();
 
       // Assert
-      expect(profile).toEqual({ id: "student-1", name: "Alex Silva", streakDays: 0, achievementsCount: 0, studyHours: 0, ...EMPTY_SUMMARY });
+      expect(profile).toEqual({ id: "student-1", name: "Alex Silva", streakDays: 0, achievementsCount: 0, studyMinutes: 0, ...EMPTY_SUMMARY });
       expect(fakeDataSource.getProfile).toHaveBeenCalledTimes(1);
     });
 
@@ -109,7 +111,7 @@ describe("ProfileUseCases", () => {
         name: "Alex Silva",
         streakDays: 12,
         achievementsCount: 5,
-        studyHours: 42,
+        studyMinutes: 42,
       }));
 
       // Act & Assert
@@ -118,7 +120,7 @@ describe("ProfileUseCases", () => {
         name: "Alex Silva",
         streakDays: 0,
         achievementsCount: 0,
-        studyHours: 0,
+        studyMinutes: 0,
         ...EMPTY_SUMMARY,
       });
     });
@@ -219,6 +221,49 @@ describe("ProfileUseCases", () => {
       // Assert
       expect(updated).toEqual({ id: "student-1", name: "Ana" });
       expect(fakeDataSource.updateName).toHaveBeenCalledWith("Ana");
+    });
+  });
+
+  describe("tempo de estudo (issue #540)", () => {
+    const MINUTE_MS = 60_000;
+    const ended = (id: string, minutes: number) =>
+      createFocusSessionFixture({
+        id,
+        status: "ended",
+        cycleEndsAt: null,
+        accumulatedFocusMs: minutes * MINUTE_MS,
+        endedAt: "2026-11-13T20:00:00-03:00",
+      });
+
+    it("deve somar os minutos focados das sessões encerradas e da ativa até agora", async () => {
+      // Arrange: 25 + 15 min encerrados e 10 min do ciclo em andamento (relógio às 10:00).
+      const focusSessions = new MemoryFocusSessionDataSource([
+        ended("s-1", 25),
+        ended("s-2", 15),
+        createFocusSessionFixture({
+          id: "s-active",
+          status: "running",
+          phase: "focus",
+          accumulatedFocusMs: 0,
+          cycleStartedAt: "2026-11-14T09:50:00-03:00",
+          cycleEndsAt: "2026-11-14T10:05:00-03:00",
+        }),
+      ]);
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, undefined, undefined, focusSessions);
+
+      // Act & Assert
+      expect((await useCases.getProfile()).studyMinutes).toBe(50);
+    });
+
+    it("deve contar só minutos inteiros, sem arredondar para cima", async () => {
+      // Arrange
+      const focusSessions = new MemoryFocusSessionDataSource([
+        createFocusSessionFixture({ id: "s-1", status: "ended", cycleEndsAt: null, accumulatedFocusMs: 59_999 }),
+      ]);
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, undefined, undefined, focusSessions);
+
+      // Act & Assert
+      expect((await useCases.getProfile()).studyMinutes).toBe(0);
     });
   });
 

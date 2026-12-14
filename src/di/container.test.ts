@@ -144,7 +144,7 @@ describe("container da aplicação", () => {
       streakDays: 0,
       achievementsCount: 0,
       achievementsTotal: ACHIEVEMENT_CATALOG.length,
-      studyHours: 0,
+      studyMinutes: 0,
       litStars: 0,
       categoriesCount: defaultCategories,
       cosmos: { worldName: "Observatório de Índigo", constellationName: "Lyra", constellationLit: 0, constellationTotal: 5 },

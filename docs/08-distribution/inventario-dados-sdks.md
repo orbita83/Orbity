@@ -2,6 +2,10 @@
 
 > Origem: T0013 — [#79](https://github.com/orbita83/Orbity/issues/79). Inspeção estática em 25/11/2026 para revisão da equipe.
 
+## Atualização de 14/12/2026 — tempo de estudo do Perfil ([#540](https://github.com/orbita83/Orbity/issues/540))
+
+O campo `studyHours` do perfil, que no inventário histórico abaixo era um indicador fixo da fixture, foi substituído por `studyMinutes` no [PR #542](https://github.com/orbita83/Orbity/pull/542). O valor não é guardado: o `ProfileUseCases` o calcula a cada consulta, somando o `accumulated_focus_ms` das sessões de foco encerradas e o tempo da sessão ativa até agora, em minutos inteiros. As sessões de foco já constam no complemento de 04/12/2026; nenhum dado novo é coletado, persistido ou enviado. O inventário histórico continua com `studyHours`, que descreve o código de 25/11/2026.
+
 ## Atualização de 10/12/2026 — Expo SDK 58 ([#386](https://github.com/orbita83/Orbity/issues/386))
 
 O app passou do Expo SDK 57 para o SDK 58 no [PR #384](https://github.com/orbita83/Orbity/pull/384) (React Native 0.88, `expo-notifications` 58, `expo-sqlite` 58, `react-native-webview` 14). As tabelas de versões das Seções "Dependências e renderização" e 4 foram atualizadas para o lockfile atual, e as verificações V05 e V07 foram refeitas nos pacotes do SDK 58. Resultado da revisão estática:

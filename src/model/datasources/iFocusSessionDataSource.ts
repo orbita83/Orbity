@@ -16,6 +16,8 @@ export interface IFocusSessionDataSource {
    * mesma sessão (conquistas.md D11 e D14).
    */
   getCompletionStats(): Promise<FocusCompletionStats>;
+  /** Soma dos milissegundos focados nas sessões encerradas, para o tempo de estudo do Perfil (#540). */
+  getEndedFocusedMs(): Promise<number>;
   /**
    * Insere ou atualiza o estado de uma sessão de foco. Uma sessão encerrada não reabre: gravar `running` ou
    * `paused` sobre ela é ignorado, para uma pausa atrasada não desfazer o encerramento (EC-0008, #433).

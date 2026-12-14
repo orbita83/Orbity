@@ -9,7 +9,7 @@ export const mockStudentProfile: Readonly<StudentProfile> = Object.freeze({
   streakDays: 12,
   achievementsCount: 5,
   achievementsTotal: 17,
-  studyHours: 42,
+  studyMinutes: 2520,
   litStars: 8,
   categoriesCount: 6,
   cosmos: Object.freeze({

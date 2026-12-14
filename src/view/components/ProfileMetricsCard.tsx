@@ -9,7 +9,8 @@ export type ProfileMetrics = {
   readonly achievementsCount: number;
   /** Tamanho do catálogo: a conquista aparece como "5/17". */
   readonly achievementsTotal: number;
-  readonly studyHours: number;
+  /** Minutos focados: abaixo de uma hora aparecem em minutos, depois em horas inteiras (#540). */
+  readonly studyMinutes: number;
   readonly litStars: number;
 };
 
@@ -20,7 +21,7 @@ export type ProfileMetricsCardProps = {
 };
 
 type MetricDefinition = {
-  readonly key: "streak" | "achievements" | "hours" | "stars";
+  readonly key: "streak" | "achievements" | "study" | "stars";
   readonly icon: MaterialSymbolName;
   /**
    * Dourado para o que o estudante acendeu (sequência e estrelas), lilás para o resto, como no Início.
@@ -35,9 +36,13 @@ type MetricDefinition = {
 const METRICS: readonly MetricDefinition[] = [
   { key: "streak", icon: "local_fire_department", gold: true, one: "dia de sequência", other: "dias de sequência" },
   { key: "achievements", icon: "emoji_events", gold: false, one: "conquista", other: "conquistas" },
-  { key: "hours", icon: "schedule", gold: false, one: "hora de estudo", other: "horas de estudo" },
+  { key: "study", icon: "schedule", gold: false, one: "hora de estudo", other: "horas de estudo" },
   { key: "stars", icon: "star", gold: true, one: "estrela acesa", other: "estrelas acesas" },
 ];
+
+const MINUTES_PER_HOUR = 60;
+/** Abaixo de uma hora, o tempo de estudo aparece em minutos: o esforço não some num "0 horas" (#540). */
+const STUDY_MINUTES_UNIT = { one: "minuto de estudo", other: "minutos de estudo" } as const;
 
 const EMPTY_MESSAGE = "Sua jornada pode começar no seu ritmo. Cada momento de estudo conta.";
 
@@ -49,15 +54,17 @@ const valueOf = (metrics: ProfileMetrics, key: MetricDefinition["key"]): number 
       return metrics.streakDays;
     case "achievements":
       return metrics.achievementsCount;
-    case "hours":
-      return metrics.studyHours;
+    case "study":
+      return metrics.studyMinutes < MINUTES_PER_HOUR
+        ? metrics.studyMinutes
+        : Math.floor(metrics.studyMinutes / MINUTES_PER_HOUR);
     case "stars":
       return metrics.litStars;
   }
 };
 
 /**
- * Seção "Sua jornada" do Perfil (#379): grade 2 × 2 com sequência, conquistas ("X/N"), horas e estrelas
+ * Seção "Sua jornada" do Perfil (#379): grade 2 × 2 com sequência, conquistas ("X/N"), tempo de estudo e estrelas
  * acesas, e a mensagem acolhedora quando tudo é zero. O número quebra linha em vez de encolher (#418).
  */
 export const ProfileMetricsCard = ({ metrics, loading, theme = themes.cosmic }: ProfileMetricsCardProps) => {
@@ -97,7 +104,9 @@ export const ProfileMetricsCard = ({ metrics, loading, theme = themes.cosmic }: 
           <View style={styles.grid}>
             {METRICS.map((metric) => {
               const value = valueOf(metrics, metric.key);
-              const unit = value === 1 ? metric.one : metric.other;
+              const units =
+                metric.key === "study" && metrics.studyMinutes < MINUTES_PER_HOUR ? STUDY_MINUTES_UNIT : metric;
+              const unit = value === 1 ? units.one : units.other;
               const ofTotal = metric.key === "achievements" ? metrics.achievementsTotal : null;
               const spoken = ofTotal === null ? `${format(value)} ${unit}` : `${format(value)} de ${format(ofTotal)} ${metric.other}`;
               return (

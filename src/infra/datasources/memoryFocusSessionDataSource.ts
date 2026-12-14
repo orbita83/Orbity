@@ -35,6 +35,12 @@ export class MemoryFocusSessionDataSource implements IFocusSessionDataSource {
     };
   }
 
+  async getEndedFocusedMs(): Promise<number> {
+    return [...this.sessions.values()]
+      .filter((item) => item.status === "ended")
+      .reduce((total, item) => total + item.accumulatedFocusMs, 0);
+  }
+
   async save(session: FocusSession): Promise<boolean> {
     if (this.sessions.get(session.id)?.status === "ended" && session.status !== "ended") return false;
     this.sessions.set(session.id, Object.freeze({ ...session }));
