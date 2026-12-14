@@ -27,6 +27,7 @@ export const ACHIEVEMENTS_COPY = {
   "toast.secretTitle": "Conquista secreta descoberta!",
   "toast.reward": "{amount} para coletar",
   "toast.queue": "+{count} na fila",
+  "toast.dismiss": "Dispensar aviso",
   "toast.label": "{heading} {title}. {reward}. Toque para ver suas conquistas.",
   "item.hint": "Abre os detalhes da conquista",
   "detail.close": "Fechar",

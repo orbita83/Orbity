@@ -16,7 +16,7 @@ const TIMING = {
  * vez em `src/app/_layout.tsx` sobre as abas. Não bloqueia toques fora do aviso.
  */
 export const AchievementToastHost = () => {
-  const [{ currentItem, queued, leaving }, { handlePress }] =
+  const [{ currentItem, queued, leaving }, { handlePress, dismiss }] =
     useAchievementToastViewModel(TIMING);
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
@@ -43,6 +43,7 @@ export const AchievementToastHost = () => {
           leaving={leaving}
           reduceMotion={reduceMotion}
           onPress={handlePress}
+          onDismiss={dismiss}
         />
       ) : (
         <AchievementToast
@@ -52,6 +53,7 @@ export const AchievementToastHost = () => {
           leaving={leaving}
           reduceMotion={reduceMotion}
           onPress={handlePress}
+          onDismiss={dismiss}
         />
       )}
     </View>

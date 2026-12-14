@@ -116,6 +116,21 @@ describe("useAchievementToastViewModel", () => {
     expect(result.current[0].leaving).toBe(true);
   });
 
+  it("#539: dispensar tira o aviso sem abrir Conquistas, e o próximo da fila entra depois da saída", async () => {
+    const { useCases, cosmosUseCases, publish } = setup();
+    const { result } = await renderHook(() =>
+      useAchievementToastViewModel(TIMING, useCases, cosmosUseCases),
+    );
+    await publish([first, second]);
+
+    await act(async () => result.current[1].dismiss());
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(result.current[0].leaving).toBe(true);
+
+    await act(async () => jest.advanceTimersByTime(TIMING.exitMs));
+    expect(result.current[0]).toMatchObject({ current: second, queued: 0, leaving: false });
+  });
+
   it("enfileira conquista e planeta desbloqueado em FIFO e toque no planeta apenas dispensa", async () => {
     const { useCases, cosmosUseCases, publish, publishWorld } = setup();
     const { result } = await renderHook(() =>

@@ -37,6 +37,8 @@ export type AchievementToastState = {
 export type AchievementToastActions = {
   /** Toque no aviso: abre Conquistas para conquistas ou apenas dispensa o aviso para planetas. */
   handlePress: () => void;
+  /** Arrastar o aviso para cima (ou a ação de acessibilidade): só dispensa, sem navegar (#539). */
+  dismiss: () => void;
 };
 
 /**
@@ -112,6 +114,11 @@ export function useAchievementToastViewModel(
     leave();
   }, [currentItem, leave, leaving]);
 
+  const dismiss = useCallback(() => {
+    if (!currentItem || leaving) return;
+    leave();
+  }, [currentItem, leave, leaving]);
+
   return [
     {
       current,
@@ -119,6 +126,6 @@ export function useAchievementToastViewModel(
       queued: Math.max(queue.length - 1, 0),
       leaving,
     },
-    { handlePress },
+    { handlePress, dismiss },
   ];
 }
