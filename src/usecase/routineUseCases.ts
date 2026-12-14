@@ -143,6 +143,18 @@ export class RoutineUseCases implements IRoutineUseCases {
     return routine;
   }
 
+  async duplicateRoutine(id: string): Promise<Routine> {
+    const current = await this.requireRoutine(id);
+    const tasks = await this.taskDataSource.listByRoutine(current.id);
+    return this.createRoutine({
+      title: `${current.title} (cópia)`,
+      description: current.description,
+      icon: current.icon,
+      days: current.days,
+      tasks: tasks.map((task) => task.title),
+    });
+  }
+
   async updateRoutine(input: UpdateRoutineInput): Promise<RoutineDetails> {
     const normalized = validateUpdateRoutineInput(input);
     await this.assertIconExists(normalized.icon);

@@ -31,6 +31,7 @@ const listProps = (overrides: Partial<RoutinesScreenContentProps> = {}): Routine
   selectFilter: jest.fn(),
   toggleCompletedGroup: jest.fn(),
   toggleDoneToday: jest.fn(),
+  duplicateRoutine: jest.fn(),
   deleteRoutine: jest.fn(),
   undoDelete: jest.fn(),
   dismissDeleted: jest.fn(),
@@ -121,6 +122,7 @@ describe("RoutinesScreenContent", () => {
   it.each([
     ["rotina excluída", { lastDeleted: PROTOTYPE_ROUTINES[0] }, "Rotina Matemática excluída."],
     ["rotina fora do dia", { inactiveNotice: { days: [], nonce: 1 } }, ROUTINES_COPY["inactive.notice.fallback"]],
+    ["rotina duplicada", { duplicatedNotice: "Matemática (cópia)" }, "Cópia criada: Matemática (cópia)"],
   ])("#460: o aviso de %s fica acima do botão flutuante", async (_name, overrides, message) => {
     await inSafeArea(<RoutinesScreenContent {...listProps(overrides)} />);
     await fireEvent(screen.getByTestId("routines-new-fab"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 180, height: 56 } } });
@@ -159,6 +161,29 @@ describe("RoutinesScreenContent", () => {
     expect(screen.getByText("2 rotinas excluídas.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["deleted.undo"] }));
     expect(props.undoDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("#496: exibe confirmação acessível ao duplicar rotina sem alterar o filtro Concluídas", async () => {
+    const props = listProps({
+      filter: "completed",
+      visibleRoutines: [PROTOTYPE_ROUTINES[0]],
+      duplicatedNotice: "Matemática (cópia)",
+    });
+    const view = await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(formatRoutinesCopy("duplicated.notice", { name: "Matemática (cópia)" }));
+    expect(alert.props.accessibilityLiveRegion).toBe("polite");
+    expect(props.selectFilter).not.toHaveBeenCalled();
+
+    // Não compete com exclusão nem com aviso de rotina fora do dia.
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...props} lastDeleted={PROTOTYPE_ROUTINES[0]} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByText("Cópia criada: Matemática (cópia)")).toBeNull();
+    expect(screen.getByText("Rotina Matemática excluída.")).toBeTruthy();
   });
 
   it("R6 / #344: fora do dia, o círculo continua acionável para exibir o aviso com o próximo dia", async () => {
@@ -302,6 +327,10 @@ describe("RoutinesScreenContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
     await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.edit"] }));
     expect(onEditRoutine).toHaveBeenCalledWith("ing");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
+    await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.duplicate"] }));
+    expect(props.duplicateRoutine).toHaveBeenCalledWith("ing");
 
     await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
     await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.delete"] }));

@@ -491,4 +491,35 @@ describe("RoutineUseCases com categorias persistidas (issue #212)", () => {
       "c-1",
     ]);
   });
+
+  it("#496: duplicateRoutine copia nome com sufixo, descrição, ícone, dias e tarefas sem levar marcações nem conclusão de hoje", async () => {
+    const { useCases } = setup();
+    const original = await useCases.createRoutine({
+      title: "Matemática",
+      description: "Bloco da manhã",
+      icon: "mathematics",
+      days: [1, 3, 5],
+      tasks: ["Revisar", "Resolver", "Anotar"],
+    });
+    await useCases.completeOccurrence(original.id);
+
+    const copy = await useCases.duplicateRoutine(original.id);
+    expect(copy.id).not.toBe(original.id);
+    expect(copy).toMatchObject({
+      title: "Matemática (cópia)",
+      description: "Bloco da manhã",
+      icon: "mathematics",
+      days: [1, 3, 5],
+    });
+
+    const copyDetails = await useCases.getRoutine(copy.id);
+    expect(copyDetails?.doneToday).toBe(false);
+    expect(copyDetails?.tasks.map((item) => ({ title: item.task.title, checkedToday: item.checkedToday }))).toEqual([
+      { title: "Revisar", checkedToday: false },
+      { title: "Resolver", checkedToday: false },
+      { title: "Anotar", checkedToday: false },
+    ]);
+
+    await expect(useCases.duplicateRoutine("inexistente")).rejects.toThrow(new ValidationError("Rotina não encontrada."));
+  });
 });

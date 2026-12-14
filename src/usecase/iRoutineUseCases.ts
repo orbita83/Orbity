@@ -18,6 +18,8 @@ export interface IRoutineUseCases {
   getRoutine(id: string): Promise<RoutineDetails | null>;
   /** Cria a rotina e as tarefas dela (RF-0007, RF-0012). */
   createRoutine(input: CreateRoutineInput): Promise<Routine>;
+  /** Duplica uma rotina existente com sufixo " (cópia)", sem levar marcações nem conclusão de hoje (#496). */
+  duplicateRoutine(id: string): Promise<Routine>;
   /**
    * Edita a rotina e as tarefas dela (RF-0009, UC-0007, #137). Tarefas com `id` são mantidas, as
    * novas entram desmarcadas, e as ausentes saem com a marcação de hoje. A ocorrência e a sequência
