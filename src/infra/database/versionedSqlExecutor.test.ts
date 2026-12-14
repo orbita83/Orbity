@@ -37,6 +37,31 @@ describe("VersionedSqlExecutor (#402)", () => {
     expect(counter.current()).toBe(1);
   });
 
+  it("#512: muda a versão quando a gravação começa, antes de ela terminar", async () => {
+    const counter = new SqlWriteCounter();
+    let finish = () => undefined as void;
+    const pending = new Promise<void>((resolve) => (finish = resolve));
+    const executor = new VersionedSqlExecutor(
+      {
+        all: jest.fn().mockReturnValue(pending.then(() => [])),
+        run: jest.fn().mockReturnValue(pending),
+        runInTransaction: jest.fn().mockReturnValue(pending),
+      },
+      counter,
+    );
+
+    const writes = [
+      executor.run("UPDATE t SET a = 1"),
+      executor.runInTransaction([{ sql: "DELETE FROM t" }]),
+      executor.all("INSERT INTO t VALUES (1) RETURNING a"),
+    ];
+    expect(counter.current()).toBe(3);
+
+    finish();
+    await Promise.all(writes);
+    expect(counter.current()).toBe(3);
+  });
+
   it("reconhece gravações, inclusive com WITH, e deixa leituras de fora", () => {
     expect(isWriteStatement("  insert into t values (1)")).toBe(true);
     expect(isWriteStatement("WITH x AS (SELECT 1) UPDATE t SET a = 1")).toBe(true);
