@@ -78,6 +78,8 @@ export type RoutinesState = {
   /** Categorias salvas no DataSource para resolver o ícone de cada rotina (issue #213). */
   categories?: readonly Category[];
   loading: boolean;
+  /** Releitura pedida por "Tentar novamente" em andamento: o botão anuncia `busy` e o cartão fica até o resultado (#503). */
+  reloading: boolean;
   errorKey: RoutinesErrorKey | null;
   /** Seleção múltipla aberta pelo toque longo (protótipo 3.5). */
   selectionMode: boolean;
@@ -180,6 +182,8 @@ export const useRoutinesViewModel = (
   const duplicatedNoticeSeqRef = useRef(0);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<RoutinesErrorKey | null>(null);
+  const [reloading, setReloading] = useState(false);
+  const latestReload = useRef(0);
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
   const [deleteIds, setDeleteIds] = useState<string[] | null>(null);
   const mounted = useRef(true);
@@ -244,12 +248,19 @@ export const useRoutinesViewModel = (
   }, [isPrototypeMode, useCases]);
 
   const reload = useCallback(async (): Promise<void> => {
-    await loadRoutines();
+    const request = ++latestReload.current;
+    setReloading(true);
+    try {
+      await loadRoutines();
+    } finally {
+      if (mounted.current && request === latestReload.current) setReloading(false);
+    }
   }, [loadRoutines]);
 
+  // A primeira leitura não é uma nova tentativa: não liga `reloading`.
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    void loadRoutines();
+  }, [loadRoutines]);
 
   useEffect(() => {
     if (isPrototypeMode || !useCases.subscribeDayChange) return;
@@ -669,6 +680,7 @@ export const useRoutinesViewModel = (
       duplicatedNotice: duplicatedNoticeState?.title ?? null,
       categories,
       loading,
+      reloading,
       errorKey,
       selectionMode,
       selectedIds: selectedIds ?? [],

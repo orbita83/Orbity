@@ -133,8 +133,9 @@ export const TasksScreenContent = ({
       onToggleSelected={() => toggleSelected(task.id)}
     />
   );
-  // O planeta é só para a lista vazia: com o grupo de concluídas à vista, ele não aparece.
-  const showEmpty = !loading && visibleTasks.length === 0 && completedTasks.length === 0 && !errorKey;
+  // O planeta é só para a lista vazia: com o grupo de concluídas à vista, ele não aparece. Numa falha de leitura
+  // não se sabe se há tarefas, e ele some; numa falha ao salvar, a lista foi lida e ele continua (#521).
+  const showEmpty = !loading && visibleTasks.length === 0 && completedTasks.length === 0 && errorKey !== "error.load";
   const rows: ListRow[] = [
     ...visibleTasks.map((task): ListRow => ({ kind: "task", key: task.id, task })),
     ...(showEmpty ? [{ kind: "empty", key: "empty" } as const] : []),
@@ -231,7 +232,10 @@ export const TasksScreenContent = ({
                         {TASKS_COPY[errorKey]}
                       </Text>
                     </View>
-                    <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
+                    {/* O botão só relê a lista: numa falha ao salvar, ele prometeria repetir a gravação (#487). */}
+                    {errorKey === "error.load" ? (
+                      <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
+                    ) : null}
                   </View>
                 ) : null}
                 {showSkeleton ? <SkeletonCards accessibilityLabel={TASKS_COPY.loading} /> : null}

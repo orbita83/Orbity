@@ -38,8 +38,8 @@ import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
 
-export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice" | "duplicatedNotice"> &
-  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice" | "duplicatedNotice">> &
+export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice" | "duplicatedNotice" | "reloading"> &
+  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice" | "duplicatedNotice" | "reloading">> &
   Omit<
     RoutinesActions,
     "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice" | "dismissDuplicatedNotice" | "duplicateRoutine"
@@ -237,6 +237,7 @@ export const RoutinesScreenContent = ({
   duplicatedNotice = null,
   categories,
   loading,
+  reloading = false,
   errorKey,
   setQuery,
   selectFilter,
@@ -275,10 +276,11 @@ export const RoutinesScreenContent = ({
   const noticeBottom = theme.space.md + (selectionMode ? 0 : fabHeight + theme.space.sm);
   const deletedNotice = deletedRoutinesNotice ?? (lastDeleted ? { count: 1, title: lastDeleted.title } : null);
   // O planeta é só para a lista vazia. Numa falha de leitura não se sabe se há rotinas: ele não aparece (#468).
+  // Numa falha ao salvar, a lista foi lida, e a busca sem resultado continua avisando (#521).
   const shownCount = visibleRoutines.length + otherDaysRoutines.length + completedRoutines.length;
   const rows: ListRow[] = [
     ...visibleRoutines.map(toRow),
-    ...(shownCount === 0 && !loading && !errorKey ? [{ kind: "empty", key: "empty" } as const] : []),
+    ...(shownCount === 0 && !loading && errorKey !== "error.load" ? [{ kind: "empty", key: "empty" } as const] : []),
     ...(otherDaysRoutines.length > 0 ? [{ kind: "otherDays", key: "other-days" } as const, ...otherDaysRoutines.map(toRow)] : []),
     ...(completedRoutines.length > 0 ? [{ kind: "completedGroup", key: "completed-group" } as const] : []),
     ...(completedExpanded ? completedRoutines.map(toRow) : []),
@@ -390,7 +392,12 @@ export const RoutinesScreenContent = ({
                     </View>
                     {/* O botão só relê a lista: numa falha ao salvar, ele prometeria repetir a gravação. */}
                     {errorKey === "error.load" ? (
-                      <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+                      <PrimaryButton
+                        theme={theme}
+                        label={ROUTINES_COPY["error.retry"]}
+                        busy={reloading}
+                        onPress={() => void reload()}
+                      />
                     ) : null}
                   </View>
                 ) : null}

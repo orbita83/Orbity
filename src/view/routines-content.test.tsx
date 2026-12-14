@@ -241,6 +241,18 @@ describe("RoutinesScreenContent", () => {
     expect(screen.queryByRole("button", { name: ROUTINES_COPY["error.retry"] })).toBeNull();
   });
 
+  it("#521: depois de uma falha ao salvar, a busca sem resultado continua avisando abaixo da mensagem", async () => {
+    await inSafeArea(<RoutinesScreenContent {...listProps({ visibleRoutines: [], query: "xyz", errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.save"]);
+    expect(screen.getByText(ROUTINES_COPY["noResults.title"])).toBeTruthy();
+  });
+
+  it("#503: durante a nova tentativa, Tentar novamente anuncia busy e o cartão continua", async () => {
+    await inSafeArea(<RoutinesScreenContent {...listProps({ visibleRoutines: [], errorKey: "error.load", reloading: true })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
+    expect(screen.getByRole("button", { name: ROUTINES_COPY["error.retry"] }).props.accessibilityState).toMatchObject({ busy: true });
+  });
+
   it("issue #210: mostra quando a rotina volta tanto fora do dia quanto concluída hoje, acessível ao leitor de tela", async () => {
     expect(formatRoutineReturn({ date: LocalDate.parse("2026-11-17"), weekday: 2, daysAhead: 1 })).toBe("Volta amanhã");
     expect(formatRoutineReturn({ date: LocalDate.parse("2026-11-18"), weekday: 3, daysAhead: 2 })).toBe("Volta na quarta-feira");
@@ -750,6 +762,12 @@ describe("RoutineDetailsScreenContent", () => {
     expect(screen.getByText(ROUTINES_COPY["details.missing.title"])).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.back"] }));
     expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("#503: no detalhe, a falha ao salvar mostra a mensagem sem Tentar novamente", async () => {
+    await inSafeArea(<RoutineDetailsScreenContent {...detailsProps({ errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.save"]);
+    expect(screen.queryByRole("button", { name: ROUTINES_COPY["error.retry"] })).toBeNull();
   });
 
   it("com erro ao carregar rotina, oferece Tentar novamente e aciona reload", async () => {
