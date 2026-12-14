@@ -622,19 +622,38 @@ export const useRoutinesViewModel = (
       runAction(() => useCases.setPinned(targets[0].id, nextPinned), `pin:${targets[0].id}`);
       return;
     }
-    for (const target of targets) bumpRoutineAction(`pin:${target.id}`);
-    runAction(async () => {
-      const results = await Promise.allSettled(
-        targets.map((target) => useCases.setPinned(target.id, nextPinned)),
-      );
-      const firstRejected = results.find(
-        (result): result is PromiseRejectedResult => result.status === "rejected",
-      );
-      if (firstRejected) {
-        throw firstRejected.reason;
-      }
+    const pinVersions = targets.map((target) => {
+      const key = `pin:${target.id}`;
+      return { target, key, actionId: bumpRoutineAction(key) };
     });
-  }, [bumpRoutineAction, isPrototypeMode, routines, runAction, selectedIds, useCases]);
+    void Promise.allSettled(
+      pinVersions.map(({ target }) => useCases.setPinned(target.id, nextPinned)),
+    ).then(async (results) => {
+      if (!mounted.current) return;
+      const activeRejections = pinVersions.filter(
+        ({ key, actionId }, index) =>
+          results[index]?.status === "rejected" && isCurrentRoutineAction(key, actionId),
+      );
+      const hasActiveTarget = () =>
+        pinVersions.some(({ key, actionId }) => isCurrentRoutineAction(key, actionId));
+      const hasActiveRejection = () =>
+        activeRejections.some(({ key, actionId }) => isCurrentRoutineAction(key, actionId));
+
+      if (activeRejections.length === 0) {
+        if (hasActiveTarget()) {
+          await reload();
+        }
+        return;
+      }
+
+      setErrorKey("error.save");
+      const reloaded = await loadRoutines();
+      if (!mounted.current || !hasActiveRejection()) return;
+      if (!reloaded) return;
+      setErrorKey("error.save");
+      lastReadVersion.current = undefined;
+    });
+  }, [bumpRoutineAction, isCurrentRoutineAction, isPrototypeMode, loadRoutines, reload, routines, runAction, selectedIds, useCases]);
 
   const requestDelete = useCallback(
     (ids?: readonly string[]) => {

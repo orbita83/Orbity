@@ -1081,6 +1081,78 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     expect(result.current[0].visibleRoutines.find((item) => item.id === second.id)?.pinned).toBe(true);
   });
 
+  it("#497: exclusão posterior invalida rejeição obsoleta no lote de fixação", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const originalSetPinned = useCases.setPinned.bind(useCases);
+
+    let finishSecond: (() => void) | undefined;
+    jest.spyOn(useCases, "setPinned").mockImplementation((id, pinned) => {
+      if (id === first.id) {
+        return Promise.reject(new DataSourceError());
+      }
+      return new Promise((resolve, reject) => {
+        finishSecond = () => {
+          originalSetPinned(id, pinned).then(resolve, reject);
+        };
+      });
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(2));
+
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(finishSecond).toBeDefined());
+
+    // O estudante exclui as duas rotinas antes da 2ª gravação terminar.
+    await act(async () => result.current[1].requestDelete([first.id, second.id]));
+    await act(async () => result.current[1].confirmDelete());
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(0));
+
+    await act(async () => {
+      finishSecond?.();
+      await Promise.resolve();
+    });
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("#497: exclusão de um alvo no lote mantém o erro do outro alvo ainda vigente", async () => {
+    const { useCases } = createUseCases();
+    const first = await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });
+    const second = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+
+    let rejectSecond: ((error: Error) => void) | undefined;
+    jest.spyOn(useCases, "setPinned").mockImplementation((id) => {
+      if (id === first.id) {
+        return Promise.reject(new DataSourceError());
+      }
+      return new Promise((_resolve, reject) => {
+        rejectSecond = reject;
+      });
+    });
+
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toHaveLength(2));
+
+    await act(async () => result.current[1].startSelection(first.id));
+    await act(async () => result.current[1].toggleSelected(second.id));
+    await act(async () => result.current[1].togglePinSelected());
+    await waitFor(() => expect(rejectSecond).toBeDefined());
+
+    // Apenas a 1ª rotina é excluída; a 2ª continua vigente e sua falha deve aparecer.
+    await act(async () => result.current[1].deleteRoutine(first.id));
+    await waitFor(() => expect(ids(result.current[0].visibleRoutines)).toEqual([second.id]));
+
+    await act(async () => {
+      rejectSecond?.(new DataSourceError());
+    });
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].visibleRoutines.find((item) => item.id === second.id)?.pinned).toBe(false);
+  });
+
   it("#496: duplicateRoutine cria cópia pendente no caso de uso e atualiza a lista", async () => {
     const { useCases } = createUseCases();
     const original = await useCases.createRoutine({
