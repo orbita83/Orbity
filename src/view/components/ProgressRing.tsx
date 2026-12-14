@@ -97,70 +97,73 @@ export const ProgressRing = ({ ratio, label, reduceMotion, paused = false, size 
       importantForAccessibility="no-hide-descendants"
       style={[styles.box, compact && styles.boxCompact]}
     >
-      <Svg width={ringSize} height={ringSize} style={[styles.svg, compact && styles.svgCompact]}>
-        <Defs>
-          <LinearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset={0} stopColor={RING_START} />
-            <Stop offset={cosmicGradientStops.progressRingMiddle} stopColor={RING_MIDDLE} />
-            <Stop offset={1} stopColor={RING_END} />
-          </LinearGradient>
-        </Defs>
-        <Circle cx={center} cy={center} r={radius} stroke={theme.color["action-subtle"]} strokeWidth={stroke} fill="none" />
-        {filled > 0 ? (
-          <AnimatedCircle
-            cx={center}
-            cy={center}
-            r={radius}
-            stroke={`url(#${GRADIENT_ID})`}
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            strokeDasharray={`${circumference} ${circumference}`}
-            strokeDashoffset={fillOffset}
-            fill="none"
-          />
-        ) : null}
-        {animate ? (
-          <>
-            {/* Halo largo e fraco por baixo de cada brilho faz as vezes do desfoque. */}
+      {/* Camada do tamanho da caixa: centraliza o anel sem posição em porcentagem, que o deslocava (#552). */}
+      <View style={styles.layer}>
+        <Svg width={ringSize} height={ringSize} style={styles.svg}>
+          <Defs>
+            <LinearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset={0} stopColor={RING_START} />
+              <Stop offset={cosmicGradientStops.progressRingMiddle} stopColor={RING_MIDDLE} />
+              <Stop offset={1} stopColor={RING_END} />
+            </LinearGradient>
+          </Defs>
+          <Circle cx={center} cy={center} r={radius} stroke={theme.color["action-subtle"]} strokeWidth={stroke} fill="none" />
+          {filled > 0 ? (
             <AnimatedCircle
               cx={center}
               cy={center}
               r={radius}
-              stroke={liquid.light}
-              strokeOpacity={liquid.softOpacity}
+              stroke={`url(#${GRADIENT_ID})`}
               strokeWidth={stroke}
               strokeLinecap="round"
-              strokeDasharray={`${glow} ${circumference}`}
-              strokeDashoffset={offsetA}
+              strokeDasharray={`${circumference} ${circumference}`}
+              strokeDashoffset={fillOffset}
               fill="none"
             />
-            <AnimatedCircle
-              cx={center}
-              cy={center}
-              r={radius}
-              stroke={liquid.light}
-              strokeOpacity={liquid.lightOpacity}
-              strokeWidth={stroke - liquid.blur * 2}
-              strokeLinecap="round"
-              strokeDasharray={`${glow / 2} ${circumference}`}
-              strokeDashoffset={offsetA}
-              fill="none"
-            />
-            <AnimatedCircle
-              cx={center}
-              cy={center}
-              r={radius}
-              stroke={theme.color["on-surface"]}
-              strokeOpacity={liquid.softOpacity}
-              strokeWidth={stroke - liquid.blur * 2}
-              strokeLinecap="round"
-              strokeDasharray={`${glow / 2} ${circumference}`}
-              strokeDashoffset={offsetB}
-              fill="none"
-            />
-          </>
-        ) : null}
-      </Svg>
+          ) : null}
+          {animate ? (
+            <>
+              {/* Halo largo e fraco por baixo de cada brilho faz as vezes do desfoque. */}
+              <AnimatedCircle
+                cx={center}
+                cy={center}
+                r={radius}
+                stroke={liquid.light}
+                strokeOpacity={liquid.softOpacity}
+                strokeWidth={stroke}
+                strokeLinecap="round"
+                strokeDasharray={`${glow} ${circumference}`}
+                strokeDashoffset={offsetA}
+                fill="none"
+              />
+              <AnimatedCircle
+                cx={center}
+                cy={center}
+                r={radius}
+                stroke={liquid.light}
+                strokeOpacity={liquid.lightOpacity}
+                strokeWidth={stroke - liquid.blur * 2}
+                strokeLinecap="round"
+                strokeDasharray={`${glow / 2} ${circumference}`}
+                strokeDashoffset={offsetA}
+                fill="none"
+              />
+              <AnimatedCircle
+                cx={center}
+                cy={center}
+                r={radius}
+                stroke={theme.color["on-surface"]}
+                strokeOpacity={liquid.softOpacity}
+                strokeWidth={stroke - liquid.blur * 2}
+                strokeLinecap="round"
+                strokeDasharray={`${glow / 2} ${circumference}`}
+                strokeDashoffset={offsetB}
+                fill="none"
+              />
+            </>
+          ) : null}
+        </Svg>
+      </View>
       <Text allowFontScaling style={[styles.label, compact && styles.labelCompact]}>
         {label}
       </Text>
@@ -172,16 +175,9 @@ const styles = StyleSheet.create({
   // Mínimo do tamanho do anel: com fonte ampliada, o rótulo pode crescer sem ser cortado.
   box: { minWidth: RING_SIZES.default.size, minHeight: RING_SIZES.default.size, alignItems: "center", justifyContent: "center" },
   boxCompact: { minWidth: RING_SIZES.compact.size, minHeight: RING_SIZES.compact.size },
-  // Centrado na caixa e começando no topo do anel, no sentido horário.
-  svg: {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    marginTop: -RING_SIZES.default.size / 2,
-    marginLeft: -RING_SIZES.default.size / 2,
-    transform: [{ rotate: "-90deg" }],
-  },
-  svgCompact: { marginTop: -RING_SIZES.compact.size / 2, marginLeft: -RING_SIZES.compact.size / 2 },
+  layer: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  // Começa no topo do anel e segue no sentido horário.
+  svg: { transform: [{ rotate: "-90deg" }] },
   label: { ...theme.font.body, fontWeight: theme.font.title.fontWeight, color: theme.color["on-surface"] },
   labelCompact: { ...theme.font.label, fontWeight: theme.font.title.fontWeight },
 });

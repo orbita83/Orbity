@@ -12,6 +12,11 @@ const motion = theme.motion;
 const DAY_SIZE = theme.space.lg + theme.space.sm;
 /** Chama de 36 dp, maior que o `size.icon-lg`. */
 const FLAME_SIZE = theme.size.iconLg + theme.primitive["space-4"];
+/**
+ * Largura reservada à sequência na primeira linha: cabe chama, dois dígitos e a palavra "sequência" inteira.
+ * Se o progresso não couber ao lado, ele desce inteiro para a linha de baixo (#552).
+ */
+const STREAK_BASIS = theme.size.progressRing * 2;
 const POP_EASING = Easing.bezier(...motion.popEasing);
 const FLOAT_EASING = Easing.inOut(Easing.ease);
 
@@ -145,7 +150,7 @@ const WeekDay = ({
   const pendingToday = day.isToday && !day.active;
 
   return (
-    <Animated.View style={[styles.day, day.isToday && styles.dayToday, { transform: [{ translateY }] }]}>
+    <Animated.View style={[styles.day, { transform: [{ translateY }] }]}>
       <Text allowFontScaling style={[styles.dayLetter, day.isToday && styles.dayLetterToday]}>
         {day.isToday ? HOME_COPY["streak.today"] : WEEK_SHORT[index]}
       </Text>
@@ -165,8 +170,8 @@ const WeekDay = ({
 
 /**
  * Sequência da Tela Inicial (ODS 1.4): chama, número de dias e a semana de segunda a domingo, com o progresso
- * do dia no mesmo card (#380). Hoje tem contorno, fundo próprio e o rótulo "Hoje", além do peso da fonte.
- * Dia estudado fica dourado com ✓ (não só cor); hoje ainda sem estudo tem contorno tracejado; dia
+ * do dia no mesmo card (#380). Hoje se distingue pelo rótulo "Hoje" em negrito, sem caixa em volta (#552).
+ * Dia estudado fica dourado com ✓ (não só cor); hoje ainda sem estudo tem contorno dourado mais grosso; dia
  * futuro fica vazio, nunca como falta. A chama tremula, os dias estudados pulam ao entrar e a semana
  * flutua devagar; tudo para com movimento reduzido.
  */
@@ -180,7 +185,8 @@ export const StreakWeekCard = ({ days, week, reduceMotion, paused = false, progr
     >
       <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
       <View style={styles.top}>
-        <View style={styles.streak}>
+        {/* Cada dígito além do segundo pede mais largura. */}
+        <View style={[styles.streak, { flexBasis: STREAK_BASIS + Math.max(0, String(days).length - 2) * theme.space.md }]}>
           <Flame lit={days > 0} reduceMotion={reduceMotion || paused} />
           <Text allowFontScaling style={styles.count}>
             {days}
@@ -227,7 +233,7 @@ const styles = StyleSheet.create({
     borderColor: cosmicBorders.card,
   },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm, flexWrap: "wrap" },
-  streak: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexShrink: 1 },
+  streak: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexGrow: 1, flexShrink: 1 },
   progress: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   progressText: { flexShrink: 1 },
   progressCount: { ...theme.font.label, fontWeight: theme.font.title.fontWeight, color: theme.color["on-surface"] },
@@ -243,12 +249,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: theme.primitive["space-4"],
     paddingVertical: theme.primitive["space-4"],
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: "transparent",
   },
-  // Hoje não depende só do peso da fonte: contorno em `color.focus`, fundo `color.action-subtle` e o rótulo "Hoje".
-  dayToday: { borderColor: theme.color.focus, backgroundColor: theme.color["action-subtle"] },
   dayLetter: { ...theme.font.caption, fontWeight: theme.font.label.fontWeight, color: cosmicColors.inactive },
   dayLetterToday: { color: theme.color["on-surface"], fontWeight: theme.font.title.fontWeight },
   dayDot: {
@@ -257,11 +258,9 @@ const styles = StyleSheet.create({
     borderRadius: DAY_SIZE / 2,
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.sheet,
-    // Explícito: sem valor, o Android mantém o tracejado de hoje depois de estudar (#462).
-    borderStyle: "solid",
     alignItems: "center",
     justifyContent: "center",
   },
   dayDotActive: { backgroundColor: cosmicColors.streakFlame, borderColor: cosmicColors.streakFlame },
-  dayDotToday: { borderWidth: theme.focus.ringWidth, borderStyle: "dashed", borderColor: cosmicColors.streakFlame },
+  dayDotToday: { borderWidth: theme.focus.ringWidth, borderColor: cosmicColors.streakFlame },
 });
