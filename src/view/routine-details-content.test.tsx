@@ -251,4 +251,51 @@ describe("RoutineDetailsScreenContent", () => {
       expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
     });
   });
+
+  describe("#499: folha de confirmação de exclusão (DeleteConfirmSheet) no Detalhe da Rotina", () => {
+    it.each([
+      ["sem tarefas", [], ROUTINES_COPY["sheet.message.none"], "0 tarefas"],
+      ["com 1 tarefa", [{ id: "t1", title: "Revisar resumos", done: false }], ROUTINES_COPY["sheet.message.one"], "1 tarefa"],
+      [
+        "com várias tarefas",
+        [
+          { id: "t1", title: "Revisar resumos", done: false },
+          { id: "t2", title: "Resolver exercícios", done: false },
+        ],
+        formatRoutinesCopy("sheet.message.other", { n: 2 }),
+        "2 tarefas",
+      ],
+    ])("exibe título, item e mensagem correta %s; cancelar fecha e confirmar chama onDeleted", async (_label, tasks, expectedMessage, expectedDetail) => {
+      const props = baseProps({
+        confirmDeleteVisible: true,
+        routine: {
+          id: "r1",
+          title: "Rotina da manhã",
+          icon: "general",
+          days: [1, 3, 5],
+          tasks,
+          activeToday: true,
+          doneToday: false,
+        },
+      });
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...props} />
+        </SafeAreaProvider>,
+      );
+
+      expect(screen.getByRole("header", { name: ROUTINES_COPY["sheet.title.one"] })).toBeTruthy();
+      expect(screen.getByText(expectedMessage)).toBeTruthy();
+      expect(screen.getByText(expectedDetail)).toBeTruthy();
+      expect(screen.getByLabelText(ROUTINES_COPY["sheet.items"])).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["sheet.cancel"] }));
+      expect(props.cancelDelete).toHaveBeenCalledTimes(1);
+      expect(props.onDeleted).not.toHaveBeenCalled();
+
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["sheet.confirm"] }));
+      expect(props.cancelDelete).toHaveBeenCalledTimes(2);
+      expect(props.onDeleted).toHaveBeenCalledWith("r1");
+    });
+  });
 });

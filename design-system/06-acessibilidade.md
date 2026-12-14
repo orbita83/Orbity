@@ -110,6 +110,7 @@ Verificados em `tests/ods-theme.test.cjs` ("Moeda, cores de categoria e reflexo 
 | Ícones de categoria `category.*` / fundo tingido a 12% | seis tons | card com o tom a 12% | 7,74:1 a 10,45:1 | 3:1 | Aprovado |
 | Rótulo do botão no pico do reflexo `on-action` / `action` + `effect.shine` | `#FAF9FF` | `#7137F5` com branco a 12% | 4,61:1 | 4,5:1 | Aprovado |
 | Cadeado do planeta bloqueado `iconAccent` / selo `card` | `#A56AF4` | `#141332` | 5,11:1 | 3:1 | Aprovado |
+| "Editar" do cabeçalho do Perfil `focus` / pílula `sheet` (#379) | `#D4A3FF` | `#0D0D29` | 9,47:1 | 4,5:1 | Aprovado |
 
 Na 1.2, a porcentagem do progresso ficava **fora da barra**, ao lado do contador. Na 1.3, ela vai para o meio da barra: o branco passa nas duas partes (trilha e preenchimento), então o texto continua legível em qualquer avanço, inclusive metade sobre cada parte. Se o preenchimento ficar mais claro que `#8648FA`, refaça essa conta. O fio `color.border-subtle` (1,16:1 sobre o card) é decorativo e só serve para separar camadas, junto com a diferença de superfície e a sombra. **Nenhum controle pode depender dele** (WCAG 1.4.11): campos, seletores, chips e opções usam `color.border-control`, com no mínimo 3:1. O estado pressionado por escala e opacidade não altera texto nem fundo de forma persistente; a opacidade 0,8 é momentânea, durante o toque.
 
@@ -238,6 +239,7 @@ A interface do Orbity é flexível e se adapta às necessidades sensoriais e cog
   - Não utilizar alturas fixas (`height`) rígidas em elementos que contenham texto (`font.title`, `font.body`, `font.label`).
   - Utilizar `minHeight`, permitindo que o container cresça verticalmente para acomodar quebras de linha adicionais.
   - Prover rolagem vertical (`ScrollView`) em todas as telas com formulários ou listas para evitar que o conteúdo excedente seja cortado.
+- **Linhas com vários elementos (1.4, #418):** a partir de `text.large-scale` (150% da fonte do sistema), avatar, ícone, resumo e seta não disputam a largura com o texto. O hook `useLargeText` (`src/view/theme/useLargeText.ts`) avisa o componente, que empilha (o resumo desce para baixo do título, a grade vira uma coluna) ou tira o que é só decorativo. Assim o texto quebra entre palavras, nunca no meio delas. Primeiro uso: o Perfil em Configurações. (Novo)
 - **Controle de truncamento:** Textos com `numberOfLines` e reticências devem ser restritos a prévias resumidas que permitam expansão através de toque ou navegação para detalhe, nunca sendo aplicados a instruções críticas, botões ou mensagens de erro. (Adaptado)
 
 ### Redução de movimento (WCAG 2.3.3 e Material 3)

@@ -10,6 +10,11 @@ import type { IProfileUseCases } from "@/usecase/iProfileUseCases";
  */
 export type ProfileState = {
   readonly profile: StudentProfile | null;
+  /**
+   * Nome do estudante. Fica separado de `profile` para o nome salvo aparecer mesmo quando as métricas
+   * não carregaram (`profile` nulo depois de uma falha).
+   */
+  readonly name: string;
   readonly loading: boolean;
   readonly saving: boolean;
   readonly error: string | null;
@@ -32,6 +37,10 @@ export type ProfileActions = {
   readonly handleOpenAchievements: () => void;
   /** Abre o atalho Categorias. */
   readonly handleOpenCategories: () => void;
+  /** Abre o Cosmos pelo cartão "Seu cosmos". */
+  readonly handleOpenCosmos: () => void;
+  /** Reabre a apresentação ("Como funciona?"); ao sair dela, o estudante volta a Configurações. */
+  readonly handleOpenHelp: () => void;
 };
 
 /**
@@ -44,6 +53,7 @@ export function useProfileViewModel(
   const useCase = resolveUseCase(overrideUseCase, container.useCases.profile);
 
   const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [name, setName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +67,7 @@ export function useProfileViewModel(
     try {
       const data = await useCase.getProfile();
       setProfile(data);
+      setName(data.name);
     } catch (err: unknown) {
       setError(
         err instanceof DomainError
@@ -79,6 +90,7 @@ export function useProfileViewModel(
           const data = await useCase.getProfile();
           if (isActive) {
             setProfile(data);
+            setName(data.name);
             setError(null);
           }
         } catch (err: unknown) {
@@ -105,10 +117,10 @@ export function useProfileViewModel(
   );
 
   const openEditNameModal = useCallback((): void => {
-    setNameInput(profile?.name ?? "");
+    setNameInput(name);
     setValidationError(null);
     setIsEditingName(true);
-  }, [profile?.name]);
+  }, [name]);
 
   const closeEditNameModal = useCallback((): void => {
     setIsEditingName(false);
@@ -124,8 +136,10 @@ export function useProfileViewModel(
     setSaving(true);
     setValidationError(null);
     try {
-      const updated = await useCase.updateName(nameInput);
-      setProfile(updated);
+      const { name: savedName } = await useCase.updateName(nameInput);
+      // O nome muda; as métricas já apresentadas continuam valendo. Sem métricas, o nome aparece mesmo assim.
+      setName(savedName);
+      setProfile((current) => (current ? { ...current, name: savedName } : current));
       setIsEditingName(false);
       return true;
     } catch (err: unknown) {
@@ -155,9 +169,18 @@ export function useProfileViewModel(
     router.navigate("/categories");
   }, []);
 
+  const handleOpenCosmos = useCallback((): void => {
+    router.navigate("/cosmos");
+  }, []);
+
+  const handleOpenHelp = useCallback((): void => {
+    router.navigate({ pathname: "/onboarding", params: { from: "settings" } });
+  }, []);
+
   return [
     {
       profile,
+      name,
       loading,
       saving,
       error,
@@ -174,6 +197,8 @@ export function useProfileViewModel(
       clearError,
       handleOpenAchievements,
       handleOpenCategories,
+      handleOpenCosmos,
+      handleOpenHelp,
     },
   ];
 }

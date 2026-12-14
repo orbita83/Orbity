@@ -324,3 +324,30 @@ export type CosmosSnapshot = {
   lit: readonly string[];
   equipped: string;
 };
+
+/** Constelação em andamento no Cosmos: quantas estrelas dela já estão acesas e o planeta que ela libera. */
+export type ConstellationProgress = {
+  readonly name: string;
+  readonly lit: number;
+  readonly total: number;
+  readonly worldName: string;
+};
+
+/** Primeira constelação ainda incompleta, ou a última quando todas estão completas. */
+export function currentConstellationProgress(lit: readonly string[]): ConstellationProgress {
+  const litSet = new Set(lit);
+  const current =
+    constellations.find((item) => item.stars.some((star) => !litSet.has(star.id))) ??
+    constellations[constellations.length - 1];
+  return {
+    name: current.name,
+    lit: current.stars.filter((star) => litSet.has(star.id)).length,
+    total: current.stars.length,
+    worldName: worlds.find((world) => world.id === current.worldId)?.name ?? "",
+  };
+}
+
+/** Nome do planeta equipado; um id desconhecido volta ao planeta inicial. */
+export function equippedWorldName(worldId: string): string {
+  return (worlds.find((world) => world.id === worldId) ?? worlds[0]).name;
+}

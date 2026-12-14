@@ -30,6 +30,7 @@ const baseArgs: RoutinesScreenContentProps = {
   doneTodayCount: 1,
   query: "",
   lastDeleted: null,
+  duplicatedNotice: null,
   loading: false,
   errorKey: null,
   setQuery: fn(),
@@ -38,6 +39,7 @@ const baseArgs: RoutinesScreenContentProps = {
   toggleDoneToday: fn(),
   togglePinned: fn(),
   togglePinSelected: fn(),
+  duplicateRoutine: fn(),
   deleteRoutine: fn(),
   undoDelete: fn(),
   dismissDeleted: fn(),
@@ -202,6 +204,7 @@ const storyRoutineUseCases: IRoutineUseCases = {
     createdAt: "2026-11-16T08:00:00-03:00",
     updatedAt: "2026-11-16T08:00:00-03:00",
   }),
+  duplicateRoutine: unsaved,
   updateRoutine: unsaved,
   setPinned: unsaved,
   deleteRoutine: async () => undefined,
@@ -250,6 +253,7 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDraft: fn(),
   addTask: fn(),
   addSuggestedTask: fn(),
+  renameTask: fn(),
   removeTask: fn(),
   moveTaskUp: fn(),
   submit: fn(),
@@ -264,6 +268,16 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
 export const NovaRotinaPreenchida: Story = {
   name: "Nova rotina · preenchida (1.4)",
   render: () => <NewRoutineScreenContent {...fixedForm()} />,
+};
+export const EditarPassoRotina: Story = {
+  name: "Nova rotina · editar passo no lugar (#495)",
+  render: () => <NewRoutineScreenContent {...fixedForm()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: formatRoutinesCopy("form.steps.edit", { name: "Resolver a lista de exercícios" }) }),
+    );
+  },
 };
 export const NovaRotinaErros: Story = {
   name: "Nova rotina · sem nome e sem dia (1.4)",
@@ -318,7 +332,7 @@ export const DetalheAdicionandoTarefa: Story = {
     await userEvent.type(field, "Corrigir o simulado");
   },
 };
-export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina", render: () => <InteractiveDetails confirm /> };
+export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina (folha #499)", render: () => <InteractiveDetails confirm /> };
 
 const styles = StyleSheet.create({
   frame: { width: 390, height: 844, backgroundColor: themes.cosmic.color.surface },

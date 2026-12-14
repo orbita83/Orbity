@@ -46,7 +46,7 @@ describe("Navegação integrada de Configurações", () => {
 
   it("mostra o perfil dentro de Configurações e volta ao início", async () => {
     await renderRouter(routes, { initialUrl: "/settings" });
-    expect(await screen.findByRole("header", { name: "Meu perfil" })).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "Sua jornada" })).toBeTruthy();
     expect(await screen.findByText(mockStudentProfile.name)).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Voltar ao início" }));
     await waitFor(() => expect(screen.getByText("/")).toBeTruthy());
@@ -54,7 +54,7 @@ describe("Navegação integrada de Configurações", () => {
 
   it.each(["Conquistas", "Categorias"])("abre %s pelo atalho, sem a barra, e volta às configurações", async (title) => {
     await renderRouter(routes, { initialUrl: "/settings" });
-    await fireEvent.press(await screen.findByRole("link", { name: title }));
+    await fireEvent.press(await screen.findByRole("link", { name: new RegExp(`^${title}`) }));
     await waitFor(() => expect(screen.getByRole("header", { name: title })).toBeTruthy());
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     await fireEvent.press(screen.getByRole("button", { name: "Voltar às configurações" }));

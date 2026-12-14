@@ -8,7 +8,16 @@ export const mockStudentProfile: Readonly<StudentProfile> = Object.freeze({
   name: "Alex Silva",
   streakDays: 12,
   achievementsCount: 5,
+  achievementsTotal: 17,
   studyHours: 42,
+  litStars: 8,
+  categoriesCount: 6,
+  cosmos: Object.freeze({
+    worldName: "Observatório de Índigo",
+    constellationName: "Lyra",
+    constellationLit: 3,
+    constellationTotal: 5,
+  }),
 });
 
 /**
