@@ -248,20 +248,38 @@ export const RoutineDetailsScreenContent = ({
                 </Text>
                 <View style={styles.weekRow}>
                   {currentWeek.map((day) => {
-                    const pendingToday = day.isToday && !day.completed;
+                    const unscheduled = !day.scheduled && !day.completed;
+                    const upcoming = day.isFuture && day.scheduled && !day.completed;
+                    const pendingToday = day.isToday && day.scheduled && !day.completed;
+                    const highlightToday = day.isToday && (day.scheduled || day.completed);
                     return (
                       <View
                         key={day.date.toString()}
                         accessible
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: day.completed, disabled: true }}
                         accessibilityLabel={formatRoutineWeekDayLabel(day)}
-                        style={[styles.weekDay, day.isToday && styles.weekDayToday]}
+                        style={[
+                          styles.weekDay,
+                          highlightToday && styles.weekDayToday,
+                          day.isToday && unscheduled && styles.weekDayTodayUnscheduled,
+                        ]}
                       >
-                        <Text allowFontScaling style={[styles.weekDayLabel, day.isToday && styles.weekDayLabelToday]}>
+                        <Text
+                          allowFontScaling
+                          style={[
+                            styles.weekDayLabel,
+                            unscheduled && styles.weekDayLabelUnscheduled,
+                            highlightToday && styles.weekDayLabelToday,
+                          ]}
+                        >
                           {weekdayShort(day.weekday)}
                         </Text>
                         <View
                           style={[
                             styles.weekDayDot,
+                            unscheduled && styles.weekDayDotUnscheduled,
+                            upcoming && styles.weekDayDotUpcoming,
                             day.completed && styles.weekDayDotCompleted,
                             pendingToday && styles.weekDayDotToday,
                           ]}
@@ -639,7 +657,9 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   weekDayToday: { borderColor: theme.color.focus, backgroundColor: theme.color["action-subtle"] },
+  weekDayTodayUnscheduled: { borderColor: cosmicBorders.sheet },
   weekDayLabel: { ...theme.font.caption, fontWeight: theme.font.label.fontWeight, color: theme.color["on-surface-variant"] },
+  weekDayLabelUnscheduled: { color: cosmicColors.inactive },
   weekDayLabelToday: { color: theme.color["on-surface"], fontWeight: theme.font.title.fontWeight },
   weekDayDot: {
     width: WEEK_DAY_DOT_SIZE,
@@ -652,6 +672,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  weekDayDotUnscheduled: { borderColor: theme.color["border-subtle"] },
+  weekDayDotUpcoming: { borderColor: theme.color["border-subtle"], backgroundColor: theme.color["action-subtle"] },
   weekDayDotCompleted: { backgroundColor: theme.color.action, borderColor: theme.color.action },
   weekDayDotToday: { borderWidth: theme.focus.ringWidth, borderStyle: "dashed", borderColor: theme.color.focus },
   section: { gap: theme.space.sm },

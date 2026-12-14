@@ -148,8 +148,11 @@ export const ROUTINES_COPY = {
   "details.week.title": "Esta semana",
   "details.week.dayCompleted": "{day}, concluída",
   "details.week.dayTodayCompleted": "{day}, hoje, concluída",
-  "details.week.dayTodayPending": "{day}, hoje, não concluída",
-  "details.week.dayPending": "{day}, não concluída",
+  "details.week.dayTodayPending": "{day}, hoje, pendente",
+  "details.week.dayUpcoming": "{day}, programada",
+  "details.week.dayUnscheduled": "{day}, fora dos dias da rotina",
+  "details.week.dayTodayUnscheduled": "{day}, hoje, fora dos dias da rotina",
+  "details.week.dayNeutral": "{day}, sem registro",
   "details.allDone": "Rotina de hoje concluída. Mais um passo no seu cosmos.",
   "details.suggestComplete.message": "Todas as tarefas foram marcadas. Quer concluir a rotina de hoje?",
   "details.suggestComplete.action": "Concluir rotina",
@@ -181,17 +184,28 @@ export const weekdayShort = (day: number) => DAY_SHORT[day];
 export const weekdayLong = (day: number) => DAY_LONG[day];
 
 /** Rótulo acessível de um dia da semana atual no Detalhe da Rotina (#498). */
-export function formatRoutineWeekDayLabel(day: Pick<RoutineWeekDay, "weekday" | "completed" | "isToday">): string {
+export function formatRoutineWeekDayLabel(
+  day: Pick<RoutineWeekDay, "weekday" | "completed" | "scheduled" | "isToday" | "isFuture">,
+): string {
   const longName = DAY_LONG[day.weekday];
   const dayLabel = longName.charAt(0).toLocaleUpperCase("pt-BR") + longName.slice(1);
-  if (day.isToday) {
-    return formatRoutinesCopy(day.completed ? "details.week.dayTodayCompleted" : "details.week.dayTodayPending", {
+  if (day.completed) {
+    return formatRoutinesCopy(day.isToday ? "details.week.dayTodayCompleted" : "details.week.dayCompleted", {
       day: dayLabel,
     });
   }
-  return formatRoutinesCopy(day.completed ? "details.week.dayCompleted" : "details.week.dayPending", {
-    day: dayLabel,
-  });
+  if (!day.scheduled) {
+    return formatRoutinesCopy(day.isToday ? "details.week.dayTodayUnscheduled" : "details.week.dayUnscheduled", {
+      day: dayLabel,
+    });
+  }
+  if (day.isFuture) {
+    return formatRoutinesCopy("details.week.dayUpcoming", { day: dayLabel });
+  }
+  if (day.isToday) {
+    return formatRoutinesCopy("details.week.dayTodayPending", { day: dayLabel });
+  }
+  return formatRoutinesCopy("details.week.dayNeutral", { day: dayLabel });
 }
 
 /** Resumo dos dias ativos: "Todos os dias", "Seg a Sex" ou "Seg, Qua e Sex". */
