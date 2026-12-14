@@ -26,7 +26,7 @@ Referências locais: [05-padroes.md](../05-padroes.md) (Seção 4: Gestão de Ta
 2. **Item do chip (`FilterChipItem`):**
    - **Dimensões e alvo:** altura mínima `target.min-size` (48 dp) e largura mínima de 48 dp, assegurando a área de contato recomendada pelo Material 3 e critérios WCAG 2.5.5 / 2.5.8 sem depender de truncamento.
    - **Bordas e geometria:** cantos arredondados definidos por `radius.md` (12 dp), contorno com espessura `focus.ring-width` (2 dp) em `color.action`.
-   - **Preenchimento interno:** padding horizontal `space.md` (16 dp) e vertical `space.sm` (8 dp).
+   - **Preenchimento interno:** padding horizontal e vertical `space.sm` (8 dp).
 3. **Rótulo textual:** tipografia baseada em `font.label` (14 px, altura de linha 20 px), com `allowFontScaling={true}` habilitado. No estado selecionado, adota peso em negrito (`700`) e no estado não selecionado, peso médio (`500`), oferecendo indicador perceptível independente da percepção de cores (WCAG 1.4.1).
 4. **Anel externo de foco:** anel sólido em `color.focus`, espessura `focus.ring-width` (2 dp) e afastamento `focus.ring-offset` (2 dp) para navegação acessível por teclado (Tab).
 

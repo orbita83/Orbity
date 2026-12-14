@@ -134,7 +134,7 @@ const createChipStyles = (
       justifyContent: "center",
       minHeight: theme.target.minSize,
       minWidth: theme.target.minSize,
-      paddingHorizontal: theme.primitive["space-4"],
+      paddingHorizontal: theme.space.sm,
       paddingVertical: theme.space.sm,
     },
     chipPressed: {
