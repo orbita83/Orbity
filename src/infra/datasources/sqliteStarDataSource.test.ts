@@ -34,6 +34,23 @@ describeStarDataSourceContract("SqliteStarDataSource", async () => {
   };
 });
 
+describe("SqliteStarDataSource (concorrência)", () => {
+  it("#362: duas concessões simultâneas da mesma eventKey informam só uma estrela nova", async () => {
+    const executor = new NodeSqliteExecutor();
+    const dataSource = new SqliteStarDataSource(new DatabaseProvider(async () => executor));
+    const date = LocalDate.parse("2026-11-16");
+
+    const results = await Promise.all([
+      dataSource.awardIfNew(createStreakStar(date, "2026-11-16T08:00:00-03:00", "star-a")),
+      dataSource.awardIfNew(createStreakStar(date, "2026-11-16T08:00:01-03:00", "star-b")),
+    ]);
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await dataSource.countAll()).toBe(1);
+    executor.close();
+  });
+});
+
 describe("SqliteStarDataSource (falhas)", () => {
   it("converte erro técnico do SQLite em DataSourceError", async () => {
     const executor = new NodeSqliteExecutor();
