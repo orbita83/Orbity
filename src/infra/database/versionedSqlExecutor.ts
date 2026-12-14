@@ -25,6 +25,9 @@ export function isWriteStatement(sql: string): boolean {
 /**
  * Envolve o executor e conta cada gravação (`run`, `runInTransaction` e as gravações que retornam linhas
  * por `all`). Conta também as que falham: na dúvida, a tela relê. As leituras passam direto.
+ *
+ * A versão muda quando a gravação **começa**, não quando termina (#512): quem volta a uma aba com uma gravação
+ * ainda na fila já vê a versão nova e relê, e essa leitura entra na fila do executor depois da gravação.
  */
 export class VersionedSqlExecutor implements ISqlExecutor {
   constructor(
@@ -33,29 +36,17 @@ export class VersionedSqlExecutor implements ISqlExecutor {
   ) {}
 
   async all<T>(sql: string, params?: readonly unknown[]): Promise<T[]> {
-    if (!isWriteStatement(sql)) {
-      return this.inner.all<T>(sql, params);
-    }
-    try {
-      return await this.inner.all<T>(sql, params);
-    } finally {
-      this.counter.bump();
-    }
+    if (isWriteStatement(sql)) this.counter.bump();
+    return this.inner.all<T>(sql, params);
   }
 
   async run(sql: string, params?: readonly unknown[]): Promise<void> {
-    try {
-      await this.inner.run(sql, params);
-    } finally {
-      this.counter.bump();
-    }
+    this.counter.bump();
+    await this.inner.run(sql, params);
   }
 
   async runInTransaction(statements: readonly SqlStatement[]): Promise<void> {
-    try {
-      await this.inner.runInTransaction(statements);
-    } finally {
-      this.counter.bump();
-    }
+    this.counter.bump();
+    await this.inner.runInTransaction(statements);
   }
 }

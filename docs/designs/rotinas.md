@@ -44,7 +44,7 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
   - Recolher "Concluídas" durante a seleção desmarca as rotinas do grupo: só é excluído o que está à vista.
   - Se uma gravação falhar e a releitura também, vale o erro de leitura, com **Tentar novamente**.
   - O resumo do cabeçalho ("2 rotinas pendentes hoje", "Tudo concluído por hoje" ou "Nenhuma rotina para hoje") conta só as rotinas de hoje.
-  - Ao voltar para a aba, a lista só é relida se houve gravação ou mudou o dia desde a última leitura (`dataVersion` junta os dois) ou se a leitura anterior falhou. Com a aba aberta, a virada do dia relê por `subscribeDayChange`.
+  - Ao voltar para a aba, a lista só é relida se houve gravação, inclusive uma que ainda não terminou (#512), ou mudou o dia desde a última leitura (`dataVersion` junta os dois) ou se a leitura anterior falhou. Com a aba aberta, a virada do dia relê por `subscribeDayChange`.
   - A função pura `nextActiveDay(routine, from)` calcula no domínio (`src/model/entities/routine.ts`) a próxima data local em que a rotina volta (`date`, `weekday`, `daysAhead` de 1 a 7).
   - Em dia inativo ou quando a ocorrência de hoje já foi concluída, o card e o detalhe exibem quando a rotina volta (`"Volta amanhã"`, `"Volta na quarta-feira"`, `"Volta no sábado"`, `"Volta na próxima segunda-feira"` quando `daysAhead === 7`), substituindo o antigo texto estático `"Esta rotina não é de hoje."`.
   - Em dia inativo, o círculo da lista, os círculos das tarefas, "Marcar como concluída" e "Desmarcar todos" mantêm a aparência suavizada, mas continuam acionáveis para que a ViewModel exiba um aviso (`Snackbar`) explicando os dias da rotina e quando ela volta (issue #344).
