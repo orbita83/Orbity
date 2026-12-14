@@ -205,6 +205,53 @@ describe("HomeScreenContent (ODS 1.4)", () => {
     expect(onStartFocus).toHaveBeenCalledTimes(1);
   });
 
+  it("#538: com a sessão ativa, o card oferece Retomar foco", async () => {
+    const onStartFocus = jest.fn();
+    const summary: HomeSummary = {
+      ...activeSummary,
+      focus: {
+        ...activeSummary.focus,
+        activeSession: { id: "f1", targetTitle: "Física", phase: "focus", status: "paused", cycleCompleted: false },
+      },
+    };
+    await renderContent(propsWith({ summary, onStartFocus }));
+
+    expect(screen.getByText(formatCopy("focus.activeDescription", { title: "Física" }))).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: HOME_COPY["focus.resume"] }));
+    expect(onStartFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it("#538: com o ciclo de foco concluído, o card mostra a conclusão e oferece seguir para a pausa", async () => {
+    const onStartFocus = jest.fn();
+    const summary: HomeSummary = {
+      ...activeSummary,
+      focus: {
+        ...activeSummary.focus,
+        activeSession: { id: "f1", targetTitle: "Física", phase: "focus", status: "running", cycleCompleted: true },
+      },
+    };
+    await renderContent(propsWith({ summary, onStartFocus }));
+
+    expect(screen.getByText(formatCopy("focus.cycleCompletedDescription", { title: "Física" }))).toBeTruthy();
+    expect(screen.queryByText(formatCopy("focus.activeDescription", { title: "Física" }))).toBeNull();
+    expect(screen.queryByRole("button", { name: HOME_COPY["focus.resume"] })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: HOME_COPY["focus.toBreak"] }));
+    expect(onStartFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it("#538: com a pausa concluída, o card oferece seguir para o próximo foco", async () => {
+    const summary: HomeSummary = {
+      ...activeSummary,
+      focus: {
+        ...activeSummary.focus,
+        activeSession: { id: "f1", targetTitle: "Física", phase: "short-break", status: "running", cycleCompleted: true },
+      },
+    };
+    await renderContent(propsWith({ summary, onStartFocus: jest.fn() }));
+
+    expect(screen.getByRole("button", { name: HOME_COPY["focus.toNextFocus"] })).toBeTruthy();
+  });
+
   it("Para hoje: concluir pelo círculo e Ver tarefas abre Tarefas", async () => {
     const items: HomeTodayItem[] = [
       { id: "t1", kind: "task", title: "Lista de cálculo", done: false, categoryIcon: "mathematics", timeRange: "14:00" },

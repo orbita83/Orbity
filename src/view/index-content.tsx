@@ -121,6 +121,32 @@ const lastSessionText = (summary: HomeSummary): string | null => {
     : formatCopy("lastSession.summary", { minutes: last.focusedMinutes, title: last.targetTitle });
 };
 
+/** Texto, rótulo e ícone do card do Foco conforme o estado da sessão (#538). */
+export const focusCardCopy = (
+  focus: HomeSummary["focus"] | undefined,
+): { description: string; label: string; icon: "play_arrow" | "skip_next" } => {
+  const active = focus?.activeSession;
+  if (active?.cycleCompleted) {
+    return {
+      description: formatCopy("focus.cycleCompletedDescription", { title: active.targetTitle }),
+      label: HOME_COPY[active.phase === "focus" ? "focus.toBreak" : "focus.toNextFocus"],
+      icon: "skip_next",
+    };
+  }
+  if (active) {
+    return {
+      description: formatCopy("focus.activeDescription", { title: active.targetTitle }),
+      label: HOME_COPY["focus.resume"],
+      icon: "play_arrow",
+    };
+  }
+  return {
+    description: HOME_COPY[focus?.canStart ? "focus.description" : "focus.blocked"],
+    label: HOME_COPY["focus.start"],
+    icon: "play_arrow",
+  };
+};
+
 const CoinTile = ({
   balance,
   constellation,
@@ -394,6 +420,7 @@ export const HomeScreenContent = ({
   const horizontal = { paddingLeft: theme.space.md + insets.left, paddingRight: theme.space.md + insets.right };
   const lastSession = summary ? lastSessionText(summary) : null;
   const focusBlocked = !onStartFocus || (!summary?.focus.canStart && !summary?.focus.activeSession);
+  const focusCard = focusCardCopy(summary?.focus);
 
   return (
     <View style={styles.screen}>
@@ -517,19 +544,15 @@ export const HomeScreenContent = ({
                       {HOME_COPY["focus.title"]}
                     </Text>
                     <Text allowFontScaling style={styles.muted}>
-                      {summary.focus.activeSession
-                        ? formatCopy("focus.activeDescription", { title: summary.focus.activeSession.targetTitle })
-                        : summary.focus.canStart
-                          ? HOME_COPY["focus.description"]
-                          : HOME_COPY["focus.blocked"]}
+                      {focusCard.description}
                     </Text>
                   </View>
                 </View>
                 <PrimaryButton
                   theme={theme}
                   shine={!paused}
-                  icon={<MaterialSymbol name="play_arrow" filled color={theme.button.label} size={theme.navbar.iconSize} />}
-                  label={HOME_COPY[summary.focus.activeSession ? "focus.resume" : "focus.start"]}
+                  icon={<MaterialSymbol name={focusCard.icon} filled color={theme.button.label} size={theme.navbar.iconSize} />}
+                  label={focusCard.label}
                   disabled={focusBlocked}
                   accessibilityHint={focusBlocked ? HOME_COPY["focus.blocked"] : undefined}
                   onPress={() => onStartFocus?.()}
