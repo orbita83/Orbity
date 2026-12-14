@@ -153,6 +153,25 @@ describe("useRoutineDetailsViewModel (caso de uso)", () => {
     await waitFor(() => expect(result.current[0].doneToday).toBe(false));
   });
 
+  it("#503: se a releitura depois da falha ao salvar também falhar, mantém error.load e a nova tentativa", async () => {
+    const { useCases } = createUseCases();
+    await useCases.createRoutine({ title: "Matemática", days: [1], tasks: ["Revisar"] });
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+    jest.spyOn(useCases, "toggleRoutineTask").mockRejectedValue(new DataSourceError());
+    const getRoutine = jest.spyOn(useCases, "getRoutine").mockRejectedValue(new DataSourceError());
+
+    await act(async () => result.current[1].toggleTask("id-2"));
+    await waitFor(() => expect(getRoutine).toHaveBeenCalled());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+
+    // A nova tentativa relê o estado salvo e limpa o aviso.
+    getRoutine.mockRestore();
+    await act(async () => result.current[1].reload?.());
+    await waitFor(() => expect(result.current[0].errorKey).toBeNull());
+    expect(result.current[0].completedCount).toBe(0);
+  });
+
   it("#468: ao abrir outra rotina, mostra o carregamento e nada da anterior até ela chegar", async () => {
     const { useCases } = createUseCases();
     await useCases.createRoutine({ title: "Matemática", days: [1], tasks: [] });

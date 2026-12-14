@@ -305,13 +305,12 @@ export const useRoutineDetailsViewModel = (
         // mas qualquer nova ação invalida esta recuperação.
         void loadRoutineDetails(id).then((details) => {
           if (!isCurrentAction()) return;
-          if (outcome === "validation") {
-            if (details && !details.activeToday) {
-              setErrorKey(null);
-              showInactiveNotice(details);
-            } else {
-              setErrorKey("error.save");
-            }
+          // Sem dados, a releitura falhou e já publicou `error.load`, que oferece a nova tentativa (#503), ou a
+          // rotina deixou de existir. Em nenhum dos casos a falha ao salvar sobrescreve o aviso.
+          if (!details) return;
+          if (outcome === "validation" && !details.activeToday) {
+            setErrorKey(null);
+            showInactiveNotice(details);
           } else {
             setErrorKey("error.save");
           }
