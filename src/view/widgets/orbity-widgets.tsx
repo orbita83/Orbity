@@ -1,25 +1,25 @@
 "use no memo";
-import { FlexWidget, TextWidget } from "react-native-android-widget";
+import { FlexWidget } from "react-native-android-widget";
 
-import { cosmicColors } from "@/view/theme/tokens";
 import type { OrbityWidgetState } from "@/viewmodel/orbityWidgetViewModel";
 
 import {
   ACHIEVEMENTS_URI,
-  AchievementBlock,
+  Accent,
+  AchievementContent,
+  Block,
   COSMOS_URI,
-  Caption,
-  describeFocusForWidget,
   EmptyTasks,
   ErrorNotice,
-  FocusButton,
+  FocusBlock,
+  FollowingTaskRow,
+  IconLine,
+  NextTaskBlock,
   Planet,
-  TaskRow,
+  StreakAndStars,
+  TASKS_URI,
+  Title,
   WidgetFrame,
-  starsText,
-  streakText,
-  widgetFont,
-  widgetRadius,
   widgetSpace,
 } from "./widget-parts";
 
@@ -29,118 +29,79 @@ export type OrbityWidgetName = (typeof ORBITY_WIDGET_NAMES)[number];
 
 type Props = { state: OrbityWidgetState };
 
-const PLANET_LARGE = 72;
-const PLANET_SMALL = 56;
+// Planeta do foco e do Cosmos (preview aprovado: 64 dp no bloco do foco, um pouco maior sozinho no Cosmos).
+const PLANET_FOCUS = 64;
+const PLANET_COSMOS = 72;
 
-function SectionTitle({ text }: { text: string }) {
-  return (
-    <TextWidget
-      text={text}
-      style={{
-        color: cosmicColors.muted,
-        fontSize: widgetFont.caption.fontSize,
-        fontWeight: widgetFont.label.fontWeight,
-        marginBottom: widgetSpace.sm / 2,
-      }}
-    />
-  );
-}
-
-function FocusRow({ state, planetSize }: Props & { planetSize: number }) {
-  const snapshot = state.snapshot!;
-  const focus = describeFocusForWidget(snapshot.focus);
-  return (
-    <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
-      <Planet stage={snapshot.planetStage} stars={snapshot.stars} size={planetSize} />
-      <FlexWidget style={{ flex: 1, flexDirection: "column", marginHorizontal: widgetSpace.sm }}>
-        <TextWidget
-          text={focus.title}
-          maxLines={1}
-          truncate="END"
-          style={{ color: cosmicColors.text, fontSize: widgetFont.label.fontSize, fontWeight: widgetFont.label.fontWeight }}
-        />
-        <Caption text={focus.detail} />
-      </FlexWidget>
-      <FocusButton text={focus.button} clickAction={focus.clickAction} clickActionData={focus.clickActionData} />
-    </FlexWidget>
-  );
-}
-
-/** Completo 4×4: próxima tarefa, Modo Foco com o planeta, sequência e estrelas, e a próxima conquista. */
+/** Completo 4×4: próxima tarefa, Modo Foco com o planeta e, embaixo, sequência e estrelas ao lado da conquista. */
 export function OrbityFullWidget({ state }: Props) {
   if (!state.snapshot) return <WidgetFrame><ErrorNotice /></WidgetFrame>;
   const snapshot = state.snapshot;
   return (
     <WidgetFrame>
-      <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: widgetSpace.sm }}>
-        <SectionTitle text="PRÓXIMA TAREFA" />
-        {snapshot.nextTask ? <TaskRow task={snapshot.nextTask} /> : <EmptyTasks />}
-        <FocusRow state={state} planetSize={PLANET_LARGE} />
-        <FlexWidget
-          clickAction="OPEN_URI"
-          clickActionData={{ uri: COSMOS_URI }}
-          accessibilityLabel="Abrir o Cosmos"
-          style={{ width: "match_parent", flexDirection: "row", justifyContent: "space-between" }}
-        >
-          <Caption text={streakText(snapshot.streakDays)} />
-          <Caption text={starsText(snapshot.stars)} />
+      {snapshot.nextTask ? <NextTaskBlock task={snapshot.nextTask} /> : <EmptyTasks />}
+      <FocusBlock focus={snapshot.focus} planetStage={snapshot.planetStage} planetSize={PLANET_FOCUS} />
+      <FlexWidget style={{ width: "match_parent", flex: 1, flexDirection: "row", flexGap: widgetSpace.sm }}>
+        <FlexWidget style={{ flex: 1, height: "match_parent" }}>
+          <Block grow clickAction="OPEN_URI" clickActionData={{ uri: COSMOS_URI }} accessibilityLabel="Abrir o Cosmos">
+            <StreakAndStars streakDays={snapshot.streakDays} stars={snapshot.stars} />
+          </Block>
         </FlexWidget>
-        <FlexWidget
-          clickAction="OPEN_URI"
-          clickActionData={{ uri: ACHIEVEMENTS_URI }}
-          accessibilityLabel="Abrir conquistas"
-          style={{ width: "match_parent", backgroundColor: cosmicColors.card, borderRadius: widgetRadius.md, padding: widgetSpace.sm }}
-        >
-          <AchievementBlock achievement={state.achievement} />
+        <FlexWidget style={{ flex: 1, height: "match_parent" }}>
+          <Block grow clickAction="OPEN_URI" clickActionData={{ uri: ACHIEVEMENTS_URI }} accessibilityLabel="Abrir conquistas">
+            <AchievementContent achievement={state.achievement} />
+          </Block>
         </FlexWidget>
       </FlexWidget>
     </WidgetFrame>
   );
 }
 
-/** Tarefas 4×2: a próxima (com concluir), a seguinte e quantas faltam. */
+/** Tarefas 4×2: cabeçalho com quantas faltam, a próxima (com concluir) e a seguinte. */
 export function OrbityTasksWidget({ state }: Props) {
+  if (!state.snapshot) return <WidgetFrame><ErrorNotice /></WidgetFrame>;
+  const snapshot = state.snapshot;
+  const more = snapshot.moreCount;
+  return (
+    <WidgetFrame>
+      <FlexWidget
+        clickAction="OPEN_URI"
+        clickActionData={{ uri: TASKS_URI }}
+        accessibilityLabel="Abrir tarefas"
+        style={{ width: "match_parent", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: widgetSpace.sm / 2 }}
+      >
+        <IconLine icon="list">
+          <Title text="Tarefas" />
+        </IconLine>
+        {more > 0 ? <Accent text={`+${more} ${more === 1 ? "tarefa" : "tarefas"}`} /> : null}
+      </FlexWidget>
+      {snapshot.nextTask ? <NextTaskBlock task={snapshot.nextTask} control="planet" /> : <EmptyTasks />}
+      {snapshot.followingTask ? <FollowingTaskRow task={snapshot.followingTask} /> : null}
+    </WidgetFrame>
+  );
+}
+
+/** Foco 4×2: planeta que evolui com o ciclo, horário em destaque e Iniciar, Pausar ou Retomar. */
+export function OrbityFocusWidget({ state }: Props) {
   if (!state.snapshot) return <WidgetFrame><ErrorNotice /></WidgetFrame>;
   const snapshot = state.snapshot;
   return (
     <WidgetFrame>
-      <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: widgetSpace.sm / 2 }}>
-        <FlexWidget style={{ width: "match_parent", flexDirection: "row", justifyContent: "space-between" }}>
-          <SectionTitle text="PRÓXIMAS TAREFAS" />
-          {snapshot.moreCount > 0 ? <Caption text={`+${snapshot.moreCount} ${snapshot.moreCount === 1 ? "tarefa" : "tarefas"}`} /> : null}
-        </FlexWidget>
-        {snapshot.nextTask ? <TaskRow task={snapshot.nextTask} compact /> : <EmptyTasks />}
-        {snapshot.followingTask ? <TaskRow task={snapshot.followingTask} compact /> : null}
-      </FlexWidget>
+      <FocusBlock focus={snapshot.focus} planetStage={snapshot.planetStage} planetSize={PLANET_FOCUS} grow />
     </WidgetFrame>
   );
 }
 
-/** Foco 4×2: planeta que evolui com o ciclo, estado da sessão e Iniciar, Pausar ou Retomar. */
-export function OrbityFocusWidget({ state }: Props) {
-  if (!state.snapshot) return <WidgetFrame><ErrorNotice /></WidgetFrame>;
-  return (
-    <WidgetFrame>
-      <SectionTitle text="MODO FOCO" />
-      <FocusRow state={state} planetSize={PLANET_LARGE} />
-    </WidgetFrame>
-  );
-}
-
-/** Cosmos 2×2: planeta com a sequência e a quantidade de estrelas. Tocar abre o Cosmos. */
+/** Cosmos 2×2: planeta com as estrelas em volta, sequência e estrelas. Tocar abre o Cosmos. */
 export function OrbityCosmosWidget({ state }: Props) {
   if (!state.snapshot) return <WidgetFrame><ErrorNotice /></WidgetFrame>;
   const snapshot = state.snapshot;
   return (
-    <WidgetFrame clickAction="OPEN_URI" clickActionData={{ uri: COSMOS_URI }}>
-      <FlexWidget style={{ width: "match_parent", height: "match_parent", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-        <Planet stage={snapshot.planetStage} stars={snapshot.stars} size={PLANET_SMALL} />
-        <TextWidget
-          text={snapshot.streakDays > 0 ? `🔥 ${snapshot.streakDays}` : "Comece hoje"}
-          style={{ color: cosmicColors.text, fontSize: widgetFont.label.fontSize, fontWeight: widgetFont.label.fontWeight }}
-        />
-        <Caption text={starsText(snapshot.stars)} />
-      </FlexWidget>
+    <WidgetFrame>
+      <Block grow center clickAction="OPEN_URI" clickActionData={{ uri: COSMOS_URI }} accessibilityLabel="Abrir o Cosmos">
+        <Planet stage={0} stars={snapshot.stars} size={PLANET_COSMOS} />
+        <StreakAndStars streakDays={snapshot.streakDays} stars={snapshot.stars} center />
+      </Block>
     </WidgetFrame>
   );
 }
@@ -149,10 +110,10 @@ export function OrbityCosmosWidget({ state }: Props) {
 export function OrbityAchievementsWidget({ state }: Props) {
   if (!state.snapshot) return <WidgetFrame><ErrorNotice /></WidgetFrame>;
   return (
-    <WidgetFrame clickAction="OPEN_URI" clickActionData={{ uri: ACHIEVEMENTS_URI }}>
-      <FlexWidget style={{ width: "match_parent", height: "match_parent", flexDirection: "column", justifyContent: "center" }}>
-        <AchievementBlock achievement={state.achievement} />
-      </FlexWidget>
+    <WidgetFrame>
+      <Block grow clickAction="OPEN_URI" clickActionData={{ uri: ACHIEVEMENTS_URI }} accessibilityLabel="Abrir conquistas">
+        <AchievementContent achievement={state.achievement} />
+      </Block>
     </WidgetFrame>
   );
 }
@@ -172,3 +133,4 @@ export function renderOrbityWidget(name: string, state: OrbityWidgetState) {
       return <OrbityFullWidget state={state} />;
   }
 }
+

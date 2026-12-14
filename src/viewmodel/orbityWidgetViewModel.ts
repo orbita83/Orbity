@@ -1,5 +1,5 @@
 import { container, resolveUseCase } from "@/di/container";
-import { selectFeaturedAchievement } from "@/model/entities/achievement";
+import { selectFeaturedAchievement, type AchievementMetric } from "@/model/entities/achievement";
 import {
   computePlanetFocusStage,
   computeRemainingMs,
@@ -33,6 +33,8 @@ export type WidgetFocus =
 export type WidgetAchievement = {
   readonly kind: "next" | "unlockedToday";
   readonly title: string;
+  /** O que a meta conta (tarefas, dias...), para o texto "x de y" igual ao do app. */
+  readonly metric: AchievementMetric;
   readonly current: number;
   readonly target: number;
   /** De 0 a 1. */
@@ -154,6 +156,7 @@ export async function loadOrbityWidgetState(
         ? {
             kind: featured.kind,
             title: featured.achievement.definition.title,
+            metric: featured.achievement.definition.metric,
             current: Math.min(featured.achievement.current, featured.achievement.definition.target),
             target: featured.achievement.definition.target,
             progress: Math.min(1, featured.achievement.current / featured.achievement.definition.target),
