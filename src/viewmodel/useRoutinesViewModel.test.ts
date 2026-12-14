@@ -1031,4 +1031,54 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
       ]),
     );
   });
+
+  it("#496: duplicar a mesma rotina duas vezes seguidas reinicia o prazo completo do aviso, inclusive no filtro Concluídas", async () => {
+    jest.useFakeTimers();
+    try {
+      const { useCases } = createUseCases();
+      const original = await useCases.createRoutine({
+        title: "Matemática",
+        icon: "mathematics",
+        days: [1, 2, 3, 4, 5],
+        tasks: ["Revisar"],
+      });
+      await useCases.completeOccurrence(original.id);
+
+      const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(result.current[0].loading).toBe(false);
+
+      await act(async () => result.current[1].selectFilter("completed"));
+      expect(result.current[0].filter).toBe("completed");
+
+      await act(async () => result.current[1].duplicateRoutine(original.id));
+      expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+
+      // Avança quase todo o prazo do 1º aviso sem dispensá-lo e duplica a mesma rotina novamente.
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS - 100);
+      });
+      expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+
+      await act(async () => result.current[1].duplicateRoutine(original.id));
+      expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+      expect(result.current[0].filter).toBe("completed");
+
+      // Passando os 100 ms restantes do 1º prazo (e quase todo o 2º), o aviso continua visível.
+      await act(async () => {
+        jest.advanceTimersByTime(INACTIVE_NOTICE_MS - 1);
+      });
+      expect(result.current[0].duplicatedNotice).toBe("Matemática (cópia)");
+
+      // Ao completar o prazo cheio da 2ª duplicação, o aviso expira.
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(result.current[0].duplicatedNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
