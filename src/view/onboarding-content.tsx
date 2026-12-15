@@ -162,7 +162,7 @@ export const OnboardingScreenContent = ({
           bounces={false}
         >
           <Animated.View style={[styles.slide, slide]}>
-            <OnboardingIllustration step={step} />
+            <OnboardingIllustration step={step} reduceMotion={reduceMotion} />
             <View style={styles.copy}>
               <Text
                 ref={titleRef}
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.lg,
     paddingVertical: theme.space.md,
   },
-  slide: { alignItems: "center", gap: theme.space.lg + theme.space.sm },
+  slide: { alignSelf: "stretch", alignItems: "center", gap: theme.space.lg + theme.space.sm },
   copy: { gap: theme.space.sm, alignItems: "center" },
   title: {
     ...theme.font.title,

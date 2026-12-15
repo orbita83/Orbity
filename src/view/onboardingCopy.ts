@@ -9,20 +9,20 @@ export type OnboardingStepCopy = {
 
 export const ONBOARDING_STEPS: readonly OnboardingStepCopy[] = [
   {
-    title: "Boas-vindas ao Orbity",
-    body: "Organize tarefas, rotinas e hábitos de estudo num só lugar, no seu ritmo.",
+    title: "Seu universo de estudos",
+    body: "Tarefas, rotinas e foco num só lugar, no seu ritmo.",
   },
   {
-    title: "Planeje seus estudos",
-    body: "Crie tarefas com data e categoria e monte rotinas para os dias que fazem sentido para você.",
+    title: "Conclua e veja acontecer",
+    body: "O dia entra na sua sequência e você ganha a poeira estelar de hoje.",
   },
   {
-    title: "Seu planeta cresce com você",
-    body: "Cada dia de estudo soma na sua sequência. Se precisar de uma pausa, suas conquistas continuam com você.",
+    title: "Foque no seu tempo",
+    body: "Escolha quantos minutos estudar. Se precisar sair, o foco pausa e o tempo fica guardado.",
   },
   {
-    title: "Foco que vira estrela",
-    body: "Use o Modo Foco para estudar sem distrações. O foco e as conquistas rendem poeira estelar, que acende estrelas no Cosmos.",
+    title: "Revele seu planeta",
+    body: "Com poeira estelar você acende estrelas. Constelação completa, planeta seu.",
   },
 ];
 
@@ -41,35 +41,81 @@ export const ONBOARDING_COPY = {
   back: "Voltar",
   backHint: "Volta ao passo anterior. Também é possível deslizar para a direita.",
   start: "Começar",
-  // Ilustração do passo 2 (exemplos fictícios, só para mostrar o formato).
-  plan: {
-    doneTask: { title: "Revisar funções", detail: "Matemática · 08:00" },
-    openTask: { title: "Ler capítulo 3", detail: "Literatura · 14:00" },
-    routine: { title: "Rotina de leitura", detail: "Seg, qua e sex" },
-    summary: "Exemplo: uma tarefa concluída, uma tarefa pendente e uma rotina de leitura.",
+  // Demonstração do passo 1: o planeta com o que o app reúne em órbita (tarefa, rotina e foco).
+  universe: {
+    summary: "Um planeta com anel, com uma tarefa, uma rotina e um foco em órbita.",
   },
-  // Ilustração do passo 3.
-  streak: {
+  // Demonstração do passo 2 (exemplos fictícios, só para mostrar o formato). Concluir a primeira atividade
+  // do dia entra na sequência e rende 1 de poeira estelar (homeCopy: "progress.starInvite").
+  conclude: {
+    tasks: [
+      { title: "Revisar funções", detail: "Matemática · 08:00" },
+      { title: "Ler capítulo 3", detail: "Literatura · 14:00" },
+    ],
+    completeLabel: "Concluir {title}",
+    streakUnit: "dias seguidos",
     weekdays: ["S", "T", "Q", "Q", "S", "S", "D"],
     weekdayNames: ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"],
-    activeDays: 3,
+    // Segunda e terça já estudadas; hoje é quarta.
+    studiedBefore: 2,
+    todayIndex: 2,
+    startBalance: 12,
+    reward: 1,
   },
-  // Ilustração do passo 4.
+  // Demonstração do passo 3: uma poeira estelar por 10 minutos do bloco, arredondando para cima (mesma
+  // conta de `focusStarsPerBlock`, RF-0017). As durações são as do Modo Foco (`FOCUS_DURATIONS`).
   focus: {
-    chip: "Foco de 25 min",
-    summary: "Exemplo: uma constelação com três estrelas conquistadas e duas por conquistar.",
+    unit: "min",
+    durations: [5, 10, 15, 20, 25, 30, 45],
+    startMinutes: 15,
+    minutesPerStar: 10,
+    decrease: "Diminuir duração",
+    increase: "Aumentar duração",
+    adjustable: "Duração do foco",
+    minutesA11y: "{minutes} minutos",
+    reward: "{amount} de poeira estelar por bloco",
   },
-  welcome: "Ilustração de um planeta com anel.",
+  // Demonstração do passo 4: a constelação Lyra do Cosmos, com os preços, as posições (em %) e o bônus
+  // reais. As duas últimas estrelas começam apagadas; acendê-las completa a constelação.
+  reveal: {
+    constellation: "Constelação Lyra",
+    planet: "Cristais de Lyra",
+    revealed: "{planet} revelado!",
+    bonusText: "Bônus de {amount} de poeira estelar",
+    lightLabel: "Acender {star} por {cost} de poeira estelar",
+    litLabel: "{star} acesa",
+    startBalance: 13,
+    bonus: 4,
+    stars: [
+      { name: "Vega", cost: 3, x: 24, y: 30, lit: true },
+      { name: "Epsilon Lyrae", cost: 3, x: 42, y: 22, lit: true },
+      { name: "Zeta Lyrae", cost: 4, x: 48, y: 44, lit: true },
+      { name: "Sheliak", cost: 4, x: 68, y: 72, lit: false },
+      { name: "Sulafat", cost: 5, x: 78, y: 52, lit: false },
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 2],
+    ],
+  },
   // Texto visível do botão de pular; o nome falado continua sendo `skip` (começa pelo texto visível).
   skipText: "Pular",
 } as const;
 
-/** Resumo falado da ilustração do passo 3, com os dias marcados por extenso (#400). */
-export function formatStreakSummary(): string {
-  const { weekdayNames, activeDays } = ONBOARDING_COPY.streak;
-  const days = weekdayNames.slice(0, activeDays);
-  const list = days.length > 1 ? `${days.slice(0, -1).join(", ")} e ${days[days.length - 1]}` : (days[0] ?? "");
-  return `Exemplo: sequência de ${activeDays} dias, com ${list} marcadas.`;
+/** Resumo falado da semana do passo 2, com os dias estudados por extenso. */
+export function formatWeekSummary(studiedToday: boolean): string {
+  const { weekdayNames, studiedBefore, todayIndex } = ONBOARDING_COPY.conclude;
+  const studied = weekdayNames.slice(0, studiedBefore + (studiedToday ? 1 : 0));
+  const list = studied.length > 1 ? `${studied.slice(0, -1).join(", ")} e ${studied[studied.length - 1]}` : (studied[0] ?? "");
+  return `Sequência de ${studied.length} dias, com ${list} estudados. Hoje é ${weekdayNames[todayIndex]}.`;
+}
+
+/** Poeira estelar de um bloco de foco: uma por 10 minutos, arredondando para cima. */
+export function focusBlockReward(minutes: number): number {
+  return Math.ceil(minutes / ONBOARDING_COPY.focus.minutesPerStar);
 }
 
 export function formatStepLabel(step: number, total: number): string {

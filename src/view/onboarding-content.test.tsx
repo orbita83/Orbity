@@ -2,8 +2,13 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { OnboardingScreenContent, type OnboardingScreenContentProps } from "@/view/onboarding-content";
-import { formatStreakSummary, ONBOARDING_COPY, ONBOARDING_STEPS } from "@/view/onboardingCopy";
+import { constellations } from "@/model/entities/cosmos";
+import { FOCUS_DURATIONS, focusStarsPerBlock } from "@/model/entities/focusDuration";
+import { focusBlockReward, formatWeekSummary, ONBOARDING_COPY, ONBOARDING_STEPS } from "@/view/onboardingCopy";
 import { PUNITIVE_TERMS } from "@/view/homeCopy";
+import { themes } from "@/view/theme/tokens";
+
+const theme = themes.cosmic;
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } };
 
@@ -47,7 +52,9 @@ describe("OnboardingScreenContent", () => {
       </SafeAreaProvider>,
     );
 
-    expect(timing).not.toHaveBeenCalled();
+    // Só a troca de passo desliza (300 ms); os loops das demonstrações têm outra duração.
+    const slides = () => timing.mock.calls.filter(([, config]) => config.duration === theme.motion.durationMedium).length;
+    expect(slides()).toBe(0);
 
     await view.rerender(
       <SafeAreaProvider initialMetrics={metrics}>
@@ -55,7 +62,7 @@ describe("OnboardingScreenContent", () => {
       </SafeAreaProvider>,
     );
 
-    expect(timing).toHaveBeenCalledTimes(1);
+    expect(slides()).toBe(1);
     timing.mockRestore();
   });
 
@@ -80,19 +87,151 @@ describe("OnboardingScreenContent", () => {
     send.mockRestore();
   });
 
-  it.each([
-    [1, ONBOARDING_COPY.welcome],
-    [2, ONBOARDING_COPY.plan.summary],
-    [3, formatStreakSummary()],
-    [4, ONBOARDING_COPY.focus.summary],
-  ])("lê a ilustração do passo %i como uma imagem com resumo", async (step, summary) => {
-    await renderContent({ step, isLastStep: step === 4 });
+  it("lê a demonstração do passo 1 como uma imagem com resumo", async () => {
+    await renderContent({ step: 1 });
 
-    expect(screen.getByRole("image", { name: summary })).toBeTruthy();
+    expect(screen.getByRole("image", { name: ONBOARDING_COPY.universe.summary })).toBeTruthy();
   });
 
-  it("resume a semana do passo 3 com os dias marcados por extenso", () => {
-    expect(formatStreakSummary()).toBe("Exemplo: sequência de 3 dias, com segunda, terça e quarta marcadas.");
+  it.each([2, 3, 4])("deixa o passo %i sem imagem única, para cada controle ter o seu papel e nome", async (step) => {
+    await renderContent({ step, isLastStep: step === 4 });
+
+    expect(screen.queryByRole("image", { name: ONBOARDING_COPY.universe.summary })).toBeNull();
+  });
+
+  describe("passo 2: concluir", () => {
+    const first = ONBOARDING_COPY.conclude.tasks[0].title;
+    const second = ONBOARDING_COPY.conclude.tasks[1].title;
+    const complete = (title: string) => screen.getByRole("checkbox", { name: `Concluir ${title}` });
+
+    it("começa sem estudo hoje, com a sequência e o saldo de partida", async () => {
+      await renderContent({ step: 2 });
+
+      expect(screen.getByLabelText("2 dias seguidos")).toBeTruthy();
+      expect(screen.getByLabelText("Poeira estelar: 12")).toBeTruthy();
+      expect(screen.getByLabelText(formatWeekSummary(false))).toBeTruthy();
+    });
+
+    it("a primeira conclusão do dia acende hoje e rende 1 de poeira estelar", async () => {
+      await renderContent({ step: 2 });
+
+      await fireEvent.press(complete(first));
+
+      expect(complete(first)).toBeChecked();
+      expect(screen.getByLabelText("3 dias seguidos")).toBeTruthy();
+      expect(screen.getByLabelText("Poeira estelar: 13")).toBeTruthy();
+      expect(screen.getByLabelText(formatWeekSummary(true))).toBeTruthy();
+    });
+
+    it("a segunda conclusão só marca a tarefa, sem render de novo, e desmarcar tudo desfaz o exemplo", async () => {
+      await renderContent({ step: 2 });
+
+      await fireEvent.press(complete(first));
+      await fireEvent.press(complete(second));
+      expect(screen.getByLabelText("Poeira estelar: 13")).toBeTruthy();
+
+      await fireEvent.press(complete(first));
+      await fireEvent.press(complete(second));
+      expect(screen.getByLabelText("2 dias seguidos")).toBeTruthy();
+      expect(screen.getByLabelText("Poeira estelar: 12")).toBeTruthy();
+    });
+
+    it("resume a semana por extenso, com os dias estudados", () => {
+      expect(formatWeekSummary(false)).toBe("Sequência de 2 dias, com segunda e terça estudados. Hoje é quarta.");
+      expect(formatWeekSummary(true)).toBe("Sequência de 3 dias, com segunda, terça e quarta estudados. Hoje é quarta.");
+    });
+  });
+
+  describe("passo 3: foco", () => {
+    it("começa em 15 minutos e mostra a poeira estelar do bloco", async () => {
+      await renderContent({ step: 3 });
+
+      expect(screen.getByText("15")).toBeTruthy();
+      expect(screen.getByLabelText("2 de poeira estelar")).toBeTruthy();
+    });
+
+    it("muda os minutos pelas durações do app e recalcula a poeira estelar", async () => {
+      await renderContent({ step: 3 });
+
+      await fireEvent.press(screen.getByRole("button", { name: ONBOARDING_COPY.focus.increase }));
+      await fireEvent.press(screen.getByRole("button", { name: ONBOARDING_COPY.focus.increase }));
+      expect(screen.getByText("25")).toBeTruthy();
+      expect(screen.getByLabelText("3 de poeira estelar")).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole("button", { name: ONBOARDING_COPY.focus.decrease }));
+      expect(screen.getByText("20")).toBeTruthy();
+    });
+
+    it("desabilita o menos na menor duração e o mais na maior", async () => {
+      await renderContent({ step: 3 });
+      const less = ONBOARDING_COPY.focus.decrease;
+      const more = ONBOARDING_COPY.focus.increase;
+
+      for (let index = 0; index < FOCUS_DURATIONS.length; index += 1) await fireEvent.press(screen.getByRole("button", { name: less }));
+      expect(screen.getByText("5")).toBeTruthy();
+      expect(screen.getByRole("button", { name: less }).props["aria-disabled"] ?? screen.getByRole("button", { name: less }).props.accessibilityState?.disabled).toBeTruthy();
+
+      for (let index = 0; index < FOCUS_DURATIONS.length; index += 1) {
+        const button = screen.getByRole("button", { name: more });
+        if (button.props.accessibilityState?.disabled) break;
+        await fireEvent.press(button);
+      }
+      expect(screen.getByText("45")).toBeTruthy();
+      expect(screen.getByLabelText("5 de poeira estelar")).toBeTruthy();
+    });
+
+    it("usa as mesmas durações e a mesma conta de poeira estelar do Modo Foco", () => {
+      expect([...ONBOARDING_COPY.focus.durations]).toEqual([...FOCUS_DURATIONS]);
+      for (const minutes of FOCUS_DURATIONS) expect(focusBlockReward(minutes)).toBe(focusStarsPerBlock(minutes));
+    });
+  });
+
+  describe("passo 4: revelar", () => {
+    const lightSheliak = () => screen.getByRole("button", { name: "Acender Sheliak por 4 de poeira estelar" });
+    const lightSulafat = () => screen.getByRole("button", { name: "Acender Sulafat por 5 de poeira estelar" });
+
+    it("começa com três estrelas acesas e duas por acender, com preço", async () => {
+      await renderContent({ step: 4, isLastStep: true });
+      await fireEvent(screen.getByTestId("onboarding-reveal-map"), "layout", { nativeEvent: { layout: { width: 300, height: 260, x: 0, y: 0 } } });
+
+      expect(screen.getByLabelText("Poeira estelar: 13")).toBeTruthy();
+      expect(screen.getByLabelText("Vega acesa")).toBeTruthy();
+      expect(lightSheliak()).toBeTruthy();
+      expect(lightSulafat()).toBeTruthy();
+    });
+
+    it("gasta o preço de cada estrela e, completa, revela o planeta com o bônus", async () => {
+      await renderContent({ step: 4, isLastStep: true });
+      await fireEvent(screen.getByTestId("onboarding-reveal-map"), "layout", { nativeEvent: { layout: { width: 300, height: 260, x: 0, y: 0 } } });
+
+      await fireEvent.press(lightSheliak());
+      expect(screen.getByLabelText("Poeira estelar: 9")).toBeTruthy();
+      expect(screen.getByLabelText("Sheliak acesa")).toBeTruthy();
+      expect(screen.queryByRole("image", { name: ONBOARDING_COPY.reveal.planet })).toBeNull();
+
+      await fireEvent.press(lightSulafat());
+      expect(screen.getByLabelText("Poeira estelar: 8")).toBeTruthy();
+      expect(screen.getByRole("image", { name: ONBOARDING_COPY.reveal.planet })).toBeTruthy();
+      expect(screen.getByText("Cristais de Lyra revelado!")).toBeTruthy();
+    });
+
+    it("usa a constelação Lyra do Cosmos: estrelas, preços, posições, ligações e bônus", () => {
+      const lyra = constellations.find((item) => item.id === "lyra");
+      expect(lyra).toBeDefined();
+      expect(ONBOARDING_COPY.reveal.stars.map(({ name, cost, x, y }) => ({ name, cost, x, y }))).toEqual(
+        lyra?.stars.map(({ name, cost, x, y }) => ({ name, cost, x, y })),
+      );
+      expect(ONBOARDING_COPY.reveal.edges).toEqual(lyra?.edges);
+      expect(ONBOARDING_COPY.reveal.bonus).toBe(lyra?.bonus);
+    });
+  });
+
+  it("não anima nada sozinho no passo 1 com movimento reduzido", async () => {
+    const loop = jest.spyOn(Animated, "loop");
+    await renderContent({ step: 1, reduceMotion: true });
+
+    expect(loop).not.toHaveBeenCalled();
+    loop.mockRestore();
   });
 
   it("avança pelo botão Próximo", async () => {
@@ -134,7 +273,7 @@ describe("OnboardingScreenContent", () => {
   });
 
   it("não usa termos punitivos", () => {
-    const texts = [...ONBOARDING_STEPS.flatMap((step) => [step.title, step.body]), formatStreakSummary()]
+    const texts = [...ONBOARDING_STEPS.flatMap((step) => [step.title, step.body]), formatWeekSummary(true)]
       .join(" ")
       .toLowerCase();
 
@@ -167,34 +306,18 @@ describe("OnboardingScreenContent", () => {
     expect(screenStyle?.paddingRight).toBe(44);
   });
 
-  it("usa altura mínima e fluxo normal na fileira da semana do passo 3 para fonte ampliada (issue #414)", async () => {
-    await renderContent({ step: 3 });
+  it("não fixa a altura da demonstração dos passos com texto, para a fonte ampliada (issue #414)", async () => {
+    await renderContent({ step: 2 });
 
-    const illustration = screen.getByRole("image", { name: formatStreakSummary() });
-    const frameStyle = StyleSheet.flatten(illustration.props.style as StyleProp<ViewStyle>);
-    expect(frameStyle?.minHeight).toBeGreaterThan(0);
-    expect(frameStyle?.height).toBeUndefined();
-
-    const streakBoard = illustration.children[0] as {
-      props?: { style?: StyleProp<ViewStyle> };
-      children?: { props?: { style?: StyleProp<ViewStyle> } }[];
-    };
-    const boardStyle = StyleSheet.flatten(streakBoard.props?.style);
-    expect(boardStyle?.minHeight).toBeGreaterThan(0);
-    expect(boardStyle?.height).toBeUndefined();
-
-    const weekRow = streakBoard.children?.[1];
-    expect(weekRow).toBeDefined();
-    const weekStyle = StyleSheet.flatten(weekRow?.props?.style);
+    const week = screen.getByLabelText(formatWeekSummary(false));
+    const weekStyle = StyleSheet.flatten(week.props.style as StyleProp<ViewStyle>);
     expect(weekStyle?.flexDirection).toBe("row");
+    expect(weekStyle?.height).toBeUndefined();
     expect(weekStyle?.position).toBeUndefined();
 
-    const expectedCounts = new Map<string, number>();
-    for (const day of ONBOARDING_COPY.streak.weekdays) {
-      expectedCounts.set(day, (expectedCounts.get(day) ?? 0) + 1);
-    }
-    for (const [day, count] of expectedCounts) {
-      expect(screen.getAllByText(day, { includeHiddenElements: true })).toHaveLength(count);
+    for (const day of new Set(ONBOARDING_COPY.conclude.weekdays)) {
+      const expected = ONBOARDING_COPY.conclude.weekdays.filter((item) => item === day).length;
+      expect(screen.getAllByText(day, { includeHiddenElements: true })).toHaveLength(expected);
     }
   });
 });
