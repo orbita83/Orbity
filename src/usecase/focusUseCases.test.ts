@@ -90,6 +90,24 @@ describe("FocusUseCases (issue #217)", () => {
     await expect(focusUseCases.loadSnapshot()).resolves.toMatchObject({ activeSession: null });
   });
 
+  it("#433: retomar só a pausa (widget) recusa o foco pausado e retoma a pausa curta", async () => {
+    const { focusUseCases, tasks, setNow } = setup();
+    await tasks.create(createTaskFixture({ id: "t-1", title: "Estudar Álgebra" }));
+    await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1", durationMinutes: 15 });
+    await focusUseCases.pauseSession();
+
+    // Toque antigo em "Retomar" no widget, com o foco pausado: o foco não conta fora da tela.
+    await expect(focusUseCases.resumeSession({ breakOnly: true })).rejects.toBeInstanceOf(ValidationError);
+    expect((await focusUseCases.loadSnapshot()).activeSession).toMatchObject({ phase: "focus", status: "paused" });
+
+    await focusUseCases.resumeSession();
+    setNow("2026-11-25T14:15:00-03:00");
+    await focusUseCases.advanceCycle();
+    await focusUseCases.pauseSession();
+    const resumed = await focusUseCases.resumeSession({ breakOnly: true });
+    expect(resumed).toMatchObject({ phase: "short-break", status: "running" });
+  });
+
   it("RN-0001 e RF-0019: impede iniciar sem tarefa/rotina ou com duração fora da lista pré-definida", async () => {
     const { focusUseCases, tasks } = setup();
 

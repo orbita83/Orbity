@@ -151,6 +151,8 @@ export async function loadOrbityWidgetState(
   const useCases = resolveUseCases(overrides);
   const justToggled = after.toggled;
   try {
+    // A conclusão responde antes das conquistas: sem esta espera, o desenho mostraria o desbloqueio atrasado.
+    await useCases.tasks.whenSideEffectsSettled?.();
     const [tasks, focus, streak, achievements, cosmos] = await Promise.all([
       useCases.tasks.listTasks(),
       useCases.focus.loadSnapshot(),
@@ -213,7 +215,8 @@ export async function runOrbityWidgetAction(
     if (action === "PAUSE_FOCUS") {
       await useCases.focus.pauseSession();
     } else if (action === "RESUME_FOCUS") {
-      await useCases.focus.resumeSession();
+      // Só as pausas retomam pelo widget; o foco pausado volta pelo app (#433).
+      await useCases.focus.resumeSession({ breakOnly: true });
     }
     return NO_ACTION;
   } catch {

@@ -36,6 +36,7 @@ const TARGET_REQUIRED_ERROR = "Selecione uma tarefa ou rotina para iniciar o mod
 const INVALID_DURATION_ERROR = "Escolha uma duração válida entre as opções de 5 a 45 minutos.";
 const INVALID_PAUSE_INSTANT_ERROR = "O instante da pausa é inválido.";
 const NO_ACTIVE_SESSION_ERROR = "Não há sessão de foco ativa no momento.";
+const RESUME_FOCUS_OUTSIDE_ERROR = "Retome o foco pelo app.";
 
 function buildCycleNotification(
   phase: FocusPhase,
@@ -134,8 +135,8 @@ export class FocusUseCases implements IFocusUseCases {
     return this.trackWrite(this.pauseSessionNow(pausedAt));
   }
 
-  resumeSession(): Promise<FocusSession> {
-    return this.trackWrite(this.resumeSessionNow());
+  resumeSession(options?: { breakOnly?: boolean }): Promise<FocusSession> {
+    return this.trackWrite(this.resumeSessionNow(options?.breakOnly ?? false));
   }
 
   advanceCycle(): Promise<FocusSession> {
@@ -224,13 +225,17 @@ export class FocusUseCases implements IFocusUseCases {
     return paused;
   }
 
-  private async resumeSessionNow(): Promise<FocusSession> {
+  private async resumeSessionNow(breakOnly: boolean): Promise<FocusSession> {
     // O instante do toque vem antes da espera da fila: a tela já marcou esse momento (#398).
     const at = this.clock.now();
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     if (active.status === "running") {
       return active;
+    }
+    // Conferido aqui, depois da fila: um toque antigo no widget não faz o foco contar fora da tela (#433).
+    if (breakOnly && active.phase === "focus") {
+      throw new ValidationError(RESUME_FOCUS_OUTSIDE_ERROR);
     }
     const resumed = resumeFocusSession(active, at);
     await this.saveTransition(resumed);

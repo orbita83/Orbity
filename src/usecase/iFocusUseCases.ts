@@ -30,8 +30,12 @@ export interface IFocusUseCases {
    * @throws {ValidationError} Caso `at` não seja um instante válido ou não haja mais sessão ativa.
    */
   pauseSession(at?: string): Promise<FocusSession>;
-  /** Retoma o ciclo pausado recalculando o horário de término e reagendando o aviso local. */
-  resumeSession(): Promise<FocusSession>;
+  /**
+   * Retoma o ciclo pausado recalculando o horário de término e reagendando o aviso local. Com `breakOnly`
+   * (widget), só retoma as pausas curta e longa: o foco não conta fora da tela (#433).
+   * @throws {ValidationError} Com `breakOnly`, quando a sessão pausada está na fase de foco.
+   */
+  resumeSession(options?: { breakOnly?: boolean }): Promise<FocusSession>;
   /** Conclui o ciclo atual e avança para a próxima fase (pausa curta, pausa longa ou foco). */
   advanceCycle(): Promise<FocusSession>;
   /** Encerra a sessão ativa sem penalidade (EC-0007), salvando apenas os minutos efetivamente focados. */

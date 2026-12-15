@@ -163,6 +163,28 @@ describe("orbityWidgetViewModel (issue #282)", () => {
 
     expect(useCases.focus.pauseSession).toHaveBeenCalledTimes(1);
     expect(useCases.focus.resumeSession).toHaveBeenCalledTimes(1);
+    // Só as pausas retomam pelo widget: a conferência fica no caso de uso, depois da fila (#433).
+    expect(useCases.focus.resumeSession).toHaveBeenCalledWith({ breakOnly: true });
+  });
+
+  it("#282: espera as conquistas da conclusão antes de ler o estado", async () => {
+    const useCases = createUseCases();
+    const order: string[] = [];
+    let release: () => void = () => undefined;
+    (useCases.tasks as { whenSideEffectsSettled?: () => Promise<void> }).whenSideEffectsSettled = jest.fn(
+      () => new Promise<void>((resolve) => (release = () => { order.push("conquistas"); resolve(); })),
+    );
+    (useCases.achievements.listAchievements as jest.Mock).mockImplementation(async () => {
+      order.push("leitura");
+      return [];
+    });
+
+    const loading = loadOrbityWidgetState(undefined, useCases);
+    await Promise.resolve();
+    expect(order).toEqual([]);
+    release();
+    await loading;
+    expect(order).toEqual(["conquistas", "leitura"]);
   });
 
   it("sinaliza erro de leitura sem lançar", async () => {
