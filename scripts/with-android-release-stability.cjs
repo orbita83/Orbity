@@ -18,7 +18,7 @@ function disableReleaseLint(contents) {
 }
 
 const PROPERTIES = {
-  'org.gradle.workers.max': '3',
+  'org.gradle.workers.max': '2',
   'kotlin.daemon.jvmargs': '-Xmx2g',
 };
 
