@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { ScrollView, StyleSheet } from "react-native";
+import { AccessibilityInfo, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { LocalDate } from "@/model/entities/localDate";
@@ -449,6 +449,29 @@ describe("RoutineDetailsScreenContent", () => {
       await view.rerender(renderWith({ ...props, keyboardVisible: false }));
       await fireEvent.press(screen.getByRole("button", completeName));
       expect(props.completeAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("com movimento reduzido, o rodapé volta já visível, sem começar transparente", async () => {
+      // Troca direta, sem spyOn: restaurar o espião apagaria a resposta do mock global para os testes seguintes.
+      const original = AccessibilityInfo.isReduceMotionEnabled;
+      AccessibilityInfo.isReduceMotionEnabled = jest.fn(async () => true);
+      try {
+        const props = baseProps();
+        const view = await render(renderWith(props));
+        await view.rerender(renderWith({ ...props, keyboardVisible: true }));
+        await view.rerender(renderWith({ ...props, keyboardVisible: false }));
+
+        const button = screen.getByRole("button", { name: ROUTINES_COPY["details.completeAll"] });
+        // A opacidade do rodapé (EnterTransition) fica num dos ancestrais do botão.
+        const opacities: number[] = [];
+        for (let node = button.parent; node; node = node.parent) {
+          const opacity = (StyleSheet.flatten(node.props.style) as { opacity?: unknown } | undefined)?.opacity;
+          if (typeof opacity === "number") opacities.push(opacity);
+        }
+        expect(opacities).not.toContain(0);
+      } finally {
+        AccessibilityInfo.isReduceMotionEnabled = original;
+      }
     });
 
     it("com a rotina concluída hoje, o botão de desfazer também some com o teclado aberto", async () => {
