@@ -350,6 +350,10 @@ export const FocusSessionScreenContent = ({
                   {formatFocusCopy("reward.perBlock", { amount: formatStardust(starsPerBlock) })}
                 </Text>
               </View>
+
+              <Text allowFontScaling style={styles.breaksText}>
+                {formatFocusCopy("duration.breaks", { shortBreak: SHORT_BREAK_MINUTES, longBreak: LONG_BREAK_MINUTES })}
+              </Text>
             </View>
           </ScrollView>
 
@@ -364,7 +368,8 @@ export const FocusSessionScreenContent = ({
               </View>
             ) : null}
             {lastEndedSession && lastEndedFocusedMinutes !== null ? (
-              <Text allowFontScaling style={styles.lastSessionText}>
+              /* O título não tem limite de tamanho: duas linhas impedem que ele esmague os controles. */
+              <Text allowFontScaling numberOfLines={2} style={styles.lastSessionText}>
                 {lastEndedFocusedMinutes >= 1
                   ? formatFocusCopy("lastSession.banner", { minutes: lastEndedFocusedMinutes, title: lastEndedSession.targetTitle })
                   : formatFocusCopy("lastSession.bannerUnderOne", { title: lastEndedSession.targetTitle })}
@@ -476,6 +481,11 @@ const styles = StyleSheet.create({
     padding: theme.space.md,
     gap: theme.space.sm,
     overflow: "hidden",
+  },
+  breaksText: {
+    ...theme.font.caption,
+    color: theme.color["on-surface-variant"],
+    textAlign: "center",
   },
   lastSessionText: {
     ...theme.font.caption,

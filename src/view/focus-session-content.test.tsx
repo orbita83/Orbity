@@ -117,7 +117,7 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
-  it("#557: a última sessão fica numa linha no rodapé e as durações das pausas saem do preparo", async () => {
+  it("#557: o preparo mostra as durações das pausas e limita a última sessão a duas linhas", async () => {
     await renderScreen(
       propsWith({
         lastEndedSession: createFocusSessionFixture({ targetTitle: "Estudar Cálculo II" }),
@@ -125,8 +125,9 @@ describe("FocusSessionScreenContent (issue #217)", () => {
       }),
     );
 
-    expect(screen.getByText(formatFocusCopy("lastSession.banner", { minutes: 12, title: "Estudar Cálculo II" }))).toBeTruthy();
-    expect(screen.queryByText(/Pausas de/)).toBeNull();
+    const lastSession = screen.getByText(formatFocusCopy("lastSession.banner", { minutes: 12, title: "Estudar Cálculo II" }));
+    expect(lastSession.props.numberOfLines).toBe(2);
+    expect(screen.getByText("Pausa curta 5 min · longa 15 min")).toBeTruthy();
   });
 
   it("o passo de duração desliga o botão no limite da lista", async () => {

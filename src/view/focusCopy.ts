@@ -31,6 +31,7 @@ export const FOCUS_COPY = {
   "duration.valueA11y": "{minutes} minutos",
   "duration.decrease": "Diminuir duração",
   "duration.increase": "Aumentar duração",
+  "duration.breaks": "Pausa curta {shortBreak} min · longa {longBreak} min",
   "reward.perBlock": "{amount} por bloco",
   "reward.a11y": "Rende {amount} a cada bloco de {minutes} minutos",
   "start.cta": "Iniciar foco",
