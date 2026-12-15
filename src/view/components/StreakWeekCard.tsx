@@ -6,10 +6,10 @@ import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "../theme/t
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol } from "./MaterialSymbol";
 import { ProgressRing } from "./ProgressRing";
+import { WeekDayDot, WeekDayLabel, weekDayColumnStyle, weekRowStyle } from "./WeekDayDot";
 
 const theme = themes.cosmic;
 const motion = theme.motion;
-const DAY_SIZE = theme.space.lg + theme.space.sm;
 /** Chama de 36 dp, maior que o `size.icon-lg`. */
 const FLAME_SIZE = theme.size.iconLg + theme.primitive["space-4"];
 /**
@@ -151,19 +151,11 @@ const WeekDay = ({
 
   return (
     <Animated.View style={[styles.day, { transform: [{ translateY }] }]}>
-      <Text allowFontScaling style={[styles.dayLetter, day.isToday && styles.dayLetterToday]}>
-        {day.isToday ? HOME_COPY["streak.today"] : WEEK_SHORT[index]}
-      </Text>
-      <Animated.View
-        style={[
-          styles.dayDot,
-          day.active && styles.dayDotActive,
-          pendingToday && styles.dayDotToday,
-          day.active && { opacity: pop, transform: [{ scale }] },
-        ]}
-      >
-        {day.active ? <MaterialSymbol name="check" color={theme.color.surface} size={theme.space.md} /> : null}
-      </Animated.View>
+      <WeekDayLabel label={day.isToday ? HOME_COPY["streak.today"] : WEEK_SHORT[index]} isToday={day.isToday} />
+      <WeekDayDot
+        state={day.active ? "done" : pendingToday ? "pendingToday" : "open"}
+        style={day.active ? { opacity: pop, transform: [{ scale }] } : undefined}
+      />
     </Animated.View>
   );
 };
@@ -243,24 +235,6 @@ const styles = StyleSheet.create({
   flame: { transformOrigin: "50% 85%" },
   count: { ...theme.font.count, color: theme.color["on-surface"] },
   unit: { ...theme.font.label, color: theme.color["on-surface-variant"], flexShrink: 1 },
-  week: { flexDirection: "row", justifyContent: "space-between", gap: theme.primitive["space-4"] },
-  day: {
-    flex: 1,
-    alignItems: "center",
-    gap: theme.primitive["space-4"],
-    paddingVertical: theme.primitive["space-4"],
-  },
-  dayLetter: { ...theme.font.caption, fontWeight: theme.font.label.fontWeight, color: cosmicColors.inactive },
-  dayLetterToday: { color: theme.color["on-surface"], fontWeight: theme.font.title.fontWeight },
-  dayDot: {
-    width: DAY_SIZE,
-    height: DAY_SIZE,
-    borderRadius: DAY_SIZE / 2,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dayDotActive: { backgroundColor: cosmicColors.streakFlame, borderColor: cosmicColors.streakFlame },
-  dayDotToday: { borderWidth: theme.focus.ringWidth, borderColor: cosmicColors.streakFlame },
+  week: weekRowStyle,
+  day: weekDayColumnStyle,
 });

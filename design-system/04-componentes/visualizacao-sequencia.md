@@ -12,7 +12,19 @@ Desde a 1.4, a Tela Inicial não usa mais o planeta: a sequência fica num card 
 - **Movimento:** a chama tremula (`motion.flame.flicker`) quando há sequência; os dias estudados entram com `motion.pop` (200 ms + 50 ms por dia); a semana inteira, letra e círculo, ondula devagar (`motion.week.float`: 3,2 s, 4 dp, 0,18 s entre os dias). Tudo para com movimento reduzido.
 - **Convite:** abaixo da semana, o convite do dia (poeira estelar de hoje, tudo concluído ou "crie uma tarefa") em `font.body-sm` com `color.on-surface-variant`.
 - **Acessibilidade:** o card é um elemento só, com o nome "N dias de sequência. Sua semana: estudou segunda e terça. Hoje é quarta. Seu progresso: N de M atividades concluídas. <convite>". O estado não depende só da cor: o ✓ marca o dia estudado, o contorno mais grosso marca hoje sem estudo, e o rótulo "Hoje" marca o dia de hoje.
-- **Código:** [StreakWeekCard.tsx](../../src/view/components/StreakWeekCard.tsx); a semana vem do domínio (`buildStreakWeek` em `streak.ts`).
+- **Código:** [StreakWeekCard.tsx](../../src/view/components/StreakWeekCard.tsx); a semana vem do domínio (`buildStreakWeek` em `streak.ts`). O rótulo e o círculo de cada dia vêm de [WeekDayDot.tsx](../../src/view/components/WeekDayDot.tsx), compartilhado com a faixa "Esta semana" do Detalhe da Rotina.
+
+### Faixa "Esta semana" do Detalhe da Rotina (#567)
+
+A faixa da rotina usa o mesmo visual da semana acima (`WeekDayDot` e `WeekDayLabel`): círculo de 32 dp, abreviação em `cosmicColors.inactive` e "Hoje" em negrito, sem caixa em volta. Os dias ficam **fixos**: sem `motion.week.float` e sem o pulo de entrada. Como a rotina só vale em alguns dias, há dois estados a mais, cada um com mais de um indicador além da cor:
+
+- **Concluído:** preenchido em `cosmicColors.streakFlame` com ✓.
+- **Hoje pendente:** contorno contínuo de 2 dp em `cosmicColors.streakFlame` e rótulo "Hoje".
+- **Programado (futuro):** contorno de 1 dp em `cosmicColors.streakFlame`, depois de "Hoje" na faixa.
+- **Sem registro (passado):** contorno de 1 dp em `cosmicTokens.color.sheetBorder`, antes de "Hoje", nunca marcado como falta.
+- **Fora dos dias da rotina:** sem círculo, com um traço (`remove`) em `cosmicColors.inactive`.
+
+Cada dia continua com papel `checkbox` (desabilitado) e o rótulo completo ("Sexta-feira, programada").
 
 ## Variante cósmica da Tela Inicial
 

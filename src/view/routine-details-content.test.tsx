@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { ScrollView } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { LocalDate } from "@/model/entities/localDate";
 import { buildRoutineWeek } from "@/model/entities/routine";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
 import { formatRoutinesCopy, ROUTINES_COPY } from "@/view/routinesCopy";
+import { cosmicColors, themes } from "@/view/theme/tokens";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -336,6 +337,47 @@ describe("RoutineDetailsScreenContent", () => {
         checked: false,
         disabled: true,
       });
+    });
+  });
+
+  describe("#567: faixa \"Esta semana\" com o visual dourado da Tela Inicial", () => {
+    const wednesday = LocalDate.parse("2026-11-18");
+    const dotOf = (name: string) => {
+      const day = screen.getByRole("checkbox", { name });
+      return StyleSheet.flatten(day.children[1] && typeof day.children[1] !== "string" ? day.children[1].props.style : undefined);
+    };
+
+    it("marca hoje com \"Hoje\" em negrito, sem caixa em volta, e os dias ficam fixos", async () => {
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ week: buildRoutineWeek({ days: [1, 3, 5] }, [], wednesday) })} />
+        </SafeAreaProvider>,
+      );
+
+      const label = screen.getByText(ROUTINES_COPY["details.week.today"]);
+      expect(StyleSheet.flatten(label.props.style).fontWeight).toBe(themes.cosmic.font.title.fontWeight);
+      const column = StyleSheet.flatten(screen.getByRole("checkbox", { name: "Quarta-feira, hoje, pendente" }).props.style);
+      expect(column.borderWidth).toBeUndefined();
+      expect(column.backgroundColor).toBeUndefined();
+      expect(column.transform).toBeUndefined();
+    });
+
+    it("usa o dourado da sequência, com contorno contínuo para hoje pendente e traço fora da rotina", async () => {
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent
+            {...baseProps({ week: buildRoutineWeek({ days: [1, 3, 5] }, [LocalDate.parse("2026-11-16")], wednesday) })}
+          />
+        </SafeAreaProvider>,
+      );
+
+      expect(dotOf("Segunda-feira, concluída").backgroundColor).toBe(cosmicColors.streakFlame);
+      const today = dotOf("Quarta-feira, hoje, pendente");
+      expect(today.borderColor).toBe(cosmicColors.streakFlame);
+      expect(today.borderWidth).toBe(themes.cosmic.focus.ringWidth);
+      expect(today.borderStyle).toBe("solid");
+      expect(dotOf("Sexta-feira, programada").borderColor).toBe(cosmicColors.streakFlame);
+      expect(dotOf("Terça-feira, fora dos dias da rotina").borderColor).toBe("transparent");
     });
   });
 

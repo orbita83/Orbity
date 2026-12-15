@@ -16,6 +16,7 @@ import { SkeletonCards } from "./components/SkeletonCards";
 import { Snackbar } from "./components/Snackbar";
 import { StrikeText } from "./components/StrikeText";
 import { TextField } from "./components/TextField";
+import { WeekDayDot, WeekDayLabel, weekDayColumnStyle, weekRowStyle, type WeekDayDotState } from "./components/WeekDayDot";
 import {
   getRoutineIconSymbol,
   ROUTINES_COPY,
@@ -33,7 +34,6 @@ import { OrbitBackground } from "./components/OrbitBackground";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
-const WEEK_DAY_DOT_SIZE = theme.space.lg + theme.space.sm;
 
 export type RoutineDetailsScreenContentProps = Omit<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine" | "week"> &
   Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine" | "week">> &
@@ -54,6 +54,14 @@ const InfoChip = ({ icon, label }: { icon: MaterialSymbolName; label: string }) 
     </Text>
   </View>
 );
+
+/** Estado visual de um dia da faixa "Esta semana" (#498, #567). */
+function routineWeekDayState(day: RoutineDetailsState["week"][number]): WeekDayDotState {
+  if (day.completed) return "done";
+  if (!day.scheduled) return "off";
+  if (day.isToday) return "pendingToday";
+  return day.isFuture ? "upcoming" : "open";
+}
 
 /** Detalhe da rotina e confirmação de exclusão (protótipo 3.2 e 3.3, padrão F8). */
 export const RoutineDetailsScreenContent = ({
@@ -248,50 +256,23 @@ export const RoutineDetailsScreenContent = ({
                   {ROUTINES_COPY["details.week.title"]}
                 </Text>
                 <View style={styles.weekRow}>
-                  {currentWeek.map((day) => {
-                    const unscheduled = !day.scheduled && !day.completed;
-                    const upcoming = day.isFuture && day.scheduled && !day.completed;
-                    const pendingToday = day.isToday && day.scheduled && !day.completed;
-                    const highlightToday = day.isToday && (day.scheduled || day.completed);
-                    return (
-                      <View
-                        key={day.date.toString()}
-                        accessible
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: day.completed, disabled: true }}
-                        accessibilityLabel={formatRoutineWeekDayLabel(day)}
-                        style={[
-                          styles.weekDay,
-                          highlightToday && styles.weekDayToday,
-                          day.isToday && unscheduled && styles.weekDayTodayUnscheduled,
-                        ]}
-                      >
-                        <Text
-                          allowFontScaling
-                          style={[
-                            styles.weekDayLabel,
-                            unscheduled && styles.weekDayLabelUnscheduled,
-                            highlightToday && styles.weekDayLabelToday,
-                          ]}
-                        >
-                          {weekdayShort(day.weekday)}
-                        </Text>
-                        <View
-                          style={[
-                            styles.weekDayDot,
-                            unscheduled && styles.weekDayDotUnscheduled,
-                            upcoming && styles.weekDayDotUpcoming,
-                            day.completed && styles.weekDayDotCompleted,
-                            pendingToday && styles.weekDayDotToday,
-                          ]}
-                        >
-                          {day.completed ? (
-                            <MaterialSymbol name="check" color={theme.color.surface} size={theme.space.md} />
-                          ) : null}
-                        </View>
-                      </View>
-                    );
-                  })}
+                  {currentWeek.map((day) => (
+                    // Dias fixos, sem a flutuação da Tela Inicial, com o mesmo visual dourado (#567).
+                    <View
+                      key={day.date.toString()}
+                      accessible
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: day.completed, disabled: true }}
+                      accessibilityLabel={formatRoutineWeekDayLabel(day)}
+                      style={styles.weekDay}
+                    >
+                      <WeekDayLabel
+                        label={day.isToday ? ROUTINES_COPY["details.week.today"] : weekdayShort(day.weekday)}
+                        isToday={day.isToday}
+                      />
+                      <WeekDayDot state={routineWeekDayState(day)} />
+                    </View>
+                  ))}
                 </View>
               </View>
             ) : null}
@@ -649,36 +630,8 @@ const styles = StyleSheet.create({
   chipLabel: { ...theme.font.label, color: theme.color["on-surface"] },
   weekSection: { gap: theme.space.sm },
   weekTitle: { ...theme.font.label, color: theme.color["on-surface-variant"] },
-  weekRow: { flexDirection: "row", justifyContent: "space-between", gap: theme.primitive["space-4"] },
-  weekDay: {
-    flex: 1,
-    alignItems: "center",
-    gap: theme.primitive["space-4"],
-    paddingVertical: theme.primitive["space-4"],
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: "transparent",
-  },
-  weekDayToday: { borderColor: theme.color.focus, backgroundColor: theme.color["action-subtle"] },
-  weekDayTodayUnscheduled: { borderColor: cosmicBorders.sheet },
-  weekDayLabel: { ...theme.font.caption, fontWeight: theme.font.label.fontWeight, color: theme.color["on-surface-variant"] },
-  weekDayLabelUnscheduled: { color: cosmicColors.inactive },
-  weekDayLabelToday: { color: theme.color["on-surface"], fontWeight: theme.font.title.fontWeight },
-  weekDayDot: {
-    width: WEEK_DAY_DOT_SIZE,
-    height: WEEK_DAY_DOT_SIZE,
-    borderRadius: WEEK_DAY_DOT_SIZE / 2,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-    // Explícito: sem valor, o Android mantém o tracejado de hoje depois de concluir (#462).
-    borderStyle: "solid",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  weekDayDotUnscheduled: { borderColor: theme.color["border-subtle"] },
-  weekDayDotUpcoming: { borderColor: theme.color["border-subtle"], backgroundColor: theme.color["action-subtle"] },
-  weekDayDotCompleted: { backgroundColor: theme.color.action, borderColor: theme.color.action },
-  weekDayDotToday: { borderWidth: theme.focus.ringWidth, borderStyle: "dashed", borderColor: theme.color.focus },
+  weekRow: weekRowStyle,
+  weekDay: weekDayColumnStyle,
   section: { gap: theme.space.sm },
   sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
   counterChip: {
