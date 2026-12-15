@@ -17,7 +17,7 @@ import {
 import { createDefaultCategories, isDefaultCategoryId, type Category } from "@/model/entities/category";
 import { createStreakStar } from "@/model/entities/star";
 import type { Task } from "@/model/entities/task";
-import { DayChangedError, ValidationError } from "@/model/errors";
+import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
@@ -300,8 +300,12 @@ export class RoutineUseCases implements IRoutineUseCases {
       return { details: await this.loadDetails(updated, today), removed };
     } catch (error) {
       // Sem a releitura, a tela não receberia o "Desfazer": a tarefa volta, e a falha aparece com ela na lista.
-      await this.restoreRoutineTask(removed).catch(() => undefined);
-      throw error;
+      // Se nem a devolução gravar, o retrato vai no erro, e a tela ainda oferece "Desfazer".
+      const restored = await this.restoreRoutineTask(removed).then(
+        () => true,
+        () => false,
+      );
+      throw restored ? error : new RoutineTaskRemovalError(removed);
     }
   }
 

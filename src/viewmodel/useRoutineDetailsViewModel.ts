@@ -10,7 +10,7 @@ import type {
   RoutineWeekDay,
   RoutineDetails as RoutineDetailsEntity,
 } from "@/model/entities/routine";
-import { DayChangedError, ValidationError } from "@/model/errors";
+import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { INACTIVE_NOTICE_MS, requestRoutineDeletion, UNDO_WINDOW_MS, type InactiveRoutineNotice } from "./useRoutinesViewModel";
 
@@ -444,17 +444,26 @@ export const useRoutineDetailsViewModel = (
       void act(
         (current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) }),
         (routineKey) =>
-          useCases.removeRoutineTask(routineKey, id).then(({ details, removed }) => {
-            removal.removed = removed;
-            return details;
-          }),
+          useCases.removeRoutineTask(routineKey, id).then(
+            ({ details, removed }) => {
+              removal.removed = removed;
+              return details;
+            },
+            (error: unknown) => {
+              // A tarefa saiu, mas não voltou sozinha: o retrato vem no erro, para o "Desfazer" continuar valendo.
+              if (error instanceof RoutineTaskRemovalError) removal.removed = error.removed;
+              throw error;
+            },
+          ),
         false,
         // Uma releitura no meio pode trazer a lista de antes da remoção; ao terminar, a tela relê o banco.
         true,
       ).then((ok) => {
         removingTasks.current -= 1;
-        // Numa falha, a releitura devolve a tarefa à lista e o aviso de erro aparece; não há o que desfazer.
-        if (!ok || !mounted.current || (!isPrototypeMode && shownRoutine.current !== removal.routineId)) return;
+        // Numa falha, a releitura devolve a tarefa à lista e o aviso de erro aparece; só há o que desfazer se a tarefa
+        // saiu e o caso de uso não conseguiu devolvê-la (o retrato veio no erro).
+        const removedAnyway = !ok && removal.removed !== undefined;
+        if ((!ok && !removedAnyway) || !mounted.current || (!isPrototypeMode && shownRoutine.current !== removal.routineId)) return;
         lastRemoval.current = uncheckAllCount.current === uncheckAllAtStart ? removal : withoutCheck(removal);
         setRemovedNotice({ routineId: removal.routineId, title: item.title, emptied, nonce: ++removalCount.current });
       });

@@ -6,7 +6,7 @@ import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import type { RoutineDetails } from "@/model/entities/routine";
-import { DayChangedError, ValidationError } from "@/model/errors";
+import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 
@@ -400,6 +400,28 @@ describe("RoutineUseCases", () => {
       const after = (await useCases.getRoutine(routine.id))!;
       expect(after.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Resolver", "Anotar"]);
       expect(checked(after)).toEqual(["Resolver"]);
+    });
+
+    it("se a leitura e a devolução falharem, o erro leva o retrato e o Desfazer ainda devolve a tarefa", async () => {
+      const { useCases, routines } = setup();
+      const routine = await createMath(useCases);
+      const resolver = (await useCases.getRoutine(routine.id))!.tasks[1].task.id;
+      await useCases.toggleRoutineTask(routine.id, resolver);
+      jest.spyOn(routines, "listCompletedDates").mockRejectedValueOnce(new Error("leitura"));
+      const update = routines.update.bind(routines);
+      jest
+        .spyOn(routines, "update")
+        .mockImplementationOnce(update)
+        .mockRejectedValueOnce(new Error("gravação"));
+      const failure = await useCases.removeRoutineTask(routine.id, resolver).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(RoutineTaskRemovalError);
+      const { removed } = failure as RoutineTaskRemovalError;
+      expect(removed).toMatchObject({ index: 1, checkedOn: MONDAY, task: { id: resolver } });
+      expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(2);
+
+      const restored = await useCases.restoreRoutineTask(removed);
+      expect(restored.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Resolver", "Anotar"]);
+      expect(checked(restored)).toEqual(["Resolver"]);
     });
 
     it("desfazer no dia seguinte devolve a tarefa desmarcada", async () => {

@@ -6,7 +6,7 @@ import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSo
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError, DayChangedError, ValidationError } from "@/model/errors";
+import { DataSourceError, DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_ROUTINE_DETAILS } from "@/view/__fixtures__/routines.fixture";
@@ -787,6 +787,22 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
     expect(result.current[0].removedTaskNotice).toBeNull();
+  });
+
+  it("se a tarefa saiu e não voltou sozinha, o erro aparece com o Desfazer, que devolve a tarefa", async () => {
+    const { useCases, titles, idOf, result } = await setup();
+    const original = useCases.removeRoutineTask.bind(useCases);
+    jest.spyOn(useCases, "removeRoutineTask").mockImplementationOnce(async (routineId, taskId) => {
+      const { removed } = await original(routineId, taskId);
+      throw new RoutineTaskRemovalError(removed);
+    });
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() => expect(result.current[0].removedTaskNotice?.title).toBe("Resolver"));
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Anotar"]));
+
+    await act(async () => result.current[1].undoRemoveTask());
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
   });
 
   it("o aviso some depois da janela do Desfazer, e o Desfazer deixa de valer", async () => {
