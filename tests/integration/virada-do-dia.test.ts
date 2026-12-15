@@ -48,4 +48,17 @@ describe("integração com SQLite: virada do dia", () => {
     expect(onRoutines).toHaveBeenCalledTimes(1);
   });
 
+  it("uma ação com o dia que a tela mostrava não grava no dia novo (#505)", async () => {
+    const { routines } = sqlite.useCases;
+    const routine = await routines.createRoutine({ title: "Rotina da noite", days: [1, 2], tasks: [] });
+    const shown = (await routines.listRoutines())[0].occurrenceDate;
+
+    sqlite.clock.advanceMinutes(3 * 60);
+
+    await expect(routines.completeOccurrence(routine.id, shown)).rejects.toThrow("O dia mudou");
+    expect((await routines.getRoutine(routine.id))?.doneToday).toBe(false);
+    sqlite.clock.set("2026-11-16T23:00:00-03:00");
+    expect((await routines.getRoutine(routine.id))?.doneToday).toBe(false);
+  });
+
 });
