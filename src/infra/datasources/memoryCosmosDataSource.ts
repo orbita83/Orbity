@@ -11,6 +11,7 @@ export class MemoryCosmosDataSource implements ICosmosDataSource {
   private readonly lit = new Set<string>();
   private readonly constellationLit = new Map<string, number>();
   private equipped = "default-observatory";
+  private previewUntil: string | null = null;
 
   constructor(initialBalance = 0) {
     this.balance = initialBalance;
@@ -44,5 +45,13 @@ export class MemoryCosmosDataSource implements ICosmosDataSource {
 
   async equip(worldId: string): Promise<void> {
     this.equipped = worldId;
+  }
+
+  async getPreviewUntil(): Promise<string | null> {
+    return this.previewUntil;
+  }
+
+  async setPreviewUntil(until: string): Promise<void> {
+    this.previewUntil = until;
   }
 }

@@ -140,6 +140,8 @@ describe("ProfileUseCases", () => {
   describe("resumo da jornada (issue #379)", () => {
     const cosmosWith = (lit: string[], equipped: string): ICosmosDataSource => ({
       load: jest.fn(async () => ({ balance: 0, lit, equipped })),
+      getPreviewUntil: jest.fn(async () => null),
+      setPreviewUntil: jest.fn(),
       purchase: jest.fn(),
       equip: jest.fn(),
     });

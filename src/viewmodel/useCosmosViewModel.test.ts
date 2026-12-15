@@ -23,6 +23,8 @@ describe("useCosmosViewModel", () => {
       .mockRejectedValueOnce(new Error("insufficient"));
     const useCases: ICosmosUseCases = {
       load,
+      redeemCode: jest.fn(),
+      getPreviewUntil: jest.fn(async () => null),
       purchase,
       equip: jest.fn(),
       subscribeWorldUnlocked: jest.fn(() => () => undefined),
@@ -60,6 +62,8 @@ describe("useCosmosViewModel", () => {
       .mockRejectedValueOnce(new Error("refresh"));
     const useCases: ICosmosUseCases = {
       load,
+      redeemCode: jest.fn(),
+      getPreviewUntil: jest.fn(async () => null),
       purchase: jest.fn().mockResolvedValue({ completed: false }),
       equip: jest.fn(),
       subscribeWorldUnlocked: jest.fn(() => () => undefined),

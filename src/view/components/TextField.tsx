@@ -22,6 +22,9 @@ export type TextFieldProps = {
   keyboardType?: TextInputProps["keyboardType"];
   readonly autoComplete?: TextInputProps["autoComplete"];
   maxLength?: TextInputProps["maxLength"];
+  /** Códigos e siglas: maiúsculas automáticas. */
+  autoCapitalize?: TextInputProps["autoCapitalize"];
+  autoCorrect?: boolean;
   /** Abre o teclado ao aparecer: só quando o campo surge por um toque do estudante. */
   autoFocus?: boolean;
   /** "submit" mantém o teclado aberto ao confirmar, para digitar vários itens seguidos. */
@@ -49,6 +52,8 @@ export const TextField = ({
   keyboardType,
   autoComplete,
   maxLength,
+  autoCapitalize,
+  autoCorrect,
   autoFocus,
   submitBehavior,
   testID,
@@ -78,6 +83,8 @@ export const TextField = ({
       keyboardType={keyboardType}
       autoComplete={autoComplete}
       maxLength={maxLength}
+      autoCapitalize={autoCapitalize}
+      autoCorrect={autoCorrect}
       autoFocus={autoFocus}
       submitBehavior={submitBehavior}
       onFocus={() => setFocused(true)}

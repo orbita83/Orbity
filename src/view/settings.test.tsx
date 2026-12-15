@@ -66,6 +66,24 @@ describe("Configurações e privacidade", () => {
     expect(screen.getByText(viewModel.policyUrl).props.selectable).toBe(true);
   });
 
+  it("mostra a seção de código só quando a ViewModel do código é passada e encaminha o envio", async () => {
+    const { rerender } = await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={createProfileViewModel()} />);
+    expect(screen.queryByRole("header", { name: "Código" })).toBeNull();
+
+    const codeViewModel = {
+      code: "ORBITY-ASTROS",
+      applying: false,
+      error: null as string | null,
+      statusText: null as string | null,
+      setCode: jest.fn(),
+      submit: jest.fn(async () => {}),
+    };
+    await rerender(<SettingsScreen viewModel={createViewModel()} profileViewModel={createProfileViewModel()} codeViewModel={codeViewModel} />);
+    expect(screen.getByRole("header", { name: "Código" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Aplicar código" }));
+    expect(codeViewModel.submit).toHaveBeenCalledTimes(1);
+  });
+
   it("volta ao início pelo cabeçalho", async () => {
     const viewModel = createViewModel();
     await render(<SettingsScreen viewModel={viewModel} profileViewModel={createProfileViewModel()} />);

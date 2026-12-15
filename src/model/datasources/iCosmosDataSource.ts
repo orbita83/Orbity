@@ -13,4 +13,7 @@ export interface ICosmosDataSource {
     bonus: number,
   ): Promise<CosmosPurchaseResult>;
   equip(worldId: string): Promise<void>;
+  /** Fim da visualização liberada por código (ISO-8601), ou `null` se nunca foi liberada. */
+  getPreviewUntil(): Promise<string | null>;
+  setPreviewUntil(until: string): Promise<void>;
 }

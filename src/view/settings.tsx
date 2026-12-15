@@ -8,22 +8,31 @@ import { ProfileCosmosCard } from "./components/ProfileCosmosCard";
 import { ProfileHeaderCard } from "./components/ProfileHeaderCard";
 import { ProfileMetricsCard } from "./components/ProfileMetricsCard";
 import { ProfileShortcutItem } from "./components/ProfileShortcutItem";
+import { RedeemCodeCard } from "./components/RedeemCodeCard";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { themes } from "./theme/tokens";
 import { useProfileViewModel, type ProfileActions, type ProfileState } from "../viewmodel/useProfileViewModel";
+import { useRedeemCodeViewModel, type RedeemCodeActions, type RedeemCodeState } from "../viewmodel/useRedeemCodeViewModel";
 import { useSettingsViewModel, type SettingsActions, type SettingsState } from "../viewmodel/useSettingsViewModel";
 
 type SettingsViewModel = SettingsState & SettingsActions;
 type ProfileViewModel = ProfileState & ProfileActions;
+type RedeemCodeViewModel = RedeemCodeState & RedeemCodeActions;
 
 export type SettingsScreenProps = {
   /** Privacidade e navegação da tela. */
   viewModel?: SettingsViewModel;
   /** Perfil: nome, jornada, cosmos, atalhos e ajuda (#379). */
   profileViewModel?: ProfileViewModel;
+  /** Campo de código especial; sem ele, a seção "Código" não aparece. */
+  codeViewModel?: RedeemCodeViewModel;
 };
 
-const SettingsContent = ({ viewModel, profileViewModel: profile }: Required<SettingsScreenProps>) => (
+const SettingsContent = ({
+  viewModel,
+  profileViewModel: profile,
+  codeViewModel: redeem,
+}: Required<Omit<SettingsScreenProps, "codeViewModel">> & Pick<SettingsScreenProps, "codeViewModel">) => (
   <SafeAreaView style={styles.screen}>
     <OrbitBackground />
     <ScreenHeader title="Configurações" backLabel="Voltar ao início" onBack={viewModel.handleReturn} />
@@ -77,6 +86,21 @@ const SettingsContent = ({ viewModel, profileViewModel: profile }: Required<Sett
         />
       </View>
 
+      {redeem ? (
+        <View style={styles.section}>
+          <Text allowFontScaling accessibilityRole="header" style={styles.sectionTitle}>Código</Text>
+          <RedeemCodeCard
+            code={redeem.code}
+            applying={redeem.applying}
+            error={redeem.error}
+            statusText={redeem.statusText}
+            onChangeCode={redeem.setCode}
+            onSubmit={() => { void redeem.submit(); }}
+            theme={theme}
+          />
+        </View>
+      ) : null}
+
       <View style={styles.section}>
         <Text allowFontScaling accessibilityRole="header" style={styles.sectionTitle}>Ajuda e privacidade</Text>
         <ProfileShortcutItem
@@ -121,11 +145,18 @@ const SettingsContent = ({ viewModel, profileViewModel: profile }: Required<Sett
 const SettingsConnected = () => {
   const [state, actions] = useSettingsViewModel();
   const [profileState, profileActions] = useProfileViewModel();
-  return <SettingsContent viewModel={{ ...state, ...actions }} profileViewModel={{ ...profileState, ...profileActions }} />;
+  const [codeState, codeActions] = useRedeemCodeViewModel();
+  return (
+    <SettingsContent
+      viewModel={{ ...state, ...actions }}
+      profileViewModel={{ ...profileState, ...profileActions }}
+      codeViewModel={{ ...codeState, ...codeActions }}
+    />
+  );
 };
 
-const SettingsScreen = ({ viewModel, profileViewModel }: SettingsScreenProps) => viewModel && profileViewModel
-  ? <SettingsContent viewModel={viewModel} profileViewModel={profileViewModel} />
+const SettingsScreen = ({ viewModel, profileViewModel, codeViewModel }: SettingsScreenProps) => viewModel && profileViewModel
+  ? <SettingsContent viewModel={viewModel} profileViewModel={profileViewModel} codeViewModel={codeViewModel} />
   : <SettingsConnected />;
 
 export default SettingsScreen;
