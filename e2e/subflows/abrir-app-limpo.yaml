@@ -1,0 +1,7 @@
+# Abre o app sem dados: apaga o SQLite e as preferências e inicia a frio.
+appId: io.github.orbita83.orbity
+---
+- clearState
+- launchApp:
+    clearState: true
+    stopApp: true

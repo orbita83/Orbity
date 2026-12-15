@@ -1,0 +1,22 @@
+# FL-0008: concluir a rotina (100%), mensagem final e "Desmarcar todos".
+appId: io.github.orbita83.orbity
+tags: [rotinas]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Rotinas"
+- runFlow:
+    file: ../subflows/criar-rotina.yaml
+    env:
+      NOME: "Rotina da manhã"
+      PASSO: "Revisar anotações"
+- tapOn:
+    text: "Abrir rotina Rotina da manhã.*"
+- tapOn: "Concluir Revisar anotações"
+- runFlow: ../subflows/dispensar-aviso-conquista.yaml
+- assertVisible: "1 de 1 concluídas"
+- assertVisible: "100%"
+- assertVisible: "Rotina de hoje concluída. Mais um passo no seu cosmos."
+# EC-0006: desmarcar depois de concluir a rotina
+- tapOn: "Desmarcar todos"
+- assertVisible: "0 de 1 concluídas"

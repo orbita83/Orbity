@@ -1,0 +1,16 @@
+# Smoke: app limpo → apresentação → criar tarefa → concluir → progresso na Tela Inicial.
+appId: io.github.orbita83.orbity
+tags: [smoke]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Tarefas"
+- runFlow:
+    file: ../subflows/criar-tarefa.yaml
+    env:
+      TITULO: "Revisar Cálculo"
+- tapOn: "Concluir tarefa: Revisar Cálculo"
+- runFlow: ../subflows/dispensar-aviso-conquista.yaml
+- tapOn: "Início"
+- assertVisible: ".*1 de 1 atividades concluídas.*"
+- assertVisible: ".*1 dia de sequência.*"

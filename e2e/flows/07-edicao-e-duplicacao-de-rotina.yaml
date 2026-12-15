@@ -1,0 +1,31 @@
+# FL-0007: editar o nome e duplicar a rotina.
+appId: io.github.orbita83.orbity
+tags: [rotinas]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Rotinas"
+- runFlow:
+    file: ../subflows/criar-rotina.yaml
+    env:
+      NOME: "Rotina da manhã"
+      PASSO: "Revisar anotações"
+# Duplicar pelo menu de opções
+- tapOn: "Opções da rotina Rotina da manhã"
+- tapOn: "Duplicar"
+- assertVisible: "Cópia criada: .*"
+# Editar a original
+- tapOn:
+    text: "Abrir rotina Rotina da manhã,.*"
+    index: 0
+- tapOn: "Editar"
+- tapOn: "Nome da rotina"
+- eraseText: 40
+- inputText: "Rotina da tarde"
+- hideKeyboard
+- tapOn: "Salvar"
+- extendedWaitUntil:
+    visible: "Rotina atualizada!"
+    timeout: 10000
+- tapOn: "Ver rotina"
+- assertVisible: "Rotina da tarde"

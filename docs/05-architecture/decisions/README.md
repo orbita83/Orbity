@@ -11,6 +11,7 @@ Este catálogo reúne os Architecture Decision Records (`ADR`) do Orbity. Cada A
 | ADR-0005 | Tela acesa no estudo ativo por serviço isolado de keep-awake | Proposed | [ADR-0005](ADR-0005.md) |
 | ADR-0006 | Sons de feedback com expo-audio isolados por contrato na infraestrutura | Proposed | [ADR-0006](ADR-0006.md) |
 | ADR-0007 | Widgets da tela inicial do Android com react-native-android-widget | Proposed | [ADR-0007](ADR-0007.md) |
+| ADR-0008 | Testes e2e automatizados no Android com Maestro | Proposed | [ADR-0008](ADR-0008.md) |
 
 ## Status de uma decisão
 

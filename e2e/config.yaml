@@ -1,0 +1,6 @@
+# Configuração do Maestro para o Orbity (ADR-0008).
+# Rode com `npm run e2e` (todos os fluxos) ou `npm run e2e:smoke`.
+flows:
+  - flows/*.yaml
+excludeTags:
+  - wip

@@ -67,3 +67,7 @@ example
 
 # EGM (artefatos de trabalho; o design final fica em docs/designs/)
 .dev/
+
+# Saída de depuração do Maestro
+e2e/.debug/
+e2e-report.xml

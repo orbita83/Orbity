@@ -28,6 +28,8 @@ As pastas locais `.claude/` e `.dev/` ficam fora da coleta de testes, da indexa�
 | `npm run test:watch` | Executa o Jest em modo de monitoramento contínuo durante o desenvolvimento ativo. | Interativo (`jest --watch`) |
 | `npx jest caminho/do/arquivo.test.ts` | Executa exclusivamente o arquivo ou suíte de teste indicado. | Headless pontual |
 | `npx jest --testPathPattern=usecase` | Executa apenas os testes localizados no caminho correspondente ao padrão informado. | Filtrado por caminho |
+| `npm run e2e` | Roda os fluxos e2e do Maestro (`e2e/`) no aparelho ou emulador conectado. Exige o CLI do Maestro e o APK `preview` instalado ([ADR-0008](../05-architecture/decisions/ADR-0008.md)). | Aparelho/emulador |
+| `npm run e2e:smoke` | Roda só o fluxo de fumaça (`tags: [smoke]`). | Aparelho/emulador |
 
 ---
 
@@ -462,3 +464,41 @@ Caso o status check `validate` falhe no GitHub Actions:
 2. Expanda a etapa marcada com erro; para falhas de teste, é **Executar testes**, no job `testes`.
 3. O Jest reportará explicitamente a suíte com falha (`FAIL`), o cenário específico (`✕`), a divergência entre o valor esperado (`Expected`) e o recebido (`Received`), e o rastreamento de pilha (*stack trace*) apontando para a linha exata.
 4. Reproduza localmente executando `npx jest caminho/do/arquivo.test.ts`, aplique as alterações necessárias e valide novamente com `npm test`.
+
+---
+
+## 10. Testes e2e com Maestro
+
+Os fluxos e2e percorrem o app real no Android (ADR-0008). Ficam em `e2e/flows/`, um por fluxo da especificação (`docs/04-specifications/flows/`), e usam os passos de `e2e/subflows/`.
+
+### 10.1. Preparar o ambiente
+
+1. Instale o Java 17 ou superior e o Android SDK (Android Studio), com um emulador ou um aparelho com depuração USB ligada. `adb devices` deve listar o aparelho.
+2. Instale o CLI do Maestro seguindo a [documentação oficial](https://docs.maestro.dev/getting-started/installing-maestro) (no Windows, pelo WSL ou pelo pacote indicado lá).
+3. Gere e instale o APK do perfil `preview` (`eas build -p android --profile preview` ou o workflow `EAS Build Android`). Não use o Expo Go.
+
+### 10.2. Rodar e depurar
+
+```bash
+npm run e2e:smoke                      # só o smoke test
+npm run e2e                            # todos os fluxos
+maestro test e2e/flows/03-conclusao-de-tarefa.yaml --debug-output e2e/.debug
+maestro studio                         # inspeciona a hierarquia e testa comandos
+```
+
+- Cada fluxo começa com `clearState`: os dados do app no aparelho são apagados.
+- Um fluxo novo só vale depois de passar **três vezes seguidas** no mesmo aparelho ou emulador.
+
+### 10.3. Convenções
+
+- Encontre os elementos pelo texto visível ou pelo `accessibilityLabel` (iguais aos de `src/view/*Copy.ts`). Use `testID` só onde não houver texto estável.
+- Não use `sleep`: use `extendedWaitUntil` ou `assertVisible`.
+- Dispense o aviso de conquista (`dispensar-aviso-conquista`) antes de tocar no cabeçalho.
+- Use dados fictícios ("Revisar Cálculo", "Rotina da manhã").
+- Quando um texto de `*Copy.ts` mudar, atualize os fluxos que o usam no mesmo PR.
+- Notificações, alarmes e widgets continuam no roteiro manual (`docs/06-quality/test-cases/`).
+
+### 10.4. CI
+
+O workflow `.github/workflows/e2e.yml` roda os fluxos num emulador, só por disparo manual (`workflow_dispatch`), antes de cada release. Ele não é verificação obrigatória de PR.
+
