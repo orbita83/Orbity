@@ -4,7 +4,7 @@ import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyAc
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError } from "@/model/errors";
+import { DataSourceError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
 import { NotificationUseCases } from "@/usecase/notificationUseCases";
@@ -123,6 +123,49 @@ describe("useNewTaskViewModel", () => {
       expect(result.current[0].titleWarning).toBe(true);
       await act(async () => jest.advanceTimersByTime(1000));
       expect(result.current[0].titleWarning).toBe(false);
+    });
+
+    it("rejeição de um título que já mudou ou de um formulário limpo não reativa o aviso", async () => {
+      let rejectPending: (error: Error) => void = () => undefined;
+      const pending = () =>
+        new Promise<never>((_, reject) => {
+          rejectPending = reject;
+        });
+      const slowUseCases: ITaskUseCases = {
+        listTasks: jest.fn(),
+        listCategories: jest.fn().mockResolvedValue([]),
+        getTask: jest.fn(),
+        todayLocal: fixedClock.todayLocal,
+        createTask: jest.fn().mockImplementation(pending),
+        updateTask: jest.fn(),
+        toggleTaskCompletion: jest.fn(),
+        togglePinTasks: jest.fn(),
+        deleteTasks: jest.fn(),
+      };
+      const { result } = await renderHook(() => useNewTaskViewModel(slowUseCases));
+
+      // Envia sem título e preenche o título antes de a resposta chegar.
+      await act(async () => result.current[1].submit());
+      await act(async () => result.current[1].setField("title", "Revisar"));
+      await act(async () => rejectPending(new ValidationError("Título obrigatório.", "title")));
+      expect(result.current[0].titleWarning).toBeFalsy();
+      expect(result.current[0].titleError).toBe(false);
+      expect(result.current[0].rejectedSubmits).toBe(0);
+      expect(result.current[0].submitting).toBe(false);
+
+      // Mesmo caso, agora limpando o formulário antes da resposta.
+      await act(async () => result.current[1].setField("title", ""));
+      await act(async () => result.current[1].submit());
+      await act(async () => result.current[1].reset());
+      await act(async () => rejectPending(new ValidationError("Título obrigatório.", "title")));
+      expect(result.current[0].titleWarning).toBeFalsy();
+      expect(result.current[0].titleError).toBe(false);
+
+      // Sem mudar o título, a rejeição vale e o aviso aparece.
+      await act(async () => result.current[1].submit());
+      await act(async () => rejectPending(new ValidationError("Título obrigatório.", "title")));
+      expect(result.current[0].titleWarning).toBe(true);
+      expect(result.current[0].titleError).toBe(true);
     });
 
     it("digitar o título e limpar o formulário tiram o aviso; erro de outro campo não o mostra", async () => {

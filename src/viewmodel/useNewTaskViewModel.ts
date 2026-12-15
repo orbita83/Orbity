@@ -322,6 +322,9 @@ export const useNewTaskViewModel = (
   // A tarefa carregada terminava em outro dia: se o término mudar para o mesmo dia, a tela avisa.
   const [loadedOtherDayEnd, setLoadedOtherDayEnd] = useState(false);
   const mountedRef = useRef(true);
+  // Sobe a cada mudança do título, ao limpar o formulário e ao trocar de tarefa: um envio que ainda não
+  // respondeu só mostra o erro do título se o título continua o mesmo de quando ele foi enviado.
+  const titleRevisionRef = useRef(0);
 
   if (trackedTaskId !== normalizedTaskId) {
     setTrackedTaskId(normalizedTaskId);
@@ -346,6 +349,11 @@ export const useNewTaskViewModel = (
       mountedRef.current = false;
     };
   }, []);
+
+  // Trocar de tarefa invalida os envios que ainda não responderam.
+  useEffect(() => {
+    titleRevisionRef.current += 1;
+  }, [normalizedTaskId]);
 
   // O aviso some sozinho; um novo envio recusado (`rejectedSubmits`) reinicia a contagem.
   useEffect(() => {
@@ -522,6 +530,7 @@ export const useNewTaskViewModel = (
           : value;
     setFields((current) => ({ ...current, [field]: formatted }));
     if (field === "title") {
+      titleRevisionRef.current += 1;
       setTitleError(false);
       setTitleWarning(false);
     }
@@ -558,6 +567,7 @@ export const useNewTaskViewModel = (
     setReminderPermissionNotice(null);
     setExactReminderPrompt(false);
     setSubmitting(true);
+    const titleRevision = titleRevisionRef.current;
 
     void (async () => {
       try {
@@ -594,8 +604,13 @@ export const useNewTaskViewModel = (
         if (!mountedRef.current) {
           return;
         }
+        const titleRejected = caught instanceof ValidationError && caught.field === "title";
+        // Rejeição de um título que já mudou (ou de um formulário trocado ou limpo) não vale mais.
+        if (titleRejected && titleRevisionRef.current !== titleRevision) {
+          return;
+        }
         setRejectedSubmits((count) => count + 1);
-        if (caught instanceof ValidationError && caught.field === "title") {
+        if (titleRejected) {
           // O texto do erro do título fica na View (TASKS_COPY), junto do campo e no aviso (toast).
           setTitleError(true);
           setTitleWarning(true);
@@ -613,6 +628,7 @@ export const useNewTaskViewModel = (
   }, [fields, normalizedTaskId, notifications, submitting, useCases]);
 
   const reset = useCallback(() => {
+    titleRevisionRef.current += 1;
     setFields(EMPTY_FIELDS);
     setTitleError(false);
     setTitleWarning(false);
