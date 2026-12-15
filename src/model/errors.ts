@@ -57,6 +57,17 @@ export class NotificationServiceError extends DomainError {
   }
 }
 
+/**
+ * O dia local mudou entre a leitura e a ação: a ocorrência que estava na tela já não é a de hoje (#505).
+ * Nada é gravado; a ViewModel relê e mostra o estado de hoje, sem aviso de falha.
+ */
+export class DayChangedError extends DomainError {
+  constructor(message: string = "O dia mudou desde a última leitura.") {
+    super(message);
+    this.name = "DayChangedError";
+  }
+}
+
 /** Falha técnica ao manter a tela acesa ou ao liberá-la (ADR-0005). Não afeta a sessão de foco. */
 export class KeepAwakeServiceError extends DomainError {
   constructor(message: string = "Falha ao controlar a tela acesa do aparelho.") {
