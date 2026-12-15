@@ -33,7 +33,7 @@ Origem: #282 e o ADR-0007 (`docs/05-architecture/decisions/ADR-0007.md`), que en
   1. Vá para a tela inicial do Android e confira o widget.
   2. Toque em **Pausar** no widget. Depois, toque em **Retomar**.
   3. Abra o app na sessão.
-  4. Inicie o próximo ciclo de foco e volte à tela inicial do Android.
+  4. Espere o fim da pausa curta, até a sessão mostrar **Iniciar próximo foco**. Toque nele e volte à tela inicial do Android.
 - **Resultado esperado:**
   - No passo 1, o widget mostra "Pausa curta", o horário de término e **Pausar**, sem contagem segundo a segundo.
   - Pausado, mostra o tempo restante e **Retomar**.

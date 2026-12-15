@@ -48,10 +48,10 @@ Para não esperar 25 minutos, use a menor duração que o preparo permite.
 - **Passos:**
   1. Toque em **Iniciar pausa curta**. Durante a pausa, toque em **Encerrar**, leia a confirmação e cancele.
   2. Vá para a tela inicial do Android e espere o fim da pausa. Toque na notificação.
-  3. Siga até concluir o **quarto** ciclo de foco. Confira que o botão passa a ser **Iniciar pausa longa** e inicie-a.
+  3. Siga até concluir o **quarto** ciclo de foco. Confira que o botão passa a ser **Iniciar pausa longa** e inicie-a. Durante a pausa longa, toque em **Encerrar**, leia a confirmação e cancele.
   4. Vá para a tela inicial do Android e espere o fim da pausa longa. Toque na notificação.
 - **Resultado esperado:**
-  - A tela identifica que é uma pausa e qual é (curta ou longa), e o texto da confirmação combina com a pausa.
+  - A tela identifica que é uma pausa e qual é (curta ou longa), e o texto da confirmação combina com a pausa, tanto na curta (passo 1) quanto na longa (passo 3).
   - Em segundo plano, a pausa curta e a longa continuam contando: a notificação avisa no fim de cada uma, e o toque abre a sessão, que oferece o próximo foco.
   - Depois do quarto ciclo, a pausa é a longa.
   - Até a #375 ser resolvida, a identificação da pausa e o texto da confirmação são falhas conhecidas. Registre-as como **Falhou** com a referência à #375, sem abrir issue nova (README, Seção 4).

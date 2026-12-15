@@ -1,6 +1,6 @@
 # Registro de execução do roteiro manual
 
-Copie este arquivo para `execucoes/AAAA-MM-DD-<aparelho>-<commit>-<n>.md` (ex.: `2026-12-20-galaxy-a06-4e8396f-1.md`, com `<n>` contando as execuções do mesmo build no dia) e preencha. Não inclua capturas com notificações ou dados de outros apps (README, Seção 3).
+Copie este arquivo para `execucoes/AAAA-MM-DD-<aparelho>-<commit>-<n>.md` (ex.: `2026-12-20-galaxy-a06-4e8396f-1.md`, com `<n>` contando as execuções do mesmo build no mesmo dia e aparelho) e preencha. Não inclua capturas com notificações ou dados de outros apps (README, Seção 3).
 
 ## Identificação
 

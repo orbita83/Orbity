@@ -17,7 +17,7 @@ Origem: [ADR-0003](../../05-architecture/decisions/ADR-0003.md) (raiz do app), [
   1. Comece a preencher Nova tarefa, vá para outro app e volte.
   2. Conclua uma rotina e, logo em seguida, vá para outro app e volte.
   3. Com uma sessão de foco rodando, vá para outro app, espere 2 minutos e volte.
-- **Resultado esperado:** nenhum dado salvo some e nada aparece gravado pela metade. A rotina concluída continua concluída. O foco mostra o tempo certo, contando os 2 minutos. Anote se o formulário perdeu o que estava preenchido.
+- **Resultado esperado:** nenhum dado salvo some e nada aparece gravado pela metade. A rotina concluída continua concluída. O foco volta **pausado**, com o mesmo tempo restante de quando você saiu, sem contar os 2 minutos (#433; CT-0014). Anote se o formulário perdeu o que estava preenchido.
 
 ## CT-0027 — Virada do dia com o app aberto
 
