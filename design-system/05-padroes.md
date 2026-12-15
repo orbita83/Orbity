@@ -265,8 +265,8 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 ## Resumo dos Fluxos (Excalidraw)
 
 - **F0 (Entrada):** Splash → Onboarding (4 passos) → 1. Tela Inicial.
-- **F1 (Navegação):** 4 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*); visível nos três estágios do painel e oculta durante foco ativo ou seleção múltipla (2.3).
-- **F2 (Foco/Progresso):** Planeta → toque ou swipe para cima (1.1 Foco/Progresso) → expansão (1.2 com Última sessão e Como funciona?); swipe para baixo reduz ou recolhe o painel.
+- **F1 (Navegação):** 4 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*); visível em todas as telas da barra e oculta na sessão de foco, nas telas fora da barra (formulários, detalhes, Configurações) e durante a seleção múltipla (2.3).
+- **F2 (Foco/Progresso):** Início (resumo do dia com o anel e "N de M concluídas") → card do Modo Foco → **Iniciar foco** (ou **Retomar foco**, **Seguir para a pausa**, **Seguir para o próximo foco**) → sessão do Modo Foco → Encerrar → volta à Início com o resumo atualizado. "Como funciona?" fica em Configurações (F10). Revisto na #518: o planeta e o painel deslizante saíram da Início na 1.4.
 - **F3 (Conquistas):** Troféu do Início / Configurações → 1.3 Lista → 1.4 Ver Conquista (detalhes e compartilhar).
 - **F4 (Criar Tarefa):** 2. Lista → 2.1 Nova Tarefa → 2.2 Modal Sucesso → Lista atualizada.
 - **F5 (Gestão Tarefa):** Checkbox simples (concluir/desmarcar); abas de filtro por status; tag de categoria no card (sem filtro por categoria); menu "…".
@@ -281,13 +281,13 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 ## Lacunas e Inconsistências Mapeadas
 
 1. **Nome do App:** Oficializado como **Orbity** (Cosmos refere-se apenas ao módulo de recompensas).
-2. **Modo Foco:** O padrão F1/F2 especifica cronômetro regressivo e encerramento no painel; a integração e a persistência das sessões ainda precisam ser entregues nesta branch.
+2. **Modo Foco:** Resolvido. A sessão abre pelo card do Modo Foco da Início (F2), com cronômetro regressivo, pausas e encerramento na própria tela da sessão, e as sessões ficam salvas ([design do Modo Foco](../docs/designs/modo-foco-pomodoro.md)). O encerramento no painel saiu com o painel na 1.4 (#518).
 3. **Tarefas de Rotina vs. Gerais:** Definir se tarefas de rotinas aparecem ou não na aba geral de Tarefas.
 4. **Conquistas na ERS:** Fluxo desenhado precisa ser formalizado como requisito funcional.
 5. **Ajustes de UI:** Corrigir busca da tela 1.3 ("Buscar conquistas") e prever modal de confirmação na exclusão em lote (resolvido na 1.3: telas 2.5 e 3.5). Desde a 1.2, no padrão F1/F2, o progresso é expresso como tarefas e rotinas concluídas sobre o total do dia, por exemplo, "1 / 25".
 6. **Decisões abertas da 1.2:**
    - Tipos de conquista além de dias de sequência. (Se conquistas dão poeira estelar foi resolvido na 1.3: dão, conforme o RF-0017.)
-   - Carrossel de conquistas no painel: giro automático com pausa visível ou rolagem pelo dedo. Até a decisão, use rolagem pelo dedo, que não exige controle de pausa (WCAG 2.2.2).
+   - Carrossel de conquistas no painel: giro automático com pausa visível ou rolagem pelo dedo. (Saiu com o painel na 1.4; as conquistas ficam no atalho do troféu da Início, #518.)
    - Desenho da confirmação de exclusão em lote. (Resolvido na 1.3: "Excluir N tarefas?" na 2.5 e "Excluir N rotinas?" na 3.5.)
    - Desenho da tela de sessão de foco ativa.
    - Glifo de Rotinas: a 1.2 mantém `autorenew`; o alvo do protótipo não foi adotado.

@@ -80,7 +80,7 @@ As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica
 
 - **Faça:** Exiba simultaneamente ícone e rótulo de texto em todas as quatro abas para reforçar o reconhecimento cognitivo.
 - **Faça:** Respeite o mapeamento padronizado de glifos do Material Symbols (`home`, `description`, `autorenew`, `star`).
-- **Faça:** Oculte ou substitua a barra inferior durante uma sessão de foco ativa (F2) ou seleção múltipla de tarefas (F6); mantenha-a visível nos três estágios do painel.
+- **Faça:** Oculte ou substitua a barra inferior durante uma sessão de foco ativa (F2) ou seleção múltipla de tarefas (F6); mantenha-a visível em todas as telas da barra (F1).
 - **Faça:** Preserve o foco acessível de 2 dp com offset de 2 dp e cores do tema ativo.
 - **Evite:** Ocultar rótulos das abas inativas (padrão de ícone isolado que compromete a usabilidade e a acessibilidade).
 - **Evite:** Usar valores numéricos literais (*hardcoded*) de cor, padding ou raio na estilização da barra.
