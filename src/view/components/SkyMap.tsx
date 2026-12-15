@@ -27,6 +27,11 @@ const ORIGINS: readonly [number, number][] = [
   [146, 284],
   [276, 276],
 ];
+/**
+ * Lado mínimo do céu em dp. Abaixo disso as regiões (28% do lado) ficariam menores que 48 dp e as
+ * folgas entre elas (2,5% do lado) menores que 8 dp (MOB-2); o céu maior que a janela se navega por arraste.
+ */
+const MIN_SKY_SIDE = 320;
 const MIN_SCALE = 1;
 const MAX_SCALE = 3;
 const ZOOM_STEP = 0.5;
@@ -51,8 +56,17 @@ const clamp = (value: number, min: number, max: number) => {
  * e arraste para navegar. As completas aparecem inteiras, com nome e planeta; as outras mostram
  * só as estrelas já acesas. Botões de zoom e centralizar são a alternativa por toque aos gestos.
  */
+/** Quanto o céu, já ampliado, pode andar para cada lado de uma janela (0 se ele cabe inteiro nela). */
+const boundFor = (content: number, viewport: number, scaleValue: number) => {
+  "worklet";
+  return Math.max(0, (content * scaleValue - viewport) / 2);
+};
+
 export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, onClose }: SkyMapProps) => {
-  const [side, setSide] = useState(0);
+  const [view, setView] = useState({ width: 0, height: 0 });
+  const viewW = view.width;
+  const viewH = view.height;
+  const side = viewW > 0 ? Math.max(Math.min(viewW, viewH), MIN_SKY_SIDE) : 0;
   const litSet = new Set(lit);
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
@@ -61,16 +75,20 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
   const savedX = useSharedValue(0);
   const savedY = useSharedValue(0);
 
-  const limit = (s: number) => {
+  const limitX = (s: number) => {
     "worklet";
-    return (side * (s - 1)) / 2;
+    return boundFor(side, viewW, s);
+  };
+  const limitY = (s: number) => {
+    "worklet";
+    return boundFor(side, viewH, s);
   };
 
   const pinch = Gesture.Pinch()
     .onUpdate((event) => {
       scale.value = clamp(savedScale.value * event.scale, MIN_SCALE, MAX_SCALE);
-      x.value = clamp(x.value, -limit(scale.value), limit(scale.value));
-      y.value = clamp(y.value, -limit(scale.value), limit(scale.value));
+      x.value = clamp(x.value, -limitX(scale.value), limitX(scale.value));
+      y.value = clamp(y.value, -limitY(scale.value), limitY(scale.value));
     })
     .onEnd(() => {
       savedScale.value = scale.value;
@@ -80,8 +98,8 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
   const pan = Gesture.Pan()
     .minDistance(8)
     .onUpdate((event) => {
-      x.value = clamp(savedX.value + event.translationX, -limit(scale.value), limit(scale.value));
-      y.value = clamp(savedY.value + event.translationY, -limit(scale.value), limit(scale.value));
+      x.value = clamp(savedX.value + event.translationX, -limitX(scale.value), limitX(scale.value));
+      y.value = clamp(savedY.value + event.translationY, -limitY(scale.value), limitY(scale.value));
     })
     .onEnd(() => {
       savedX.value = x.value;
@@ -101,9 +119,8 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
 
   const zoomTo = (next: number) => {
     const target = clamp(next, MIN_SCALE, MAX_SCALE);
-    const bound = (side * (target - 1)) / 2;
-    const nx = clamp(savedX.value, -bound, bound);
-    const ny = clamp(savedY.value, -bound, bound);
+    const nx = clamp(savedX.value, -limitX(target), limitX(target));
+    const ny = clamp(savedY.value, -limitY(target), limitY(target));
     scale.value = reduceMotion ? target : withTiming(target);
     x.value = reduceMotion ? nx : withTiming(nx);
     y.value = reduceMotion ? ny : withTiming(ny);
@@ -118,15 +135,16 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
 
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
-    const nextSide = Math.min(width, height);
+    const nextSide = Math.max(Math.min(width, height), MIN_SKY_SIDE);
     // Ao girar ou encolher o mapa, os deslocamentos voltam para dentro do novo limite (mesma escala).
     // `set`/`get` em vez de `.value`: o React Compiler não deixa alterar valores já entregues ao useAnimatedStyle.
-    const bound = (nextSide * (savedScale.get() - 1)) / 2;
-    x.set(clamp(x.get(), -bound, bound));
-    y.set(clamp(y.get(), -bound, bound));
-    savedX.set(clamp(savedX.get(), -bound, bound));
-    savedY.set(clamp(savedY.get(), -bound, bound));
-    setSide(nextSide);
+    const boundX = boundFor(nextSide, width, savedScale.get());
+    const boundY = boundFor(nextSide, height, savedScale.get());
+    x.set(clamp(x.get(), -boundX, boundX));
+    y.set(clamp(y.get(), -boundY, boundY));
+    savedX.set(clamp(savedX.get(), -boundX, boundX));
+    savedY.set(clamp(savedY.get(), -boundY, boundY));
+    setView({ width, height });
   };
 
   const place = (index: number, value: number, axis: 0 | 1) =>
@@ -142,7 +160,7 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
         <IconButton icon="close" label={COSMOS_COPY.skyClose} onPress={onClose} />
       </View>
       <View testID="sky-map-viewport" style={styles.viewport} onLayout={onLayout}>
-        {side > 0 ? (
+        {viewW > 0 ? (
           <GestureDetector gesture={gesture}>
             <Animated.View testID="sky-map-canvas" style={[{ width: side, height: side }, skyStyle]}>
               <Svg width="100%" height="100%" viewBox={`0 0 ${SKY} ${SKY}`} accessible={false}>

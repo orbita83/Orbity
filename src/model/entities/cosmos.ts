@@ -439,15 +439,15 @@ export const constellations = [
         id: "tau-1",
         name: "Aldebaran",
         cost: 14,
-        x: 44,
-        y: 64,
+        x: 46,
+        y: 66,
         reflection: "Voltar amanhã é mais importante do que render muito hoje.",
       },
       {
         id: "tau-2",
         name: "Ain",
         cost: 15,
-        x: 46,
+        x: 50,
         y: 38,
         reflection: "Um passo pequeno repetido vence o impulso que se apaga.",
       },
@@ -455,8 +455,8 @@ export const constellations = [
         id: "tau-3",
         name: "Prima Hyadum",
         cost: 16,
-        x: 30,
-        y: 48,
+        x: 22,
+        y: 46,
         reflection: "Errar de novo faz parte de aprender; o que importa é seguir tentando.",
       },
       {
@@ -479,8 +479,8 @@ export const constellations = [
         id: "tau-6",
         name: "Alcyone",
         cost: 19,
-        x: 20,
-        y: 22,
+        x: 18,
+        y: 18,
         reflection: "Um pulso constante, todo dia, vale mais do que uma explosão rara.",
       },
     ],
@@ -543,8 +543,8 @@ export const constellations = [
         id: "sgr-6",
         name: "Alnasl",
         cost: 24,
-        x: 18,
-        y: 46,
+        x: 14,
+        y: 62,
         reflection: "No centro de tudo há uma tarefa que importa agora.",
       },
     ],
@@ -584,8 +584,8 @@ export const constellations = [
         id: "car-3",
         name: "Avior",
         cost: 26,
-        x: 76,
-        y: 52,
+        x: 80,
+        y: 50,
         reflection: "Cada desafio vencido aumenta o que você consegue enfrentar.",
       },
       {
@@ -619,6 +619,8 @@ export type CosmosSnapshot = {
   balance: number;
   lit: readonly string[];
   equipped: string;
+  /** Fim da visualização liberada por código (ISO-8601); só presente enquanto ela está ativa. */
+  previewUntil?: string | null;
 };
 
 /** Constelação em andamento no Cosmos: quantas estrelas dela já estão acesas e o planeta que ela libera. */

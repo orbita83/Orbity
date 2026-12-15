@@ -1,5 +1,10 @@
 import { constellations, currentConstellationProgress, worlds } from "./cosmos";
 
+/** Palco mais estreito em que o mapa da constelação aparece (dp); o alvo de cada estrela tem 48 dp. */
+const NARROW_STAGE = 272;
+const TARGET = 48;
+const TARGET_GAP = 8;
+
 describe("catálogo do Cosmos", () => {
   it("cada constelação libera um mundo próprio, e todo mundo (menos o inicial) vem de uma constelação", () => {
     const worldIds = new Set(worlds.map((world) => world.id));
@@ -13,6 +18,18 @@ describe("catálogo do Cosmos", () => {
     expect(new Set(stars).size).toBe(stars.length);
     expect(new Set(constellations.map((group) => group.id)).size).toBe(constellations.length);
     expect(new Set(worlds.map((world) => world.id)).size).toBe(worlds.length);
+  });
+
+  it("os alvos de 48 dp das estrelas dos quatro astros novos ficam a 8 dp um do outro num palco de 272 dp", () => {
+    const needed = ((TARGET + TARGET_GAP) / NARROW_STAGE) * 100;
+    for (const group of constellations.filter((item) => ["cassiopeia", "taurus", "sagittarius", "carina"].includes(item.id))) {
+      group.stars.forEach((a, i) =>
+        group.stars.slice(i + 1).forEach((b) => {
+          const apart = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+          expect({ pair: `${a.id} ${b.id}`, ok: apart >= needed }).toEqual({ pair: `${a.id} ${b.id}`, ok: true });
+        }),
+      );
+    }
   });
 
   it("o preço sobe dentro de cada constelação e de uma constelação para a seguinte", () => {

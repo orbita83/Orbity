@@ -6,7 +6,10 @@ import { SkyMap } from "@/view/components/SkyMap";
 
 const lyra = constellations[0].stars.map((star) => star.id);
 
-const renderSky = async (lit: string[], props: { onSelect?: jest.Mock; onClose?: jest.Mock } = {}) => {
+const renderSky = async (
+  lit: string[],
+  props: { onSelect?: jest.Mock; onClose?: jest.Mock; layout?: { width: number; height: number } } = {},
+) => {
   const onSelect = props.onSelect ?? jest.fn();
   const onClose = props.onClose ?? jest.fn();
   // No gesture-handler 3, o GestureDetector exige o GestureHandlerRootView, que a tela Cosmos fornece.
@@ -16,7 +19,7 @@ const renderSky = async (lit: string[], props: { onSelect?: jest.Mock; onClose?:
     </GestureHandlerRootView>,
   );
   await fireEvent(screen.getByTestId("sky-map-viewport"), "layout", {
-    nativeEvent: { layout: { width: 360, height: 600 } },
+    nativeEvent: { layout: props.layout ?? { width: 360, height: 600 } },
   });
   return { onSelect, onClose };
 };
@@ -35,6 +38,17 @@ describe("SkyMap", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Lyra, Cristais de Lyra, completa" }));
     expect(onSelect).toHaveBeenCalledWith(0);
     expect(screen.queryByRole("button", { name: /^Cygnus/ })).toBeNull();
+  });
+
+  it("numa janela baixa o céu mantém 320 dp, para as regiões continuarem com 48 dp e 8 dp de folga", async () => {
+    await renderSky(constellations.flatMap((group) => group.stars.map((star) => star.id)), {
+      layout: { width: 700, height: 200 },
+    });
+    const canvas = StyleSheet.flatten(screen.getByTestId("sky-map-canvas").props.style);
+    expect(canvas.width).toBe(320);
+    expect(canvas.height).toBe(320);
+    const region = StyleSheet.flatten(screen.getByTestId("sky-map-lyra").props.style);
+    expect((parseFloat(region.width) / 100) * canvas.width).toBeGreaterThanOrEqual(48);
   });
 
   it("oferece botões de zoom, centralizar e fechar como alternativa aos gestos", async () => {
