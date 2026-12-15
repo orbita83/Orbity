@@ -4,14 +4,20 @@ import type { WidgetTaskHandlerProps } from "react-native-android-widget";
 import { loadOrbityWidgetState, runOrbityWidgetAction } from "@/viewmodel/orbityWidgetViewModel";
 
 import { renderOrbityWidget } from "./orbity-widgets";
+import { updateOrbityWidgets } from "./refreshOrbityWidgets";
 
 /**
  * Tarefa headless dos widgets (ADR-0007, item 3): roda com o app fechado. Executa a ação tocada pelos
- * casos de uso do app e redesenha o widget com o estado atual. Erros ficam na ViewModel.
+ * casos de uso do app e redesenha o widget com o estado atual. Depois de uma ação, os outros widgets da
+ * tela inicial também são redesenhados, porque mostram os mesmos dados (#282). Erros ficam na ViewModel.
  */
 export async function widgetTaskHandler({ widgetInfo, widgetAction, clickAction, clickActionData, renderWidget }: WidgetTaskHandlerProps): Promise<void> {
   if (widgetAction === "WIDGET_DELETED") return;
-  const toggled =
-    widgetAction === "WIDGET_CLICK" && clickAction ? await runOrbityWidgetAction(clickAction, clickActionData ?? {}) : null;
-  renderWidget(renderOrbityWidget(widgetInfo.widgetName, await loadOrbityWidgetState(toggled)));
+  const acted = widgetAction === "WIDGET_CLICK" && Boolean(clickAction);
+  const toggled = acted && clickAction ? await runOrbityWidgetAction(clickAction, clickActionData ?? {}) : null;
+  const state = await loadOrbityWidgetState(toggled);
+  renderWidget(renderOrbityWidget(widgetInfo.widgetName, state));
+  // O widget tocado já está em dia: uma falha ao redesenhar os outros não desfaz a ação, e o próximo
+  // ciclo do sistema (ou a volta ao app) os atualiza.
+  if (acted) await updateOrbityWidgets(state, widgetInfo.widgetName).catch(() => undefined);
 }
