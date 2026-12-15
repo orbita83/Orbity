@@ -292,6 +292,14 @@ export const NovaTarefaGradeHorario: Story = {
   name: "Nova tarefa · grade de horário (1.4)",
   render: () => <NewTaskScreenContent {...scheduledForm({ timePicker: { target: "start", hour: 8 } })} />,
 };
+export const NovaTarefaSemTitulo: Story = {
+  name: "Nova tarefa · aviso de título em branco",
+  render: () => (
+    <NewTaskScreenContent
+      {...scheduledForm({ fields: { ...scheduledForm().fields, title: "" }, titleError: true, titleWarning: true })}
+    />
+  ),
+};
 export const NovaTarefaCriada: Story = {
   name: "Nova tarefa · Tarefa criada! (1.4)",
   render: () => <NewTaskScreenContent {...scheduledForm({ created: true })} />,

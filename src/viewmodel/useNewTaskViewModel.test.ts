@@ -14,6 +14,7 @@ import {
   DEFAULT_DURATION,
   OTHER_DATE_DAYS,
   PERIOD_STARTS,
+  TITLE_WARNING_MS,
   formatDisplayDateInput,
   formatDisplayTimeInput,
   useNewTaskViewModel,
@@ -87,6 +88,64 @@ describe("useNewTaskViewModel", () => {
     // Digitar no título tira o erro do campo.
     await act(async () => result.current[1].setField("title", "R"));
     expect(result.current[0].titleError).toBe(false);
+  });
+
+  describe("aviso de título em branco", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("aparece ao tentar criar sem título, some sozinho e volta a cada nova tentativa", async () => {
+      const { useCases } = createVmDependencies();
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+      expect(result.current[0].titleWarning).toBeFalsy();
+
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].titleWarning).toBe(true);
+
+      await act(async () => jest.advanceTimersByTime(TITLE_WARNING_MS - 1));
+      expect(result.current[0].titleWarning).toBe(true);
+      await act(async () => jest.advanceTimersByTime(1));
+      expect(result.current[0].titleWarning).toBe(false);
+
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].titleWarning).toBe(true);
+      expect(result.current[0].rejectedSubmits).toBe(2);
+    });
+
+    it("uma nova tentativa recusada reinicia a contagem do aviso", async () => {
+      const { useCases } = createVmDependencies();
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+      await act(async () => result.current[1].submit());
+      await act(async () => jest.advanceTimersByTime(TITLE_WARNING_MS - 1000));
+      await act(async () => result.current[1].submit());
+      await act(async () => jest.advanceTimersByTime(TITLE_WARNING_MS - 1000));
+      expect(result.current[0].titleWarning).toBe(true);
+      await act(async () => jest.advanceTimersByTime(1000));
+      expect(result.current[0].titleWarning).toBe(false);
+    });
+
+    it("digitar o título e limpar o formulário tiram o aviso; erro de outro campo não o mostra", async () => {
+      const { useCases } = createVmDependencies();
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].titleWarning).toBe(true);
+      await act(async () => result.current[1].setField("title", "R"));
+      expect(result.current[0].titleWarning).toBe(false);
+
+      await act(async () => result.current[1].setField("title", ""));
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].titleWarning).toBe(true);
+      await act(async () => result.current[1].reset());
+      expect(result.current[0].titleWarning).toBe(false);
+
+      await act(async () => result.current[1].setField("title", "Revisar"));
+      await act(async () => result.current[1].setField("startDate", "31/02/2026"));
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].formError).not.toBeNull();
+      expect(result.current[0].titleWarning).toBe(false);
+    });
   });
 
   it("com título e dados válidos, cria e persiste a tarefa, e reset limpa o formulário", async () => {
