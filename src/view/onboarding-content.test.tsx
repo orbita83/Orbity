@@ -118,9 +118,23 @@ describe("OnboardingScreenContent", () => {
       await fireEvent.press(complete(first));
 
       expect(complete(first)).toBeChecked();
-      expect(screen.getByLabelText("3 dias seguidos")).toBeTruthy();
+      expect(screen.getByLabelText("3 dias seguidos. Você ganhou 1 de poeira estelar hoje.")).toBeTruthy();
       expect(screen.getByLabelText("Poeira estelar: 13")).toBeTruthy();
       expect(screen.getByLabelText(formatWeekSummary(true))).toBeTruthy();
+    });
+
+    it("anuncia a sequência, o ganho e o saldo em regiões ativas já montadas antes da mudança (WCAG 4.1.3)", async () => {
+      await renderContent({ step: 2 });
+      // As regiões existem antes da conclusão, para o leitor de tela anunciar a mudança de texto delas.
+      const streak = screen.getByLabelText("2 dias seguidos");
+      const balance = screen.getByLabelText("Poeira estelar: 12");
+      expect(streak.props.accessibilityLiveRegion).toBe("polite");
+      expect(balance.props.accessibilityLiveRegion).toBe("polite");
+
+      await fireEvent.press(complete(first));
+
+      expect(screen.getByLabelText("3 dias seguidos. Você ganhou 1 de poeira estelar hoje.").props.accessibilityLiveRegion).toBe("polite");
+      expect(screen.getByLabelText("Poeira estelar: 13").props.accessibilityLiveRegion).toBe("polite");
     });
 
     it("a segunda conclusão só marca a tarefa, sem render de novo, e desmarcar tudo desfaz o exemplo", async () => {
@@ -128,6 +142,7 @@ describe("OnboardingScreenContent", () => {
 
       await fireEvent.press(complete(first));
       await fireEvent.press(complete(second));
+      expect(screen.getByLabelText("3 dias seguidos. Você ganhou 1 de poeira estelar hoje.")).toBeTruthy();
       expect(screen.getByLabelText("Poeira estelar: 13")).toBeTruthy();
 
       await fireEvent.press(complete(first));
@@ -169,7 +184,7 @@ describe("OnboardingScreenContent", () => {
 
       for (let index = 0; index < FOCUS_DURATIONS.length; index += 1) await fireEvent.press(screen.getByRole("button", { name: less }));
       expect(screen.getByText("5")).toBeTruthy();
-      expect(screen.getByRole("button", { name: less }).props["aria-disabled"] ?? screen.getByRole("button", { name: less }).props.accessibilityState?.disabled).toBeTruthy();
+      expect(screen.getByRole("button", { name: less })).toBeDisabled();
 
       for (let index = 0; index < FOCUS_DURATIONS.length; index += 1) {
         const button = screen.getByRole("button", { name: more });
@@ -178,6 +193,15 @@ describe("OnboardingScreenContent", () => {
       }
       expect(screen.getByText("45")).toBeTruthy();
       expect(screen.getByLabelText("5 de poeira estelar")).toBeTruthy();
+      expect(screen.getByRole("button", { name: more })).toBeDisabled();
+    });
+
+    it("anuncia a poeira estelar do bloco em região ativa já montada antes de a duração mudar (WCAG 4.1.3)", async () => {
+      await renderContent({ step: 3 });
+
+      expect(screen.getByLabelText("2 de poeira estelar").props.accessibilityLiveRegion).toBe("polite");
+      await fireEvent.press(screen.getByRole("button", { name: ONBOARDING_COPY.focus.increase }));
+      expect(screen.getByLabelText("2 de poeira estelar").props.accessibilityLiveRegion).toBe("polite");
     });
 
     it("usa as mesmas durações e a mesma conta de poeira estelar do Modo Foco", () => {
@@ -213,6 +237,26 @@ describe("OnboardingScreenContent", () => {
       expect(screen.getByLabelText("Poeira estelar: 8")).toBeTruthy();
       expect(screen.getByRole("image", { name: ONBOARDING_COPY.reveal.planet })).toBeTruthy();
       expect(screen.getByText("Cristais de Lyra revelado!")).toBeTruthy();
+    });
+
+    it("mantém o mesmo botão ao acender, desabilitado, para o foco do leitor de tela não se perder", async () => {
+      await renderContent({ step: 4, isLastStep: true });
+      await fireEvent(screen.getByTestId("onboarding-reveal-map"), "layout", { nativeEvent: { layout: { width: 300, height: 260, x: 0, y: 0 } } });
+
+      expect(screen.getByRole("button", { name: "Vega acesa" })).toBeDisabled();
+      await fireEvent.press(lightSheliak());
+
+      expect(screen.getByRole("button", { name: "Sheliak acesa" })).toBeDisabled();
+      expect(screen.getByLabelText("Poeira estelar: 9").props.accessibilityLiveRegion).toBe("polite");
+    });
+
+    it.each([272, 312, 420])("deixa 56 dp entre os centros de Sheliak e Sulafat com o mapa de %i dp, para os alvos de 48 dp terem 8 dp de respiro", async (width) => {
+      await renderContent({ step: 4, isLastStep: true });
+      await fireEvent(screen.getByTestId("onboarding-reveal-map"), "layout", { nativeEvent: { layout: { width, height: 200, x: 0, y: 0 } } });
+      const top = (name: string) =>
+        StyleSheet.flatten(screen.getByRole("button", { name }).props.style as StyleProp<ViewStyle>)?.top as number;
+
+      expect(top("Acender Sheliak por 4 de poeira estelar") - top("Acender Sulafat por 5 de poeira estelar")).toBeGreaterThanOrEqual(56);
     });
 
     it("usa a constelação Lyra do Cosmos: estrelas, preços, posições, ligações e bônus", () => {

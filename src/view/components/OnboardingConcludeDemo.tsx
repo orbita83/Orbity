@@ -10,7 +10,7 @@ import { StrikeText } from "./StrikeText";
 
 const theme = themes.cosmic;
 const DAY_DOT = theme.space.lg;
-const { tasks, completeLabel, streakUnit, weekdays, studiedBefore, todayIndex, startBalance, reward } = ONBOARDING_COPY.conclude;
+const { tasks, completeLabel, streakUnit, weekdays, studiedBefore, todayIndex, startBalance, reward, earned } = ONBOARDING_COPY.conclude;
 
 export type OnboardingConcludeDemoProps = { reduceMotion: boolean };
 
@@ -65,14 +65,21 @@ export const OnboardingConcludeDemo = ({ reduceMotion }: OnboardingConcludeDemoP
     <View ref={rootRef} collapsable={false} style={styles.root}>
       <View style={styles.weekCard}>
         <View style={styles.weekHeader}>
-          <View accessible accessibilityRole="text" accessibilityLabel={`${days} ${streakUnit}`} style={styles.streak}>
+          {/* Região ativa já montada: a sequência e o ganho do dia são anunciados quando mudam, sem mover o foco (WCAG 4.1.3). */}
+          <View
+            accessible
+            accessibilityRole="text"
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={studiedToday ? `${days} ${streakUnit}. ${earned.replace("{amount}", String(reward))}` : `${days} ${streakUnit}`}
+            style={styles.streak}
+          >
             <MaterialSymbol name="local_fire_department" color={cosmicColors.streakFlame} size={theme.size.iconLg} />
             <Text allowFontScaling style={styles.streakText}>
               {days} {streakUnit}
             </Text>
           </View>
           <View ref={balanceRef} collapsable={false}>
-            <CoinBalance balance={balance} />
+            <CoinBalance balance={balance} announceChanges />
           </View>
         </View>
         <View accessible accessibilityRole="text" accessibilityLabel={formatWeekSummary(studiedToday)} style={styles.week}>

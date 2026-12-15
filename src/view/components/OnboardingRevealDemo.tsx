@@ -11,6 +11,12 @@ import { MaterialSymbol } from "./MaterialSymbol";
 
 const theme = themes.cosmic;
 const MAP_ASPECT = 1.15;
+/**
+ * Altura mínima do mapa. Sheliak (72%) e Sulafat (52%) são os dois alvos que ficam por acender e estão a 20% de
+ * altura um do outro: com 280 dp, os centros ficam a 56 dp (48 dp do alvo mais 8 dp de respiro, WCAG 2.5.8), em
+ * qualquer largura de tela.
+ */
+const MIN_MAP_HEIGHT = 280;
 const STAR_SIZE = theme.target.minSize;
 const PLANET_SIZE = 140;
 const { constellation, planet, revealed, bonusText, lightLabel, litLabel, startBalance, bonus, stars, edges } = ONBOARDING_COPY.reveal;
@@ -29,7 +35,7 @@ export const OnboardingRevealDemo = ({ reduceMotion }: OnboardingRevealDemoProps
   const complete = lit.every(Boolean);
   const spent = stars.reduce((sum, star, index) => sum + (lit[index] && !star.lit ? star.cost : 0), 0);
   const balance = startBalance - spent + (complete ? bonus : 0);
-  const height = width / MAP_ASPECT;
+  const height = Math.max(width / MAP_ASPECT, MIN_MAP_HEIGHT);
   const at = (index: number) => ({ x: (stars[index].x / 100) * width, y: (stars[index].y / 100) * height });
 
   useEffect(() => {
@@ -60,7 +66,7 @@ export const OnboardingRevealDemo = ({ reduceMotion }: OnboardingRevealDemoProps
         <Text allowFontScaling style={styles.constellation}>
           {constellation}
         </Text>
-        <CoinBalance balance={balance} />
+        <CoinBalance balance={balance} announceChanges />
       </View>
 
       <View testID="onboarding-reveal-map" onLayout={onLayout} style={[styles.map, width > 0 && { height }]}>
@@ -85,25 +91,29 @@ export const OnboardingRevealDemo = ({ reduceMotion }: OnboardingRevealDemoProps
               const icon = (
                 <MaterialSymbol name="star" color={lit[index] ? cosmicColors.unlocked : cosmicColors.inactive} size={theme.size.iconLg} />
               );
-              return lit[index] ? (
-                <View key={star.name} accessible accessibilityRole="text" accessibilityLabel={litLabel.replace("{star}", star.name)} style={[styles.star, spot]}>
-                  {icon}
-                </View>
-              ) : (
+              // O mesmo botão acompanha a estrela de apagada a acesa (só fica desabilitado): o foco do leitor de
+              // tela não se perde ao acender, e a mudança do saldo é anunciada pela pílula (WCAG 2.4.3 e 4.1.3).
+              return (
                 <Pressable
                   key={star.name}
                   accessibilityRole="button"
-                  accessibilityLabel={lightLabel.replace("{star}", star.name).replace("{cost}", String(star.cost))}
+                  accessibilityLabel={
+                    lit[index] ? litLabel.replace("{star}", star.name) : lightLabel.replace("{star}", star.name).replace("{cost}", String(star.cost))
+                  }
+                  accessibilityState={{ disabled: lit[index] }}
+                  disabled={lit[index]}
                   onPress={() => light(index)}
                   style={({ pressed }) => [styles.star, spot, pressed && styles.pressed]}
                 >
                   {icon}
-                  <View style={styles.price}>
-                    <CoinIcon size="badge" />
-                    <Text allowFontScaling style={styles.priceText}>
-                      {star.cost}
-                    </Text>
-                  </View>
+                  {lit[index] ? null : (
+                    <View style={styles.price}>
+                      <CoinIcon size="badge" />
+                      <Text allowFontScaling style={styles.priceText}>
+                        {star.cost}
+                      </Text>
+                    </View>
+                  )}
                 </Pressable>
               );
             })}
@@ -121,19 +131,27 @@ export const OnboardingRevealDemo = ({ reduceMotion }: OnboardingRevealDemoProps
         ) : null}
       </View>
 
-      {complete ? (
-        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${revealed.replace("{planet}", planet)} ${formatStardust(bonus)}`} style={styles.caption}>
-          <Text allowFontScaling style={styles.revealedText}>
-            {revealed.replace("{planet}", planet)}
-          </Text>
-          <View style={styles.bonusRow}>
-            <CoinIcon size="text" />
-            <Text allowFontScaling style={styles.bonusText}>
-              {bonusText.replace("{amount}", String(bonus))}
+      {/* Região ativa já montada antes de o planeta aparecer, para a revelação ser anunciada (WCAG 4.1.3). */}
+      <View
+        accessible={complete}
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={complete ? `${revealed.replace("{planet}", planet)} ${formatStardust(bonus)}` : undefined}
+        style={styles.caption}
+      >
+        {complete ? (
+          <>
+            <Text allowFontScaling style={styles.revealedText}>
+              {revealed.replace("{planet}", planet)}
             </Text>
-          </View>
-        </View>
-      ) : null}
+            <View style={styles.bonusRow}>
+              <CoinIcon size="text" />
+              <Text allowFontScaling style={styles.bonusText}>
+                {bonusText.replace("{amount}", String(bonus))}
+              </Text>
+            </View>
+          </>
+        ) : null}
+      </View>
     </View>
   );
 };

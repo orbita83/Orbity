@@ -27,7 +27,8 @@ export const OnboardingFocusDemo = ({ reduceMotion }: OnboardingFocusDemoProps) 
   return (
     <View style={styles.root}>
       <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.ring}>
-        <ProgressRing ratio={minutes / LONGEST} label={unit} reduceMotion={reduceMotion} />
+        {/* `paused` desliga só a luz líquida, que o ODS reserva ao anel da Tela Inicial; o preenchimento continua animado. */}
+        <ProgressRing ratio={minutes / LONGEST} label={unit} reduceMotion={reduceMotion} paused />
       </View>
       <View
         accessible
@@ -70,7 +71,8 @@ export const OnboardingFocusDemo = ({ reduceMotion }: OnboardingFocusDemoProps) 
           <MaterialSymbol name="add" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
         </Pressable>
       </View>
-      <View accessible accessibilityRole="text" accessibilityLabel={formatStardust(amount)} style={styles.rewardRow}>
+      {/* Região ativa já montada: a poeira do bloco é anunciada quando a duração muda, sem mover o foco (WCAG 4.1.3). */}
+      <View accessible accessibilityRole="text" accessibilityLiveRegion="polite" accessibilityLabel={formatStardust(amount)} style={styles.rewardRow}>
         <CoinIcon size="text" />
         <Text allowFontScaling style={styles.rewardText}>
           {reward.replace("{amount}", String(amount))}

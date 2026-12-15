@@ -61,6 +61,8 @@ export const ONBOARDING_COPY = {
     todayIndex: 2,
     startBalance: 12,
     reward: 1,
+    // Dito junto com a sequência quando a primeira conclusão do dia rende poeira estelar.
+    earned: "Você ganhou {amount} de poeira estelar hoje.",
   },
   // Demonstração do passo 3: uma poeira estelar por 10 minutos do bloco, arredondando para cima (mesma
   // conta de `focusStarsPerBlock`, RF-0017). As durações são as do Modo Foco (`FOCUS_DURATIONS`).
