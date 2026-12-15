@@ -11,7 +11,7 @@ import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_ROUTINE_DETAILS } from "@/view/__fixtures__/routines.fixture";
 import { useRoutineDetailsViewModel } from "@/viewmodel/useRoutineDetailsViewModel";
-import { INACTIVE_NOTICE_MS } from "@/viewmodel/useRoutinesViewModel";
+import { INACTIVE_NOTICE_MS, UNDO_WINDOW_MS } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -710,6 +710,104 @@ describe("useRoutineDetailsViewModel (#504, adicionar tarefa)", () => {
       Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
       addSpy.mockRestore();
     }
+  });
+});
+
+describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
+  const setup = async (tasks = ["Revisar", "Resolver", "Anotar"]) => {
+    const { useCases, dailyActivity } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [1, 2, 3, 4, 5], tasks });
+    const view = await renderHook(() => useRoutineDetailsViewModel(routine.id, useCases));
+    await waitFor(() => expect(view.result.current[0].loading).toBe(false));
+    const titles = () => view.result.current[0].routine?.tasks.map((task) => task.title);
+    const idOf = (title: string) => view.result.current[0].routine!.tasks.find((task) => task.title === title)!.id;
+    return { useCases, dailyActivity, routine, titles, idOf, ...view };
+  };
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("tira só a tarefa escolhida, mantém as outras marcadas e avisa com Desfazer", async () => {
+    const { useCases, routine, titles, idOf, result } = await setup();
+    await act(async () => result.current[1].toggleTask(idOf("Revisar")));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(1));
+
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).toMatchObject({ title: "Resolver", emptied: false }));
+    expect(titles()).toEqual(["Revisar", "Anotar"]);
+    expect(result.current[0].completedCount).toBe(1);
+    expect((await useCases.getRoutine(routine.id))!.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Anotar"]);
+  });
+
+  it("Desfazer devolve a tarefa à mesma posição, com a marcação de hoje", async () => {
+    const { useCases, routine, titles, idOf, result } = await setup();
+    await act(async () => result.current[1].toggleTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(1));
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+
+    await act(async () => result.current[1].undoRemoveTask());
+    expect(result.current[0].removedTaskNotice).toBeNull();
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
+    expect(result.current[0].completedCount).toBe(1);
+    const saved = (await useCases.getRoutine(routine.id))!;
+    expect(saved.tasks.map(({ task, checkedToday }) => [task.title, checkedToday])).toEqual([
+      ["Revisar", false],
+      ["Resolver", true],
+      ["Anotar", false],
+    ]);
+  });
+
+  it("todas as que ficaram estão marcadas: sugere concluir, sem concluir nem mexer na sequência", async () => {
+    const { dailyActivity, idOf, result } = await setup();
+    await act(async () => result.current[1].toggleTask(idOf("Revisar")));
+    await act(async () => result.current[1].toggleTask(idOf("Anotar")));
+    await waitFor(() => expect(result.current[0].completedCount).toBe(2));
+    expect(result.current[0].suggestCompleteRoutine).toBe(false);
+
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].suggestCompleteRoutine).toBe(true));
+    expect(result.current[0].doneToday).toBe(false);
+    expect(await dailyActivity.listDays()).toEqual([]);
+  });
+
+  it("a última tarefa sai com aviso próprio, e a rotina continua sem tarefas", async () => {
+    const { useCases, routine, idOf, result } = await setup(["Ler"]);
+    await act(async () => result.current[1].removeTask(idOf("Ler")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).toMatchObject({ title: "Ler", emptied: true }));
+    expect(result.current[0].routine?.tasks).toEqual([]);
+    expect(await useCases.getRoutine(routine.id)).not.toBeNull();
+  });
+
+  it("numa falha, mostra o erro, sem Desfazer, e a tarefa continua na lista", async () => {
+    const { useCases, titles, idOf, result } = await setup();
+    jest.spyOn(useCases, "removeRoutineTask").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
+    expect(result.current[0].removedTaskNotice).toBeNull();
+  });
+
+  it("o aviso some depois da janela do Desfazer, e o Desfazer deixa de valer", async () => {
+    jest.useFakeTimers();
+    const { titles, idOf, result } = await setup();
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+    await act(async () => jest.advanceTimersByTime(UNDO_WINDOW_MS));
+    expect(result.current[0].removedTaskNotice).toBeNull();
+    await act(async () => result.current[1].undoRemoveTask());
+    expect(titles()).toEqual(["Revisar", "Anotar"]);
+  });
+
+  it("no protótipo, tira e devolve só na tela", async () => {
+    const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
+    const [first] = PROTOTYPE_ROUTINE_DETAILS.tasks;
+    await act(async () => result.current[1].removeTask(first.id));
+    expect(result.current[0].routine?.tasks.some((task) => task.id === first.id)).toBe(false);
+    expect(result.current[0].removedTaskNotice?.title).toBe(first.title);
+    await act(async () => result.current[1].undoRemoveTask());
+    expect(result.current[0].routine?.tasks[0].id).toBe(first.id);
   });
 });
 

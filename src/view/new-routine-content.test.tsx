@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { ScrollView } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "@/view/new-routine-content";
 import { formatRoutinesCopy, ROUTINES_COPY } from "@/view/routinesCopy";
+import { themes } from "@/view/theme/tokens";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -50,6 +51,25 @@ const baseProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
 });
 
 describe("NewRoutineScreenContent", () => {
+  it("#584: o ✕ de cada passo fica à vista, com alvo de 48 dp e contorno de controle, e remove só aquele passo", async () => {
+    const props = baseProps({ tasks: ["Revisar", "Resolver"] });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const remove = screen.getByRole("button", { name: formatRoutinesCopy("task.remove", { name: "Resolver" }) });
+    const style = StyleSheet.flatten(remove.props.style);
+    expect(style.width).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
+    expect(style.height).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
+    expect(style.borderColor).toBe(themes.cosmic.color["border-control"]);
+    expect(style.backgroundColor).toBe(themes.cosmic.color["action-subtle"]);
+
+    await fireEvent.press(remove);
+    expect(props.removeTask).toHaveBeenCalledWith(1);
+  });
+
   it("exibe rótulo visível acima do campo de descrição quando descriptionOpen é verdadeiro", async () => {
     await render(
       <SafeAreaProvider initialMetrics={metrics}>

@@ -331,7 +331,7 @@ export const NewRoutineScreenContent = ({
                       onPress={() => handleRemoveStep(index)}
                       style={({ pressed }) => [styles.stepRemove, ...pressedStyles(pressed)]}
                     >
-                      <MaterialSymbol name="close" color={cosmicColors.inactive} size={SMALL_ICON} />
+                      <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
                     </Pressable>
                   </EnterTransition>
                 ))}
@@ -560,13 +560,16 @@ const styles = StyleSheet.create({
     color: theme.color["on-surface"],
   },
   stepTitle: { ...theme.font.body, color: theme.color["on-surface"], flex: 1, minWidth: 0 },
+  // Alvo de 48 dp com o contorno de controle (#284), como o ✕ das tarefas no detalhe da rotina (#584).
   stepRemove: {
     width: theme.target.minSize,
     height: theme.target.minSize,
-    marginRight: -(theme.space.sm + theme.primitive["space-4"]),
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-control"],
+    backgroundColor: theme.color["action-subtle"],
   },
   // "+" de 24 dp com área de 48 dp: a margem negativa mantém o círculo no lugar do desenho.
   addTarget: {

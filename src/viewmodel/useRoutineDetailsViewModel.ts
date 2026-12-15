@@ -3,10 +3,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
-import type { NextActiveDay, RoutineIcon, RoutineWeekDay, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
+import type {
+  NextActiveDay,
+  RemovedRoutineTask,
+  RoutineIcon,
+  RoutineWeekDay,
+  RoutineDetails as RoutineDetailsEntity,
+} from "@/model/entities/routine";
 import { DayChangedError, ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
-import { INACTIVE_NOTICE_MS, requestRoutineDeletion, type InactiveRoutineNotice } from "./useRoutinesViewModel";
+import { INACTIVE_NOTICE_MS, requestRoutineDeletion, UNDO_WINDOW_MS, type InactiveRoutineNotice } from "./useRoutinesViewModel";
 
 export type RoutineTaskItem = { id: string; title: string; done: boolean };
 
@@ -34,6 +40,15 @@ export type RoutineDetails = {
 
 export type RoutineDetailsErrorKey = "error.load" | "error.save";
 
+/** Aviso com "Desfazer" depois de tirar uma tarefa da rotina (#584). */
+export type RemovedRoutineTaskNotice = {
+  title: string;
+  /** Era a última tarefa: a rotina continua, agora sem tarefas, com o atalho "Adicionar tarefas". */
+  emptied: boolean;
+  /** Muda a cada remoção: duas seguidas com o mesmo nome também são anunciadas. */
+  nonce: number;
+};
+
 export type RoutineDetailsState = {
   /** `null` quando a rotina não existe (ex.: aberta por um link antigo ou excluída). */
   routine: RoutineDetails | null;
@@ -52,6 +67,8 @@ export type RoutineDetailsState = {
   addedTaskTitle: string | null;
   /** Muda a cada tarefa adicionada: duas com o mesmo nome também são anunciadas uma a uma. */
   addedTaskCount: number;
+  /** Tarefa que acabou de sair da rotina, com "Desfazer" por alguns segundos (#584). */
+  removedTaskNotice: RemovedRoutineTaskNotice | null;
   /** Categorias salvas no DataSource para resolver o ícone da rotina (issue #213). */
   categories?: readonly Category[];
   loading: boolean;
@@ -61,6 +78,10 @@ export type RoutineDetailsState = {
 export type RoutineDetailsActions = {
   toggleTask: (id: string) => void;
   moveTaskUp: (index: number) => void;
+  /** Tira só esta tarefa da rotina, em qualquer dia, e oferece "Desfazer" (#584). */
+  removeTask: (id: string) => void;
+  /** Devolve a última tarefa tirada à mesma posição, com a marcação de hoje. */
+  undoRemoveTask: () => void;
   completeAll: () => void;
   undoAll: () => void;
   /** Abre o campo de tarefa nova no próprio detalhe (#504). */
@@ -95,6 +116,12 @@ const toDetails = (entity: RoutineDetailsEntity): RoutineDetails => ({
   occurrenceDate: entity.occurrenceDate,
 });
 
+/** No app, o "Desfazer" sempre tem o que devolver; sem ele, só relê a rotina. */
+const requireDetails = (details: RoutineDetailsEntity | null): RoutineDetailsEntity => {
+  if (!details) throw new ValidationError("Rotina não encontrada.");
+  return details;
+};
+
 const swapUp = <T,>(items: T[], index: number): T[] => {
   if (index <= 0 || index >= items.length) return items;
   const next = [...items];
@@ -107,6 +134,9 @@ const swapUp = <T,>(items: T[], index: number): T[] => {
  * `opening` identifica cada abertura: um envio que termina depois não limpa o texto de um campo reaberto.
  */
 type TaskDraft = { routineId: string; opening: number; text: string; addedTitle: string | null; addedCount: number };
+
+/** Última tarefa tirada: o item da tela e, depois da gravação, o que o caso de uso precisa para devolvê-la. */
+type LastRemoval = { routineId: string; item: RoutineTaskItem; index: number; removed?: RemovedRoutineTask };
 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
@@ -136,6 +166,9 @@ export const useRoutineDetailsViewModel = (
   const [loading, setLoading] = useState(routineId !== null);
   const [errorKey, setErrorKey] = useState<RoutineDetailsErrorKey | null>(null);
   const [draft, setDraft] = useState<TaskDraft | null>(null);
+  const [removedNotice, setRemovedNotice] = useState<(RemovedRoutineTaskNotice & { routineId: string }) | null>(null);
+  const lastRemoval = useRef<LastRemoval | null>(null);
+  const removalCount = useRef(0);
   const currentDraft = draft !== null && draft.routineId === routine?.id ? draft : null;
   const savingTask = useRef(false);
   const draftOpening = useRef(0);
@@ -157,6 +190,7 @@ export const useRoutineDetailsViewModel = (
     setErrorKey(null);
     setInactiveNotice(null);
     setConfirmDeleteVisible(false);
+    setRemovedNotice(null);
     setLoading(routineId !== null);
   }
 
@@ -176,6 +210,15 @@ export const useRoutineDetailsViewModel = (
   }, []);
 
   const dismissInactiveNotice = useCallback(() => setInactiveNotice(null), []);
+
+  useEffect(() => {
+    if (!removedNotice) return;
+    const timer = setTimeout(() => {
+      setRemovedNotice(null);
+      lastRemoval.current = null;
+    }, UNDO_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [removedNotice]);
 
   useEffect(() => {
     if (!inactiveNotice) return;
@@ -360,6 +403,53 @@ export const useRoutineDetailsViewModel = (
     [act, useCases],
   );
 
+  const removeTask = useCallback(
+    (id: string) => {
+      if (!routine) return;
+      const index = routine.tasks.findIndex((task) => task.id === id);
+      if (index < 0) return;
+      const item = routine.tasks[index];
+      const emptied = routine.tasks.length === 1;
+      const removal: LastRemoval = { routineId: routine.id, item, index };
+      void act(
+        (current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) }),
+        (routineKey) =>
+          useCases.removeRoutineTask(routineKey, id).then(({ details, removed }) => {
+            removal.removed = removed;
+            return details;
+          }),
+      ).then((ok) => {
+        // Numa falha, a releitura devolve a tarefa à lista e o aviso de erro aparece; não há o que desfazer.
+        if (!ok || !mounted.current || (!isPrototypeMode && shownRoutine.current !== removal.routineId)) return;
+        lastRemoval.current = removal;
+        setRemovedNotice({ routineId: removal.routineId, title: item.title, emptied, nonce: ++removalCount.current });
+      });
+    },
+    [act, isPrototypeMode, routine, useCases],
+  );
+
+  const undoRemoveTask = useCallback(() => {
+    const removal = lastRemoval.current;
+    if (!removal || removal.routineId !== routine?.id) return;
+    lastRemoval.current = null;
+    setRemovedNotice(null);
+    const restored = removal.removed;
+    void act(
+      (current) =>
+        current.tasks.some((task) => task.id === removal.item.id)
+          ? current
+          : {
+              ...current,
+              tasks: [
+                ...current.tasks.slice(0, removal.index),
+                removal.item,
+                ...current.tasks.slice(removal.index),
+              ],
+            },
+      (routineKey) => (restored ? useCases.restoreRoutineTask(restored) : useCases.getRoutine(routineKey).then(requireDetails)),
+    );
+  }, [act, routine, useCases]);
+
   const openTaskDraft = useCallback(() => {
     if (routine) setDraft({ routineId: routine.id, opening: ++draftOpening.current, text: "", addedTitle: null, addedCount: 0 });
   }, [routine]);
@@ -493,6 +583,10 @@ export const useRoutineDetailsViewModel = (
       taskDraft: currentDraft?.text ?? null,
       addedTaskTitle: currentDraft?.addedTitle ?? null,
       addedTaskCount: currentDraft?.addedCount ?? 0,
+      removedTaskNotice:
+        removedNotice !== null && removedNotice.routineId === routine?.id
+          ? { title: removedNotice.title, emptied: removedNotice.emptied, nonce: removedNotice.nonce }
+          : null,
       categories,
       loading,
       errorKey,
@@ -500,6 +594,8 @@ export const useRoutineDetailsViewModel = (
     {
       toggleTask,
       moveTaskUp,
+      removeTask,
+      undoRemoveTask,
       completeAll,
       undoAll,
       openTaskDraft,

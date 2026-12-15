@@ -35,6 +35,8 @@ const baseProps = (overrides: Partial<RoutineDetailsScreenContentProps> = {}): R
   errorKey: null,
   toggleTask: jest.fn(),
   moveTaskUp: jest.fn(),
+  removeTask: jest.fn(),
+  undoRemoveTask: jest.fn(),
   completeAll: jest.fn(),
   undoAll: jest.fn(),
   taskDraft: null,
@@ -219,6 +221,58 @@ describe("RoutineDetailsScreenContent", () => {
       expect(add.props.accessibilityState.disabled).toBe(true);
       const status = screen.getByText(formatRoutinesCopy("details.tasks.draft.added", { name: "Listar dúvidas" }));
       expect(status.props.accessibilityLiveRegion).toBe("polite");
+    });
+  });
+
+  describe("#584: tirar uma tarefa da rotina", () => {
+    const renderWith = (overrides: Partial<RoutineDetailsScreenContentProps> = {}) => {
+      const props = baseProps(overrides);
+      return render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...props} />
+        </SafeAreaProvider>,
+      ).then(() => props);
+    };
+
+    it("cada tarefa tem o próprio botão Remover, de 48 dp, separado da marcação", async () => {
+      const props = await renderWith();
+      const remove = screen.getByRole("button", { name: formatRoutinesCopy("task.remove", { name: "Resolver exercícios" }) });
+      expect(screen.getByRole("button", { name: formatRoutinesCopy("task.remove", { name: "Revisar resumos" }) })).toBeTruthy();
+      const style = StyleSheet.flatten(remove.props.style);
+      expect(style.width).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
+      expect(style.height).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
+      expect(style.borderColor).toBe(themes.cosmic.color["border-control"]);
+
+      await fireEvent.press(remove);
+      expect(props.removeTask).toHaveBeenCalledWith("t2");
+      expect(props.toggleTask).not.toHaveBeenCalled();
+      expect(props.requestDelete).not.toHaveBeenCalled();
+    });
+
+    it("também aparece fora dos dias da rotina e com a rotina concluída", async () => {
+      await renderWith({
+        routine: { ...baseProps().routine!, activeToday: false, doneToday: true },
+        doneToday: true,
+      });
+      expect(screen.getByRole("button", { name: formatRoutinesCopy("task.remove", { name: "Revisar resumos" }) })).toBeTruthy();
+    });
+
+    it("o aviso anuncia a remoção e oferece Desfazer", async () => {
+      const props = await renderWith({ removedTaskNotice: { title: "Resolver exercícios", emptied: false, nonce: 1 } });
+      expect(screen.getByText(formatRoutinesCopy("details.tasks.removed", { name: "Resolver exercícios" }))).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.removed.undo"] }));
+      expect(props.undoRemoveTask).toHaveBeenCalledTimes(1);
+    });
+
+    it("sem a última tarefa, o aviso diz que a rotina ficou sem tarefas e o atalho de adicionar continua", async () => {
+      await renderWith({
+        routine: { ...baseProps().routine!, tasks: [] },
+        removedTaskNotice: { title: "Revisar resumos", emptied: true, nonce: 1 },
+      });
+      expect(screen.getByText(formatRoutinesCopy("details.tasks.removedLast", { name: "Revisar resumos" }))).toBeTruthy();
+      expect(screen.getByText(ROUTINES_COPY["details.tasks.empty"])).toBeTruthy();
+      expect(screen.getByRole("button", { name: ROUTINES_COPY["details.tasks.add"] })).toBeTruthy();
+      expect(screen.queryByText(/excluída|perdeu|falhou/i)).toBeNull();
     });
   });
 
