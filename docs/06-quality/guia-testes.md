@@ -56,10 +56,11 @@ src/
 tests/
 ├── fixtures/                                 # Quando necessárias, fixtures compartilhadas
 ├── integration/                              # Casos de uso do container com o SQLite real (#548)
+│   └── telas/                                # Telas, ViewModels e navegação reais sobre o mesmo container (#549)
 └── pure-logic.test.ts                         # Exemplo sem módulo de produção associado
 ```
 
-A árvore indica a organização dos testes e dos arquivos de apoio quando necessários; não exige criar fixtures ou módulos de funcionalidades futuras. Testes de telas ficam na camada `view/`, fora de `src/app/`, para não serem interpretados como rotas pelo Expo Router.
+A árvore indica a organização dos testes e dos arquivos de apoio quando necessários; não exige criar fixtures ou módulos de funcionalidades futuras. Testes de telas ficam na camada `view/`, fora de `src/app/`, para não serem interpretados como rotas pelo Expo Router; os de telas integradas ficam em `tests/integration/telas/` (Seção 6.5).
 
 ### Convenções de Nomenclatura de Arquivos
 - **Lógica Pura, Use Cases e Infraestrutura:** Arquivos TypeScript em `camelCase` sob a extensão `*.test.ts` (ex.: `timestampUseCase.test.ts`, `systemClockService.test.ts`).
@@ -247,7 +248,17 @@ Os testes de `tests/integration/` usam o nível 2 com os DataSources SQLite do a
 - **Para que servem:** regras que atravessam domínios, com o SQL real. Ex.: concluir uma tarefa muda o progresso, a sequência, a poeira estelar, as conquistas e o perfil; o tempo do Modo Foco chega ao perfil (#540).
 - **Banco:** `:memory:` por padrão. Para fechar e reabrir, passe `filename` com um arquivo num diretório temporário e chame `close()` antes de apagá-lo.
 - **Migrações:** o teste de `persistencia.test.ts` abre o banco só com as migrações da última versão publicada (`PUBLISHED_SCHEMA_VERSION`), grava dados como ela e reabre com o app atual. Ao publicar uma versão com migração nova, atualize a constante.
-- **O que não entra aqui:** o que a tela mostra fica na #549; regras de um domínio só continuam nos testes do caso de uso.
+- **O que não entra aqui:** o que a tela mostra fica nos testes de telas integradas, abaixo; regras de um domínio só continuam nos testes do caso de uso.
+
+#### Testes de telas integradas (`tests/integration/telas/`)
+
+Renderizam as telas de `src/app/` com as ViewModels, a navegação e o container reais, sobre o mesmo `createSqliteApp` (#549). Pegam erros na ligação entre as camadas: um parâmetro de rota errado, uma releitura que não acontece, um estado que a ViewModel monta e a tela ignora.
+
+- **Como montar:** `renderApp(sqlite, "/rota")` (`tests/fixtures/renderApp.tsx`) usa o `renderRouter` do `expo-router/testing-library` com as rotas reais e o `_layout.tsx` (abas, aviso de conquista e efeitos globais), e já dá a apresentação como vista, para o `OnboardingGate` não desviar a rota. Crie os dados pelos casos de uso de `sqlite.useCases` antes de renderizar.
+- **Container isolado:** as telas não recebem casos de uso, e as ViewModels resolvem o `container` global. Cada arquivo troca esse `container` pelo do teste, antes de importar qualquer tela, com `jest.mock("@/di/container", () => jest.requireActual("../../fixtures/activeAppContainer").appContainerModule());`. Não importe o `container` global no teste.
+- **Navegação:** confira a rota com `expect(screen).toHavePathname("/tasks")` e os parâmetros com `toHaveSearchParams`, ambos do `expo-router/testing-library`. Importe `screen`, `fireEvent` e `waitFor` de lá também.
+- **Relógio falso:** o `renderRouter` liga os timers falsos do Jest. `findBy*` e `waitFor` avançam o tempo; um `await new Promise((r) => setTimeout(r, …))` no teste nunca termina. Para o cronômetro de uma tela, avance o `MutableClock` e depois `jest.advanceTimersByTime` dentro de `act`.
+- **Um fluxo por arquivo** e testes curtos: em máquinas lentas, a suíte completa pode estourar o tempo limite em testes de tela (`CLAUDE.md`, "Comandos").
 
 ---
 
