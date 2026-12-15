@@ -22,7 +22,7 @@ A faixa da rotina usa o mesmo visual da semana acima (`WeekDayDot` e `WeekDayLab
 - **Fora dos dias da rotina:** só o contorno de 1 dp em `cosmicColors.streakFlame`, vazio. Nunca marcado como falta.
 - **Exceção:** um dia já concluído que depois saiu da programação (a rotina foi editada) continua preenchido com ✓, porque a conclusão registrada não se perde.
 
-O dia de hoje é o que tem o rótulo "Hoje". A conclusão de cada dia da semana fica só no rótulo acessível ("Segunda-feira, concluída"), não no círculo (pedido do operador em 15/12/2026). A lista de tarefas da rotina mostra apenas as marcações de hoje.
+Hoje é o dia com o rótulo "Hoje". A conclusão de cada dia da semana fica só no rótulo acessível ("Segunda-feira, concluída"), não no círculo (pedido do operador em 15/12/2026). A lista de tarefas da rotina mostra apenas as marcações de hoje.
 
 Cada dia continua com papel `checkbox` (desabilitado) e o rótulo completo ("Sexta-feira, programada").
 
