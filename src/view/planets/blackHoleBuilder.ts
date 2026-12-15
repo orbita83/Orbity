@@ -82,7 +82,7 @@ function createDiskMaterial(inner: number, outer: number, lensed: boolean): THRE
         float r = length(vPlane);
         float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
         float angle = atan(vPlane.y, vPlane.x);
-        float swirl = uTime * 1.6 / (0.35 + t * 1.4);
+        float swirl = uTime * 0.77 / (0.35 + t * 1.4);
         vec3 p = vec3(cos(angle + swirl) * (1.0 + t * 2.0), sin(angle + swirl) * (1.0 + t * 2.0), t * 6.0);
         float n = fbm3(p * 1.7, 4);
         vec3 hot = mix(vec3(1.0, 0.95, 0.9), vec3(1.0, 0.55, 0.16), smoothstep(0.0, 0.45, t));
@@ -132,6 +132,8 @@ export function buildBlackHoleRig(world: FocusWorld, isSoftwareGl: boolean): Pla
     position.set(dustRadius[i], dustHeight[i], 0);
     color.set(i % 3 === 0 ? '#fde68a' : i % 3 === 1 ? '#f59e0b' : '#fb923c');
   });
+  track(dust.points.geometry);
+  track(dust.material);
   tilt.add(dust.points);
   let swirl = 0;
 
@@ -170,7 +172,12 @@ export function buildBlackHoleRig(world: FocusWorld, isSoftwareGl: boolean): Pla
     tilt.add(jet);
   });
 
+  // Relógio do disco e da lente: soma `delta` vezes o fator, para pausar ou retomar só mudar a velocidade,
+  // sem deslocar a fase da turbulência (multiplicar `elapsed` inteiro faria a animação saltar).
+  let diskClock = 0;
+
   const update = (targetProgress: number, delta: number, elapsed: number, running: boolean) => {
+    diskClock += delta * (running ? 1.2 : 1);
     const p = smooth(targetProgress, delta);
 
     // Estágios 1 e 2: a estrela se forma, depois encolhe até o horizonte e escurece.
@@ -204,7 +211,7 @@ export function buildBlackHoleRig(world: FocusWorld, isSoftwareGl: boolean): Pla
     const diskReveal = smoothstep(0.5, 0.78, p);
     disk.visible = diskReveal > 0.01;
     diskMaterial.uniforms.uReveal.value = diskReveal;
-    diskMaterial.uniforms.uTime.value = elapsed * (running ? 1.2 : 1);
+    diskMaterial.uniforms.uTime.value = diskClock;
     disk.scale.setScalar(THREE.MathUtils.lerp(0.6, 1, diskReveal));
     const photon = smoothstep(0.55, 0.85, p);
     photonRing.visible = photon > 0.01;
@@ -214,7 +221,7 @@ export function buildBlackHoleRig(world: FocusWorld, isSoftwareGl: boolean): Pla
     const lensReveal = smoothstep(0.72, 0.94, p);
     lens.visible = lensReveal > 0.01;
     lensMaterial.uniforms.uReveal.value = lensReveal;
-    lensMaterial.uniforms.uTime.value = elapsed * (running ? 1.2 : 1);
+    lensMaterial.uniforms.uTime.value = diskClock;
     const jetReveal = smoothstep(0.8, 1, p);
     jets.forEach((jet) => {
       jet.visible = jetReveal > 0.01;

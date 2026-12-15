@@ -135,6 +135,8 @@ export function buildSolarSystemRig(world: FocusWorld, isSoftwareGl: boolean): P
     position.set(diskRadius[i], diskHeight[i], 0);
     color.set(i % 3 === 0 ? '#fdba74' : i % 3 === 1 ? '#d6a86b' : '#a8a29e');
   });
+  track(disk.points.geometry);
+  track(disk.material);
   system.add(disk.points);
   let diskSwirl = 0;
 
@@ -201,6 +203,8 @@ export function buildSolarSystemRig(world: FocusWorld, isSoftwareGl: boolean): P
     belt.setMatrixAt(i, rock.matrix);
   }
   belt.frustumCulled = false;
+  // O InstancedMesh também guarda a própria textura de matrizes: precisa de dispose.
+  track(belt);
   beltGroup.add(belt);
   beltGroup.name = 'solar-system-belt';
   beltGroup.visible = false;

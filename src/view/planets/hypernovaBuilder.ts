@@ -112,6 +112,8 @@ export function buildHypernovaRig(world: FocusWorld, isSoftwareGl: boolean): Pla
   });
   debris.points.name = 'hypernova-debris';
   debris.points.visible = false;
+  track(debris.points.geometry);
+  track(debris.material);
   tilt.add(debris.points);
 
   // Remanescente: dois lobos opostos e jatos de raios gama.
@@ -136,7 +138,11 @@ export function buildHypernovaRig(world: FocusWorld, isSoftwareGl: boolean): Pla
     tilt.add(part);
   });
 
+  // Relógio da superfície: soma `delta` vezes o fator, sem saltar a fase ao pausar ou retomar.
+  let surfaceClock = 0;
+
   const update = (targetProgress: number, delta: number, elapsed: number, running: boolean) => {
+    surfaceClock += delta * (running ? 1.3 : 1);
     const p = smooth(targetProgress, delta);
     const breathing = 1 + 0.03 * Math.sin((elapsed * Math.PI * 2) / 4);
 
@@ -146,7 +152,7 @@ export function buildHypernovaRig(world: FocusWorld, isSoftwareGl: boolean): Pla
     // Estágio 3 e 4: sobra só o remanescente brilhante no centro.
     const remnant = THREE.MathUtils.lerp(1, 0.64, smoothstep(0.5, 0.8, p));
     body.scale.setScalar(swell * contraction * remnant * breathing);
-    surface.uniforms.uTime.value = elapsed * (running ? 1.3 : 1);
+    surface.uniforms.uTime.value = surfaceClock;
     surface.uniforms.uHeat.value = smoothstep(0.18, 0.5, p);
     surface.uniforms.uGlow.value = 1 + smoothstep(0.5, 0.62, p) * 0.5;
 

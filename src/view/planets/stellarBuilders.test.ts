@@ -47,18 +47,29 @@ const visibleCount = (rig: PlanetRig, name: string): number => {
   return count;
 };
 
-/** Maior distância da origem entre os vértices de tudo o que está visível. */
+/**
+ * Maior distância da origem entre os vértices de tudo o que está visível. Num `InstancedMesh`, cada
+ * instância aplica a própria matriz (`getMatrixAt`) antes da matriz do mundo.
+ */
 const farthestVisibleVertex = (rig: PlanetRig): number => {
   rig.group.updateMatrixWorld(true);
   const vertex = new THREE.Vector3();
+  const instance = new THREE.Matrix4();
   let farthest = 0;
   rig.group.traverseVisible((node) => {
     const geometry = (node as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
     const position = geometry?.attributes.position;
     if (!position) return;
-    for (let i = 0; i < position.count; i += 1) {
-      vertex.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
-      farthest = Math.max(farthest, vertex.length());
+    const instanced = node as THREE.InstancedMesh;
+    const copies = instanced.isInstancedMesh ? instanced.count : 1;
+    for (let copy = 0; copy < copies; copy += 1) {
+      if (instanced.isInstancedMesh) instanced.getMatrixAt(copy, instance);
+      for (let i = 0; i < position.count; i += 1) {
+        vertex.fromBufferAttribute(position, i);
+        if (instanced.isInstancedMesh) vertex.applyMatrix4(instance);
+        vertex.applyMatrix4(node.matrixWorld);
+        farthest = Math.max(farthest, vertex.length());
+      }
     }
   });
   return farthest;
@@ -93,18 +104,47 @@ describe("astros que não são planetas", () => {
   );
 
   it.each(stellarWorlds.map((item) => [item.id, item] as const))(
-    "%s: libera as geometrias ao descartar o mundo",
+    "%s: libera todas as geometrias e materiais ao descartar o mundo",
     (_, target) => {
       const rig = rigAt(target, 1);
-      const disposed = jest.fn();
+      const pending = new Set<THREE.BufferGeometry | THREE.Material>();
+      const release = (resource: THREE.BufferGeometry | THREE.Material) => {
+        pending.add(resource);
+        resource.addEventListener("dispose", () => pending.delete(resource));
+      };
       rig.group.traverse((node) => {
-        const geometry = (node as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
-        geometry?.addEventListener("dispose", disposed);
+        const mesh = node as THREE.Mesh;
+        if (mesh.geometry) release(mesh.geometry);
+        [mesh.material].flat().forEach((material) => material && release(material));
       });
+      expect(pending.size).toBeGreaterThan(5);
       rig.dispose();
-      expect(disposed).toHaveBeenCalled();
+      // Nuvens de pontos incluídas: nada pode ficar na GPU quando o mundo troca.
+      expect([...pending]).toEqual([]);
     },
   );
+
+  it("o teste de enquadramento enxerga um asteroide do cinturão movido para fora do quadro", () => {
+    const rig = rigAt(world("solarSystem"), 1);
+    const belt = rig.group.getObjectByName("solar-system-belt")?.children[0] as THREE.InstancedMesh;
+    const far = new THREE.Matrix4().makeTranslation(FRAME_RADIUS.solarSystem * 3, 0, 0);
+    belt.setMatrixAt(0, far);
+    expect(farthestVisibleVertex(rig)).toBeGreaterThan(FRAME_RADIUS.solarSystem);
+    rig.dispose();
+  });
+
+  it.each([
+    ["blackHole", "black-hole-disk"],
+    ["blackHole", "black-hole-lens"],
+    ["hypernova", "hypernova-body"],
+  ] as const)("%s: pausar ou retomar o foco muda a velocidade de %s sem saltar a fase", (archetype, name) => {
+    const rig = rigAt(world(archetype), 1, false);
+    run(rig, 1, 3, 0, false);
+    const before = uniform(rig, name, "uTime");
+    rig.update(1, 0, 3, true);
+    expect(uniform(rig, name, "uTime")).toBeCloseTo(before, 6);
+    rig.dispose();
+  });
 
   it("o buraco negro mostra o disco depois do colapso, a lente e os jatos só no fim", () => {
     const blackHole = world("blackHole");

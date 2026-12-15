@@ -134,6 +134,8 @@ export function buildNeutronStarRig(world: FocusWorld, isSoftwareGl: boolean): P
     position.copy(dir).multiplyScalar(0.8 + rand() * 1.1);
     color.set(nebulaColors[i % nebulaColors.length]);
   });
+  track(nebula.points.geometry);
+  track(nebula.material);
   tilt.add(nebula.points);
 
   // Campo magnético: seis laços dipolares presos ao eixo magnético, que gira com a estrela.
