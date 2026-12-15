@@ -185,6 +185,23 @@ export const useTasksViewModel = (
   // Conta os avisos de erro publicados. Uma leitura que dá certo só limpa o aviso se nenhum outro foi publicado
   // depois de ela começar: uma gravação que falha durante a leitura continua avisada (#531).
   const publishedErrorsRef = useRef(0);
+  // Falha de gravação que chegou com o aviso de leitura na tela: ele fica, porque oferece a nova tentativa, e esta
+  // falha aparece quando uma leitura der certo e tirar o aviso de leitura.
+  const deferredSaveErrorRef = useRef<"error.load" | "error.save" | null>(null);
+  // Publica a falha de uma gravação sem tirar o aviso de leitura: com ele na tela, a falha espera a próxima leitura.
+  const publishSaveError = useCallback((saveError: "error.load" | "error.save") => {
+    publishedErrorsRef.current += 1;
+    setErrorKey((current) => {
+      if (current !== "error.load") return saveError;
+      deferredSaveErrorRef.current = saveError;
+      return current;
+    });
+  }, []);
+  // Um novo toque limpa o aviso da tela e também a falha que esperava a leitura.
+  const clearErrors = useCallback(() => {
+    deferredSaveErrorRef.current = null;
+    setErrorKey(null);
+  }, []);
   const [completedExpanded, setCompletedExpanded] = useState(false);
   // Concluídas nesta visita: ficam na lista principal, riscadas, até sair da aba ou trocar de filtro (#406).
   const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
@@ -240,9 +257,12 @@ export const useTasksViewModel = (
         const mapped = loaded.map(toTaskListItem);
         setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
         setCategories(loadedCategories);
+        const deferred = deferredSaveErrorRef.current;
+        deferredSaveErrorRef.current = null;
         setErrorKey((current) =>
-          // A leitura que deu certo resolve o aviso de leitura; um aviso de gravação publicado durante ela fica.
-          current === "error.load" || publishedErrorsRef.current === errorsAtStart ? null : current,
+          // A leitura que deu certo resolve o aviso de leitura e mostra a falha de gravação que esperava por ela;
+          // um aviso de gravação publicado durante a leitura fica.
+          current === "error.load" || publishedErrorsRef.current === errorsAtStart ? deferred : current,
         );
       }
     } catch (caught) {
@@ -290,9 +310,12 @@ export const useTasksViewModel = (
           const mapped = loaded.map(toTaskListItem);
           setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
           setCategories(loadedCategories);
+          const deferred = deferredSaveErrorRef.current;
+          deferredSaveErrorRef.current = null;
           setErrorKey((current) =>
-            // A leitura que deu certo resolve o aviso de leitura; um aviso de gravação publicado durante ela fica.
-            current === "error.load" || publishedErrorsRef.current === errorsAtStart ? null : current,
+            // A leitura que deu certo resolve o aviso de leitura e mostra a falha de gravação que esperava por ela;
+            // um aviso de gravação publicado durante a leitura fica.
+            current === "error.load" || publishedErrorsRef.current === errorsAtStart ? deferred : current,
           );
           setLoading(false);
         }
@@ -390,7 +413,7 @@ export const useTasksViewModel = (
       const wasJustCompleted = justCompletedIds.includes(id);
       pendingTogglesRef.current.add(id);
       void (async () => {
-        setErrorKey(null);
+        clearErrors();
         const visit = visitRef.current;
         // Marca na hora (#398): a gravação confirma o estado salvo e, se falhar, desfaz a marcação.
         if (target) {
@@ -426,16 +449,14 @@ export const useTasksViewModel = (
             }
             // Uma releitura que falhou enquanto esta recuperação esperava fica com o aviso dela, que oferece a
             // nova tentativa: o toque limpou o aviso anterior, então um `error.load` aqui é mais recente.
-            const saveError = resolveErrorKey(caught, "error.save");
-            publishedErrorsRef.current += 1;
-            setErrorKey((current) => (current === "error.load" ? current : saveError));
+            publishSaveError(resolveErrorKey(caught, "error.save"));
           }
         } finally {
           pendingTogglesRef.current.delete(id);
         }
       })();
     },
-    [isPrototypeMode, items, justCompletedIds, rememberCompletion, useCases],
+    [clearErrors, isPrototypeMode, items, justCompletedIds, publishSaveError, rememberCompletion, useCases],
   );
 
   const startSelection = useCallback((id: string) => setSelectedIds([id]), []);
@@ -474,7 +495,7 @@ export const useTasksViewModel = (
       return;
     }
     void (async () => {
-      setErrorKey(null);
+      clearErrors();
       try {
         await useCases.togglePinTasks(ids);
         const loaded = await useCases.listTasks();
@@ -488,7 +509,7 @@ export const useTasksViewModel = (
         }
       }
     })();
-  }, [isPrototypeMode, selectedIds, useCases]);
+  }, [clearErrors, isPrototypeMode, selectedIds, useCases]);
 
   const togglePinTask = useCallback(
     (id: string) => {
@@ -497,7 +518,7 @@ export const useTasksViewModel = (
         return;
       }
       void (async () => {
-        setErrorKey(null);
+        clearErrors();
         try {
           await useCases.togglePinTasks([id]);
           const loaded = await useCases.listTasks();
@@ -512,7 +533,7 @@ export const useTasksViewModel = (
         }
       })();
     },
-    [isPrototypeMode, useCases],
+    [clearErrors, isPrototypeMode, useCases],
   );
 
   const requestDelete = useCallback(() => {
@@ -538,7 +559,7 @@ export const useTasksViewModel = (
         return;
       }
       void (async () => {
-        setErrorKey(null);
+        clearErrors();
         try {
           await useCases.deleteTasks(ids);
         } catch (caught) {
@@ -547,14 +568,11 @@ export const useTasksViewModel = (
           // quando dá certo; se a releitura falhar, fica o aviso dela, que oferece a nova tentativa.
           const saveError = resolveErrorKey(caught, "error.save");
           await loadTasks();
-          if (mountedRef.current) {
-            publishedErrorsRef.current += 1;
-            setErrorKey((current) => (current === "error.load" ? current : saveError));
-          }
+          if (mountedRef.current) publishSaveError(saveError);
         }
       })();
     },
-    [isPrototypeMode, loadTasks, useCases],
+    [clearErrors, isPrototypeMode, loadTasks, publishSaveError, useCases],
   );
 
   const confirmDelete = useCallback(() => {

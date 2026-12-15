@@ -450,7 +450,7 @@ describe("useTasksViewModel", () => {
     expect(result.current[0].reloading).toBe(false);
   });
 
-  it("#531: a nova tentativa que dá certo tira o erro de leitura mesmo com uma recuperação no meio", async () => {
+  it("#531: a nova tentativa que dá certo troca o erro de leitura pela falha da conclusão que esperava por ela", async () => {
     const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
     const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
     const { result } = await renderHook(() => useTasksViewModel(useCases));
@@ -482,7 +482,7 @@ describe("useTasksViewModel", () => {
       finish([createTaskFixture({ id: "t1", title: "Estudar" })]);
       await retry;
     });
-    expect(result.current[0].errorKey).toBeNull();
+    expect(result.current[0].errorKey).toBe("error.save");
   });
 
   it("#531: a releitura ao voltar à aba não anuncia a nova tentativa", async () => {
