@@ -118,6 +118,7 @@
         }
       ],
       "./scripts/with-android-r8.cjs",
+      "./scripts/with-android-release-stability.cjs",
       "expo-asset"
     ],
     "experiments": {
