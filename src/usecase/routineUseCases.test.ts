@@ -32,7 +32,7 @@ const setup = (initialDay = MONDAY) => {
   const { clock, setDay } = createClock(initialDay);
   let seq = 0;
   const useCases = new RoutineUseCases(routines, tasks, dailyActivity, clock, () => `id-${++seq}`, undefined, stars);
-  return { useCases, tasks, dailyActivity, stars, setDay };
+  return { useCases, tasks, routines, dailyActivity, stars, setDay };
 };
 
 const createMath = (useCases: RoutineUseCases) =>
@@ -374,6 +374,20 @@ describe("RoutineUseCases", () => {
       expect(checked(restored)).toEqual(["Resolver"]);
       // Um segundo "Desfazer" não duplica a tarefa.
       expect((await useCases.restoreRoutineTask(removed)).tasks).toHaveLength(3);
+    });
+
+    it("devolve a tarefa e a marcação numa única gravação", async () => {
+      const { useCases, routines } = setup();
+      const routine = await createMath(useCases);
+      const resolver = (await useCases.getRoutine(routine.id))!.tasks[1].task.id;
+      await useCases.toggleRoutineTask(routine.id, resolver);
+      const { removed } = await useCases.removeRoutineTask(routine.id, resolver);
+      const update = jest.spyOn(routines, "update");
+      const setCheck = jest.spyOn(routines, "setTaskCheck");
+      await useCases.restoreRoutineTask(removed);
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(update.mock.calls[0][1].checks).toEqual([{ taskId: resolver, date: LocalDate.parse(MONDAY) }]);
+      expect(setCheck).not.toHaveBeenCalled();
     });
 
     it("desfazer no dia seguinte devolve a tarefa desmarcada", async () => {

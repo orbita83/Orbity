@@ -288,17 +288,15 @@ export class RoutineUseCases implements IRoutineUseCases {
     const checked = (await this.routineDataSource.listTaskChecks(routineId, today)).includes(taskId);
     const now = this.clock.now();
     const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    const removed: RemovedRoutineTask = Object.freeze({
+      routineId,
+      task: tasks[index],
+      index,
+      ...(checked ? { checkedOn: today.toString() } : {}),
+    });
     // Sai com as marcações dela, como na edição (R11); a ocorrência do dia e a sequência ficam como estão.
     await this.routineDataSource.update(updated, { created: [], updated: [], deletedIds: [taskId] });
-    return {
-      details: await this.loadDetails(updated, today),
-      removed: Object.freeze({
-        routineId,
-        task: tasks[index],
-        index,
-        ...(checked ? { checkedOn: today.toString() } : {}),
-      }),
-    };
+    return { details: await this.loadDetails(updated, today), removed };
   }
 
   async restoreRoutineTask(removed: RemovedRoutineTask): Promise<RoutineDetails> {
@@ -317,15 +315,15 @@ export class RoutineUseCases implements IRoutineUseCases {
       .filter(({ task, position }) => task.id !== removed.task.id && task.position !== position)
       .map(({ task, position }) => Object.freeze({ ...task, position, updatedAt: now }));
     const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    // A marcação só volta no mesmo dia: no dia seguinte, tudo começa desmarcado (R2). Ela entra na mesma
+    // transação da tarefa, para o "Desfazer" não ficar pela metade.
+    const restoreCheck = removed.checkedOn === today.toString() && isRoutineActiveOn(routine, today);
     await this.routineDataSource.update(updated, {
       created: [Object.freeze({ ...removed.task, routineId: routine.id, position: index })],
       updated: shifted,
       deletedIds: [],
+      ...(restoreCheck ? { checks: [{ taskId: removed.task.id, date: today }] } : {}),
     });
-    // A marcação só volta no mesmo dia: no dia seguinte, tudo começa desmarcado (R2).
-    if (removed.checkedOn === today.toString() && isRoutineActiveOn(routine, today)) {
-      await this.routineDataSource.setTaskCheck(routine.id, removed.task.id, today, true);
-    }
     return this.loadDetails(updated, today);
   }
 

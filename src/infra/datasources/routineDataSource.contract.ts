@@ -144,6 +144,21 @@ export function runRoutineDataSourceContractTests(createHarness: () => Promise<R
       expect(await routines.listCompletedOn(MONDAY)).toEqual(["routine-1"]);
     });
 
+    it("#584: grava a marcação de uma tarefa devolvida junto com ela", async () => {
+      const { routines, tasks } = await createHarness();
+      await routines.create(createRoutineFixture(), routineTasks());
+      await routines.update(createRoutineFixture({ updatedAt: AT }), {
+        created: [createTaskFixture({ id: "t3", title: "Ler", routineId: "routine-1", position: 2 })],
+        updated: [],
+        deletedIds: [],
+        checks: [{ taskId: "t3", date: MONDAY }],
+      });
+
+      expect((await tasks.listByRoutine("routine-1")).map((task) => task.id)).toEqual(["t1", "t2", "t3"]);
+      expect(await routines.listTaskChecks("routine-1", MONDAY)).toEqual(["t3"]);
+      expect(await routines.listTaskChecks("routine-1", TUESDAY)).toEqual([]);
+    });
+
     it("#137: editar uma rotina excluída não muda nada", async () => {
       const { routines } = await createHarness();
       const routine = createRoutineFixture();
