@@ -272,3 +272,23 @@ test("ADR-0006: só o serviço de som importa expo-audio e os sons de assets/sou
   expect(rules["src/infra/services/otherSoundService.ts"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001", "ARCH-001"]);
   expect(rules["src/view/components/CoinButton.tsx"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
 });
+
+test("ARCH-007 (#526): nomes especiais de rota em src/view/ só passam quando espelham rota em src/app/", () => {
+  const allowed = {
+    "src/app/+not-found.tsx": 'import NotFoundScreen from "../view/+not-found"; export default NotFoundScreen;',
+    "src/view/+not-found.tsx": "const NotFoundScreen = () => null; export default NotFoundScreen;",
+    "src/view/planets/planet-scene.tsx": "const PlanetScene = () => null; export default PlanetScene;",
+  };
+  expect(lintFixture(allowed)).toEqual({
+    ok: true,
+    violations: [],
+    checkedFiles: Object.keys(modules).length + Object.keys(allowed).length,
+  });
+
+  const { violations } = lintFixture({
+    "src/view/planets/_layout.tsx": "const BadLayout = () => null; export default BadLayout;",
+  });
+  expect(violations.map(({ ruleId, file }) => ({ ruleId, file }))).toEqual([
+    { ruleId: "ARCH-007", file: "src/view/planets/_layout.tsx" },
+  ]);
+});

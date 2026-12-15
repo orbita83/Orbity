@@ -259,11 +259,17 @@ function checkDependency({ node, specifier, target, layer, file, support, checke
   }
 }
 
-function validFileName(file, layer) {
+function validFileName(file, layer, projectFiles) {
   const name = path.basename(withoutExtension(file)).replace(SUPPORT_SUFFIX, "").replace(PLATFORM_SUFFIX, "");
   if (layer === "app") return file.endsWith(".tsx") && (KEBAB_CASE.test(name) || ROUTE_NAME.test(name));
   if (file.startsWith("src/view/components/")) return file.endsWith(".tsx") && PASCAL_CASE.test(name);
-  if (layer === "view" && file.endsWith(".tsx")) return KEBAB_CASE.test(name) || ROUTE_NAME.test(name);
+  if (layer === "view" && file.endsWith(".tsx")) {
+    if (KEBAB_CASE.test(name)) return true;
+    if (!ROUTE_NAME.test(name)) return false;
+    const dir = path.posix.relative("src/view", path.posix.dirname(file));
+    const mirroredRoute = `src/app/${dir ? `${dir}/` : ""}${name}.tsx`;
+    return projectFiles.has(mirroredRoute);
+  }
   if (layer === "viewmodel") return file.endsWith(".ts") && (CAMEL_CASE.test(name) || PASCAL_CASE.test(name));
   return file.endsWith(".ts") && CAMEL_CASE.test(name);
 }
@@ -453,6 +459,7 @@ function lintArchitecture({ rootDir = path.resolve(path.dirname(module.filename)
   }
 
   const files = collectFiles(srcDir, rootDir, add);
+  const projectFiles = new Set(files.map((filename) => projectPath(rootDir, filename)));
   const options = { ...parsed.options, allowJs: true, noEmit: true };
   const program = ts.createProgram(files, options);
   const checker = program.getTypeChecker();
@@ -474,7 +481,7 @@ function lintArchitecture({ rootDir = path.resolve(path.dirname(module.filename)
       report("ARCH-004", "Mantenha testes, histórias e fixtures fora das rotas do Expo Router.");
       continue;
     }
-    if (!validFileName(file, layer)) {
+    if (!validFileName(file, layer, projectFiles)) {
       report("ARCH-007", "Nome ou extensão fora da convenção da camada em RULES.md.");
     }
 
