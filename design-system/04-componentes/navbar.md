@@ -43,7 +43,7 @@ Os papéis desta anatomia são compartilhados entre telas; consulte também o te
 
 ### Tema cósmico global
 
-A navbar usa os papéis `navbar.*` do mesmo tema em todas as telas. No cósmico, fundo é `sheet`, indicador é `track`, item ativo é `text`, item inativo é `inactive`, foco é `focus` e o fio superior é `color.border-subtle` (branco a 6%). Na 1.1 o fio usava `focus` (`#D4A3FF`), que competia com o conteúdo; a 1.2 o substituiu por fio sutil e `shadow.bar`. A seleção mantém rótulo, ícone preenchido e indicador de forma. Em F1/F2, permanece visível nos três estágios do painel e é ocultada durante foco ativo.
+A navbar usa os papéis `navbar.*` do mesmo tema em todas as telas. No cósmico, fundo é `sheet`, indicador é `track`, item ativo é `text`, item inativo é `inactive`, foco é `focus` e o fio superior é `color.border-subtle` (branco a 6%). Na 1.1 o fio usava `focus` (`#D4A3FF`), que competia com o conteúdo; a 1.2 o substituiu por fio sutil e `shadow.bar`. A seleção mantém rótulo, ícone preenchido e indicador de forma. Em F1, aparece em todas as telas da barra e fica oculta na sessão de foco, nas telas fora da barra (formulários, detalhes, Configurações) e na seleção múltipla.
 
 As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica está em [06-acessibilidade.md](../06-acessibilidade.md).
 
@@ -80,7 +80,7 @@ As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica
 
 - **Faça:** Exiba simultaneamente ícone e rótulo de texto em todas as quatro abas para reforçar o reconhecimento cognitivo.
 - **Faça:** Respeite o mapeamento padronizado de glifos do Material Symbols (`home`, `description`, `autorenew`, `star`).
-- **Faça:** Oculte ou substitua a barra inferior durante uma sessão de foco ativa (F2) ou seleção múltipla de tarefas (F6); mantenha-a visível nos três estágios do painel.
+- **Faça:** Oculte ou substitua a barra inferior durante uma sessão de foco ativa (F2) ou seleção múltipla de tarefas (F6); mantenha-a visível em todas as telas da barra (F1).
 - **Faça:** Preserve o foco acessível de 2 dp com offset de 2 dp e cores do tema ativo.
 - **Evite:** Ocultar rótulos das abas inativas (padrão de ícone isolado que compromete a usabilidade e a acessibilidade).
 - **Evite:** Usar valores numéricos literais (*hardcoded*) de cor, padding ou raio na estilização da barra.
