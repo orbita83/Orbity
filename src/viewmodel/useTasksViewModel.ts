@@ -181,6 +181,13 @@ export const useTasksViewModel = (
   const [deletedTasksNotice, setDeletedTasksNotice] = useState<DeletedTasksNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<"error.load" | "error.save" | null>(null);
+  // Espelho do aviso na tela, atualizado junto com o estado: as decisões sobre o aviso usam o valor já publicado,
+  // e não um updater que só roda na próxima renderização.
+  const errorKeyRef = useRef<"error.load" | "error.save" | null>(null);
+  const showError = useCallback((next: "error.load" | "error.save" | null) => {
+    errorKeyRef.current = next;
+    setErrorKey(next);
+  }, []);
   const [reloading, setReloading] = useState(false);
   // Conta os avisos de erro publicados. Uma leitura que dá certo só limpa o aviso se nenhum outro foi publicado
   // depois de ela começar: uma gravação que falha durante a leitura continua avisada (#531).
@@ -191,17 +198,17 @@ export const useTasksViewModel = (
   // Publica a falha de uma gravação sem tirar o aviso de leitura: com ele na tela, a falha espera a próxima leitura.
   const publishSaveError = useCallback((saveError: "error.load" | "error.save") => {
     publishedErrorsRef.current += 1;
-    setErrorKey((current) => {
-      if (current !== "error.load") return saveError;
+    if (errorKeyRef.current === "error.load") {
       deferredSaveErrorRef.current = saveError;
-      return current;
-    });
-  }, []);
+      return;
+    }
+    showError(saveError);
+  }, [showError]);
   // Um novo toque limpa o aviso da tela e também a falha que esperava a leitura.
   const clearErrors = useCallback(() => {
     deferredSaveErrorRef.current = null;
-    setErrorKey(null);
-  }, []);
+    showError(null);
+  }, [showError]);
   const [completedExpanded, setCompletedExpanded] = useState(false);
   // Concluídas nesta visita: ficam na lista principal, riscadas, até sair da aba ou trocar de filtro (#406).
   const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
@@ -259,25 +266,24 @@ export const useTasksViewModel = (
         setCategories(loadedCategories);
         const deferred = deferredSaveErrorRef.current;
         deferredSaveErrorRef.current = null;
-        setErrorKey((current) =>
-          // A leitura que deu certo resolve o aviso de leitura e mostra a falha de gravação que esperava por ela;
-          // um aviso de gravação publicado durante a leitura fica.
-          current === "error.load" || publishedErrorsRef.current === errorsAtStart ? deferred : current,
-        );
+        const current = errorKeyRef.current;
+        // A leitura que deu certo resolve o aviso de leitura e mostra a falha de gravação que esperava por ela;
+        // um aviso de gravação publicado durante a leitura fica.
+        showError(current === "error.load" || publishedErrorsRef.current === errorsAtStart ? deferred : current);
       }
     } catch (caught) {
       if (!isLatest()) return;
       lastReadVersionRef.current = undefined;
       if (mountedRef.current) {
         publishedErrorsRef.current += 1;
-        setErrorKey(resolveErrorKey(caught, "error.load"));
+        showError(resolveErrorKey(caught, "error.load"));
       }
     } finally {
       if (mountedRef.current && isLatest()) {
         setLoading(false);
       }
     }
-  }, [isPrototypeMode, useCases]);
+  }, [isPrototypeMode, showError, useCases]);
 
   // "Tentar novamente" anuncia `busy` até o resultado; as releituras automáticas (foco da aba, gravações) não.
   const reload = useCallback(async () => {
@@ -312,11 +318,10 @@ export const useTasksViewModel = (
           setCategories(loadedCategories);
           const deferred = deferredSaveErrorRef.current;
           deferredSaveErrorRef.current = null;
-          setErrorKey((current) =>
-            // A leitura que deu certo resolve o aviso de leitura e mostra a falha de gravação que esperava por ela;
-            // um aviso de gravação publicado durante a leitura fica.
-            current === "error.load" || publishedErrorsRef.current === errorsAtStart ? deferred : current,
-          );
+          const current = errorKeyRef.current;
+          // A leitura que deu certo resolve o aviso de leitura e mostra a falha de gravação que esperava por ela;
+          // um aviso de gravação publicado durante a leitura fica.
+          showError(current === "error.load" || publishedErrorsRef.current === errorsAtStart ? deferred : current);
           setLoading(false);
         }
       },
@@ -324,14 +329,14 @@ export const useTasksViewModel = (
         if (!isLatest()) return;
         lastReadVersionRef.current = undefined;
         publishedErrorsRef.current += 1;
-        setErrorKey(resolveErrorKey(caught, "error.load"));
+        showError(resolveErrorKey(caught, "error.load"));
         setLoading(false);
       },
     );
     return () => {
       active = false;
     };
-  }, [isPrototypeMode, useCases]);
+  }, [isPrototypeMode, showError, useCases]);
 
   const foundItems = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
@@ -505,11 +510,11 @@ export const useTasksViewModel = (
       } catch (caught) {
         if (mountedRef.current) {
           publishedErrorsRef.current += 1;
-          setErrorKey(resolveErrorKey(caught, "error.save"));
+          showError(resolveErrorKey(caught, "error.save"));
         }
       }
     })();
-  }, [clearErrors, isPrototypeMode, selectedIds, useCases]);
+  }, [clearErrors, isPrototypeMode, selectedIds, showError, useCases]);
 
   const togglePinTask = useCallback(
     (id: string) => {
@@ -528,12 +533,12 @@ export const useTasksViewModel = (
         } catch (caught) {
           if (mountedRef.current) {
             publishedErrorsRef.current += 1;
-            setErrorKey(resolveErrorKey(caught, "error.save"));
+            showError(resolveErrorKey(caught, "error.save"));
           }
         }
       })();
     },
-    [clearErrors, isPrototypeMode, useCases],
+    [clearErrors, isPrototypeMode, showError, useCases],
   );
 
   const requestDelete = useCallback(() => {
