@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { BackHandler, Platform } from "react-native";
+import { BackHandler, Keyboard, Platform } from "react-native";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
@@ -824,5 +824,31 @@ describe("useRoutineDetailsViewModel (#494, sugestão de concluir rotina)", () =
     });
     await waitFor(() => expect(result.current[0].doneToday).toBe(false));
     expect(result.current[0].week[2].completed).toBe(false);
+  });
+});
+
+describe("useRoutineDetailsViewModel (#583, teclado)", () => {
+  it("indica o teclado aberto entre keyboardDidShow e keyboardDidHide e remove os ouvintes ao desmontar", async () => {
+    const listeners = new Map<string, () => void>();
+    const remove = jest.fn();
+    const addSpy = jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, listener: () => void) => {
+      listeners.set(event, listener);
+      return { remove };
+    }) as unknown as typeof Keyboard.addListener);
+    try {
+      const { result, unmount } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
+      expect(result.current[0].keyboardVisible).toBe(false);
+
+      await act(() => listeners.get("keyboardDidShow")?.());
+      expect(result.current[0].keyboardVisible).toBe(true);
+
+      await act(() => listeners.get("keyboardDidHide")?.());
+      expect(result.current[0].keyboardVisible).toBe(false);
+
+      await unmount();
+      expect(remove).toHaveBeenCalledTimes(2);
+    } finally {
+      addSpy.mockRestore();
+    }
   });
 });
