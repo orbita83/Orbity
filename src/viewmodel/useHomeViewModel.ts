@@ -7,7 +7,7 @@ import type { Category } from "@/model/entities/category";
 import { currentConstellationProgress } from "@/model/entities/cosmos";
 import type { HomeSummary } from "@/model/entities/homeSummary";
 import { refreshTodayAgenda, selectTodayAgenda, type TodayAgendaItem } from "@/model/entities/todayAgenda";
-import { SchemaVersionError } from "@/model/errors";
+import { DayChangedError, SchemaVersionError } from "@/model/errors";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
@@ -434,16 +434,17 @@ export const useHomeViewModel = (
         if (item.kind === "task") {
           await resolvedTasks?.toggleTaskCompletion(item.id);
         } else if (item.done) {
-          await resolvedRoutines?.reopenOccurrence(item.id);
+          await resolvedRoutines?.reopenOccurrence(item.id, item.occurrenceDate);
         } else {
-          await resolvedRoutines?.completeOccurrence(item.id);
+          await resolvedRoutines?.completeOccurrence(item.id, item.occurrenceDate);
         }
-      } catch {
+      } catch (caught) {
         saved = false;
         // Volta a marcação na hora, sem depender da releitura (que também pode falhar), e oferece tentar de novo.
+        // Se o dia virou, nada foi gravado e não há o que repetir: a releitura mostra o estado de hoje (#505).
         if (mounted.current) {
           setTodayItems((current) => current.map((entry) => (isItem(entry) ? { ...entry, done: item.done } : entry)));
-          setFailedToggle(item);
+          if (!(caught instanceof DayChangedError)) setFailedToggle(item);
         }
       }
       await refreshAfterToggle(saved);

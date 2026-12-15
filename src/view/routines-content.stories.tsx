@@ -181,6 +181,7 @@ const STORY_DETAILS: RoutineDetailsEntity = {
   completedTaskCount: PROTOTYPE_ROUTINE_DETAILS.tasks.filter((task) => task.done).length,
   activeToday: true,
   doneToday: false,
+  occurrenceDate: STORY_WEDNESDAY.toString(),
   tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task, position) => ({
     task: {
       id: task.id,

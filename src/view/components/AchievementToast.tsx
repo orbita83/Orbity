@@ -127,7 +127,7 @@ export const AchievementToast = ({
   if (!planet && !achievement) return null;
 
   const heading = planet
-    ? "Planeta desbloqueado!"
+    ? "Astro desbloqueado!"
     : achievement!.hidden
       ? ACHIEVEMENTS_COPY["toast.secretTitle"]
       : ACHIEVEMENTS_COPY["toast.title"];

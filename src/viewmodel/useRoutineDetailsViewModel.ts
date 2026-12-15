@@ -1,10 +1,10 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Platform } from "react-native";
+import { BackHandler, Keyboard, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import type { NextActiveDay, RoutineIcon, RoutineWeekDay, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
-import { ValidationError } from "@/model/errors";
+import { DayChangedError, ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { INACTIVE_NOTICE_MS, requestRoutineDeletion, type InactiveRoutineNotice } from "./useRoutinesViewModel";
 
@@ -28,6 +28,8 @@ export type RoutineDetails = {
   nextActiveDay?: NextActiveDay;
   /** Dias da semana atual (segunda a domingo) com o estado de conclusão (#498). */
   week?: readonly RoutineWeekDay[];
+  /** Dia ("aaaa-mm-dd") da ocorrência mostrada; as ações da ocorrência valem para ele (#505). */
+  occurrenceDate?: string;
 };
 
 export type RoutineDetailsErrorKey = "error.load" | "error.save";
@@ -52,6 +54,8 @@ export type RoutineDetailsState = {
   addedTaskCount: number;
   /** Categorias salvas no DataSource para resolver o ícone da rotina (issue #213). */
   categories?: readonly Category[];
+  /** Teclado aberto: o rodapé com concluir/desfazer sai da tela até ele fechar (#583). */
+  keyboardVisible: boolean;
   loading: boolean;
   errorKey: RoutineDetailsErrorKey | null;
 };
@@ -90,6 +94,7 @@ const toDetails = (entity: RoutineDetailsEntity): RoutineDetails => ({
   doneToday: entity.doneToday,
   ...(entity.nextActiveDay ? { nextActiveDay: entity.nextActiveDay } : {}),
   week: entity.week,
+  occurrenceDate: entity.occurrenceDate,
 });
 
 const swapUp = <T,>(items: T[], index: number): T[] => {
@@ -133,6 +138,7 @@ export const useRoutineDetailsViewModel = (
   const [loading, setLoading] = useState(routineId !== null);
   const [errorKey, setErrorKey] = useState<RoutineDetailsErrorKey | null>(null);
   const [draft, setDraft] = useState<TaskDraft | null>(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
   const currentDraft = draft !== null && draft.routineId === routine?.id ? draft : null;
   const savingTask = useRef(false);
   const draftOpening = useRef(0);
@@ -164,6 +170,16 @@ export const useRoutineDetailsViewModel = (
     };
   }, []);
 
+  // O rodapé fixo subiria junto com o teclado e ficaria sobre ele enquanto o estudante digita (#583).
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+
   const showInactiveNotice = useCallback((target: Pick<RoutineDetails, "days" | "nextActiveDay">) => {
     setInactiveNotice((current) => ({
       days: target.days,
@@ -186,7 +202,7 @@ export const useRoutineDetailsViewModel = (
       promise: Promise<RoutineDetailsEntity | null>,
       failure: RoutineDetailsErrorKey,
       deferValidationError = false,
-    ): Promise<{ outcome: "ok" | "validation" | "error"; request: number }> => {
+    ): Promise<{ outcome: "ok" | "validation" | "dayChanged" | "error"; request: number }> => {
       const request = ++latestRequest.current;
       const isCurrent = () => mounted.current && request === latestRequest.current;
       return promise.then(
@@ -200,13 +216,16 @@ export const useRoutineDetailsViewModel = (
         },
         (error: unknown) => {
           const isValidation = error instanceof ValidationError && deferValidationError;
+          // O dia virou: nada foi gravado e não há falha a mostrar; quem chamou relê o estado de hoje (#505).
+          const dayChanged = error instanceof DayChangedError;
           if (isCurrent()) {
-            if (!isValidation) {
+            if (!isValidation && !dayChanged) {
               setErrorKey(failure);
             }
             setLoading(false);
           }
-          return { outcome: isValidation ? ("validation" as const) : ("error" as const), request };
+          const outcome = dayChanged ? ("dayChanged" as const) : isValidation ? ("validation" as const) : ("error" as const);
+          return { outcome, request };
         },
       );
     },
@@ -313,10 +332,12 @@ export const useRoutineDetailsViewModel = (
           // Sem dados, a releitura falhou e já publicou `error.load`, que oferece a nova tentativa (#503), ou a
           // rotina deixou de existir. Em nenhum dos casos a falha ao salvar sobrescreve o aviso.
           if (!details) return;
-          if (outcome === "validation" && !details.activeToday) {
+          // Depois da virada do dia, a releitura mostra o estado de hoje, sem aviso de falha; se a rotina não é do
+          // novo dia, avisa quando ela volta, como na recusa por dia inativo (#505, #344).
+          if ((outcome === "validation" || outcome === "dayChanged") && !details.activeToday) {
             setErrorKey(null);
             showInactiveNotice(details);
-          } else {
+          } else if (outcome !== "dayChanged") {
             setErrorKey("error.save");
           }
         });
@@ -335,7 +356,7 @@ export const useRoutineDetailsViewModel = (
       }
       void act(
         (current) => ({ ...current, tasks: current.tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task)) }),
-        (routineKey) => useCases.toggleRoutineTask(routineKey, id),
+        (routineKey) => useCases.toggleRoutineTask(routineKey, id, routine.occurrenceDate),
         true,
       );
     },
@@ -402,7 +423,7 @@ export const useRoutineDetailsViewModel = (
         tasks: current.tasks.map((task) => ({ ...task, done: true })),
         week: current.week?.map((day) => (day.isToday ? { ...day, completed: true } : day)),
       }),
-      (routineKey) => useCases.completeOccurrence(routineKey),
+      (routineKey) => useCases.completeOccurrence(routineKey, routine.occurrenceDate),
       true,
     );
   }, [act, routine, showInactiveNotice, useCases]);
@@ -420,7 +441,7 @@ export const useRoutineDetailsViewModel = (
         tasks: current.tasks.map((task) => ({ ...task, done: false })),
         week: current.week?.map((day) => (day.isToday ? { ...day, completed: false } : day)),
       }),
-      (routineKey) => useCases.reopenOccurrence(routineKey),
+      (routineKey) => useCases.reopenOccurrence(routineKey, routine.occurrenceDate),
       true,
     );
   }, [act, routine, showInactiveNotice, useCases]);
@@ -486,6 +507,7 @@ export const useRoutineDetailsViewModel = (
       addedTaskTitle: currentDraft?.addedTitle ?? null,
       addedTaskCount: currentDraft?.addedCount ?? 0,
       categories,
+      keyboardVisible,
       loading,
       errorKey,
     },

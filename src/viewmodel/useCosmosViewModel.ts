@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import {
   constellations,
@@ -9,6 +10,10 @@ import {
 import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 
 const LOAD_ERROR = "Não foi possível carregar o Cosmos. Tente novamente.";
+/** Folga depois do vencimento, para a releitura já encontrar a visualização encerrada. */
+const EXPIRY_MARGIN_MS = 250;
+/** Intervalo até tentar de novo quando a releitura do vencimento falha. */
+const EXPIRY_RETRY_MS = 5000;
 
 export type { FocusWorld } from "@/model/entities/cosmos";
 export type CosmosState = {
@@ -40,6 +45,37 @@ export function useCosmosViewModel(
       setMessage(LOAD_ERROR);
     }
   }, [cosmos]);
+  // Com a visualização liberada por código ativa, relê no vencimento e ao voltar do segundo plano:
+  // a tela aberta não pode continuar mostrando astros que o estudante ainda não conquistou.
+  const previewUntil = snapshot?.previewUntil ?? null;
+  useEffect(() => {
+    if (!previewUntil) return;
+    let active = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // Uma falha passageira não pode deixar a visualização vencida na tela: tenta de novo até conseguir.
+    const refresh = async () => {
+      if (retry) clearTimeout(retry);
+      retry = undefined;
+      try {
+        const next = await cosmos.load();
+        if (active) setSnapshot(next);
+      } catch {
+        if (!active) return;
+        setMessage(LOAD_ERROR);
+        retry = setTimeout(() => void refresh(), EXPIRY_RETRY_MS);
+      }
+    };
+    const timer = setTimeout(() => void refresh(), Math.max(0, Date.parse(previewUntil) - Date.now()) + EXPIRY_MARGIN_MS);
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refresh();
+    });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      if (retry) clearTimeout(retry);
+      appState.remove();
+    };
+  }, [previewUntil, cosmos]);
   useFocusEffect(
     useCallback(() => {
       setVisible(true);
@@ -84,7 +120,7 @@ export function useCosmosViewModel(
         await act(async () => {
           await cosmos.equip(id);
           return false;
-        }, "Planeta equipado para o modo foco.");
+        }, "Astro equipado para o modo foco.");
       },
       purchase: (id: string, feedback: string) =>
         act(async () => (await cosmos.purchase(id)).completed, feedback),

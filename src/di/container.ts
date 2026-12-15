@@ -324,9 +324,9 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
     ) => ({
       achievements,
       cosmos: composeUseCase(
-        (deps: { store: ICosmosDataSource; events: ICosmosEvents }) =>
-          new CosmosUseCases(deps.store, deps.events),
-        { store: dataSources.cosmos, events: services.cosmosEvents },
+        (deps: { store: ICosmosDataSource; events: ICosmosEvents; clock: IClockService }) =>
+          new CosmosUseCases(deps.store, deps.events, deps.clock),
+        { store: dataSources.cosmos, events: services.cosmosEvents, clock: services.clock },
       ),
       privacy: composeUseCase(
         (externalLinks: IExternalLinkService) => new PrivacyUseCases(externalLinks),

@@ -3,7 +3,7 @@ import { AppState, type AppStateStatus } from "react-native";
 import { ACHIEVEMENT_CATALOG } from "@/model/entities/achievement";
 import { LocalDate } from "@/model/entities/localDate";
 import type { HomeSummary } from "@/model/entities/homeSummary";
-import { DataSourceError, SchemaVersionError } from "@/model/errors";
+import { DataSourceError, DayChangedError, SchemaVersionError } from "@/model/errors";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import type { IHomeUseCases } from "@/usecase/iHomeUseCases";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
@@ -256,13 +256,36 @@ describe("useHomeViewModel", () => {
     await waitFor(() => expect(result.current[0].status).toBe("ready"));
 
     await act(async () => {
-      await result.current[1].toggleTodayItem({ id: "r1", kind: "routine", title: "Manhã", done: false });
+      await result.current[1].toggleTodayItem({ id: "r1", kind: "routine", title: "Manhã", done: false, occurrenceDate: "2026-11-14" });
     });
-    expect(routines.completeOccurrence).toHaveBeenCalledWith("r1");
+    // #505: a ação leva o dia da ocorrência que estava na tela.
+    expect(routines.completeOccurrence).toHaveBeenCalledWith("r1", "2026-11-14");
     await act(async () => {
-      await result.current[1].toggleTodayItem({ id: "r1", kind: "routine", title: "Manhã", done: true });
+      await result.current[1].toggleTodayItem({ id: "r1", kind: "routine", title: "Manhã", done: true, occurrenceDate: "2026-11-14" });
     });
-    expect(routines.reopenOccurrence).toHaveBeenCalledWith("r1");
+    expect(routines.reopenOccurrence).toHaveBeenCalledWith("r1", "2026-11-14");
+  });
+
+  it("#505: se o dia virou antes da releitura, a rotina não é gravada e não há o que tentar de novo", async () => {
+    const useCases = useCasesFrom(...Array.from({ length: 4 }, () => summaryWith(0, 0, 1)));
+    const routines = {
+      listRoutines: jest.fn().mockResolvedValue([]),
+      completeOccurrence: jest.fn().mockRejectedValue(new DayChangedError()),
+    } as unknown as IRoutineUseCases;
+    const tasks = {
+      listTasks: jest.fn().mockResolvedValue([]),
+      listCategories: jest.fn().mockResolvedValue([]),
+      todayLocal: () => today,
+    } as unknown as ITaskUseCases;
+    const { result } = await renderHook(() => useHomeViewModel(useCases, undefined, undefined, { tasks, routines }));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+
+    await act(async () => {
+      await result.current[1].toggleTodayItem({ id: "r1", kind: "routine", title: "Manhã", done: false, occurrenceDate: "2026-11-13" });
+    });
+    expect(routines.completeOccurrence).toHaveBeenCalledWith("r1", "2026-11-13");
+    expect(result.current[0].toggleFailed).toBe(false);
+    expect(result.current[0].starCelebration).toBe(0);
   });
 
   it("NOR-3 e NIE-9: se concluir e a releitura falham, a marcação volta e dá para tentar de novo", async () => {

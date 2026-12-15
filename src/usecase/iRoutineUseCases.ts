@@ -31,12 +31,16 @@ export interface IRoutineUseCases {
   /** Exclusão reversível por `restoreRoutine` (RF-0010, R7). */
   deleteRoutine(id: string): Promise<void>;
   restoreRoutine(id: string): Promise<void>;
-  /** Conclui a ocorrência de hoje e marca as tarefas (RF-0011, RN-0004, RN-0002). */
-  completeOccurrence(id: string): Promise<RoutineDetails>;
+  /**
+   * Conclui a ocorrência de hoje e marca as tarefas (RF-0011, RN-0004, RN-0002). Nas três ações da ocorrência,
+   * `occurrenceDate` é a data que a tela mostrava (`RoutineOverview.occurrenceDate`): se já não for hoje, nada é
+   * gravado e a ação rejeita com `DayChangedError` (#505). Sem ela, vale o hoje do relógio.
+   */
+  completeOccurrence(id: string, occurrenceDate?: string): Promise<RoutineDetails>;
   /** "Desmarcar todos": reabre a ocorrência de hoje sem apagar o dia da sequência (R4). */
-  reopenOccurrence(id: string): Promise<RoutineDetails>;
+  reopenOccurrence(id: string, occurrenceDate?: string): Promise<RoutineDetails>;
   /** Marca ou desmarca uma tarefa só hoje, sem registrar o dia nem reabrir a ocorrência (R3). */
-  toggleRoutineTask(routineId: string, taskId: string): Promise<RoutineDetails>;
+  toggleRoutineTask(routineId: string, taskId: string, occurrenceDate?: string): Promise<RoutineDetails>;
   /** Adiciona uma tarefa no fim da rotina, desmarcada, em qualquer dia; não muda a ocorrência nem a sequência (R12, #504). */
   addRoutineTask(routineId: string, title: string): Promise<RoutineDetails>;
   /** Sobe a tarefa uma posição (alça do protótipo 3.2). */

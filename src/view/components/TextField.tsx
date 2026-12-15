@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import { cosmicColors, themes } from "../theme/tokens";
+import { cosmicColors, themes, type OrbityTheme } from "../theme/tokens";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
-const theme = themes.cosmic;
 /** Linhas visíveis do campo de várias linhas antes de rolar. */
 const MULTILINE_ROWS = 3;
 
@@ -22,6 +21,9 @@ export type TextFieldProps = {
   keyboardType?: TextInputProps["keyboardType"];
   readonly autoComplete?: TextInputProps["autoComplete"];
   maxLength?: TextInputProps["maxLength"];
+  /** Códigos e siglas: maiúsculas automáticas. */
+  autoCapitalize?: TextInputProps["autoCapitalize"];
+  autoCorrect?: boolean;
   /** Abre o teclado ao aparecer: só quando o campo surge por um toque do estudante. */
   autoFocus?: boolean;
   /** "submit" mantém o teclado aberto ao confirmar, para digitar vários itens seguidos. */
@@ -31,6 +33,8 @@ export type TextFieldProps = {
   trailingIcon?: MaterialSymbolName;
   trailingLabel?: string;
   onTrailingPress?: () => void;
+  /** Tema do campo; o padrão é o cósmico, o das telas do app. */
+  theme?: OrbityTheme;
 };
 
 const REQUIREMENT_LABEL = { required: "(obrigatório)", optional: "(opcional)" } as const;
@@ -49,13 +53,20 @@ export const TextField = ({
   keyboardType,
   autoComplete,
   maxLength,
+  autoCapitalize,
+  autoCorrect,
   autoFocus,
   submitBehavior,
   testID,
   trailingIcon,
   trailingLabel,
   onTrailingPress,
+  theme = themes.cosmic,
 }: TextFieldProps) => {
+  const styles = createStyles(theme);
+  // Placeholder e ícone acessório: o tom das telas no tema cósmico; nos outros, o papel do próprio tema,
+  // para o contraste ser medido contra o fundo do mesmo tema (ACE-1).
+  const mutedColor = theme === themes.cosmic ? cosmicColors.inactive : theme.color["on-surface-variant"];
   const [focused, setFocused] = useState(false);
   const accessibleLabel = requirement ? `${label}, ${REQUIREMENT_LABEL[requirement]}` : label;
   const hasTrailing = Boolean(trailingIcon && onTrailingPress);
@@ -70,7 +81,7 @@ export const TextField = ({
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor={cosmicColors.inactive}
+      placeholderTextColor={mutedColor}
       multiline={multiline}
       numberOfLines={multiline ? MULTILINE_ROWS : 1}
       textAlignVertical={multiline ? "top" : "center"}
@@ -78,6 +89,8 @@ export const TextField = ({
       keyboardType={keyboardType}
       autoComplete={autoComplete}
       maxLength={maxLength}
+      autoCapitalize={autoCapitalize}
+      autoCorrect={autoCorrect}
       autoFocus={autoFocus}
       submitBehavior={submitBehavior}
       onFocus={() => setFocused(true)}
@@ -105,7 +118,7 @@ export const TextField = ({
             onPress={onTrailingPress}
             style={({ pressed }) => [styles.trailingButton, pressed && styles.trailingPressed]}
           >
-            <MaterialSymbol name={trailingIcon} color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+            <MaterialSymbol name={trailingIcon} color={mutedColor} size={theme.navbar.iconSize} />
           </Pressable>
         </View>
       ) : (
@@ -127,7 +140,7 @@ export const TextField = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: OrbityTheme) => StyleSheet.create({
   group: { gap: theme.space.sm },
   label: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   requirement: { color: theme.color["on-surface-variant"] },

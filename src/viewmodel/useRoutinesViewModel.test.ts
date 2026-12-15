@@ -7,7 +7,7 @@ import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import type { Routine, RoutineOverview } from "@/model/entities/routine";
-import { DataSourceError, ValidationError } from "@/model/errors";
+import { DataSourceError, DayChangedError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
@@ -185,6 +185,7 @@ describe("useRoutinesViewModel (caso de uso)", () => {
           weekday: 2,
           daysAhead: 1,
         },
+        occurrenceDate: "2026-11-16",
       },
     ]);
 
@@ -478,6 +479,30 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
     await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
     expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
     expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("#505: tocar depois da virada, antes da releitura, não grava no dia novo e mostra o estado de hoje", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [0, 1, 2, 3, 4, 5, 6], tasks: [] });
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    await waitFor(() => expect(result.current[0].doneTodayCount).toBe(1));
+    const reopen = jest.spyOn(useCases, "reopenOccurrence");
+
+    // A lista ainda mostra segunda (concluída) quando já é terça: o toque pede "reabrir" a ocorrência de segunda.
+    setDay("2026-11-17");
+    await act(async () => result.current[1].toggleDoneToday("id-1"));
+    expect(reopen).toHaveBeenCalledWith("id-1", "2026-11-16");
+    await expect(reopen.mock.results[0].value).rejects.toBeInstanceOf(DayChangedError);
+    await waitFor(() => expect(result.current[0].visibleRoutines[0]?.occurrenceDate).toBe("2026-11-17"));
+    expect(result.current[0].visibleRoutines[0].doneToday).toBe(false);
+    expect(result.current[0].errorKey).toBeNull();
+    expect(result.current[0].inactiveNotice).toBeNull();
+
+    // A conclusão de segunda continua salva.
+    setDay("2026-11-16");
+    expect((await useCases.listRoutines())[0].doneToday).toBe(true);
   });
 
   it("issue #344: ValidationError sem dia inativo (rotina não encontrada) mantém error.save sem aviso falso", async () => {
@@ -1328,6 +1353,7 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
           completedTaskCount: 1,
           activeToday: true,
           doneToday: true,
+          occurrenceDate: "2026-11-16",
         },
       ];
       let copyCount = 0;
@@ -1350,6 +1376,7 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
             completedTaskCount: 0,
             activeToday: true,
             doneToday: false,
+            occurrenceDate: "2026-11-16",
           });
           return copy;
         },

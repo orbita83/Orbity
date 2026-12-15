@@ -51,6 +51,13 @@ describe("ScreenHeader", () => {
 });
 
 describe("TextField", () => {
+  it("no tema claro, placeholder e campo usam as cores do próprio tema", async () => {
+    await render(<TextField label="Código" value="" onChangeText={jest.fn()} placeholder="Digite" theme={themes.light} />);
+    const field = screen.getByLabelText("Código");
+    expect(field.props.placeholderTextColor).toBe(themes.light.color["on-surface-variant"]);
+    expect(StyleSheet.flatten(field.props.style).backgroundColor).toBe(themes.light.color["surface-variant"]);
+  });
+
   it("tem rótulo visível, indica obrigatório e repassa o texto digitado", async () => {
     const onChangeText = jest.fn();
     await render(<TextField label="Nome da rotina" requirement="required" value="" onChangeText={onChangeText} />);

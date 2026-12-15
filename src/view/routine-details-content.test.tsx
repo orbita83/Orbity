@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { ScrollView } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { LocalDate } from "@/model/entities/localDate";
 import { buildRoutineWeek } from "@/model/entities/routine";
 import { RoutineDetailsScreenContent, type RoutineDetailsScreenContentProps } from "@/view/routine-details-content";
 import { formatRoutinesCopy, ROUTINES_COPY } from "@/view/routinesCopy";
+import { cosmicColors, themes } from "@/view/theme/tokens";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -339,6 +340,47 @@ describe("RoutineDetailsScreenContent", () => {
     });
   });
 
+  describe("#567: faixa \"Esta semana\" com o visual dourado da Tela Inicial", () => {
+    const wednesday = LocalDate.parse("2026-11-18");
+    const dotOf = (name: string) => {
+      const day = screen.getByRole("checkbox", { name });
+      return StyleSheet.flatten(day.children[1] && typeof day.children[1] !== "string" ? day.children[1].props.style : undefined);
+    };
+
+    it("marca hoje com \"Hoje\" em negrito, sem caixa em volta, e os dias ficam fixos", async () => {
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({ week: buildRoutineWeek({ days: [1, 3, 5] }, [], wednesday) })} />
+        </SafeAreaProvider>,
+      );
+
+      const label = screen.getByText(ROUTINES_COPY["details.week.today"]);
+      expect(StyleSheet.flatten(label.props.style).fontWeight).toBe(themes.cosmic.font.title.fontWeight);
+      const column = StyleSheet.flatten(screen.getByRole("checkbox", { name: "Quarta-feira, hoje, pendente" }).props.style);
+      expect(column.borderWidth).toBeUndefined();
+      expect(column.backgroundColor).toBeUndefined();
+      expect(column.transform).toBeUndefined();
+    });
+
+    it("preenche de dourado com ✓ os dias da rotina e deixa só o contorno dourado nos outros", async () => {
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent
+            {...baseProps({ week: buildRoutineWeek({ days: [1, 3, 5] }, [LocalDate.parse("2026-11-16")], wednesday) })}
+          />
+        </SafeAreaProvider>,
+      );
+
+      for (const name of ["Segunda-feira, concluída", "Quarta-feira, hoje, pendente", "Sexta-feira, programada"]) {
+        expect(dotOf(name).backgroundColor).toBe(cosmicColors.streakFlame);
+      }
+      const off = dotOf("Terça-feira, fora dos dias da rotina");
+      expect(off.backgroundColor).toBeUndefined();
+      expect(off.borderColor).toBe(cosmicColors.streakFlame);
+      expect(off.borderStyle).toBe("solid");
+    });
+  });
+
   describe("#499: folha de confirmação de exclusão (DeleteConfirmSheet) no Detalhe da Rotina", () => {
     it.each([
       ["sem tarefas", [], ROUTINES_COPY["sheet.message.none"], "0 tarefas"],
@@ -383,6 +425,40 @@ describe("RoutineDetailsScreenContent", () => {
       await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["sheet.confirm"] }));
       expect(props.cancelDelete).toHaveBeenCalledTimes(2);
       expect(props.onDeleted).toHaveBeenCalledWith("r1");
+    });
+  });
+
+  describe("#583: rodapé com o teclado aberto", () => {
+    const renderWith = (props: RoutineDetailsScreenContentProps) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...props} />
+      </SafeAreaProvider>
+    );
+
+    it("esconde o botão de concluir enquanto o teclado está aberto e o mostra de novo quando ele fecha", async () => {
+      const props = baseProps({ taskDraft: "" });
+      const view = await render(renderWith(props));
+      const completeName = { name: ROUTINES_COPY["details.completeAll"] };
+      expect(screen.getByRole("button", completeName)).toBeTruthy();
+
+      await view.rerender(renderWith({ ...props, keyboardVisible: true }));
+      expect(screen.queryByRole("button", completeName)).toBeNull();
+      // O campo da tarefa nova continua na tela para a digitação.
+      expect(screen.getByDisplayValue("")).toBeTruthy();
+
+      await view.rerender(renderWith({ ...props, keyboardVisible: false }));
+      await fireEvent.press(screen.getByRole("button", completeName));
+      expect(props.completeAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("com a rotina concluída hoje, o botão de desfazer também some com o teclado aberto", async () => {
+      const props = baseProps({ doneToday: true });
+      const view = await render(renderWith({ ...props, keyboardVisible: true }));
+      const undoName = { name: ROUTINES_COPY["details.undoAll"] };
+      expect(screen.queryByRole("button", undoName)).toBeNull();
+
+      await view.rerender(renderWith({ ...props, keyboardVisible: false }));
+      expect(screen.getByRole("button", undoName)).toBeTruthy();
     });
   });
 });

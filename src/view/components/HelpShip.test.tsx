@@ -9,9 +9,9 @@ describe("HelpShip", () => {
   it("é um botão com rótulo que abre o tutorial e desce devagar", async () => {
     const timing = jest.spyOn(Animated, "timing");
     const onPress = jest.fn();
-    await render(<HelpShip label="Abrir tutorial: como revelar planetas" reduceMotion={false} onPress={onPress} />);
+    await render(<HelpShip label="Abrir tutorial: como revelar astros" reduceMotion={false} onPress={onPress} />);
 
-    await fireEvent.press(screen.getByRole("button", { name: "Abrir tutorial: como revelar planetas" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Abrir tutorial: como revelar astros" }));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(timing).toHaveBeenCalledWith(
       expect.anything(),

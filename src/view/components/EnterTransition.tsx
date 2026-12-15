@@ -14,16 +14,18 @@ export type EnterTransitionProps = {
    * `fade` (`motion.duration.medium`): só esmaece, para um aviso que aparece no lugar (ex.: rotina concluída).
    */
   variant?: "rise" | "pop" | "fade";
+  /** `false` mostra o conteúdo já no lugar, sem a entrada (ex.: na primeira montagem da tela). Padrão: `true`. */
+  animate?: boolean;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
 
 /** Entrada única ao montar (ODS 1.4, formulários). Com movimento reduzido, o conteúdo já aparece no lugar. */
-export const EnterTransition = ({ variant = "rise", style, children }: EnterTransitionProps) => {
-  const reduceMotion = useReduceMotion();
-  const [progress] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
+export const EnterTransition = ({ variant = "rise", animate = true, style, children }: EnterTransitionProps) => {
+  const appearInPlace = useReduceMotion() || !animate;
+  const [progress] = useState(() => new Animated.Value(appearInPlace ? 1 : 0));
   useEffect(() => {
-    if (reduceMotion) {
+    if (appearInPlace) {
       progress.setValue(1);
       return undefined;
     }
@@ -36,7 +38,7 @@ export const EnterTransition = ({ variant = "rise", style, children }: EnterTran
     });
     animation.start();
     return () => animation.stop();
-  }, [progress, reduceMotion, variant]);
+  }, [appearInPlace, progress, variant]);
 
   const transform =
     variant === "pop"

@@ -12,7 +12,19 @@ import { ScreenFocusProvider } from "@/view/components/ScreenFocus";
 
 // Fundo da janela raiz na cor da barra de abas (navbar.bg): é o que o Android mostra atrás da
 // barra de navegação do sistema, que assim continua a MainTabBar em vez de ficar branca.
-void SystemUI.setBackgroundColorAsync(themes.cosmic.navbar.bg);
+// Numa recarga a activity pode não estar pronta quando o módulo carrega e a chamada é rejeitada
+// ("The current activity is no longer available", #578): a falha é ignorada aqui e a cor é aplicada
+// de novo quando o layout monta, já com a activity viva.
+const applyWindowBackground = () => {
+  SystemUI.setBackgroundColorAsync(themes.cosmic.navbar.bg).catch(() => undefined);
+};
+applyWindowBackground();
+
+/** Reaplica o fundo da janela quando o layout monta (#578). Não desenha nada. */
+const WindowBackground = () => {
+  useEffect(applyWindowBackground, []);
+  return null;
+};
 
 // A splash nativa fica até o OnboardingGate saber se a apresentação deve aparecer (#396). O gate sempre
 // termina (sucesso, falha ou prazo), então a splash nunca fica presa; erros do módulo nativo são ignorados.
@@ -45,6 +57,7 @@ const FocusAwareScreen = ({ navigation, children }: { navigation: ScreenNavigati
 
 const RootLayout = () => (
   <>
+    <WindowBackground />
     <StatusBar style="light" />
     {/* O Expo Router 58 não aceita mais initialRouteName aqui: sem anchor, a aba inicial é a primeira tela (index). */}
     <Tabs

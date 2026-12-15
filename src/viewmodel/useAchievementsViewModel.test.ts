@@ -183,6 +183,8 @@ describe("useAchievementsViewModel", () => {
   describe("coleta de estrelas (ODS 1.4)", () => {
     const cosmos = (balance: number): ICosmosUseCases => ({
       load: jest.fn(async () => ({ balance, lit: [], equipped: "default-observatory" })),
+      redeemCode: jest.fn(),
+      getPreviewUntil: jest.fn(async () => null),
       purchase: jest.fn(),
       equip: jest.fn(),
       subscribeWorldUnlocked: jest.fn(() => () => undefined),

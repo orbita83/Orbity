@@ -10,6 +10,8 @@ const theme = themes.cosmic;
 export type CoinBalanceProps = {
   /** Saldo de poeira estelar. `null` enquanto carrega. */
   balance: number | null;
+  /** Anuncia ao leitor de tela cada mudança do saldo, sem mover o foco (WCAG 4.1.3). Fora do padrão: a Tela Inicial já anuncia por outro caminho. */
+  announceChanges?: boolean;
 };
 
 /**
@@ -17,7 +19,7 @@ export type CoinBalanceProps = {
  * saldo muda (`motion.coin.bump`), sem pular com movimento reduzido. O `ref` aponta para a pílula,
  * para quem anima moedas até ela saber onde ela está.
  */
-export const CoinBalance = forwardRef<ComponentRef<typeof View>, CoinBalanceProps>(function CoinBalance({ balance }, ref) {
+export const CoinBalance = forwardRef<ComponentRef<typeof View>, CoinBalanceProps>(function CoinBalance({ balance, announceChanges = false }, ref) {
   const reduceMotion = useReduceMotion();
   const [scale] = useState(() => new Animated.Value(1));
   const previous = useRef(balance);
@@ -49,6 +51,7 @@ export const CoinBalance = forwardRef<ComponentRef<typeof View>, CoinBalanceProp
       ref={ref}
       accessible
       accessibilityRole="text"
+      accessibilityLiveRegion={announceChanges ? "polite" : undefined}
       accessibilityLabel={balance === null ? "Carregando sua poeira estelar" : formatStardustBalance(balance)}
       style={styles.pill}
     >
