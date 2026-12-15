@@ -12,6 +12,8 @@ import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 const LOAD_ERROR = "Não foi possível carregar o Cosmos. Tente novamente.";
 /** Folga depois do vencimento, para a releitura já encontrar a visualização encerrada. */
 const EXPIRY_MARGIN_MS = 250;
+/** Intervalo até tentar de novo quando a releitura do vencimento falha. */
+const EXPIRY_RETRY_MS = 5000;
 
 export type { FocusWorld } from "@/model/entities/cosmos";
 export type CosmosState = {
@@ -48,15 +50,32 @@ export function useCosmosViewModel(
   const previewUntil = snapshot?.previewUntil ?? null;
   useEffect(() => {
     if (!previewUntil) return;
-    const timer = setTimeout(() => void reload(), Math.max(0, Date.parse(previewUntil) - Date.now()) + EXPIRY_MARGIN_MS);
+    let active = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // Uma falha passageira não pode deixar a visualização vencida na tela: tenta de novo até conseguir.
+    const refresh = async () => {
+      if (retry) clearTimeout(retry);
+      retry = undefined;
+      try {
+        const next = await cosmos.load();
+        if (active) setSnapshot(next);
+      } catch {
+        if (!active) return;
+        setMessage(LOAD_ERROR);
+        retry = setTimeout(() => void refresh(), EXPIRY_RETRY_MS);
+      }
+    };
+    const timer = setTimeout(() => void refresh(), Math.max(0, Date.parse(previewUntil) - Date.now()) + EXPIRY_MARGIN_MS);
     const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") void reload();
+      if (state === "active") void refresh();
     });
     return () => {
+      active = false;
       clearTimeout(timer);
+      if (retry) clearTimeout(retry);
       appState.remove();
     };
-  }, [previewUntil, reload]);
+  }, [previewUntil, cosmos]);
   useFocusEffect(
     useCallback(() => {
       setVisible(true);

@@ -511,7 +511,7 @@ export const constellations = [
         id: "sgr-2",
         name: "Kaus Media",
         cost: 17,
-        x: 36,
+        x: 38,
         y: 48,
         reflection: "Fechar abas e avisos por alguns minutos traz a mente de volta.",
       },

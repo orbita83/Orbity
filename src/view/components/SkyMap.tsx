@@ -105,15 +105,20 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
       savedX.value = x.value;
       savedY.value = y.value;
     });
+  /** Volta à escala 1 com o céu no centro, mesmo quando ele é maior que a janela e foi arrastado. */
+  const center = () => {
+    "worklet";
+    scale.value = reduceMotion ? 1 : withTiming(1);
+    x.value = reduceMotion ? 0 : withTiming(0);
+    y.value = reduceMotion ? 0 : withTiming(0);
+    savedScale.value = 1;
+    savedX.value = 0;
+    savedY.value = 0;
+  };
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
-      scale.value = reduceMotion ? 1 : withTiming(1);
-      x.value = reduceMotion ? 0 : withTiming(0);
-      y.value = reduceMotion ? 0 : withTiming(0);
-      savedScale.value = 1;
-      savedX.value = 0;
-      savedY.value = 0;
+      center();
     });
   const gesture = Gesture.Simultaneous(pinch, pan, doubleTap);
 
@@ -229,7 +234,7 @@ export const SkyMap = ({ constellations, worlds, lit, reduceMotion, onSelect, on
       </View>
       <View style={styles.controls}>
         <IconButton icon="remove" label={COSMOS_COPY.skyZoomOut} onPress={() => zoomTo(savedScale.value - ZOOM_STEP)} />
-        <IconButton icon="filter_center_focus" label={COSMOS_COPY.skyCenter} onPress={() => zoomTo(1)} />
+        <IconButton icon="filter_center_focus" label={COSMOS_COPY.skyCenter} onPress={center} />
         <IconButton icon="add" label={COSMOS_COPY.skyZoomIn} onPress={() => zoomTo(savedScale.value + ZOOM_STEP)} />
       </View>
     </View>

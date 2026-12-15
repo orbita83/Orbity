@@ -64,6 +64,9 @@ export const TextField = ({
   theme = themes.cosmic,
 }: TextFieldProps) => {
   const styles = createStyles(theme);
+  // Placeholder e ícone acessório: o tom das telas no tema cósmico; nos outros, o papel do próprio tema,
+  // para o contraste ser medido contra o fundo do mesmo tema (ACE-1).
+  const mutedColor = theme === themes.cosmic ? cosmicColors.inactive : theme.color["on-surface-variant"];
   const [focused, setFocused] = useState(false);
   const accessibleLabel = requirement ? `${label}, ${REQUIREMENT_LABEL[requirement]}` : label;
   const hasTrailing = Boolean(trailingIcon && onTrailingPress);
@@ -78,7 +81,7 @@ export const TextField = ({
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor={cosmicColors.inactive}
+      placeholderTextColor={mutedColor}
       multiline={multiline}
       numberOfLines={multiline ? MULTILINE_ROWS : 1}
       textAlignVertical={multiline ? "top" : "center"}
@@ -115,7 +118,7 @@ export const TextField = ({
             onPress={onTrailingPress}
             style={({ pressed }) => [styles.trailingButton, pressed && styles.trailingPressed]}
           >
-            <MaterialSymbol name={trailingIcon} color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+            <MaterialSymbol name={trailingIcon} color={mutedColor} size={theme.navbar.iconSize} />
           </Pressable>
         </View>
       ) : (

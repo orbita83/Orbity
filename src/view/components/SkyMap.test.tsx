@@ -51,6 +51,15 @@ describe("SkyMap", () => {
     expect((parseFloat(region.width) / 100) * canvas.width).toBeGreaterThanOrEqual(48);
   });
 
+  it("Centralizar volta à escala 1 com o céu no centro", async () => {
+    await renderSky(lyra, { layout: { width: 700, height: 200 } });
+    await fireEvent.press(screen.getByRole("button", { name: "Aproximar" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Aproximar" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Centralizar" }));
+    const transform = StyleSheet.flatten(screen.getByTestId("sky-map-canvas").props.style).transform as Record<string, number>[];
+    expect(Object.assign({}, ...transform)).toEqual({ translateX: 0, translateY: 0, scale: 1 });
+  });
+
   it("oferece botões de zoom, centralizar e fechar como alternativa aos gestos", async () => {
     const { onClose } = await renderSky(lyra);
     for (const name of ["Aproximar", "Afastar", "Centralizar"]) {
