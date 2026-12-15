@@ -27,6 +27,10 @@ export const Invalid: Story = {
   name: "Código recusado",
   args: { code: "ASTROS", error: "Código não reconhecido. Confira e tente de novo." },
 };
+export const AlreadyUsed: Story = {
+  name: "Código já usado",
+  args: { code: "ORBITY-ASTROS", error: "Este código já foi usado." },
+};
 export const Active: Story = {
   name: "Visualização ativa",
   args: { statusText: "Todos os astros estão liberados para visualização até 15:40." },

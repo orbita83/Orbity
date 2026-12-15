@@ -79,14 +79,16 @@ export class SqliteCosmosDataSource implements ICosmosDataSource {
     }
   }
 
-  async setPreviewUntil(until: string) {
+  async startPreview(until: string) {
     try {
-      await (
+      // Uma só linha por vida do app: se já existe (mesmo vencida), nada é inserido e o código está gasto.
+      const rows = await (
         await this.provider.get()
-      ).run(
-        "INSERT INTO app_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+      ).all<{ key: string }>(
+        "INSERT OR IGNORE INTO app_state (key, value) VALUES (?, ?) RETURNING key",
         [PREVIEW_KEY, until],
       );
+      return rows.length > 0;
     } catch (error) {
       throw toDataSourceError(error);
     }

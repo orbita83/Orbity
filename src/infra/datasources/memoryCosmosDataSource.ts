@@ -51,7 +51,9 @@ export class MemoryCosmosDataSource implements ICosmosDataSource {
     return this.previewUntil;
   }
 
-  async setPreviewUntil(until: string): Promise<void> {
+  async startPreview(until: string): Promise<boolean> {
+    if (this.previewUntil !== null) return false;
     this.previewUntil = until;
+    return true;
   }
 }

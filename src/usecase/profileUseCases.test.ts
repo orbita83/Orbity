@@ -141,7 +141,7 @@ describe("ProfileUseCases", () => {
     const cosmosWith = (lit: string[], equipped: string): ICosmosDataSource => ({
       load: jest.fn(async () => ({ balance: 0, lit, equipped })),
       getPreviewUntil: jest.fn(async () => null),
-      setPreviewUntil: jest.fn(),
+      startPreview: jest.fn(),
       purchase: jest.fn(),
       equip: jest.fn(),
     });

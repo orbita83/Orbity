@@ -86,13 +86,28 @@ describe("código que libera os astros para visualização", () => {
     expect((await cosmos.load()).equipped).toBe("world-lyra");
   });
 
-  it("aplicar o código de novo recomeça os 40 minutos", async () => {
+  it("só funciona uma vez: nem durante a visualização nem depois que ela acaba", async () => {
     const { cosmos, advance } = setup();
-    await cosmos.redeemCode(COSMOS_PREVIEW_CODE);
+    const first = await cosmos.redeemCode(COSMOS_PREVIEW_CODE);
+
     advance(30);
-    const renewed = await cosmos.redeemCode(COSMOS_PREVIEW_CODE);
-    expect(Date.parse(renewed.previewUntil)).toBe(START + (30 + COSMOS_PREVIEW_MINUTES) * MINUTE);
-    advance(COSMOS_PREVIEW_MINUTES - 1);
-    expect(await cosmos.getPreviewUntil()).toBe(renewed.previewUntil);
+    await expect(cosmos.redeemCode(COSMOS_PREVIEW_CODE)).rejects.toThrow("Este código já foi usado.");
+    // O tempo original não foi estendido.
+    expect(await cosmos.getPreviewUntil()).toBe(first.previewUntil);
+
+    advance(COSMOS_PREVIEW_MINUTES);
+    await expect(cosmos.redeemCode(COSMOS_PREVIEW_CODE)).rejects.toThrow(ValidationError);
+    expect(await cosmos.getPreviewUntil()).toBeNull();
+    expect((await cosmos.load()).lit).toEqual([]);
+  });
+
+  it("dois envios ao mesmo tempo liberam uma única vez", async () => {
+    const { cosmos } = setup();
+    const results = await Promise.allSettled([
+      cosmos.redeemCode(COSMOS_PREVIEW_CODE),
+      cosmos.redeemCode(COSMOS_PREVIEW_CODE),
+    ]);
+    expect(results.filter((item) => item.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((item) => item.status === "rejected")).toHaveLength(1);
   });
 });

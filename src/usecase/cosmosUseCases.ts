@@ -40,7 +40,9 @@ export class CosmosUseCases implements ICosmosUseCases {
       throw new ValidationError("Código não reconhecido. Confira e tente de novo.");
     }
     const previewUntil = new Date(this.nowMs() + COSMOS_PREVIEW_MINUTES * 60_000).toISOString();
-    await this.store.setPreviewUntil(previewUntil);
+    if (!(await this.store.startPreview(previewUntil))) {
+      throw new ValidationError("Este código já foi usado.");
+    }
     return { previewUntil };
   }
 

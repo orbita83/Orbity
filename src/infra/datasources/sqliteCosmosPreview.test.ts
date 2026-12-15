@@ -21,7 +21,9 @@ it("guarda o fim da visualização no banco e a mantém ao recriar a fonte de da
     expect(await reopened.getPreviewUntil()).toBe(previewUntil);
     expect((await reopened.load()).lit.length).toBeGreaterThan(30);
 
-    await cosmos.redeemCode(COSMOS_PREVIEW_CODE);
+    // O código só vale uma vez: nem a mesma instância nem uma nova conseguem aplicá-lo de novo.
+    await expect(cosmos.redeemCode(COSMOS_PREVIEW_CODE)).rejects.toThrow("Este código já foi usado.");
+    await expect(reopened.redeemCode(COSMOS_PREVIEW_CODE)).rejects.toThrow("Este código já foi usado.");
     expect(await new SqliteCosmosDataSource(provider).getPreviewUntil()).toBe(previewUntil);
   } finally {
     executor.close();
