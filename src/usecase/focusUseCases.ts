@@ -65,6 +65,12 @@ function buildCycleNotification(
  * Todo o cálculo de tempo usa `IClockService`, sem depender de timers em memória.
  */
 
+type StartSessionInput = {
+  readonly targetKind: FocusTargetKind;
+  readonly targetId: string;
+  readonly durationMinutes?: number;
+};
+
 export class FocusUseCases implements IFocusUseCases {
   constructor(
     private readonly focusSessions: IFocusSessionDataSource,
@@ -87,6 +93,7 @@ export class FocusUseCases implements IFocusUseCases {
     readonly streakDays: number;
     readonly nowIso: string;
   }> {
+    await this.pendingWrites;
     const nowIso = this.clock.now();
     const today = this.clock.todayLocal();
     const [targets, storedActive, days] = await Promise.all([
@@ -119,11 +126,27 @@ export class FocusUseCases implements IFocusUseCases {
     });
   }
 
-  async startSession(input: {
-    readonly targetKind: FocusTargetKind;
-    readonly targetId: string;
-    readonly durationMinutes?: number;
-  }): Promise<FocusSession> {
+  startSession(input: StartSessionInput): Promise<FocusSession> {
+    return this.trackWrite(this.startSessionNow(input));
+  }
+
+  pauseSession(pausedAt?: string): Promise<FocusSession> {
+    return this.trackWrite(this.pauseSessionNow(pausedAt));
+  }
+
+  resumeSession(): Promise<FocusSession> {
+    return this.trackWrite(this.resumeSessionNow());
+  }
+
+  advanceCycle(): Promise<FocusSession> {
+    return this.trackWrite(this.advanceCycleNow());
+  }
+
+  endSession(): Promise<FocusSession | null> {
+    return this.trackWrite(this.endSessionNow());
+  }
+
+  private async startSessionNow(input: StartSessionInput): Promise<FocusSession> {
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const duration = input.durationMinutes ?? DEFAULT_FOCUS_DURATION;
     if (!isFocusDuration(duration)) {
@@ -168,12 +191,23 @@ export class FocusUseCases implements IFocusUseCases {
     this.sideEffects = this.sideEffects.then(job).catch(() => undefined);
   }
 
+  /**
+   * Gravações da sessão em andamento. Uma leitura espera todas terminarem: ao sair do app, a pausa da tela
+   * do foco e o redesenho dos widgets começam juntos, e o widget mostrava o foco ainda correndo (#282).
+   */
+  private pendingWrites: Promise<void> = Promise.resolve();
+
+  private trackWrite<T>(command: Promise<T>): Promise<T> {
+    this.pendingWrites = Promise.allSettled([this.pendingWrites, command]).then(() => undefined);
+    return command;
+  }
+
   /** Espera os efeitos em fila terminarem (testes e quem precisa da notificação já ajustada). */
   whenSideEffectsSettled(): Promise<void> {
     return this.sideEffects;
   }
 
-  async pauseSession(pausedAt?: string): Promise<FocusSession> {
+  private async pauseSessionNow(pausedAt?: string): Promise<FocusSession> {
     if (pausedAt !== undefined && Number.isNaN(Date.parse(pausedAt))) {
       throw new ValidationError(INVALID_PAUSE_INSTANT_ERROR, "at");
     }
@@ -190,7 +224,7 @@ export class FocusUseCases implements IFocusUseCases {
     return paused;
   }
 
-  async resumeSession(): Promise<FocusSession> {
+  private async resumeSessionNow(): Promise<FocusSession> {
     // O instante do toque vem antes da espera da fila: a tela já marcou esse momento (#398).
     const at = this.clock.now();
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
@@ -204,7 +238,7 @@ export class FocusUseCases implements IFocusUseCases {
     return resumed;
   }
 
-  async advanceCycle(): Promise<FocusSession> {
+  private async advanceCycleNow(): Promise<FocusSession> {
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.requireActiveSession();
     const advanced = advanceFocusSessionPhase(active, this.clock.now());
@@ -213,7 +247,7 @@ export class FocusUseCases implements IFocusUseCases {
     return advanced;
   }
 
-  async endSession(): Promise<FocusSession | null> {
+  private async endSessionNow(): Promise<FocusSession | null> {
     await this.sideEffects; // efeitos do comando anterior antes deste (#398)
     const active = await this.focusSessions.getActive();
     if (!active) {

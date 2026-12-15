@@ -33,10 +33,18 @@ export function useAppLifecycleViewModel(
       });
     };
     refresh();
+    let active = true;
     const subscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "background") refresh();
+      if (nextState !== "background") return;
+      // Numa microtarefa, depois dos outros ouvintes deste evento: a tela do Modo Foco já pediu a pausa da saída
+      // (#433), e a leitura do foco espera essa gravação; sem isso o widget mostrava o foco ainda correndo.
+      // Não usa `setTimeout`: no Android os timers param com o app em segundo plano e o redesenho não acontecia.
+      queueMicrotask(() => {
+        if (active) refresh();
+      });
     });
     return () => {
+      active = false;
       subscription.remove();
     };
   }, [refreshWidgets]);

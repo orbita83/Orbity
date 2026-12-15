@@ -138,6 +138,38 @@ describe("useAppLifecycleViewModel", () => {
     expect(remove).toHaveBeenCalledTimes(2);
   });
 
+  it("issue #282: ao ir para o segundo plano, redesenha depois dos outros ouvintes do mesmo evento", async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove: jest.fn() };
+    });
+    const order: string[] = [];
+    const refreshWidgets = jest.fn(async () => {
+      order.push("widgets");
+    });
+
+    await renderHook(() => useAppLifecycleViewModel(createNotificationUseCases(), refreshWidgets));
+    order.length = 0;
+    // A tela do Modo Foco se inscreve depois da raiz e pausa o foco ao sair (#433).
+    listeners.push((state) => {
+      if (state === "background") order.push("pausa do foco");
+    });
+
+    // Timers parados, como no Android em segundo plano; as microtarefas continuam rodando.
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      await act(async () => {
+        listeners.forEach((listener) => listener("background"));
+        expect(order).toEqual(["pausa do foco"]);
+      });
+      // Sem avançar timers: com o app em segundo plano eles param no Android, e o redesenho não pode depender deles.
+      expect(order).toEqual(["pausa do foco", "widgets"]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("issue #282: uma falha ao redesenhar os widgets não derruba a raiz", async () => {
     const refreshWidgets = jest.fn(async () => {
       throw new Error("launcher indisponível");

@@ -70,6 +70,26 @@ describe("FocusUseCases (issue #217)", () => {
     };
   };
 
+  it("#282: uma leitura feita enquanto a pausa é gravada já vê a sessão pausada (widget ao sair do app)", async () => {
+    const { focusUseCases, tasks } = setup();
+    await tasks.create(createTaskFixture({ id: "t-1", title: "Estudar Álgebra" }));
+    await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1" });
+
+    // A tela do foco pede a pausa e, no mesmo instante, o widget lê o foco, sem esperar a gravação.
+    const pausing = focusUseCases.pauseSession();
+    const snapshot = await focusUseCases.loadSnapshot();
+
+    expect(snapshot.activeSession?.status).toBe("paused");
+    await expect(pausing).resolves.toMatchObject({ status: "paused" });
+  });
+
+  it("#282: um comando que falha não trava as leituras seguintes", async () => {
+    const { focusUseCases } = setup();
+
+    await expect(focusUseCases.pauseSession()).rejects.toBeDefined();
+    await expect(focusUseCases.loadSnapshot()).resolves.toMatchObject({ activeSession: null });
+  });
+
   it("RN-0001 e RF-0019: impede iniciar sem tarefa/rotina ou com duração fora da lista pré-definida", async () => {
     const { focusUseCases, tasks } = setup();
 
