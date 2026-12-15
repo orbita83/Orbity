@@ -84,6 +84,11 @@ export type RoutineOverview = {
   readonly doneToday: boolean;
   /** Próximo retorno da rotina após a data de hoje (issue #210). */
   readonly nextActiveDay?: NextActiveDay;
+  /**
+   * Data local ("aaaa-mm-dd") do "hoje" desta leitura. As ações da ocorrência a recebem de volta para não
+   * gravar no dia seguinte o que a tela mostrava do dia anterior (#505).
+   */
+  readonly occurrenceDate: string;
 };
 
 export type RoutineTaskState = {

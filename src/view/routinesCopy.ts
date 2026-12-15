@@ -155,6 +155,7 @@ export const ROUTINES_COPY = {
   "details.loading": "Carregando a rotina…",
   "details.progress.label": "Tarefas concluídas hoje",
   "details.week.title": "Esta semana",
+  "details.week.today": "Hoje",
   "details.week.dayCompleted": "{day}, concluída",
   "details.week.dayTodayCompleted": "{day}, hoje, concluída",
   "details.week.dayTodayPending": "{day}, hoje, pendente",

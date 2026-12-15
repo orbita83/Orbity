@@ -120,7 +120,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 
 - **Origem:** protótipo "Orbity · Protótipo", página 0.4, artboard "Detalhe da rotina", em 04/12/2026. O restante da tela segue a 1.3 (resumo, contador, setas de reordenar, círculos de concluir, Excluir rotina com confirmação).
 - **Topo:** seta de voltar e o título fixo "Rotina", também ao carregar e no erro, como "Tarefa" no detalhe da tarefa. O nome da rotina fica só no card de resumo, com papel de cabeçalho (#476).
-- **Semana atual (#498):** no card de resumo, a faixa "Esta semana" mostra os 7 dias (segunda a domingo) com o estado de conclusão da rotina. Dia concluído usa preenchimento em `color.action` com ícone `check` em `color.surface` (não depende apenas de cor — `ACE-2`); hoje ainda não concluído usa destaque neutro (`color.focus` e `color.action-subtle`, contorno tracejado); demais dias sem conclusão ficam neutros (`cosmicBorders.sheet`), sem mensagem punitiva nem indicação de "falta" (Princípio 1). Cada dia é acessível com rótulo completo ("Segunda-feira, concluída", "Quarta-feira, hoje, não concluída").
+- **Semana atual (#498):** no card de resumo, a faixa "Esta semana" mostra os 7 dias (segunda a domingo) com o estado de conclusão da rotina. Desde a #567, ela tem o mesmo visual dourado da semana da Tela Inicial, com os dias fixos (sem flutuação), descrito em [visualizacao-sequencia.md](04-componentes/visualizacao-sequencia.md#faixa-esta-semana-do-detalhe-da-rotina-567): todos os círculos têm contorno dourado (`cosmicColors.streakFlame`); os dias da rotina ficam preenchidos de dourado com ✓ (não depende apenas de cor — `ACE-2`); os dias fora da rotina ficam só com o contorno; hoje é marcado pelo rótulo "Hoje". Nenhum dia aparece como "falta" (Princípio 1). Cada dia é acessível com rótulo completo ("Segunda-feira, concluída", "Quarta-feira, hoje, não concluída").
 - **Progresso:** a [barra com luz líquida](04-componentes/barra-progresso.md#barra-com-luz-líquida-progressbar-14), que anda em `motion.progress.fill` quando um passo é concluído ou desmarcado.
 - **Lista de tarefas:** tocar no nome ou na bolinha alterna a marcação da tarefa num único controle acessível (`checkbox`), mantendo a seta de reordenar independente; fora dos dias da rotina, o toque dispara o mesmo aviso (#493).
 - **Rotina de hoje concluída:** o aviso entra com um esmaecer de `motion.duration.medium` e é anunciado sem mover o foco.
@@ -265,8 +265,8 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 ## Resumo dos Fluxos (Excalidraw)
 
 - **F0 (Entrada):** Splash → Onboarding (4 passos) → 1. Tela Inicial.
-- **F1 (Navegação):** 4 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*); visível nos três estágios do painel e oculta durante foco ativo ou seleção múltipla (2.3).
-- **F2 (Foco/Progresso):** Planeta → toque ou swipe para cima (1.1 Foco/Progresso) → expansão (1.2 com Última sessão e Como funciona?); swipe para baixo reduz ou recolhe o painel.
+- **F1 (Navegação):** 4 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*); visível em todas as telas da barra e oculta na sessão de foco, nas telas fora da barra (formulários, detalhes, Configurações) e durante a seleção múltipla (2.3).
+- **F2 (Foco/Progresso):** Início (resumo do dia com o anel e "N de M concluídas") → card do Modo Foco → **Iniciar foco** (ou **Retomar foco**, **Seguir para a pausa**, **Seguir para o próximo foco**) → sessão do Modo Foco → botão com o ícone `stop` ("Encerrar foco" no leitor de tela) e confirmar → a tela da sessão mostra a "Última sessão" → seta de voltar do cabeçalho ("Voltar para Início") leva à Início com o resumo atualizado. "Como funciona?" fica em Configurações (F10). Revisto na #518: o planeta e o painel deslizante saíram da Início na 1.4.
 - **F3 (Conquistas):** Troféu do Início / Configurações → 1.3 Lista → 1.4 Ver Conquista (detalhes e compartilhar).
 - **F4 (Criar Tarefa):** 2. Lista → 2.1 Nova Tarefa → 2.2 Modal Sucesso → Lista atualizada.
 - **F5 (Gestão Tarefa):** Checkbox simples (concluir/desmarcar); abas de filtro por status; tag de categoria no card (sem filtro por categoria); menu "…".
@@ -281,13 +281,13 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 ## Lacunas e Inconsistências Mapeadas
 
 1. **Nome do App:** Oficializado como **Orbity** (Cosmos refere-se apenas ao módulo de recompensas).
-2. **Modo Foco:** O padrão F1/F2 especifica cronômetro regressivo e encerramento no painel; a integração e a persistência das sessões ainda precisam ser entregues nesta branch.
+2. **Modo Foco:** Resolvido. A sessão abre pelo card do Modo Foco da Início (F2), com cronômetro regressivo, pausas e encerramento na própria tela da sessão, e as sessões ficam salvas ([design do Modo Foco](../docs/designs/modo-foco-pomodoro.md)). O encerramento no painel saiu com o painel na 1.4 (#518).
 3. **Tarefas de Rotina vs. Gerais:** Definir se tarefas de rotinas aparecem ou não na aba geral de Tarefas.
 4. **Conquistas na ERS:** Fluxo desenhado precisa ser formalizado como requisito funcional.
 5. **Ajustes de UI:** Corrigir busca da tela 1.3 ("Buscar conquistas") e prever modal de confirmação na exclusão em lote (resolvido na 1.3: telas 2.5 e 3.5). Desde a 1.2, no padrão F1/F2, o progresso é expresso como tarefas e rotinas concluídas sobre o total do dia, por exemplo, "1 / 25".
 6. **Decisões abertas da 1.2:**
    - Tipos de conquista além de dias de sequência. (Se conquistas dão poeira estelar foi resolvido na 1.3: dão, conforme o RF-0017.)
-   - Carrossel de conquistas no painel: giro automático com pausa visível ou rolagem pelo dedo. Até a decisão, use rolagem pelo dedo, que não exige controle de pausa (WCAG 2.2.2).
+   - Carrossel de conquistas no painel: giro automático com pausa visível ou rolagem pelo dedo. (Saiu com o painel na 1.4; as conquistas ficam no atalho do troféu da Início, #518.)
    - Desenho da confirmação de exclusão em lote. (Resolvido na 1.3: "Excluir N tarefas?" na 2.5 e "Excluir N rotinas?" na 3.5.)
    - Desenho da tela de sessão de foco ativa.
    - Glifo de Rotinas: a 1.2 mantém `autorenew`; o alvo do protótipo não foi adotado.

@@ -35,6 +35,7 @@ import { MaterialSymbol, type MaterialSymbolName } from "./components/MaterialSy
 import { PrimaryButton } from "./components/PrimaryButton";
 import { SafeInputArea } from "./components/SafeInputArea";
 import { ScreenHeader } from "./components/ScreenHeader";
+import { Snackbar } from "./components/Snackbar";
 import { SuccessDialog } from "./components/SuccessDialog";
 import { TaskPickerModal } from "./components/TaskPickerModal";
 import { TextButton } from "./components/TextButton";
@@ -191,6 +192,7 @@ const PERIODS: readonly { key: keyof typeof PERIOD_STARTS; label: string; icon: 
 export const NewTaskScreenContent = ({
   fields,
   titleError,
+  titleWarning = false,
   rejectedSubmits,
   formError,
   reminderPermissionNotice,
@@ -553,6 +555,12 @@ export const NewTaskScreenContent = ({
             },
           ]}
         >
+          {titleWarning ? (
+            // Ancorado no topo do rodapé: sobe junto com o teclado e fica à vista ao lado do botão.
+            <View pointerEvents="none" style={[styles.warning, { left: theme.space.md + insets.left, right: theme.space.md + insets.right }]}>
+              <Snackbar icon="error" message={TASKS_COPY["form.name.warning"]} />
+            </View>
+          ) : null}
           <PrimaryButton
             theme={theme}
             label={editing ? TASKS_COPY["form.editSubmit"] : TASKS_COPY["form.submit"]}
@@ -731,6 +739,8 @@ const styles = StyleSheet.create({
     borderTopColor: theme.color["border-subtle"],
     boxShadow: theme.shadow.bar,
   },
+  // `bottom: "100%"` encosta o aviso no topo do rodapé, qualquer que seja a altura dele.
+  warning: { position: "absolute", bottom: "100%", marginBottom: theme.space.sm },
   pressed: { opacity: theme.motion.opacityPressed },
   pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
 });

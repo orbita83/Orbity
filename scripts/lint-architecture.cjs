@@ -24,6 +24,7 @@ const NOTIFICATION_SERVICE = "src/infra/services/expoNotificationService.ts";
 const SOUND_SERVICE = "src/infra/services/expoAudioSoundService.ts";
 const PLANET_THREE_FILES = [
   "src/view/planets/mountPlanetCanvas.ts",
+  "src/view/planets/observatoryBuilder.ts",
   "src/view/planets/planetBuilder.ts",
   "src/view/planets/planetTextures.ts",
 ];
