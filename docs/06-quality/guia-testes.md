@@ -55,6 +55,7 @@ src/
 └── viewmodel/                                # Testes use*ViewModel.test.ts junto dos hooks
 tests/
 ├── fixtures/                                 # Quando necessárias, fixtures compartilhadas
+├── integration/                              # Casos de uso do container com o SQLite real (#548)
 └── pure-logic.test.ts                         # Exemplo sem módulo de produção associado
 ```
 
@@ -238,6 +239,15 @@ Conforme documentado em [`ARCHITECTURE.md`](../../ARCHITECTURE.md), a aplicaçã
 1. **Nível 1 (Unitário Direto no Use Case):** Passar o dublê diretamente ao construtor do Use Case ou a `composeUseCase((clock) => new TimestampUseCase(clock), fakeClockService)`.
 2. **Nível 2 (Composição com Container Overrides):** Utilizar `createContainer(definition, { services: { clock: fakeClockService } })` ou `createAppContainer(...)` para recompor automaticamente os Use Cases integrados.
 3. **Nível 3 (ViewModel Direta):** Passar um dublê do Use Case (`I*UseCase` / `I*UseCases`) diretamente como argumento de `use*ViewModel(stubUseCase)` ou resolver via `resolveUseCase(stubUseCase, defaultContainer.useCases.timestamp)`.
+
+#### Testes de integração com o SQLite (`tests/integration/`)
+
+Os testes de `tests/integration/` usam o nível 2 com os DataSources SQLite do app. `createSqliteApp` (`tests/fixtures/sqliteAppContainer.ts`) monta o `createAppContainer` com `createSqliteDataSources` (o mesmo de `src/di/persistence.ts`) sobre o `node:sqlite`, com todas as migrações, e troca só os serviços do sistema: o relógio (`MutableClock`, que o teste avança), as notificações (`FakeNotificationService`) e a virada do dia (`FakeDayChangeService`).
+
+- **Para que servem:** regras que atravessam domínios, com o SQL real. Ex.: concluir uma tarefa muda o progresso, a sequência, a poeira estelar, as conquistas e o perfil; o tempo do Modo Foco chega ao perfil (#540).
+- **Banco:** `:memory:` por padrão. Para fechar e reabrir, passe `filename` com um arquivo num diretório temporário e chame `close()` antes de apagá-lo.
+- **Migrações:** o teste de `persistencia.test.ts` abre o banco só com as migrações da última versão publicada (`PUBLISHED_SCHEMA_VERSION`), grava dados como ela e reabre com o app atual. Ao publicar uma versão com migração nova, atualize a constante.
+- **O que não entra aqui:** o que a tela mostra fica na #549; regras de um domínio só continuam nos testes do caso de uso.
 
 ---
 
