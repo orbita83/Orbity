@@ -891,6 +891,32 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     expect(move).toHaveBeenCalledTimes(1);
   });
 
+  it("o prazo não apaga o Desfazer que está gravando; numa falha, abre uma janela nova", async () => {
+    jest.useFakeTimers();
+    const { useCases, titles, idOf, result } = await setup();
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+    let fail: (error: Error) => void = () => undefined;
+    jest
+      .spyOn(useCases, "restoreRoutineTask")
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => (fail = reject)));
+
+    await act(async () => jest.advanceTimersByTime(UNDO_WINDOW_MS - 100));
+    await act(async () => result.current[1].undoRemoveTask());
+    await act(async () => jest.advanceTimersByTime(200));
+    expect(result.current[0].removedTaskNotice?.title).toBe("Resolver");
+
+    await act(async () => fail(new DataSourceError()));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(result.current[0].removedTaskNotice?.title).toBe("Resolver");
+    await act(async () => jest.advanceTimersByTime(UNDO_WINDOW_MS - 100));
+    expect(result.current[0].removedTaskNotice).not.toBeNull();
+
+    await act(async () => result.current[1].undoRemoveTask());
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
+    expect(result.current[0].removedTaskNotice).toBeNull();
+  });
+
   it("no protótipo, tira e devolve só na tela", async () => {
     const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
     const [first] = PROTOTYPE_ROUTINE_DETAILS.tasks;

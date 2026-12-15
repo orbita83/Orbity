@@ -240,6 +240,8 @@ export const useRoutineDetailsViewModel = (
   useEffect(() => {
     if (!removedNotice) return;
     const timer = setTimeout(() => {
+      // Com o "Desfazer" já aceito e gravando, o prazo não corre: o fim da gravação decide o aviso.
+      if (restoringTask.current) return;
       setRemovedNotice(null);
       lastRemoval.current = null;
     }, UNDO_WINDOW_MS);
@@ -493,8 +495,13 @@ export const useRoutineDetailsViewModel = (
       true,
     ).then((ok) => {
       restoringTask.current = false;
-      // Só some depois de confirmar: numa falha, o aviso continua e o "Desfazer" pode ser tentado de novo.
-      if (!ok || lastRemoval.current?.item.id !== removal.item.id) return;
+      if (lastRemoval.current?.item.id !== removal.item.id) return;
+      if (!ok) {
+        // Numa falha, o aviso continua com uma janela nova para tentar de novo, mesmo que o prazo tenha acabado.
+        setRemovedNotice((current) => (current?.routineId === removal.routineId ? { ...current, nonce: ++removalCount.current } : current));
+        return;
+      }
+      // Só some depois de confirmar.
       lastRemoval.current = null;
       setRemovedNotice((current) => (current?.routineId === removal.routineId ? null : current));
     });
