@@ -450,6 +450,41 @@ describe("useTasksViewModel", () => {
     expect(result.current[0].reloading).toBe(false);
   });
 
+  it("#531: a nova tentativa que dá certo tira o erro de leitura mesmo com uma recuperação no meio", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    // A conclusão falha e espera a releitura da tarefa.
+    jest.spyOn(useCases, "toggleTaskCompletion").mockRejectedValueOnce(new DataSourceError("falhou"));
+    const realGetTask = useCases.getTask.bind(useCases);
+    let finishGetTask: () => void = () => undefined;
+    jest.spyOn(useCases, "getTask").mockImplementationOnce(
+      (id: string) => new Promise((resolve, reject) => (finishGetTask = () => void realGetTask(id).then(resolve, reject))),
+    );
+    await act(async () => result.current[1].toggleCompleted("t1"));
+    // Uma releitura falha e publica o erro de leitura.
+    const list = jest.spyOn(useCases, "listTasks").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => focusScreen());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+
+    // A nova tentativa começa; a recuperação da conclusão termina no meio e mantém o erro de leitura.
+    let finish: (tasks: Awaited<ReturnType<typeof useCases.listTasks>>) => void = () => undefined;
+    list.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    let retry: Promise<void> = Promise.resolve();
+    await act(async () => {
+      retry = result.current[1].reload();
+    });
+    await act(async () => finishGetTask());
+    expect(result.current[0].errorKey).toBe("error.load");
+
+    await act(async () => {
+      finish([createTaskFixture({ id: "t1", title: "Estudar" })]);
+      await retry;
+    });
+    expect(result.current[0].errorKey).toBeNull();
+  });
+
   it("#531: a releitura ao voltar à aba não anuncia a nova tentativa", async () => {
     const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
     const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);

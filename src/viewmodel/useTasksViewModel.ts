@@ -240,7 +240,10 @@ export const useTasksViewModel = (
         const mapped = loaded.map(toTaskListItem);
         setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
         setCategories(loadedCategories);
-        if (publishedErrorsRef.current === errorsAtStart) setErrorKey(null);
+        setErrorKey((current) =>
+          // A leitura que deu certo resolve o aviso de leitura; um aviso de gravação publicado durante ela fica.
+          current === "error.load" || publishedErrorsRef.current === errorsAtStart ? null : current,
+        );
       }
     } catch (caught) {
       if (!isLatest()) return;
@@ -287,7 +290,10 @@ export const useTasksViewModel = (
           const mapped = loaded.map(toTaskListItem);
           setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
           setCategories(loadedCategories);
-          if (publishedErrorsRef.current === errorsAtStart) setErrorKey(null);
+          setErrorKey((current) =>
+            // A leitura que deu certo resolve o aviso de leitura; um aviso de gravação publicado durante ela fica.
+            current === "error.load" || publishedErrorsRef.current === errorsAtStart ? null : current,
+          );
           setLoading(false);
         }
       },
