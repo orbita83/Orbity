@@ -34,7 +34,7 @@ const meta = {
       description: {
         component:
           "Resumo do dia da Tela Inicial (#380): chama e dias de sequência, anel compacto do progresso e a semana de " +
-          "segunda a domingo em três letras. Hoje tem contorno `color.focus`, fundo `color.action-subtle` e o rótulo \"Hoje\".",
+          "segunda a domingo em três letras. Hoje se distingue pelo rótulo \"Hoje\" em negrito; sem estudo, o círculo tem contorno dourado de 2 dp.",
       },
     },
   },
