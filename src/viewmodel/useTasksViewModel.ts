@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BackHandler } from "react-native";
+import { AppState, BackHandler } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import {
@@ -215,6 +215,8 @@ export const useTasksViewModel = (
   const mountedRef = useRef(true);
   // Versão dos dados na última leitura: voltar à aba sem gravações no meio não relê o banco (#407).
   const lastReadVersionRef = useRef<number | undefined>(undefined);
+  /** A aba está na frente: só ela relê ao voltar do segundo plano (#282). */
+  const focusedRef = useRef(false);
   // Só a leitura mais recente publica a lista: uma antiga não sobrescreve dados mais novos.
   const latestReadRef = useRef(0);
   // Só a nova tentativa mais recente desliga `reloading`.
@@ -633,6 +635,7 @@ export const useTasksViewModel = (
   // Recarrega ao voltar para a aba, para refletir o que mudou em Nova tarefa.
   useFocusEffect(
     useCallback(() => {
+      focusedRef.current = true;
       const version = useCases.dataVersion?.();
       // Sem gravações desde a última leitura, a lista já está em dia (#407).
       if (version === undefined || version !== lastReadVersionRef.current) {
@@ -643,11 +646,28 @@ export const useTasksViewModel = (
       }
       // Ao sair da aba, as concluídas desta visita vão para o grupo "Concluídas".
       return () => {
+        focusedRef.current = false;
         visitRef.current += 1;
         setJustCompletedIds([]);
       };
     }, [loadTasks, useCases]),
   );
+
+  // Uma ação num widget da tela inicial (#282) grava com o app em segundo plano. Ao voltar ao app com a aba
+  // na frente, relê se houve gravação; com outra aba na frente, quem relê é o foco desta aba.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active" || !focusedRef.current) return;
+      // Uma conclusão tocada no widget pode ainda estar gravando: a versão só muda depois dela (#282).
+      void (async () => {
+        await useCases.whenTogglesSettled?.().catch(() => undefined);
+        if (!mountedRef.current || !focusedRef.current) return;
+        const version = useCases.dataVersion?.();
+        if (version === undefined || version !== lastReadVersionRef.current) void reload();
+      })();
+    });
+    return () => subscription.remove();
+  }, [reload, useCases]);
 
   // A barra de abas some durante a seleção múltipla, para dar lugar à barra de ações.
   useLayoutEffect(() => {

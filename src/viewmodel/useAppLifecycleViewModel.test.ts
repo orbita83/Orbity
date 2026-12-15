@@ -115,6 +115,75 @@ describe("useAppLifecycleViewModel", () => {
     expect(appState.remove).toHaveBeenCalledTimes(1);
   });
 
+  it("issue #282: redesenha os widgets ao abrir e quando o app vai para o segundo plano", async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    const remove = jest.fn();
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove };
+    });
+    const refreshWidgets = jest.fn(async () => undefined);
+    const emit = (state: AppStateStatus) => listeners.forEach((listener) => listener(state));
+
+    const { unmount } = await renderHook(() => useAppLifecycleViewModel(createNotificationUseCases(), refreshWidgets));
+    expect(refreshWidgets).toHaveBeenCalledTimes(1);
+
+    await act(async () => emit("active"));
+    expect(refreshWidgets).toHaveBeenCalledTimes(1);
+
+    await act(async () => emit("background"));
+    expect(refreshWidgets).toHaveBeenCalledTimes(2);
+
+    await unmount();
+    expect(remove).toHaveBeenCalledTimes(2);
+  });
+
+  it("issue #282: ao ir para o segundo plano, redesenha depois dos outros ouvintes do mesmo evento", async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove: jest.fn() };
+    });
+    const order: string[] = [];
+    const refreshWidgets = jest.fn(async () => {
+      order.push("widgets");
+    });
+
+    await renderHook(() => useAppLifecycleViewModel(createNotificationUseCases(), refreshWidgets));
+    order.length = 0;
+    // A tela do Modo Foco se inscreve depois da raiz e pausa o foco ao sair (#433).
+    listeners.push((state) => {
+      if (state === "background") order.push("pausa do foco");
+    });
+
+    // Timers parados, como no Android em segundo plano; as microtarefas continuam rodando.
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
+    try {
+      await act(async () => {
+        listeners.forEach((listener) => listener("background"));
+        expect(order).toEqual(["pausa do foco"]);
+      });
+      // Sem avançar timers: com o app em segundo plano eles param no Android, e o redesenho não pode depender deles.
+      expect(order).toEqual(["pausa do foco", "widgets"]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("issue #282: uma falha ao redesenhar os widgets não derruba a raiz", async () => {
+    const refreshWidgets = jest.fn(async () => {
+      throw new Error("launcher indisponível");
+    });
+
+    const { result } = await renderHook(() => useAppLifecycleViewModel(createNotificationUseCases(), refreshWidgets));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(refreshWidgets).toHaveBeenCalledTimes(1);
+    expect(result.current).toEqual([{}, {}]);
+  });
+
   it("issue #293: reagenda como exato o lembrete futuro quando o estudante permite alarmes exatos", async () => {
     const appState = captureAppState();
     const notifications = new FakeNotificationService();

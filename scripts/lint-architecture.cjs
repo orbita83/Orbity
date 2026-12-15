@@ -34,6 +34,7 @@ const PLANET_THREE_FILES = [
   "src/view/planets/solarSystemBuilder.ts",
 ];
 const PLANET_WEBVIEW_FILE = "src/view/planets/planet-scene.tsx";
+const WIDGET_DIRECTORY = "src/view/widgets/";
 const PLANET_WEBGL_TRY_FILES = [
   "src/view/planets/mountPlanetCanvas.ts",
   "src/view/planets/planetWebEntry.ts",
@@ -180,6 +181,10 @@ function checkPackage(layer, file, pkg, node) {
   }
   if (pkg === "expo-audio" && file !== SOUND_SERVICE) {
     return "Restrição do ADR-0006. Só o serviço de som da infraestrutura importa expo-audio.";
+  }
+  if (pkg === "react-native-android-widget") {
+    if (layer === "view" && file.startsWith(WIDGET_DIRECTORY)) return;
+    return "Restrição do ADR-0007. Só os widgets da tela inicial (src/view/widgets/) importam react-native-android-widget.";
   }
   const allowed = {
     app: LAYOUT_PACKAGES,

@@ -6,6 +6,7 @@ import {
   getTaskReminderTriggerAt,
   isTaskCategoryId,
   isTaskReminderId,
+  listUpcomingTasks,
 } from "@/model/entities/task";
 
 describe("Entidade Task", () => {
@@ -115,5 +116,65 @@ describe("Entidade Task", () => {
         ),
       ).toBeNull();
     });
+  });
+});
+
+const NOW = "2026-12-03T14:30:20-03:00";
+
+const task = (id: string, startDate?: string, startTime?: string, extra: Parameters<typeof createTaskFixture>[0] = {}) =>
+  createTaskFixture({ id, startDate, startTime, ...extra });
+
+const ids = (tasks: readonly { id: string }[]) => tasks.map((item) => item.id);
+
+describe("listUpcomingTasks (issue #282)", () => {
+  it("ordena por data e horário, com a de hoje sem horário antes das de amanhã", () => {
+    const tasks = [
+      task("amanha-cedo", "04/12/2026", "07:00"),
+      task("hoje-sem-horario", "03/12/2026"),
+      task("hoje-noite", "03/12/2026", "21:00"),
+      task("hoje-tarde", "03/12/2026", "15:00"),
+      task("semana-que-vem", "10/12/2026", "08:00"),
+    ];
+
+    expect(ids(listUpcomingTasks(tasks, NOW))).toEqual([
+      "hoje-tarde",
+      "hoje-noite",
+      "hoje-sem-horario",
+      "amanha-cedo",
+      "semana-que-vem",
+    ]);
+  });
+
+  it("tira as de horário já passado, inclusive a do minuto atual, e as de dias anteriores", () => {
+    const tasks = [
+      task("passou", "03/12/2026", "09:00"),
+      task("agora", "03/12/2026", "14:30"),
+      task("proximo-minuto", "03/12/2026", "14:31"),
+      task("ontem", "02/12/2026", "23:00"),
+      task("ontem-sem-horario", "02/12/2026"),
+    ];
+
+    expect(ids(listUpcomingTasks(tasks, NOW))).toEqual(["proximo-minuto"]);
+  });
+
+  it("tira as sem data, as concluídas, as de rotina e as de data ou horário inválidos", () => {
+    const tasks = [
+      task("sem-data", undefined, undefined),
+      task("concluida", "04/12/2026", "08:00", { completed: true }),
+      task("de-rotina", "04/12/2026", "08:00", { routineId: "r-1" }),
+      task("data-invalida", "31/02/2026", "08:00"),
+      task("horario-invalido", "04/12/2026", "25:00"),
+      task("valida", "05/12/2026"),
+    ];
+
+    expect(ids(listUpcomingTasks(tasks, NOW))).toEqual(["valida"]);
+  });
+
+  it("mantém a ordem recebida nos empates e devolve vazio sem próximas", () => {
+    const tasks = [task("b", "04/12/2026", "08:00"), task("a", "04/12/2026", "08:00")];
+
+    expect(ids(listUpcomingTasks(tasks, NOW))).toEqual(["b", "a"]);
+    expect(listUpcomingTasks([task("passou", "01/12/2026")], NOW)).toEqual([]);
+    expect(listUpcomingTasks(tasks, "instante inválido")).toEqual([]);
   });
 });

@@ -178,3 +178,32 @@ export function countComebacks(days: readonly LocalDate[], today: LocalDate): nu
   }
   return comebacks;
 }
+
+/** Conquista que o widget destaca (issue #282). */
+export type FeaturedAchievement =
+  | { readonly kind: "unlockedToday"; readonly achievement: AchievementProgress }
+  | { readonly kind: "next"; readonly achievement: AchievementProgress };
+
+/**
+ * Escolhe a conquista do widget: no dia de um desbloqueio, a alcançada hoje (a última da lista);
+ * senão, a bloqueada e não secreta mais perto do alvo, em proporção (empate: ordem do catálogo).
+ * Retorna `null` quando não há o que mostrar.
+ */
+export function selectFeaturedAchievement(
+  progress: readonly AchievementProgress[],
+  today: LocalDate,
+): FeaturedAchievement | null {
+  const unlockedToday = progress.filter((item) => item.unlocked && item.unlockedDate?.equals(today));
+  if (unlockedToday.length > 0) {
+    return { kind: "unlockedToday", achievement: unlockedToday[unlockedToday.length - 1] };
+  }
+
+  let best: AchievementProgress | null = null;
+  for (const item of progress) {
+    if (item.unlocked || item.definition.hidden) continue;
+    if (!best || ratio(item) > ratio(best)) best = item;
+  }
+  return best ? { kind: "next", achievement: best } : null;
+}
+
+const ratio = (item: AchievementProgress): number => item.current / item.definition.target;

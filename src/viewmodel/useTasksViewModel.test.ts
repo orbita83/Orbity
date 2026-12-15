@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
@@ -43,6 +44,25 @@ jest.mock("expo-router", () => ({
   useNavigation: () => mockNavigation,
 }));
 const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
+
+/**
+ * Captura os ouvintes do `AppState` e devolve o original no fim. No preset, `addEventListener` já é um mock:
+ * `spyOn` + `mockRestore` apagaria a implementação padrão para os testes seguintes.
+ */
+const captureAppState = () => {
+  const original = AppState.addEventListener;
+  const listeners = new Set<(state: AppStateStatus) => void>();
+  AppState.addEventListener = ((_: string, listener: (state: AppStateStatus) => void) => {
+    listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
+  }) as unknown as typeof AppState.addEventListener;
+  return {
+    emit: (state: AppStateStatus) => listeners.forEach((listener) => listener(state)),
+    restore: () => {
+      AppState.addEventListener = original;
+    },
+  };
+};
 
 beforeEach(() => {
   mockParams = {};
@@ -771,6 +791,77 @@ describe("useTasksViewModel (navegação)", () => {
       focusScreen();
     });
     expect(useCases.listTasks).toHaveBeenCalledTimes(callsAfterMount + 1);
+  });
+
+  it("#282: ao voltar do segundo plano com a aba na frente, relê se um widget gravou", async () => {
+    const appState = captureAppState();
+    try {
+      let version = 1;
+      const useCases = {
+        listTasks: jest.fn(async () => []),
+        listCategories: jest.fn(async () => []),
+        dataVersion: () => version,
+      } as unknown as ITaskUseCases;
+      const { result } = await renderHook(() => useTasksViewModel(useCases));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+      const reads = (useCases.listTasks as jest.Mock).mock.calls.length;
+
+      // Com a aba fora de foco, quem relê é o foco da aba.
+      version = 2;
+      await act(async () => appState.emit("active"));
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads);
+
+      await act(async () => {
+        focusScreen();
+      });
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads + 1);
+
+      // Sem gravação nova, voltar ao app não relê.
+      await act(async () => appState.emit("active"));
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads + 1);
+
+      // Um widget concluiu uma tarefa com o app em segundo plano.
+      version = 3;
+      await act(async () => appState.emit("background"));
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads + 1);
+      await act(async () => appState.emit("active"));
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads + 2);
+    } finally {
+      appState.restore();
+    }
+  });
+
+  it("#282: ao voltar ao app com uma conclusão do widget ainda gravando, espera a gravação e relê", async () => {
+    const appState = captureAppState();
+    try {
+      let version = 1;
+      let finishToggle: () => void = () => undefined;
+      const useCases = {
+        listTasks: jest.fn(async () => []),
+        listCategories: jest.fn(async () => []),
+        dataVersion: () => version,
+        whenTogglesSettled: jest.fn(() => new Promise<void>((resolve) => (finishToggle = resolve))),
+      } as unknown as ITaskUseCases;
+      const { result } = await renderHook(() => useTasksViewModel(useCases));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+      await act(async () => {
+        focusScreen();
+      });
+      const reads = (useCases.listTasks as jest.Mock).mock.calls.length;
+
+      // O app volta antes de a conclusão do widget gravar: a versão ainda é a da última leitura.
+      await act(async () => appState.emit("active"));
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads);
+
+      // A gravação termina e muda a versão: a aba relê.
+      await act(async () => {
+        version = 2;
+        finishToggle();
+      });
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads + 1);
+    } finally {
+      appState.restore();
+    }
   });
 });
 

@@ -70,6 +70,44 @@ describe("FocusUseCases (issue #217)", () => {
     };
   };
 
+  it("#282: uma leitura feita enquanto a pausa é gravada já vê a sessão pausada (widget ao sair do app)", async () => {
+    const { focusUseCases, tasks } = setup();
+    await tasks.create(createTaskFixture({ id: "t-1", title: "Estudar Álgebra" }));
+    await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1" });
+
+    // A tela do foco pede a pausa e, no mesmo instante, o widget lê o foco, sem esperar a gravação.
+    const pausing = focusUseCases.pauseSession();
+    const snapshot = await focusUseCases.loadSnapshot();
+
+    expect(snapshot.activeSession?.status).toBe("paused");
+    await expect(pausing).resolves.toMatchObject({ status: "paused" });
+  });
+
+  it("#282: um comando que falha não trava as leituras seguintes", async () => {
+    const { focusUseCases } = setup();
+
+    await expect(focusUseCases.pauseSession()).rejects.toBeDefined();
+    await expect(focusUseCases.loadSnapshot()).resolves.toMatchObject({ activeSession: null });
+  });
+
+  it("#433: retomar só a pausa (widget) recusa o foco pausado e retoma a pausa curta", async () => {
+    const { focusUseCases, tasks, setNow } = setup();
+    await tasks.create(createTaskFixture({ id: "t-1", title: "Estudar Álgebra" }));
+    await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1", durationMinutes: 15 });
+    await focusUseCases.pauseSession();
+
+    // Toque antigo em "Retomar" no widget, com o foco pausado: o foco não conta fora da tela.
+    await expect(focusUseCases.resumeSession({ breakOnly: true })).rejects.toBeInstanceOf(ValidationError);
+    expect((await focusUseCases.loadSnapshot()).activeSession).toMatchObject({ phase: "focus", status: "paused" });
+
+    await focusUseCases.resumeSession();
+    setNow("2026-11-25T14:15:00-03:00");
+    await focusUseCases.advanceCycle();
+    await focusUseCases.pauseSession();
+    const resumed = await focusUseCases.resumeSession({ breakOnly: true });
+    expect(resumed).toMatchObject({ phase: "short-break", status: "running" });
+  });
+
   it("RN-0001 e RF-0019: impede iniciar sem tarefa/rotina ou com duração fora da lista pré-definida", async () => {
     const { focusUseCases, tasks } = setup();
 

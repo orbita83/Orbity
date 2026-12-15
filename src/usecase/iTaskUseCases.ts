@@ -24,6 +24,11 @@ export interface ITaskUseCases {
   toggleTaskCompletion(id: string): Promise<Task>;
   /** Espera as conquistas e os lembretes em fila terminarem. Opcional para dublês de teste. */
   whenSideEffectsSettled?(): Promise<void>;
+  /**
+   * Espera as conclusões em andamento gravarem (inclusive as do widget, #282). Não espera os efeitos em fila.
+   * Opcional para dublês de teste.
+   */
+  whenTogglesSettled?(): Promise<void>;
   togglePinTasks(ids: readonly string[]): Promise<Task[]>;
   deleteTasks(ids: readonly string[]): Promise<void>;
   /** Sincroniza os lembretes agendados no sistema com as tarefas avulsas abertas que possuem horário futuro (RF-0021, RN-0011). */

@@ -4,6 +4,8 @@ import {
   emptyAchievementMetrics,
   findNewlyReached,
   localHourOf,
+  selectFeaturedAchievement,
+  type AchievementProgress,
 } from "@/model/entities/achievement";
 import { LocalDate } from "@/model/entities/localDate";
 
@@ -58,5 +60,40 @@ describe("countComebacks", () => {
   it("não conta pausas menores que 7 dias nem dias depois de hoje", () => {
     expect(countComebacks(days("2026-12-01", "2026-12-08"), today)).toBe(0);
     expect(countComebacks(days("2026-12-19", "2026-12-30"), today)).toBe(0);
+  });
+});
+
+describe("selectFeaturedAchievement (issue #282)", () => {
+  const today = LocalDate.parse("2026-12-03");
+  const byId = (id: string) => ACHIEVEMENT_CATALOG.find((definition) => definition.id === id)!;
+  const progress = (id: string, current: number, unlockedDate: string | null = null): AchievementProgress => ({
+    definition: byId(id),
+    current,
+    unlocked: unlockedDate !== null,
+    unlockedDate: unlockedDate ? LocalDate.parse(unlockedDate) : null,
+    collected: 0,
+  });
+
+  it("destaca a alcançada hoje, mesmo secreta", () => {
+    const list = [progress("first-task", 1, "2026-12-01"), progress("night-owl", 1, "2026-12-03"), progress("tasks-10", 9)];
+
+    expect(selectFeaturedAchievement(list, today)).toEqual({ kind: "unlockedToday", achievement: list[1] });
+  });
+
+  it("sem desbloqueio hoje, mostra a bloqueada e visível mais perto do alvo", () => {
+    const list = [
+      progress("first-task", 1, "2026-12-01"),
+      progress("tasks-10", 4),
+      progress("stars-5", 4),
+      progress("marathon", 4),
+    ];
+
+    expect(selectFeaturedAchievement(list, today)).toEqual({ kind: "next", achievement: list[2] });
+  });
+
+  it("no empate fica a primeira do catálogo, e sem nada a mostrar devolve null", () => {
+    const tie = [progress("tasks-10", 0), progress("stars-5", 0)];
+    expect(selectFeaturedAchievement(tie, today)).toEqual({ kind: "next", achievement: tie[0] });
+    expect(selectFeaturedAchievement([progress("first-task", 1, "2026-11-30"), progress("comeback", 0)], today)).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSource";
@@ -52,6 +53,25 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
 }));
 const focusScreen = () => mockFocusCallbacks.forEach((run) => run());
+
+/**
+ * Captura os ouvintes do `AppState` e devolve o original no fim. No preset, `addEventListener` já é um mock:
+ * `spyOn` + `mockRestore` apagaria a implementação padrão para os testes seguintes.
+ */
+const captureAppState = () => {
+  const original = AppState.addEventListener;
+  const listeners = new Set<(state: AppStateStatus) => void>();
+  AppState.addEventListener = ((_: string, listener: (state: AppStateStatus) => void) => {
+    listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
+  }) as unknown as typeof AppState.addEventListener;
+  return {
+    emit: (state: AppStateStatus) => listeners.forEach((listener) => listener(state)),
+    restore: () => {
+      AppState.addEventListener = original;
+    },
+  };
+};
 const blurScreen = () => mockBlurCallbacks.forEach((run) => run());
 
 beforeEach(() => {
@@ -987,6 +1007,38 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     expect(result.current[0].errorKey).toBe("error.load");
     await act(async () => focusScreen());
     expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("#282: ao voltar do segundo plano com a aba na frente, relê se um widget gravou", async () => {
+    const appState = captureAppState();
+    try {
+      const { useCases } = createUseCases();
+      let version = 1;
+      useCases.dataVersion = () => String(version);
+      const list = jest.spyOn(useCases, "listRoutines");
+      const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+      const reads = list.mock.calls.length;
+
+      // Com a aba fora de foco, quem relê é o foco da aba.
+      version = 2;
+      await act(async () => appState.emit("active"));
+      expect(list).toHaveBeenCalledTimes(reads);
+
+      await act(async () => focusScreen());
+      expect(list).toHaveBeenCalledTimes(reads + 1);
+
+      // Sem gravação nova, voltar ao app não relê.
+      await act(async () => appState.emit("active"));
+      expect(list).toHaveBeenCalledTimes(reads + 1);
+
+      // Algo foi gravado com o app em segundo plano.
+      version = 3;
+      await act(async () => appState.emit("active"));
+      expect(list).toHaveBeenCalledTimes(reads + 2);
+    } finally {
+      appState.restore();
+    }
   });
 
   it("o aviso de falha ao salvar sai ao voltar para a aba, mesmo sem gravação nova", async () => {

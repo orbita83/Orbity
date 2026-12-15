@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useNavigation } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BackHandler } from "react-native";
+import { AppState, BackHandler } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import { ROUTINE_ICONS, type NextActiveDay, type RoutineIcon, type RoutineOverview } from "@/model/entities/routine";
@@ -207,6 +207,8 @@ export const useRoutinesViewModel = (
   const latestRequest = useRef(0);
   // Versão dos dados na última leitura: voltar à aba sem gravações no meio não relê o banco (#467).
   const lastReadVersion = useRef<string | undefined>(undefined);
+  /** A aba está na frente: só ela relê ao voltar do segundo plano (#282). */
+  const focusedRef = useRef(false);
   // Muda ao sair da aba ou trocar de filtro: uma falha que responde depois não mexe na nova visita.
   const visit = useRef(0);
   const latestActionByRoutine = useRef<Map<string, number>>(new Map());
@@ -582,12 +584,27 @@ export const useRoutinesViewModel = (
   // a última leitura e no mesmo dia, a lista já está em dia (#467).
   useFocusEffect(
     useCallback(() => {
+      focusedRef.current = true;
       const version = useCases.dataVersion?.();
       if (version === undefined || version !== lastReadVersion.current) void reload();
       // Ao sair da aba, as concluídas desta visita vão para o grupo "Concluídas".
-      return endVisit;
+      return () => {
+        focusedRef.current = false;
+        endVisit();
+      };
     }, [endVisit, reload, useCases]),
   );
+
+  // Uma ação num widget da tela inicial (#282) grava com o app em segundo plano. Ao voltar ao app com a aba
+  // na frente, relê se houve gravação; com outra aba na frente, quem relê é o foco desta aba.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active" || !focusedRef.current) return;
+      const version = useCases.dataVersion?.();
+      if (version === undefined || version !== lastReadVersion.current) void reload();
+    });
+    return () => subscription.remove();
+  }, [reload, useCases]);
 
   // A exclusão confirmada no detalhe chega por `requestRoutineDeletion`: ao ganhar foco, exclui e mostra
   // o aviso com "Desfazer". Com a aba ainda não visitada, a lista não foi lida: o pedido espera a leitura
