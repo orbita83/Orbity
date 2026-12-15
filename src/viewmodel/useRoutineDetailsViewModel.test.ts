@@ -855,6 +855,26 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     expect(result.current[0].completedCount).toBe(0);
   });
 
+  it("enquanto uma tarefa sai, reordenar espera a gravação", async () => {
+    const { useCases, idOf, titles, result } = await setup();
+    let release: () => void = () => undefined;
+    const original = useCases.removeRoutineTask.bind(useCases);
+    jest.spyOn(useCases, "removeRoutineTask").mockImplementationOnce(async (routineId, taskId) => {
+      await new Promise<void>((resolve) => (release = resolve));
+      return original(routineId, taskId);
+    });
+    const move = jest.spyOn(useCases, "moveRoutineTaskUp");
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await act(async () => result.current[1].moveTaskUp(1));
+    expect(move).not.toHaveBeenCalled();
+    await act(async () => release());
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+
+    await act(async () => result.current[1].moveTaskUp(1));
+    await waitFor(() => expect(titles()).toEqual(["Anotar", "Revisar"]));
+    expect(move).toHaveBeenCalledTimes(1);
+  });
+
   it("no protótipo, tira e devolve só na tela", async () => {
     const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
     const [first] = PROTOTYPE_ROUTINE_DETAILS.tasks;

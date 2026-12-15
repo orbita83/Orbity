@@ -177,6 +177,8 @@ export const useRoutineDetailsViewModel = (
   const lastRemoval = useRef<LastRemoval | null>(null);
   // Um "Desfazer" em andamento: toques repetidos não gravam de novo.
   const restoringTask = useRef(false);
+  // Remoções ainda gravando: a posição na tela e a do banco podem divergir até elas terminarem.
+  const removingTasks = useRef(0);
   // Muda a cada "Desmarcar todos": a marcação guardada para o "Desfazer" deixa de valer (R4).
   const uncheckAllCount = useRef(0);
   const removalCount = useRef(0);
@@ -406,6 +408,8 @@ export const useRoutineDetailsViewModel = (
 
   const moveTaskUp = useCallback(
     (index: number) => {
+      // Enquanto uma tarefa sai ou volta, a posição na tela pode não ser a do banco: o toque espera a gravação.
+      if (removingTasks.current > 0 || restoringTask.current) return;
       void act(
         (current) => ({ ...current, tasks: swapUp(current.tasks, index) }),
         (routineKey) => useCases.moveRoutineTaskUp(routineKey, index),
@@ -423,6 +427,7 @@ export const useRoutineDetailsViewModel = (
       const emptied = routine.tasks.length === 1;
       const removal: LastRemoval = { routineId: routine.id, item, index };
       const uncheckAllAtStart = uncheckAllCount.current;
+      removingTasks.current += 1;
       void act(
         (current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) }),
         (routineKey) =>
@@ -434,6 +439,7 @@ export const useRoutineDetailsViewModel = (
         // Uma releitura no meio pode trazer a lista de antes da remoção; ao terminar, a tela relê o banco.
         true,
       ).then((ok) => {
+        removingTasks.current -= 1;
         // Numa falha, a releitura devolve a tarefa à lista e o aviso de erro aparece; não há o que desfazer.
         if (!ok || !mounted.current || (!isPrototypeMode && shownRoutine.current !== removal.routineId)) return;
         lastRemoval.current = uncheckAllCount.current === uncheckAllAtStart ? removal : withoutCheck(removal);
