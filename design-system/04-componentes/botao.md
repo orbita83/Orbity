@@ -26,6 +26,7 @@ Os mesmos papéis desta anatomia se aplicam em qualquer tema, inclusive `themes.
 3. Ícone opcional (prop `icon`): Material Symbols, como `add` em Nova tarefa e `play_arrow` em Iniciar foco, antes do rótulo, separado por `space.sm`, na mesma cor do texto. Enquanto falta o token de tamanho, a implementação usa `navbar.icon-size` (24 dp).
 4. Foco externo: cor `button.focus-color`, espessura `button.focus-width` e afastamento `button.focus-offset`. O espaço é reservado sem foco para evitar deslocamento do conteúdo.
 5. Alvo de toque: mínimo de 48 × 48 dp por meio de `button.min-height` e `button.min-width`. A altura cresce para acomodar texto ampliado.
+6. Tamanho grande (prop `size="large"`): altura mínima `button.min-height` + `space.sm` (56 dp), cantos `radius.lg` e rótulo em `font.card-title`. Só no **Iniciar foco** do preparo do Modo Foco, que fica fixo no rodapé (#557).
 
 No React Native, os números de dimensão representam unidades lógicas independentes de densidade. Não multiplique os tokens pela densidade física da tela.
 

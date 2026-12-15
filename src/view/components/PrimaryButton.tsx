@@ -31,6 +31,8 @@ export type PrimaryButtonProps = {
   shineCalm?: boolean;
   /** Sombra flutuante (`shadow.dock`), para o botão que paira sobre a lista ([ExtendedFab]). */
   elevated?: boolean;
+  /** `large`: 56 dp, `radius.lg` e `font.card-title`, no botão de iniciar o foco (protótipo FocoNova04). */
+  size?: "default" | "large";
 };
 
 export const PrimaryButton = ({
@@ -48,11 +50,12 @@ export const PrimaryButton = ({
   shineDelay = 0,
   shineCalm = false,
   elevated = false,
+  size = "default",
 }: PrimaryButtonProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const reduceMotion = useReduceMotion();
   const visuallyDisabled = disabled || inactive;
-  const styles = createStyles(theme, isFocused, visuallyDisabled);
+  const styles = createStyles(theme, isFocused, visuallyDisabled, size === "large");
 
   return (
     <View style={styles.focusContainer}>
@@ -84,14 +87,12 @@ export const PrimaryButton = ({
   );
 };
 
-const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean) =>
-  StyleSheet.create({
+const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean, large: boolean) => {
+  const radius = large ? theme.radius.lg : theme.button.radius;
+  return StyleSheet.create({
     focusContainer: {
       borderColor: theme.button.focusColor,
-      borderRadius:
-        theme.button.radius +
-        theme.button.focusOffset +
-        theme.button.focusWidth,
+      borderRadius: radius + theme.button.focusOffset + theme.button.focusWidth,
       borderWidth: isFocused ? theme.button.focusWidth : 0,
       padding: isFocused
         ? theme.button.focusOffset
@@ -100,9 +101,9 @@ const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean)
     button: {
       alignItems: "center",
       backgroundColor: disabled ? theme.button.bgDisabled : theme.button.bg,
-      borderRadius: theme.button.radius,
+      borderRadius: radius,
       justifyContent: "center",
-      minHeight: theme.button.minHeight,
+      minHeight: large ? theme.button.minHeight + theme.space.sm : theme.button.minHeight,
       minWidth: theme.button.minWidth,
       paddingHorizontal: theme.space.md,
       paddingVertical: theme.space.sm,
@@ -125,8 +126,9 @@ const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean)
       justifyContent: "center",
     },
     label: {
-      ...theme.font.label,
+      ...(large ? theme.font["card-title"] : theme.font.label),
       color: disabled ? theme.button.labelDisabled : theme.button.label,
       textAlign: "center",
     },
   });
+};
