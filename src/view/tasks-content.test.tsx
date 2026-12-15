@@ -344,6 +344,7 @@ const formProps = (overrides: Partial<NewTaskScreenContentProps> = {}): NewTaskS
     category: undefined,
   },
   titleError: false,
+  rejectedSubmits: 0,
   formError: null,
   activePicker: null,
   dateOptions: sampleDateOptions,

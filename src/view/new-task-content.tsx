@@ -4,6 +4,7 @@ import {
   Easing,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -190,6 +191,7 @@ const PERIODS: readonly { key: keyof typeof PERIOD_STARTS; label: string; icon: 
 export const NewTaskScreenContent = ({
   fields,
   titleError,
+  rejectedSubmits,
   formError,
   reminderPermissionNotice,
   exactReminderPrompt = false,
@@ -234,6 +236,16 @@ export const NewTaskScreenContent = ({
   const [descriptionFocused, setDescriptionFocused] = useState(false);
   // A descrição só recebe o foco quando o estudante toca em "Adicionar descrição" (na edição, não).
   const [focusDescription, setFocusDescription] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const handledRejection = useRef(rejectedSubmits);
+
+  // O botão fica fixo no rodapé: a tela rola até o erro (nome no topo; os demais no fim do formulário).
+  useEffect(() => {
+    if (handledRejection.current === rejectedSubmits) return;
+    handledRejection.current = rejectedSubmits;
+    if (titleError) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    else if (formError) scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
+  }, [formError, reduceMotion, rejectedSubmits, titleError]);
 
   const hueOf = (id: string): CategoryHue | undefined => getCategoryHue(categories?.find((item) => item.id === id)?.icon ?? id);
   const categoryChoices: readonly CategoryChoice[] = [
@@ -331,6 +343,7 @@ export const NewTaskScreenContent = ({
       />
       <SafeInputArea>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={[
             styles.form,
