@@ -57,12 +57,13 @@
             {
               "name": "OrbityFull",
               "label": "Orbity completo",
-              "description": "Próxima tarefa, Modo Foco, sequência, estrelas e conquistas",
+              "description": "Próxima tarefa, Modo Foco, sequência, poeira estelar e conquistas",
               "minWidth": "250dp",
               "minHeight": "250dp",
               "targetCellWidth": 4,
               "targetCellHeight": 4,
               "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/preview-full.png",
               "updatePeriodMillis": 1800000
             },
             {
@@ -74,28 +75,31 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/preview-tasks.png",
               "updatePeriodMillis": 1800000
             },
             {
               "name": "OrbityFocus",
               "label": "Orbity foco",
-              "description": "Modo Foco com o planeta, pausar e retomar",
+              "description": "Modo Foco com o planeta, pausar e abrir a sessão",
               "minWidth": "250dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/preview-focus.png",
               "updatePeriodMillis": 1800000
             },
             {
               "name": "OrbityCosmos",
               "label": "Orbity cosmos",
-              "description": "Planeta, sequência e estrelas",
+              "description": "Planeta, sequência, poeira estelar e constelação",
               "minWidth": "110dp",
               "minHeight": "110dp",
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/preview-cosmos.png",
               "updatePeriodMillis": 1800000
             },
             {
@@ -107,6 +111,7 @@
               "targetCellWidth": 2,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widgets/preview-achievements.png",
               "updatePeriodMillis": 1800000
             }
           ]
