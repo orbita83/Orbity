@@ -64,6 +64,14 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 - **R12 — Adicionar tarefa no detalhe (RF-0009, issue #504):** "Adicionar tarefas" abre um campo no próprio detalhe, com ou sem tarefas na rotina e em qualquer dia. `addRoutineTask(routineId, title)` grava a tarefa no fim, desmarcada, sem mudar a ocorrência do dia nem a sequência. O campo continua aberto para a próxima; nome vazio não é gravado, e numa falha o texto fica. "Fechar" e o voltar do Android fecham o campo; reaberto durante uma gravação, ele não perde o texto novo. Se outra leitura terminar durante a gravação, a lista é relida depois da confirmação.
 - **R13 — Dias concluídos da semana atual no detalhe (issue #498):** o card de resumo do Detalhe da Rotina exibe a faixa "Esta semana" (segunda a domingo contendo `today`), calculada no domínio por `buildRoutineWeek(routine, completedDates, today)` a partir de `routine_occurrences` consultadas por `listCompletedDates(routineId, from, to)`. Os dias da rotina exibem preenchimento dourado (`cosmicColors.streakFlame`) com ícone `check` (`ACE-2`); a conclusão de cada dia fica no rótulo acessível; os dias fora da rotina ficam só com o contorno dourado, sem indicação punitiva de "falta" (Princípio 1), e hoje é marcado pelo rótulo "Hoje". Desde a #567, a faixa reaproveita o visual da semana da Tela Inicial (`WeekDayDot`), com os dias fixos. Ao concluir ou desmarcar hoje no detalhe, o dia atual é atualizado otimisticamente.
 
+- **R14 — Tirar uma tarefa no detalhe (RF-0009, issue #584):** cada tarefa do detalhe tem um ✕ próprio ("Remover {nome}", quadrado de 32 dp com o contorno de controle, dentro de um alvo de 48 dp), em qualquer dia e com a rotina concluída ou não. `removeRoutineTask(routineId, taskId)` apaga só aquela tarefa, com as marcações dela, como a edição (R11): as outras mantêm a ordem e a marcação de hoje, e a ocorrência do dia e a sequência não mudam. O progresso do dia é recontado com as que ficaram; se todas elas estão marcadas, aparece a sugestão de concluir (R3), sem concluir sozinho. O caso de uso devolve o detalhe e o que o "Desfazer" precisa (`RemovedRoutineTask`: a tarefa, a posição e o dia em que estava marcada).
+  - **Desfazer:** o aviso "Tarefa “…” removida." com **Desfazer** fica `UNDO_WINDOW_MS` (8 s) na tela. `restoreRoutineTask(removed)` devolve a mesma tarefa à mesma posição e, se ainda for o mesmo dia e a rotina for de hoje, a marcação de hoje; no dia seguinte, ela volta desmarcada (R2). Um segundo "Desfazer" não duplica a tarefa.
+  - **Última tarefa:** a rotina continua, como uma rotina criada sem tarefas. O aviso diz "A rotina ficou sem tarefas; dá para adicionar outras quando quiser.", com **Desfazer**, e a tela mostra o estado vazio com **Adicionar tarefas** (R12). Nada de excluir a rotina junto nem de mensagem de perda.
+  - **Falha ao gravar:** a releitura devolve a tarefa à lista, o aviso de erro de salvamento aparece e não há "Desfazer". Se a exclusão foi gravada, mas a leitura seguinte falhou, o caso de uso devolve a tarefa antes de repassar a falha.
+  - **Desfazer seguro:** a tarefa e a marcação de hoje voltam na mesma transação (`RoutineTaskChanges.checks`). O aviso só some depois de confirmar; numa falha, ele continua para outra tentativa, e toques repetidos gravam uma vez só. Depois de "Desmarcar todos" (R4), o "Desfazer" devolve a tarefa desmarcada.
+  - **Concorrência:** se uma releitura (foco ou virada do dia) terminar durante a remoção ou o "Desfazer", a tela relê a rotina quando a gravação termina, como em R12. As gravações do detalhe (remover, desfazer, mover, marcar, concluir e desmarcar todos) entram numa fila na ViewModel: cada caso de uso, com as leituras e a gravação, termina antes do próximo, e o resultado é o da sequência dos toques. "Desmarcar todos" só tira a marcação guardada para o "Desfazer" depois de gravar. Com o "Desfazer" aceito e gravando, o prazo do aviso não corre; numa falha, o aviso volta com uma janela nova. Se a tarefa saiu e nem a devolução automática gravou, o caso de uso rejeita com `RoutineTaskRemovalError`, que leva o retrato da tarefa, e a tela mostra o erro junto com o "Desfazer".
+  - No formulário de edição (R11), o ✕ de cada passo ganhou o mesmo visual de controle: ícone de 20 dp em `color.on-surface`, quadrado de 32 dp com contorno `color.border-control` e fundo `color.action-subtle`, dentro de um alvo de 48 dp.
+
 ### Ainda em aberto
 
 - **Q1 (resolvida na issue #159):** os ícones de rotina usam os mesmos ids das categorias de tarefa, mais "general". Os rótulos continuam separados (R8).
@@ -89,6 +97,9 @@ No detalhe, o estudante toca em "Excluir rotina" e confirma. A lista mostra "Rot
 ### CUJ 6: Editar a rotina
 No detalhe, o estudante toca em "Editar", troca o nome, remove uma tarefa e adiciona outra, e toca em "Salvar alterações". Aparece "Rotina atualizada!", e "Ver rotina" mostra o detalhe já atualizado. Se a rotina estava concluída hoje, continua concluída, e a tarefa nova aparece desmarcada.
 
+### CUJ 7: Tirar uma tarefa errada
+No detalhe, o estudante vê que "Resolvr lista" foi criada errada e toca no ✕ dela. Só ela sai da lista; as outras continuam na mesma ordem e com as marcações de hoje. Aparece "Tarefa “Resolvr lista” removida." com "Desfazer". Se era a última tarefa, a rotina continua, agora com "Nenhuma tarefa nesta rotina" e o atalho "Adicionar tarefas".
+
 ## Technical Plan (Architecture)
 
 ### 1. Domínio (`src/model/`)
@@ -106,7 +117,7 @@ No detalhe, o estudante toca em "Editar", troca o nome, remove uma tarefa e adic
 ### 2. Casos de uso (`src/usecase/`)
 - `IRoutineUseCases` e `RoutineUseCases`, que dependem de `IRoutineDataSource`, `ITaskDataSource`, `IDailyActivityDataSource` e `IClockService`:
   - `listRoutines` e `getRoutine` (devolve `null` se não existir);
-  - `createRoutine`, `updateRoutine` (R11), `setPinned` (#497), `addRoutineTask` (R12), `deleteRoutine` e `restoreRoutine`;
+  - `createRoutine`, `updateRoutine` (R11), `setPinned` (#497), `addRoutineTask` (R12), `removeRoutineTask` e `restoreRoutineTask` (R14), `deleteRoutine` e `restoreRoutine`;
   - `completeOccurrence`, `reopenOccurrence`, `toggleRoutineTask` e `moveRoutineTaskUp`.
 - `routineInputValidation.ts`: `validateCreateRoutineInput` e `validateUpdateRoutineInput`, com as mesmas regras. Saíram da entidade na issue #159 (`ARCHITECTURE.md`, §5).
 - `TaskUseCases.listTasks` passa a devolver só as tarefas avulsas.

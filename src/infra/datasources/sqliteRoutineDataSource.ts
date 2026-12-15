@@ -124,6 +124,13 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
           },
         );
       }
+      // A marcação de uma tarefa devolvida entra junto: o "Desfazer" nunca fica pela metade (#584).
+      for (const check of changes.checks ?? []) {
+        statements.push({
+          sql: "INSERT OR IGNORE INTO routine_task_checks (routine_id, task_id, local_date) VALUES (?, ?, ?)",
+          params: [routine.id, check.taskId, check.date.toString()],
+        });
+      }
       await executor.runInTransaction(statements);
     } catch (error) {
       throw toDataSourceError(error);

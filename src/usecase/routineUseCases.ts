@@ -2,9 +2,11 @@ import { FOCUS_CYCLE_NOTIFICATION_ID } from "@/model/entities/focusSession";
 import type { LocalDate } from "@/model/entities/localDate";
 import {
   type CreateRoutineInput,
+  type RemovedRoutineTask,
   type Routine,
   type RoutineDetails,
   type RoutineOverview,
+  type RoutineTaskRemoval,
   type UpdateRoutineInput,
   DEFAULT_ROUTINE_ICON,
   buildRoutineWeek,
@@ -15,7 +17,7 @@ import {
 import { createDefaultCategories, isDefaultCategoryId, type Category } from "@/model/entities/category";
 import { createStreakStar } from "@/model/entities/star";
 import type { Task } from "@/model/entities/task";
-import { DayChangedError, ValidationError } from "@/model/errors";
+import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
@@ -273,6 +275,66 @@ export class RoutineUseCases implements IRoutineUseCases {
       deletedIds: [],
     });
     return this.loadDetails(updated, this.clock.todayLocal());
+  }
+
+  async removeRoutineTask(routineId: string, taskId: string): Promise<RoutineTaskRemoval> {
+    const routine = await this.requireRoutine(routineId);
+    const today = this.clock.todayLocal();
+    const tasks = await this.taskDataSource.listByRoutine(routineId);
+    const index = tasks.findIndex((task) => task.id === taskId);
+    if (index < 0) {
+      throw new ValidationError(TASK_NOT_FOUND);
+    }
+    const checked = (await this.routineDataSource.listTaskChecks(routineId, today)).includes(taskId);
+    const now = this.clock.now();
+    const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    const removed: RemovedRoutineTask = Object.freeze({
+      routineId,
+      task: tasks[index],
+      index,
+      ...(checked ? { checkedOn: today.toString() } : {}),
+    });
+    // Sai com as marcações dela, como na edição (R11); a ocorrência do dia e a sequência ficam como estão.
+    await this.routineDataSource.update(updated, { created: [], updated: [], deletedIds: [taskId] });
+    try {
+      return { details: await this.loadDetails(updated, today), removed };
+    } catch (error) {
+      // Sem a releitura, a tela não receberia o "Desfazer": a tarefa volta, e a falha aparece com ela na lista.
+      // Se nem a devolução gravar, o retrato vai no erro, e a tela ainda oferece "Desfazer".
+      const restored = await this.restoreRoutineTask(removed).then(
+        () => true,
+        () => false,
+      );
+      throw restored ? error : new RoutineTaskRemovalError(removed);
+    }
+  }
+
+  async restoreRoutineTask(removed: RemovedRoutineTask): Promise<RoutineDetails> {
+    const routine = await this.requireRoutine(removed.routineId);
+    const today = this.clock.todayLocal();
+    const tasks = await this.taskDataSource.listByRoutine(routine.id);
+    // Um segundo toque em "Desfazer" não duplica a tarefa.
+    if (tasks.some((task) => task.id === removed.task.id)) {
+      return this.loadDetails(routine, today);
+    }
+    const now = this.clock.now();
+    const index = Math.min(Math.max(removed.index, 0), tasks.length);
+    const reordered = [...tasks.slice(0, index), removed.task, ...tasks.slice(index)];
+    const shifted = reordered
+      .map((task, position) => ({ task, position }))
+      .filter(({ task, position }) => task.id !== removed.task.id && task.position !== position)
+      .map(({ task, position }) => Object.freeze({ ...task, position, updatedAt: now }));
+    const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    // A marcação só volta no mesmo dia: no dia seguinte, tudo começa desmarcado (R2). Ela entra na mesma
+    // transação da tarefa, para o "Desfazer" não ficar pela metade.
+    const restoreCheck = removed.checkedOn === today.toString() && isRoutineActiveOn(routine, today);
+    await this.routineDataSource.update(updated, {
+      created: [Object.freeze({ ...removed.task, routineId: routine.id, position: index })],
+      updated: shifted,
+      deletedIds: [],
+      ...(restoreCheck ? { checks: [{ taskId: removed.task.id, date: today }] } : {}),
+    });
+    return this.loadDetails(updated, today);
   }
 
   async moveRoutineTaskUp(routineId: string, index: number): Promise<RoutineDetails> {

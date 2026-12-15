@@ -43,7 +43,7 @@ A proposta nasce de uma convicção simples: **organização deve acolher, não 
 | 🎯 | **Foco e clareza cognitiva** | Uma tela inicial com o essencial: sua sequência, o progresso do dia e o atalho para o Modo Foco. |
 | 🌌 | **Acolhimento visual** | Identidade cósmica em roxo e azul, com fundo espacial escuro aplicado a todas as telas. |
 | 🧭 | **Autonomia do estudante** | Você define categorias, dias da rotina e o próprio ritmo. O app sugere, nunca impõe. |
-| ♿ | **Acessibilidade nativa** | Contraste mínimo de 4,5:1, alvos de toque de 48 × 48 dp, leitores de tela e respeito à redução de movimento. |
+| ♿ | **Acessibilidade nativa** | Contraste mínimo de 4,5:1, alvos de toque de 48 × 48 dp, leitores de tela, fonte ampliada, retrato e paisagem e respeito à redução de movimento. |
 | 💜 | **Zero mecânicas punitivas** | Nada de mensagens de culpa ou perda de progresso como castigo. A trajetória é sempre valorizada. |
 
 > [!NOTE]
@@ -61,16 +61,16 @@ A proposta nasce de uma convicção simples: **organização deve acolher, não 
 Sequência com a semana, atalhos de **Poeira estelar** e **Conquistas**, anel de progresso, card do **Modo Foco** e a lista **Para hoje**, para concluir tarefas e rotinas sem sair da tela.
 
 #### ✅ Tarefas
-Filtros *Todos / Pendentes / Concluídas*, criação com data, hora e categoria, **seleção múltipla** para fixar ou excluir em lote e confirmação antes de ações destrutivas.
+Busca, filtros *Todos / Pendentes / Concluídas*, criação com data, hora, categoria e **lembrete no horário**, **seleção múltipla** para fixar ou excluir em lote e confirmação antes de ações destrutivas.
 
 #### 🔁 Rotinas
-Rotinas com ícone, dias da semana e tarefas próprias. Detalhe com progresso do dia, conclusão item a item e **Desfazer** após excluir.
+Rotinas com ícone, dias da semana e tarefas próprias, com busca. Detalhe com progresso do dia, conclusão item a item, **remoção de uma tarefa** pelo ✕ dela e **Desfazer** após excluir ou remover.
 
 </td>
 <td width="50%" valign="top">
 
 #### ⏱️ Modo Foco
-Ciclos de 5 a 30 minutos ligados a uma tarefa ou rotina, com pausas curta e longa. Fica bloqueado com uma orientação enquanto não houver o que vincular.
+Ciclos de 5, 10, 15, 20, 25, 30 ou 45 minutos ligados a uma tarefa ou rotina, com pausas curta e longa e a **poeira estelar** do bloco à vista antes de começar. O fim da pausa com o app fechado chega por notificação. Fica bloqueado com uma orientação enquanto não houver o que vincular.
 
 #### 🔥 Sequência (streak)
 Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém a sequência.
@@ -83,6 +83,12 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 
 #### 🏷️ Categorias
 Seis categorias iniciais e as que você criar, com nome e ícone próprios, para organizar tarefas e rotinas.
+
+#### 🚀 Onboarding
+Apresentação de 4 passos no primeiro uso, com **demonstrações animadas e interativas** e **Pular** em qualquer momento. Para rever, abra **Configurações → Como funciona?**.
+
+#### 🧩 Widgets (Android)
+Cinco widgets para a tela inicial do aparelho: **Completo** (4×4), **Tarefas**, **Foco**, **Cosmos** e **Conquistas**. Pelo widget você conclui ou reabre a próxima tarefa e pausa ou retoma o foco, sem abrir o app ([ADR-0007](./docs/05-architecture/decisions/ADR-0007.md)).
 
 </td>
 </tr>
@@ -100,6 +106,9 @@ Seis categorias iniciais e as que você criar, com nome e ícone próprios, para
 | Conquistas | ✅ | ✅ | ✅ |
 | Categorias | ✅ | ✅ | ✅ |
 | Configurações (perfil, atalhos e privacidade) | ✅ | ✅ | ✅ |
+| Onboarding (apresentação inicial) | ✅ | ✅ | ✅ |
+| Lembretes de tarefa (notificação e alarme exato) | ✅ | ✅ | ✅ |
+| Widgets da tela inicial (Android) | ✅ | ✅ | ✅ |
 
 <sub>✅ implementado</sub>
 
@@ -119,11 +128,14 @@ Seis categorias iniciais e as que você criar, com nome e ícone próprios, para
 | **Plataforma e rotas** | Expo SDK · Expo Router | `~58.1.2` · `~58.0.35` |
 | **Linguagem** | TypeScript (`"strict": true`) | `~6.0.3` |
 | **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.7.1` · `~3.3.0` · `15.16.0` |
+| **Gráficos e planetas 3D** | Skia · three.js · WebView | `2.14.0` · `0.187.0` · `14.0.1` |
+| **Widgets (Android)** | `react-native-android-widget` (config plugin em `app.json`) | `0.26.0` |
+| **Lembretes e som** | `expo-notifications` · `expo-audio` · módulo nativo `exact-alarm` (alarme exato no Android) | `~58.1.11` · `~58.0.12` · `modules/exact-alarm` |
 | **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `58.0.18` · Node.js 24 |
 | **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.6` |
 | **Testes** | Jest · `jest-expo` · Testing Library | `~30.5.2` · `~58.0.16` · `^14.1.0` |
 | **Qualidade** | ESLint · Husky · lint-staged · Commitlint | `^9` · `^9.1.7` · `^16.4.0` · `^21.2.3` |
-| **Build e distribuição** | EAS CLI (fixado em `devDependencies`) | `27.11.0` |
+| **Build e distribuição** | EAS CLI (executado por `npx eas-cli@27.11.0`, sem instalar no projeto) | `27.11.0` |
 
 ---
 
@@ -184,6 +196,7 @@ npm run storybook:dev  # Catálogo de componentes em http://localhost:6006
 | `npm run test:watch` | `jest --watch` | Jest em modo interativo. |
 | `npm run storybook:dev` | `storybook dev -p 6006` | Storybook na porta 6006. |
 | `npm run build-storybook` | `storybook build` | Build estático em `storybook-static/`. |
+| `npm run test:storybook` | `node scripts/smoke-storybook.mjs` | Teste de fumaça das stories (roda no CI, depois do build do Storybook). |
 | `npm run build:planet-scene` | `node scripts/build-planet-bundle.mjs` | Regenera `src/view/planets/planetSceneHtml.ts` (cena 3D dos planetas) depois de alterar `src/view/planets/`. |
 | `npm run build:planet-posters` | `node scripts/render-planet-posters.mjs` | Regenera os pôsteres PNG dos planetas em `assets/cosmos/` (precisa de Chrome; `CHROME_BIN` sobrepõe). |
 
@@ -231,6 +244,7 @@ src/
 - **Erros tipados:** a Infra converte falhas técnicas em subclasses de `DomainError`; só a ViewModel usa `try/catch` e decide com `instanceof`. A View apenas lê `error` e `loading`.
 - **Persistência isolada:** só `src/infra/database/expoSqlExecutor.ts` importa o `expo-sqlite` ([ADR-0001](./docs/05-architecture/decisions/ADR-0001.md)). Os testes usam um executor sobre o `node:sqlite`, embutido no Node.js.
 - **Testabilidade em três níveis:** as ViewModels recebem um `I*UseCases` opcional, o que permite substituir dependências no Use Case, no container ou na ViewModel.
+- **Widgets isolados:** só `src/view/widgets/` importa `react-native-android-widget`; a ViewModel do widget usa o `container` e os mesmos casos de uso do app ([ADR-0007](./docs/05-architecture/decisions/ADR-0007.md)).
 - **Alias:** `@/*` aponta para `src/*` e `@/assets/*` para `assets/*`.
 
 </details>
@@ -276,8 +290,9 @@ npm run lint                     # 1. ESLint
 npm run lint:architecture        # 2. Limites entre as camadas da arquitetura
 npm run typecheck                # 3. Rotas tipadas do Expo Router + tipos TypeScript (modo estrito)
 npm run build-storybook          # 4. Build do Storybook (uma story quebrada falha o CI)
-npm test                         # 5. Jest + Testing Library
-node tests/ods-theme.test.cjs    # 6. Contratos de tema e contraste do ODS
+npm run test:storybook           # 5. Teste de fumaça das stories (depois do build)
+npm test                         # 6. Jest + Testing Library
+node tests/ods-theme.test.cjs    # 7. Contratos de tema e contraste do ODS
 node scripts/verify-local-hooks.mjs  # Ao alterar .husky/, scripts/ ou commitlint.config.cjs
 ```
 
@@ -290,13 +305,15 @@ node scripts/verify-local-hooks.mjs  # Ao alterar .husky/, scripts/ ou commitlin
 > [!TIP]
 > Em máquinas lentas, testes de tela podem estourar o tempo limite na suíte completa. Rode o arquivo isolado (`npx jest caminho/do/arquivo.test.tsx`) ou use `npx jest --maxWorkers=2` antes de concluir que há defeito.
 
+Além dos testes por camada, `tests/integration/` traz testes de persistência e das telas montadas com o container real do app.
+
 O guia completo, com organização por camada, *test doubles* e *fixtures*, está em [`docs/06-quality/guia-testes.md`](./docs/06-quality/guia-testes.md).
 
 ---
 
 ## 📦 Build e distribuição Android
 
-Os builds usam o **EAS** com o CLI fixado no projeto. Identificador do app: `io.github.orbita83.orbity`.
+Os builds usam o **EAS** com o CLI na versão `27.11.0`, chamado por `npx`. Identificador do app: `io.github.orbita83.orbity`.
 
 | Perfil | Artefato | Uso |
 | :--- | :--- | :--- |

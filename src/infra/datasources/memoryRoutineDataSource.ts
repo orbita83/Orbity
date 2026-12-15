@@ -59,6 +59,9 @@ export class MemoryRoutineDataSource implements IRoutineDataSource {
         this.checks.delete(entryKey);
       }
     }
+    for (const check of changes.checks ?? []) {
+      this.checks.set(key(check.taskId, check.date.toString()), routine.id);
+    }
   }
 
   async setPinned(id: string, pinned: boolean, updatedAt: string): Promise<void> {

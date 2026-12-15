@@ -1,3 +1,5 @@
+import type { RemovedRoutineTask } from "@/model/entities/routine";
+
 /**
  * Erros puros de domínio (ARCHITECTURE.md §5). O tipo da falha é a própria subclasse:
  * a ViewModel separa erros previstos de inesperados com `instanceof DomainError` e
@@ -38,6 +40,17 @@ export class DataSourceError extends DomainError {
   constructor(message: string = "Falha ao acessar o armazenamento local.") {
     super(message);
     this.name = "DataSourceError";
+  }
+}
+
+/**
+ * A tarefa saiu da rotina, mas a leitura seguinte e a devolução automática falharam (#584). Leva o retrato da
+ * tarefa, para a ViewModel ainda oferecer "Desfazer". Admite nova tentativa, como `DataSourceError`.
+ */
+export class RoutineTaskRemovalError extends DataSourceError {
+  constructor(readonly removed: RemovedRoutineTask) {
+    super("A tarefa saiu da rotina, mas não foi possível confirmar a gravação.");
+    this.name = "RoutineTaskRemovalError";
   }
 }
 
