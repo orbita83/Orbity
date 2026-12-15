@@ -6,7 +6,7 @@ import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import type { RoutineDetails } from "@/model/entities/routine";
-import { ValidationError } from "@/model/errors";
+import { DayChangedError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 
@@ -69,8 +69,34 @@ describe("RoutineUseCases", () => {
           weekday: 2,
           daysAhead: 1,
         },
+        occurrenceDate: MONDAY,
       },
     ]);
+  });
+
+  it("#505: as ações levam o dia da tela; depois da virada, nada é gravado e a ação rejeita com DayChangedError", async () => {
+    const { useCases, setDay } = setup(MONDAY);
+    const routine = await useCases.createRoutine({ title: "Matemática", days: [0, 1, 2, 3, 4, 5, 6], tasks: ["Revisar"] });
+    const [monday] = await useCases.listRoutines();
+    expect(monday.occurrenceDate).toBe(MONDAY);
+    await useCases.completeOccurrence(routine.id, monday.occurrenceDate);
+
+    // A tela ainda mostra segunda, mas já é terça.
+    setDay(TUESDAY);
+    await expect(useCases.reopenOccurrence(routine.id, MONDAY)).rejects.toBeInstanceOf(DayChangedError);
+    await expect(useCases.completeOccurrence(routine.id, MONDAY)).rejects.toBeInstanceOf(DayChangedError);
+    const taskId = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+    await expect(useCases.toggleRoutineTask(routine.id, taskId, MONDAY)).rejects.toBeInstanceOf(DayChangedError);
+
+    // Terça continua aberta e sem marcação; segunda continua concluída.
+    const tuesday = (await useCases.getRoutine(routine.id))!;
+    expect(tuesday).toMatchObject({ occurrenceDate: TUESDAY, doneToday: false, completedTaskCount: 0 });
+    setDay(MONDAY);
+    expect((await useCases.getRoutine(routine.id))!.doneToday).toBe(true);
+
+    // Com o dia certo, a ação grava normalmente.
+    setDay(TUESDAY);
+    expect((await useCases.completeOccurrence(routine.id, TUESDAY)).doneToday).toBe(true);
   });
 
   it("#492: listRoutines calcula completedTaskCount nas rotinas ativas hoje e mantém 0 fora do dia", async () => {

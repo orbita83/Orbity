@@ -6,7 +6,7 @@ import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSo
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError, ValidationError } from "@/model/errors";
+import { DataSourceError, DayChangedError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_ROUTINE_DETAILS } from "@/view/__fixtures__/routines.fixture";
@@ -359,6 +359,24 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
     await waitFor(() => expect(result.current[0].inactiveNotice).not.toBeNull());
     expect(result.current[0].inactiveNotice?.nextActiveDay?.weekday).toBe(1);
     expect(result.current[0].errorKey).toBeNull();
+  });
+
+  it("#505: marcar uma tarefa depois da virada, antes da releitura, não grava no dia novo e mostra o estado de hoje", async () => {
+    const { useCases, setDay } = createUseCases("2026-11-16"); // segunda
+    await useCases.createRoutine({ title: "Matemática", days: [0, 1, 2, 3, 4, 5, 6], tasks: ["Revisar"] });
+    const { result } = await renderHook(() => useRoutineDetailsViewModel("id-1", useCases));
+    await waitFor(() => expect(result.current[0].routine).not.toBeNull());
+    const toggle = jest.spyOn(useCases, "toggleRoutineTask");
+
+    setDay("2026-11-17");
+    await act(async () => result.current[1].toggleTask("id-2"));
+    expect(toggle).toHaveBeenCalledWith("id-1", "id-2", "2026-11-16");
+    await expect(toggle.mock.results[0].value).rejects.toBeInstanceOf(DayChangedError);
+    await waitFor(() => expect(result.current[0].routine?.occurrenceDate).toBe("2026-11-17"));
+    expect(result.current[0].routine?.tasks[0].done).toBe(false);
+    expect(result.current[0].errorKey).toBeNull();
+    expect(result.current[0].inactiveNotice).toBeNull();
+    expect((await useCases.getRoutine("id-1"))!.completedTaskCount).toBe(0);
   });
 
   it("issue #344: ValidationError com rotina ainda ativa (tarefa não encontrada) mantém error.save sem aviso de dia inativo", async () => {

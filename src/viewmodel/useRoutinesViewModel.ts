@@ -4,7 +4,7 @@ import { BackHandler } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import { ROUTINE_ICONS, type NextActiveDay, type RoutineIcon, type RoutineOverview } from "@/model/entities/routine";
-import { ValidationError } from "@/model/errors";
+import { DayChangedError, ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 
 export { ROUTINE_ICONS, type RoutineIcon };
@@ -46,6 +46,8 @@ export type RoutineListItem = {
   pinned: boolean;
   /** Próximo dia em que a rotina volta (issue #210). */
   nextActiveDay?: NextActiveDay;
+  /** Dia ("aaaa-mm-dd") da ocorrência mostrada; concluir e reabrir valem para ele (#505). */
+  occurrenceDate?: string;
 };
 
 export type DeletedRoutinesNotice = { count: number; title?: string };
@@ -142,6 +144,7 @@ const toListItem = ({
   activeToday,
   doneToday,
   nextActiveDay,
+  occurrenceDate,
 }: RoutineOverview): RoutineListItem => ({
   id: routine.id,
   title: routine.title,
@@ -153,6 +156,7 @@ const toListItem = ({
   doneToday,
   pinned: routine.pinned,
   ...(nextActiveDay ? { nextActiveDay } : {}),
+  occurrenceDate,
 });
 
 /** Fixadas primeiro dentro de cada grupo, preservando a ordem relativa de cada parte (#497). */
@@ -312,6 +316,16 @@ export const useRoutinesViewModel = (
         },
         (error: unknown) => {
           if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
+          // O dia virou antes da releitura: nada foi gravado. A lista mostra o estado de hoje, sem aviso de falha;
+          // se a rotina não é do novo dia, avisa quando ela volta, como na recusa por dia inativo (#505, #344).
+          if (error instanceof DayChangedError) {
+            return loadRoutines().then((reloaded) => {
+              if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
+              reconcile?.(reloaded);
+              const updated = reloaded?.find((routine) => routine.id === targetRoutineId);
+              if (checkInactiveOnValidationError && updated && !updated.activeToday) showInactiveNotice(updated);
+            });
+          }
           if (error instanceof ValidationError && targetRoutineId && checkInactiveOnValidationError) {
             return loadRoutines().then((reloaded) => {
               if (!mounted.current || !isCurrentRoutineAction(targetRoutineId, actionId)) return;
@@ -413,7 +427,10 @@ export const useRoutinesViewModel = (
       if (isPrototypeMode) return;
       const startedIn = visit.current;
       runAction(
-        () => (target.doneToday ? useCases.reopenOccurrence(id) : useCases.completeOccurrence(id)),
+        () =>
+          target.doneToday
+            ? useCases.reopenOccurrence(id, target.occurrenceDate)
+            : useCases.completeOccurrence(id, target.occurrenceDate),
         id,
         true,
         (reloaded) => {
