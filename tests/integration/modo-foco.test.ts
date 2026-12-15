@@ -1,3 +1,4 @@
+import { FOCUS_CYCLE_NOTIFICATION_ID } from "@/model/entities/focusSession";
 import { createSqliteApp, type SqliteApp } from "../fixtures/sqliteAppContainer";
 
 // Integração (#548): Modo Foco com o SQLite real, do início ao encerramento.
@@ -60,11 +61,16 @@ describe("integração com SQLite: Modo Foco", () => {
     const task = await tasks.createTask({ title: "Lista de Física" });
     await focus.startSession({ targetKind: "standalone-task", targetId: task.id, durationMinutes: 25 });
     await focus.whenSideEffectsSettled?.();
-    expect((await sqlite.notifications.listScheduled()).length).toBe(1);
+    const cycleNotices = async () =>
+      (await sqlite.notifications.listScheduled()).filter((notice) => notice.id === FOCUS_CYCLE_NOTIFICATION_ID);
+    expect(await cycleNotices()).toHaveLength(1);
 
     await tasks.deleteTasks([task.id]);
     await tasks.whenSideEffectsSettled?.();
 
+    // A exclusão em si encerra e cancela: confere antes de `loadSnapshot`, que também repara sessões órfãs.
+    expect(await sqlite.app.dataSources.focusSessions.getActive()).toBeNull();
+    expect(await cycleNotices()).toEqual([]);
     expect((await focus.loadSnapshot()).activeSession).toBeNull();
     expect((await home.loadHome()).focus.activeSession).toBeNull();
     expect(await sqlite.notifications.listScheduled()).toEqual([]);
