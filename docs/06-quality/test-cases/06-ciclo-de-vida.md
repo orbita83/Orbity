@@ -17,7 +17,7 @@ Origem: [ADR-0003](../../05-architecture/decisions/ADR-0003.md) (raiz do app), [
   1. Comece a preencher Nova tarefa, vá para outro app e volte.
   2. Conclua uma rotina e, logo em seguida, vá para outro app e volte.
   3. Durante um **ciclo de foco** em andamento (não em pausa curta ou longa), vá para outro app, espere 2 minutos e volte.
-- **Resultado esperado:** nenhum dado salvo some e nada aparece gravado pela metade. A rotina concluída continua concluída. No passo 3, o ciclo de foco volta **pausado**, com o mesmo tempo restante de quando você saiu, sem contar os 2 minutos (#433; CT-0014); caso o sistema encerre o processo antes de salvar a pausa, a sessão continua em execução e o tempo é recalculado por `cycleEndsAt` (design do Modo Foco, "Bloqueio manual"). Nas pausas curta e longa, a contagem continua em segundo plano (CT-0017). Anote se o formulário perdeu o que estava preenchido.
+- **Resultado esperado:** nenhum dado salvo some e nada aparece gravado pela metade. A rotina concluída continua concluída. No passo 3, o ciclo de foco volta **pausado**, com o mesmo tempo restante de quando você saiu, sem contar os 2 minutos (#433; CT-0014); caso o sistema encerre o processo antes de salvar a pausa, a sessão continua em execução e o tempo é recalculado por `cycleEndsAt` (design do Modo Foco, "Bloqueio manual"): se ainda restava tempo, ela volta contando o que sobrou depois dos 2 minutos; se o ciclo terminou fora do app, ela mostra o ciclo concluído, e a notificação de fim do ciclo aparece no horário dele. Anote qual dos casos ocorreu. Nas pausas curta e longa, a contagem continua em segundo plano (CT-0017). Anote se o formulário perdeu o que estava preenchido.
 
 ## CT-0027 — Virada do dia com o app aberto
 
