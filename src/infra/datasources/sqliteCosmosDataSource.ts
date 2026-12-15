@@ -9,6 +9,9 @@ const balance = `(SELECT COUNT(*) FROM stars)
     * ((focus_duration_minutes + 9) / 10)), 0) FROM focus_sessions)
   - (SELECT COALESCE(SUM(net_cost), 0) FROM cosmos_purchases)`;
 
+// Chave de `app_state` com o fim da visualização liberada por código (ISO-8601).
+const PREVIEW_KEY = "cosmos_preview_until";
+
 export class SqliteCosmosDataSource implements ICosmosDataSource {
   constructor(private readonly provider: DatabaseProvider) {}
 
@@ -61,6 +64,31 @@ export class SqliteCosmosDataSource implements ICosmosDataSource {
       await (
         await this.provider.get()
       ).run("UPDATE cosmos_settings SET equipped = ?", [worldId]);
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
+  async getPreviewUntil() {
+    try {
+      const db = await this.provider.get();
+      const rows = await db.all<{ value: string }>("SELECT value FROM app_state WHERE key = ?", [PREVIEW_KEY]);
+      return rows[0]?.value ?? null;
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
+  async startPreview(until: string) {
+    try {
+      // Uma só linha por vida do app: se já existe (mesmo vencida), nada é inserido e o código está gasto.
+      const rows = await (
+        await this.provider.get()
+      ).all<{ key: string }>(
+        "INSERT OR IGNORE INTO app_state (key, value) VALUES (?, ?) RETURNING key",
+        [PREVIEW_KEY, until],
+      );
+      return rows.length > 0;
     } catch (error) {
       throw toDataSourceError(error);
     }

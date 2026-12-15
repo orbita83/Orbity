@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ACHIEVEMENT_CATALOG } from "../model/entities/achievement";
 import { buildStreakWeek } from "../model/entities/streak";
 import { LocalDate } from "../model/entities/localDate";
 import type { HomeSummary } from "../model/entities/homeSummary";
@@ -44,7 +45,13 @@ const baseArgs: HomeScreenContentProps = {
   name: "Ana",
   balance: 0,
   constellation: { name: "Lyra", lit: 0, total: 5, planetName: "Aurora" },
-  achievements: { unlocked: 0, total: 20, next: null },
+  // Com conquistas por alcançar, a próxima meta aparece (sem "Todas alcançadas" ao lado de 0/N).
+  achievements: {
+    unlocked: 0,
+    total: ACHIEVEMENT_CATALOG.length,
+    next: { definition: ACHIEVEMENT_CATALOG[0], current: 0, unlocked: false, unlockedDate: null, collected: 0 },
+    pendingStars: 0,
+  },
   todayItems: [],
   reduceMotion: false,
   onRetry: noop,
@@ -54,12 +61,36 @@ const baseArgs: HomeScreenContentProps = {
   onOpenCosmos: noop,
   onOpenTasks: noop,
   onToggleTodayItem: noop,
+  onOpenTodayItem: noop,
 };
 
 const meta = {
   title: "Telas/Início",
   component: HomeScreenContent,
   args: baseArgs,
+  argTypes: {
+    name: { control: "text" },
+    balance: { control: "number" },
+    reduceMotion: { control: "boolean" },
+    starCelebration: { control: "number" },
+    paused: { control: "boolean" },
+    toggleFailed: { control: "boolean" },
+    status: { control: false },
+    error: { control: false },
+    summary: { control: false },
+    constellation: { control: false },
+    achievements: { control: false },
+    todayItems: { control: false },
+    onRetry: { control: false },
+    onStartFocus: { control: false },
+    onOpenSettings: { control: false },
+    onOpenAchievements: { control: false },
+    onOpenCosmos: { control: false },
+    onOpenTasks: { control: false },
+    onToggleTodayItem: { control: false },
+    onOpenTodayItem: { control: false },
+    onRetryToggle: { control: false },
+  },
   parameters: { cosmicHome: true, layout: "fullscreen" },
   decorators: [
     (Story) => (
@@ -85,6 +116,20 @@ export const ComSequencia: Story = {
     todayItems,
   },
 };
+export const MoedasAResgatar: Story = {
+  name: "Conquistas · moedas a resgatar",
+  args: {
+    summary: summaryWith(4, 1, 5),
+    balance: 4,
+    achievements: {
+      unlocked: 3,
+      total: ACHIEVEMENT_CATALOG.length,
+      next: { definition: ACHIEVEMENT_CATALOG[1], current: 9, unlocked: false, unlockedDate: null, collected: 0 },
+      pendingStars: 1,
+    },
+    todayItems,
+  },
+};
 export const ProgressoCompleto: Story = {
   name: "Progresso · 100% (5/5)",
   args: { summary: summaryWith(4, 5, 5), balance: 15, todayItems: todayItems.map((item) => ({ ...item, done: true })) },
@@ -98,6 +143,24 @@ export const EstrelaDoDia: Story = {
     todayItems,
     starCelebration: 1,
   },
+};
+const withActiveFocus = (cycleCompleted: boolean): HomeSummary => {
+  const base = summaryWith(4, 1, 5);
+  return {
+    ...base,
+    focus: {
+      ...base.focus,
+      activeSession: { id: "f1", targetTitle: "Revisar SOLID", phase: "focus", status: "running", cycleCompleted },
+    },
+  };
+};
+export const FocoAtivo: Story = {
+  name: "Foco · sessão ativa",
+  args: { summary: withActiveFocus(false), todayItems },
+};
+export const FocoCicloConcluido: Story = {
+  name: "Foco · ciclo concluído",
+  args: { summary: withActiveFocus(true), todayItems },
 };
 export const MovimentoReduzido: Story = {
   name: "Movimento reduzido",

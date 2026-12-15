@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NewRoutineActions, NewRoutineState } from "../viewmodel/useNewRoutineViewModel";
 import { ROUTINE_ICONS } from "../viewmodel/useRoutinesViewModel";
@@ -29,7 +29,7 @@ import {
   weekdayLetter,
   weekdayLong,
 } from "./routinesCopy";
-import { cosmicBorders, cosmicColors, themes } from "./theme/tokens";
+import { cosmicColors, themes } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
@@ -42,10 +42,10 @@ const STEP_MARK = SMALL_ICON;
 const ADD_BUTTON = theme.space.lg;
 
 export type NewRoutineScreenContentProps = NewRoutineState &
-  Omit<NewRoutineActions, "handleLeave"> & {
-    /** Sai sem salvar: volta para a lista (criação) ou para o detalhe (edição). */
+  Omit<NewRoutineActions, "handleLeave" | "handleFinish"> & {
+    /** Sai do formulário, sem salvar ou pelo ✕ do aviso de sucesso: volta para a tela de origem. */
     onBack: () => void;
-    /** Fecha o "Rotina criada!"/"Rotina atualizada!" e volta (05-padroes.md, F7, passo 4). */
+    /** Botão do aviso de sucesso: "Ver minhas rotinas" ou "Ver rotina" (05-padroes.md, F7, passo 4). */
     onFinish: () => void;
   };
 
@@ -65,6 +65,7 @@ export const NewRoutineScreenContent = ({
   draft,
   nameError,
   daysError,
+  rejectedSubmits,
   formError,
   submitting,
   created,
@@ -81,6 +82,7 @@ export const NewRoutineScreenContent = ({
   setDraft,
   addTask,
   addSuggestedTask,
+  renameTask,
   removeTask,
   submit,
   requestLeave,
@@ -93,6 +95,60 @@ export const NewRoutineScreenContent = ({
   const reduceMotion = useReduceMotion();
   const [descriptionFocused, setDescriptionFocused] = useState(false);
   const [focusDescription, setFocusDescription] = useState(false);
+  const [editingStepIndex, setEditingStepIndex] = useState<number | null>(null);
+  const [editingStepText, setEditingStepText] = useState("");
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const daysY = useRef(0);
+  const handledRejection = useRef(rejectedSubmits);
+
+  // O botão fica fixo no rodapé: sem rolar, o erro no topo passa despercebido. Só um envio recusado rola a
+  // tela; corrigir um campo enquanto digita não mexe nela.
+  useEffect(() => {
+    if (handledRejection.current === rejectedSubmits) return;
+    handledRejection.current = rejectedSubmits;
+    if (nameError) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    else if (daysError) scrollRef.current?.scrollTo({ y: daysY.current, animated: !reduceMotion });
+  }, [daysError, nameError, reduceMotion, rejectedSubmits]);
+
+  const startEditingStep = (index: number, currentTitle: string) => {
+    setEditingStepIndex(index);
+    setEditingStepText(currentTitle);
+  };
+
+  const commitEditingStep = () => {
+    if (editingStepIndex === null) return;
+    const trimmed = editingStepText.trim();
+    if (trimmed !== "") {
+      renameTask(editingStepIndex, trimmed);
+    }
+    setEditingStepIndex(null);
+    setEditingStepText("");
+  };
+
+  const handleRemoveStep = (index: number) => {
+    if (editingStepIndex === index) {
+      setEditingStepIndex(null);
+      setEditingStepText("");
+    } else if (editingStepIndex !== null && index < editingStepIndex) {
+      setEditingStepIndex(editingStepIndex - 1);
+    }
+    removeTask(index);
+  };
+
+  const handleSubmit = () => {
+    if (editingStepIndex !== null) {
+      const pending = { index: editingStepIndex, title: editingStepText };
+      const trimmed = editingStepText.trim();
+      if (trimmed !== "") {
+        renameTask(editingStepIndex, trimmed);
+      }
+      setEditingStepIndex(null);
+      setEditingStepText("");
+      submit(pending);
+      return;
+    }
+    submit();
+  };
 
   const iconOptions: readonly string[] =
     categories && categories.length > 0 ? ["general", ...categories.map((category) => category.id)] : ROUTINE_ICONS;
@@ -115,8 +171,7 @@ export const NewRoutineScreenContent = ({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={editing ? ROUTINES_COPY["form.editTitle"] : ROUTINES_COPY["form.title"]}
-        variant="close"
-        subtle
+        variant="back"
         backLabel={editing ? ROUTINES_COPY["form.editBack"] : ROUTINES_COPY["form.back"]}
         onBack={leave}
         insetLeft={insets.left}
@@ -124,6 +179,7 @@ export const NewRoutineScreenContent = ({
       />
       <SafeInputArea>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={[
             styles.form,
@@ -155,71 +211,73 @@ export const NewRoutineScreenContent = ({
                 />
               </View>
 
-              <FormCard style={styles.cardTight}>
-                <View style={styles.cardHeader}>
-                  <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
-                    {ROUTINES_COPY["form.when"]}
-                  </Text>
-                  {daysError ? (
-                    <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.daysError}>
-                      <MaterialSymbol name="error" filled color={theme.color.error} size={SMALL_ICON} />
-                      <Text allowFontScaling style={styles.daysErrorText}>
-                        {ROUTINES_COPY["form.days.error"]}
-                      </Text>
-                    </View>
-                  ) : (
-                    <Text
-                      accessibilityLiveRegion="polite"
-                      allowFontScaling
-                      style={[styles.summary, days.length > 0 && styles.summaryActive]}
-                    >
-                      {formatFormDays(days)}
+              <View onLayout={(event) => { daysY.current = event.nativeEvent.layout.y; }}>
+                <FormCard style={styles.cardTight}>
+                  <View style={styles.cardHeader}>
+                    <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                      {ROUTINES_COPY["form.when"]}
                     </Text>
-                  )}
-                </View>
-                <View style={styles.week}>
-                  {WEEK.map((day) => {
-                    const on = days.includes(day);
-                    return (
-                      <Pressable
-                        key={day}
-                        accessibilityRole="checkbox"
-                        accessibilityLabel={weekdayLong(day)}
-                        accessibilityState={{ checked: on }}
-                        onPress={() => toggleDay(day)}
-                        style={({ pressed }) => [styles.dayCell, ...pressedStyles(pressed)]}
+                    {daysError ? (
+                      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.daysError}>
+                        <MaterialSymbol name="error" filled color={theme.color.error} size={SMALL_ICON} />
+                        <Text allowFontScaling style={styles.daysErrorText}>
+                          {ROUTINES_COPY["form.days.error"]}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        allowFontScaling
+                        style={[styles.summary, days.length > 0 && styles.summaryActive]}
                       >
-                        <View style={[styles.dayCircle, on && styles.dayCircleOn]}>
-                          <Text allowFontScaling style={[styles.dayLetter, on && styles.dayLetterOn]}>
-                            {weekdayLetter(day)}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <View style={styles.chips}>
-                  {DAY_PRESETS.map((preset) => {
-                    const on = sameDays(days, preset.days);
-                    return (
-                      <Pressable
-                        key={preset.key}
-                        accessibilityRole="button"
-                        accessibilityLabel={preset.label}
-                        accessibilityState={{ selected: on }}
-                        onPress={() => setDays(preset.days)}
-                        style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
-                      >
-                        <View style={[styles.chip, on && styles.chipOn]}>
-                          <Text allowFontScaling style={styles.chipLabel}>
-                            {preset.label}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </FormCard>
+                        {formatFormDays(days)}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={styles.week}>
+                    {WEEK.map((day) => {
+                      const on = days.includes(day);
+                      return (
+                        <Pressable
+                          key={day}
+                          accessibilityRole="checkbox"
+                          accessibilityLabel={weekdayLong(day)}
+                          accessibilityState={{ checked: on }}
+                          onPress={() => toggleDay(day)}
+                          style={({ pressed }) => [styles.dayCell, ...pressedStyles(pressed)]}
+                        >
+                          <View style={[styles.dayCircle, on && styles.dayCircleOn]}>
+                            <Text allowFontScaling style={[styles.dayLetter, on && styles.dayLetterOn]}>
+                              {weekdayLetter(day)}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <View style={styles.chips}>
+                    {DAY_PRESETS.map((preset) => {
+                      const on = sameDays(days, preset.days);
+                      return (
+                        <Pressable
+                          key={preset.key}
+                          accessibilityRole="button"
+                          accessibilityLabel={preset.label}
+                          accessibilityState={{ selected: on }}
+                          onPress={() => setDays(preset.days)}
+                          style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
+                        >
+                          <View style={[styles.chip, on && styles.chipOn]}>
+                            <Text allowFontScaling style={styles.chipLabel}>
+                              {preset.label}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </FormCard>
+              </View>
 
               <FormCard style={styles.stepsCard}>
                 <View style={[styles.cardHeader, styles.stepsHeader]}>
@@ -233,18 +291,49 @@ export const NewRoutineScreenContent = ({
                   ) : null}
                 </View>
                 {tasks.map((title, index) => (
-                  <EnterTransition key={`${title}-${index}`} style={styles.step}>
+                  <EnterTransition key={index} style={styles.step}>
                     <View style={styles.stepMark} />
-                    <Text allowFontScaling style={styles.stepTitle}>
-                      {title}
-                    </Text>
+                    {editingStepIndex === index ? (
+                      <View style={styles.stepEditField}>
+                        <Text allowFontScaling style={styles.stepEditLabel}>
+                          {ROUTINES_COPY["form.steps.editInput"]}
+                        </Text>
+                        <TextInput
+                          accessibilityLabel={ROUTINES_COPY["form.steps.editInput"]}
+                          allowFontScaling
+                          autoFocus
+                          value={editingStepText}
+                          onChangeText={setEditingStepText}
+                          onSubmitEditing={commitEditingStep}
+                          onBlur={commitEditingStep}
+                          returnKeyType="done"
+                          selectionColor={cosmicColors.focus}
+                          cursorColor={cosmicColors.focus}
+                          style={styles.stepEditInput}
+                        />
+                      </View>
+                    ) : (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={formatRoutinesCopy("form.steps.edit", { name: title })}
+                        onPress={() => startEditingStep(index, title)}
+                        style={({ pressed }) => [styles.stepEditButton, ...pressedStyles(pressed)]}
+                      >
+                        <Text allowFontScaling style={styles.stepTitle}>
+                          {title}
+                        </Text>
+                        <MaterialSymbol name="edit" color={cosmicColors.inactive} size={theme.space.md} />
+                      </Pressable>
+                    )}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={formatRoutinesCopy("task.remove", { name: title })}
-                      onPress={() => removeTask(index)}
+                      onPress={() => handleRemoveStep(index)}
                       style={({ pressed }) => [styles.stepRemove, ...pressedStyles(pressed)]}
                     >
-                      <MaterialSymbol name="close" color={cosmicColors.inactive} size={SMALL_ICON} />
+                      <View style={styles.stepRemoveBox}>
+                        <MaterialSymbol name="close" color={theme.color["on-surface"]} size={SMALL_ICON} />
+                      </View>
                     </Pressable>
                   </EnterTransition>
                 ))}
@@ -298,22 +387,27 @@ export const NewRoutineScreenContent = ({
 
               {descriptionOpen ? (
                 <EnterTransition>
-                  <TextInput
-                    accessibilityLabel={ROUTINES_COPY["form.description"]}
-                    value={description}
-                    onChangeText={setDescription}
-                    placeholder={ROUTINES_COPY["form.description.placeholder"]}
-                    placeholderTextColor={cosmicColors.inactive}
-                    selectionColor={cosmicColors.focus}
-                    cursorColor={cosmicColors.focus}
-                    autoFocus={focusDescription}
-                    onFocus={() => setDescriptionFocused(true)}
-                    onBlur={() => setDescriptionFocused(false)}
-                    multiline
-                    textAlignVertical="top"
-                    allowFontScaling
-                    style={[styles.description, descriptionFocused && styles.descriptionFocused]}
-                  />
+                  <View style={styles.descriptionGroup}>
+                    <Text allowFontScaling style={styles.descriptionLabel}>
+                      {ROUTINES_COPY["form.description"]}
+                    </Text>
+                    <TextInput
+                      accessibilityLabel={ROUTINES_COPY["form.description"]}
+                      value={description}
+                      onChangeText={setDescription}
+                      placeholder={ROUTINES_COPY["form.description.placeholder"]}
+                      placeholderTextColor={cosmicColors.inactive}
+                      selectionColor={cosmicColors.focus}
+                      cursorColor={cosmicColors.focus}
+                      autoFocus={focusDescription}
+                      onFocus={() => setDescriptionFocused(true)}
+                      onBlur={() => setDescriptionFocused(false)}
+                      multiline
+                      textAlignVertical="top"
+                      allowFontScaling
+                      style={[styles.description, descriptionFocused && styles.descriptionFocused]}
+                    />
+                  </View>
                 </EnterTransition>
               ) : (
                 <TextButton
@@ -351,7 +445,7 @@ export const NewRoutineScreenContent = ({
           <PrimaryButton
             theme={theme}
             label={editing ? ROUTINES_COPY["form.editSubmit"] : ROUTINES_COPY["form.submit"]}
-            onPress={submit}
+            onPress={handleSubmit}
             disabled={submitting || loading}
             shineCalm
           />
@@ -367,7 +461,8 @@ export const NewRoutineScreenContent = ({
             <IconTile icon={currentIcon.symbol} hue={currentIcon.hue} size="xl" />
           </EnterTransition>
         }
-        onClose={onFinish}
+        onClose={onBack}
+        onAction={onFinish}
       />
       {/* Variante Descarte do Modal (1.4): sem ícone e sem ✕; "Continuar editando" e o voltar fecham. */}
       <ConfirmDialog
@@ -427,7 +522,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.sm + theme.primitive["space-4"],
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   chipOn: { borderColor: theme.color.action, backgroundColor: theme.color["action-subtle"] },
   chipLabel: { ...theme.font.label, color: theme.color["on-surface"] },
@@ -444,14 +539,48 @@ const styles = StyleSheet.create({
     borderWidth: theme.focus.ringWidth,
     borderColor: theme.color["border-control"],
   },
+  stepEditButton: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    borderRadius: theme.radius.md,
+  },
+  stepEditField: { flex: 1, minWidth: 0, gap: theme.primitive["space-4"] },
+  stepEditLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
+  stepEditInput: {
+    ...theme.font.body,
+    minWidth: 0,
+    minHeight: theme.target.minSize,
+    paddingHorizontal: theme.space.sm,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicColors.focus,
+    backgroundColor: theme.color["surface-variant"],
+    color: theme.color["on-surface"],
+  },
   stepTitle: { ...theme.font.body, color: theme.color["on-surface"], flex: 1, minWidth: 0 },
+  // Alvo de 48 dp com um quadrado de 32 dp e o contorno de controle (#284), como o ✕ das tarefas no detalhe (#584).
+  // A margem negativa mantém o quadrado alinhado à borda do card, sem perder a área de toque.
   stepRemove: {
     width: theme.target.minSize,
     height: theme.target.minSize,
-    marginRight: -(theme.space.sm + theme.primitive["space-4"]),
+    marginRight: -theme.space.sm,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radius.md,
+  },
+  stepRemoveBox: {
+    width: theme.primitive["space-32"],
+    height: theme.primitive["space-32"],
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-control"],
+    backgroundColor: theme.color["action-subtle"],
   },
   // "+" de 24 dp com área de 48 dp: a margem negativa mantém o círculo no lugar do desenho.
   addTarget: {
@@ -471,6 +600,8 @@ const styles = StyleSheet.create({
   },
   addInput: { ...theme.font.body, flex: 1, minWidth: 0, minHeight: theme.target.minSize, padding: 0, color: theme.color["on-surface"] },
   addDescription: { alignSelf: "flex-start", marginLeft: -theme.space.sm },
+  descriptionGroup: { gap: theme.space.sm },
+  descriptionLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   description: {
     ...theme.font.body,
     minHeight: theme.size.dialogIcon,
@@ -478,7 +609,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.color["surface-variant"],
     color: theme.color["on-surface"],
   },

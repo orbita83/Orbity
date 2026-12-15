@@ -9,13 +9,13 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 
 <br>
 
-[![React Native](https://img.shields.io/badge/React_Native-0.86-7C3AED?style=for-the-badge&logo=react&logoColor=white)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo_SDK-57-4F46E5?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
+[![React Native](https://img.shields.io/badge/React_Native-0.88-7C3AED?style=for-the-badge&logo=react&logoColor=white)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo_SDK-58-4F46E5?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-2563EB?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Android](https://img.shields.io/badge/Android-alvo_principal-9333EA?style=for-the-badge&logo=android&logoColor=white)](#-build-e-distribuição-android)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/orbita83/Orbity/ci.yml?branch=development&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/orbita83/Orbity/actions/workflows/ci.yml)
-[![Versão](https://img.shields.io/badge/versão-0.2.0-A855F7?style=flat-square)](./CONTRIBUTING.md#4-processo-de-publicação-e-governança-de-releases)
+[![Versão](https://img.shields.io/badge/versão-0.3.0-A855F7?style=flat-square)](./CONTRIBUTING.md#4-processo-de-publicação-e-governança-de-releases)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-6366F1?style=flat-square)](./LICENSE)
 [![Storybook](https://img.shields.io/badge/Storybook-10-FF4785?style=flat-square&logo=storybook&logoColor=white)](./docs/storybook.md)
 [![Jest](https://img.shields.io/badge/testes-Jest-C21325?style=flat-square&logo=jest&logoColor=white)](./docs/06-quality/guia-testes.md)
@@ -34,7 +34,7 @@ com tarefas, rotinas, Modo Foco e uma gamificação cósmica que valoriza o prog
 
 ## 🪐 Sobre o Orbity
 
-O **Orbity** reúne, em um só lugar, tudo o que o estudante precisa para organizar o dia a dia acadêmico: **tarefas**, **rotinas** e **sessões de foco**. Cada dia de constância alimenta uma **sequência** representada por um planeta em órbita, e cada marco vira uma **estrela** no seu Cosmos pessoal.
+O **Orbity** reúne, em um só lugar, tudo o que o estudante precisa para organizar o dia a dia acadêmico: **tarefas**, **rotinas** e **sessões de foco**. Cada dia de constância alimenta uma **sequência** com a sua semana à vista e rende **poeira estelar**. Com ela, você acende estrelas, completa constelações e libera astros (planetas, um buraco negro, uma estrela de nêutrons, uma hipernova e um mini sistema solar) no seu Cosmos pessoal.
 
 A proposta nasce de uma convicção simples: **organização deve acolher, não cobrar**. Por isso o Orbity:
 
@@ -43,7 +43,7 @@ A proposta nasce de uma convicção simples: **organização deve acolher, não 
 | 🎯 | **Foco e clareza cognitiva** | Uma tela inicial com o essencial: sua sequência, o progresso do dia e o atalho para o Modo Foco. |
 | 🌌 | **Acolhimento visual** | Identidade cósmica em roxo e azul, com fundo espacial escuro aplicado a todas as telas. |
 | 🧭 | **Autonomia do estudante** | Você define categorias, dias da rotina e o próprio ritmo. O app sugere, nunca impõe. |
-| ♿ | **Acessibilidade nativa** | Contraste mínimo de 4,5:1, alvos de toque de 48 × 48 dp, leitores de tela e respeito à redução de movimento. |
+| ♿ | **Acessibilidade nativa** | Contraste mínimo de 4,5:1, alvos de toque de 48 × 48 dp, leitores de tela, fonte ampliada, retrato e paisagem e respeito à redução de movimento. |
 | 💜 | **Zero mecânicas punitivas** | Nada de mensagens de culpa ou perda de progresso como castigo. A trajetória é sempre valorizada. |
 
 > [!NOTE]
@@ -58,25 +58,37 @@ A proposta nasce de uma convicção simples: **organização deve acolher, não 
 <td width="50%" valign="top">
 
 #### 🏠 Tela Início
-Planeta da sequência em órbita, progresso do dia e painel arrastável do **Modo Foco**, que fica bloqueado com uma orientação enquanto não houver tarefa ou rotina para vincular.
+Sequência com a semana, atalhos de **Poeira estelar** e **Conquistas**, anel de progresso, card do **Modo Foco** e a lista **Para hoje**, para concluir tarefas e rotinas sem sair da tela.
 
 #### ✅ Tarefas
-Filtros *Todos / Pendentes / Concluídas*, criação com data, hora e categoria, **seleção múltipla** para fixar ou excluir em lote e confirmação antes de ações destrutivas.
+Busca, filtros *Todos / Pendentes / Concluídas*, criação com data, hora, categoria e **lembrete no horário**, **seleção múltipla** para fixar ou excluir em lote e confirmação antes de ações destrutivas.
 
 #### 🔁 Rotinas
-Rotinas com ícone, dias da semana e tarefas próprias. Detalhe com progresso do dia, conclusão item a item e **Desfazer** após excluir.
+Rotinas com ícone, dias da semana e tarefas próprias, com busca. Detalhe com progresso do dia, conclusão item a item, **remoção de uma tarefa** pelo ✕ dela e **Desfazer** após excluir ou remover.
 
 </td>
 <td width="50%" valign="top">
 
+#### ⏱️ Modo Foco
+Ciclos de 5, 10, 15, 20, 25, 30 ou 45 minutos ligados a uma tarefa ou rotina, com pausas curta e longa e a **poeira estelar** do bloco à vista antes de começar. O fim da pausa com o app fechado chega por notificação. Fica bloqueado com uma orientação enquanto não houver o que vincular.
+
 #### 🔥 Sequência (streak)
-Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém o planeta girando.
+Calculada a partir do registro diário em SQLite: concluir tarefas ou rotinas mantém a sequência.
+
+#### 🌠 Cosmos e Conquistas
+Conquistas rendem **poeira estelar** para coletar. No **Cosmos**, ela acende as estrelas das constelações e libera astros para equipar.
 
 #### 👤 Perfil
 Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nome editável, cards de métricas e atalhos para Conquistas e Categorias.
 
-#### 🌠 Em construção
-**Cosmos** (constelação de estrelas de sequência e conquistas), **Conquistas**, **Categorias** e **Configurações** já têm rota e estão especificados no Design System.
+#### 🏷️ Categorias
+Seis categorias iniciais e as que você criar, com nome e ícone próprios, para organizar tarefas e rotinas.
+
+#### 🚀 Onboarding
+Apresentação de 4 passos no primeiro uso, com **demonstrações animadas e interativas** e **Pular** em qualquer momento. Para rever, abra **Configurações → Como funciona?**.
+
+#### 🧩 Widgets (Android)
+Cinco widgets para a tela inicial do aparelho: **Completo** (4×4), **Tarefas**, **Foco**, **Cosmos** e **Conquistas**. Pelo widget você conclui ou reabre a próxima tarefa e pausa ou retoma o foco, sem abrir o app ([ADR-0007](./docs/05-architecture/decisions/ADR-0007.md)).
 
 </td>
 </tr>
@@ -84,15 +96,21 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 
 | Módulo | Domínio e casos de uso | Persistência (SQLite) | Tela |
 | :--- | :---: | :---: | :---: |
-| Início (sequência, progresso e trava do Modo Foco) | ✅ | ✅ | ✅ |
-| Sessão do Modo Foco (cronômetro) | 🗓️ | 🗓️ | 🚧 parcial |
+| Início (sequência, progresso, atalhos e "Para hoje") | ✅ | ✅ | ✅ |
+| Sessão do Modo Foco (cronômetro) | ✅ | ✅ | ✅ |
 | Tarefas | ✅ | ✅ | ✅ |
 | Rotinas | ✅ | ✅ | ✅ |
 | Sequência | ✅ | ✅ | ✅ |
 | Perfil | ✅ | ✅ | ✅ |
-| Cosmos, Conquistas, Categorias e Ajustes | 🗓️ | 🗓️ | 🚧 provisória |
+| Cosmos | ✅ | ✅ | ✅ |
+| Conquistas | ✅ | ✅ | ✅ |
+| Categorias | ✅ | ✅ | ✅ |
+| Configurações (perfil, atalhos e privacidade) | ✅ | ✅ | ✅ |
+| Onboarding (apresentação inicial) | ✅ | ✅ | ✅ |
+| Lembretes de tarefa (notificação e alarme exato) | ✅ | ✅ | ✅ |
+| Widgets da tela inicial (Android) | ✅ | ✅ | ✅ |
 
-<sub>✅ implementado · 🚧 tela provisória · 🗓️ planejado</sub>
+<sub>✅ implementado</sub>
 
 ---
 
@@ -106,15 +124,18 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 
 | Camada | Tecnologia | Versão |
 | :--- | :--- | :--- |
-| **UI mobile** | React Native · React | `0.86.3` · `19.2.3` |
-| **Plataforma e rotas** | Expo SDK · Expo Router | `~57.0.30` · `~57.0.28` |
+| **UI mobile** | React Native · React | `0.88.2` · `19.3.0` |
+| **Plataforma e rotas** | Expo SDK · Expo Router | `~58.1.2` · `~58.0.35` |
 | **Linguagem** | TypeScript (`"strict": true`) | `~6.0.3` |
-| **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.5.1` · `~2.32.0` · `15.15.4` |
-| **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `57.0.7` · Node.js 24 |
-| **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.4` |
-| **Testes** | Jest · `jest-expo` · Testing Library | `~29.7.0` · `~57.0.6` · `^14.1.0` |
+| **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.7.1` · `~3.3.0` · `15.16.0` |
+| **Gráficos e planetas 3D** | Skia · three.js · WebView | `2.14.0` · `0.187.0` · `14.0.1` |
+| **Widgets (Android)** | `react-native-android-widget` (config plugin em `app.json`) | `0.26.0` |
+| **Lembretes e som** | `expo-notifications` · `expo-audio` · módulo nativo `exact-alarm` (alarme exato no Android) | `~58.1.11` · `~58.0.12` · `modules/exact-alarm` |
+| **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `58.0.18` · Node.js 24 |
+| **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.6` |
+| **Testes** | Jest · `jest-expo` · Testing Library | `~30.5.2` · `~58.0.16` · `^14.1.0` |
 | **Qualidade** | ESLint · Husky · lint-staged · Commitlint | `^9` · `^9.1.7` · `^16.4.0` · `^21.2.3` |
-| **Build e distribuição** | EAS CLI (fixado em `devDependencies`) | `27.5.0` |
+| **Build e distribuição** | EAS CLI (executado por `npx eas-cli@27.11.0`, sem instalar no projeto) | `27.11.0` |
 
 ---
 
@@ -127,7 +148,7 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 | **Node.js** | 24 LTS | Fixado no [`.nvmrc`](./.nvmrc), lido também pelo [CI](./.github/workflows/ci.yml). Os testes usam o `node:sqlite`, embutido no Node.js. |
 | **npm** | 11 (`11.19.1`) | Fixado no campo `packageManager` do `package.json` e distribuído com o Node.js 24.22.3. O `package-lock.json` só pode ser gerado com o npm 11 ([`CONTRIBUTING.md` — Seção 2.2](./CONTRIBUTING.md#22-preparação-da-branch)). |
 | **Git** | 2.38+ | Com suporte a `git switch`. |
-| **Android** *(opcional)* | — | Aparelho com **Expo Go** (SDK 57) ou *development build*, **ou** emulador do Android Studio com `adb`. |
+| **Android** *(opcional)* | — | Aparelho com **Expo Go** (SDK 58) ou *development build*, **ou** emulador do Android Studio com `adb`. |
 
 > [!TIP]
 > Nenhuma variável de ambiente, chave ou conta externa é necessária para clonar, rodar o app em desenvolvimento, abrir o Storybook ou executar os testes.
@@ -155,7 +176,7 @@ npm ci
 ```bash
 npm start          # Servidor de desenvolvimento do Expo (Metro)
 npm run android    # Compila o app nativo e instala no emulador ou no aparelho via adb (exige o SDK Android)
-npm run storybook  # Catálogo de componentes em http://localhost:6006
+npm run storybook:dev  # Catálogo de componentes em http://localhost:6006
 ```
 
 <details>
@@ -173,8 +194,9 @@ npm run storybook  # Catálogo de componentes em http://localhost:6006
 | `npm run typecheck` | `expo customize tsconfig.json && tsc --noEmit` | Regenera rotas tipadas do Expo Router e verifica tipos TypeScript. |
 | `npm test` | `jest --watchAll=false` | Suíte completa, não interativa. |
 | `npm run test:watch` | `jest --watch` | Jest em modo interativo. |
-| `npm run storybook` | `storybook dev -p 6006` | Storybook na porta 6006. |
+| `npm run storybook:dev` | `storybook dev -p 6006` | Storybook na porta 6006. |
 | `npm run build-storybook` | `storybook build` | Build estático em `storybook-static/`. |
+| `npm run test:storybook` | `node scripts/smoke-storybook.mjs` | Teste de fumaça das stories (roda no CI, depois do build do Storybook). |
 | `npm run build:planet-scene` | `node scripts/build-planet-bundle.mjs` | Regenera `src/view/planets/planetSceneHtml.ts` (cena 3D dos planetas) depois de alterar `src/view/planets/`. |
 | `npm run build:planet-posters` | `node scripts/render-planet-posters.mjs` | Regenera os pôsteres PNG dos planetas em `assets/cosmos/` (precisa de Chrome; `CHROME_BIN` sobrepõe). |
 
@@ -222,6 +244,7 @@ src/
 - **Erros tipados:** a Infra converte falhas técnicas em subclasses de `DomainError`; só a ViewModel usa `try/catch` e decide com `instanceof`. A View apenas lê `error` e `loading`.
 - **Persistência isolada:** só `src/infra/database/expoSqlExecutor.ts` importa o `expo-sqlite` ([ADR-0001](./docs/05-architecture/decisions/ADR-0001.md)). Os testes usam um executor sobre o `node:sqlite`, embutido no Node.js.
 - **Testabilidade em três níveis:** as ViewModels recebem um `I*UseCases` opcional, o que permite substituir dependências no Use Case, no container ou na ViewModel.
+- **Widgets isolados:** só `src/view/widgets/` importa `react-native-android-widget`; a ViewModel do widget usa o `container` e os mesmos casos de uso do app ([ADR-0007](./docs/05-architecture/decisions/ADR-0007.md)).
 - **Alias:** `@/*` aponta para `src/*` e `@/assets/*` para `assets/*`.
 
 </details>
@@ -267,8 +290,9 @@ npm run lint                     # 1. ESLint
 npm run lint:architecture        # 2. Limites entre as camadas da arquitetura
 npm run typecheck                # 3. Rotas tipadas do Expo Router + tipos TypeScript (modo estrito)
 npm run build-storybook          # 4. Build do Storybook (uma story quebrada falha o CI)
-npm test                         # 5. Jest + Testing Library
-node tests/ods-theme.test.cjs    # 6. Contratos de tema e contraste do ODS
+npm run test:storybook           # 5. Teste de fumaça das stories (depois do build)
+npm test                         # 6. Jest + Testing Library
+node tests/ods-theme.test.cjs    # 7. Contratos de tema e contraste do ODS
 node scripts/verify-local-hooks.mjs  # Ao alterar .husky/, scripts/ ou commitlint.config.cjs
 ```
 
@@ -281,13 +305,15 @@ node scripts/verify-local-hooks.mjs  # Ao alterar .husky/, scripts/ ou commitlin
 > [!TIP]
 > Em máquinas lentas, testes de tela podem estourar o tempo limite na suíte completa. Rode o arquivo isolado (`npx jest caminho/do/arquivo.test.tsx`) ou use `npx jest --maxWorkers=2` antes de concluir que há defeito.
 
+Além dos testes por camada, `tests/integration/` traz testes de persistência e das telas montadas com o container real do app.
+
 O guia completo, com organização por camada, *test doubles* e *fixtures*, está em [`docs/06-quality/guia-testes.md`](./docs/06-quality/guia-testes.md).
 
 ---
 
 ## 📦 Build e distribuição Android
 
-Os builds usam o **EAS** com o CLI fixado no projeto. Identificador do app: `io.github.orbita83.orbity`.
+Os builds usam o **EAS** com o CLI na versão `27.11.0`, chamado por `npx`. Identificador do app: `io.github.orbita83.orbity`.
 
 | Perfil | Artefato | Uso |
 | :--- | :--- | :--- |
@@ -345,7 +371,7 @@ gitGraph
 | 🗂️ **Backlog** | [Épicos e histórias](./docs/03-backlog/) |
 | 🔀 **Especificações** | [Casos de uso](./docs/04-specifications/use-cases/) · [Fluxos](./docs/04-specifications/flows/) · [Casos de borda](./docs/04-specifications/edge-cases/) |
 | 📐 **Designs técnicos** | [`docs/designs/`](./docs/designs/README.md) |
-| 🧪 **Qualidade** | [Guia de testes](./docs/06-quality/guia-testes.md) |
+| 🧪 **Qualidade** | [Guia de testes](./docs/06-quality/guia-testes.md) · [Roteiro manual em aparelho](./docs/06-quality/test-cases/README.md) |
 | 📖 **Storybook** | [`docs/storybook.md`](./docs/storybook.md) |
 | 📦 **Distribuição** | [`docs/08-distribution/`](./docs/08-distribution/README.md) |
 

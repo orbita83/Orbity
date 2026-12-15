@@ -156,6 +156,7 @@ describe("HomeUseCases", () => {
       targetTitle: "Revisar Física",
       phase: "focus",
       status: "running",
+      cycleCompleted: false,
     });
     expect(summary.focus.lastSession).toEqual({
       targetTitle: "Estudar Cálculo",
@@ -163,5 +164,28 @@ describe("HomeUseCases", () => {
       completedCycles: 1,
       endedAt: "2026-11-14T08:12:00-03:00",
     });
+  });
+
+  it("#538: marca o ciclo como concluído quando o cronômetro da fase já chegou a zero", async () => {
+    const focusSessions = new MemoryFocusSessionDataSource([
+      createFocusSessionFixture({
+        id: "f-done",
+        targetTitle: "Revisar Física",
+        status: "running",
+        cycleStartedAt: "2026-11-14T09:30:00-03:00",
+        cycleEndsAt: "2026-11-14T09:45:00-03:00",
+      }),
+    ]);
+    const useCases = new HomeUseCases(
+      dataSourceWith([]),
+      activitiesWith({ completed: 0, total: 1 }, true),
+      clock,
+      undefined,
+      undefined,
+      focusSessions,
+    );
+
+    const summary = await useCases.loadHome();
+    expect(summary.focus.activeSession?.cycleCompleted).toBe(true);
   });
 });

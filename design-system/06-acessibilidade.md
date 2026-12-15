@@ -62,6 +62,10 @@ Os valores vêm da [variante cósmica](02-tokens.md#variante-cósmica). A tabela
 | Foco `focus` / fundo `background` | `#D4A3FF` | `#030417` | 10,14:1 | 3:1 | Aprovado para o par sólido |
 | Foco `focus` / painel `sheet`, `sheetEnd` | `#D4A3FF` | `#0D0D29`, `#08091D` | 9,47:1; 9,82:1 | 3:1 | Paradas aprovadas; adjacência e gradiente pendentes |
 | Foco `focus` / card `card`, `cardEnd` | `#D4A3FF` | `#141332`, `#0D0E26` | 8,97:1; 9,46:1 | 3:1 | Paradas aprovadas; adjacência e gradiente pendentes |
+| Texto principal `text` / pico do brilho `orbit.glow` (#373) | `#FAF9FF` | `#1B0F48` | 16,60:1 | 4,5:1 | Aprovado (`tests/ods-theme.test.cjs`); o brilho só clareia o fundo até esse pico |
+| Texto secundário `muted` / pico do brilho `orbit.glow` (#373) | `#BBB6E3` | `#1B0F48` | 9,03:1 | 4,5:1 | Aprovado (`tests/ods-theme.test.cjs`) |
+| Texto principal `text` e secundário `muted` / astro do fundo de órbitas a `orbit.body-opacity` sobre o pico do brilho (#508) | `#FAF9FF`, `#BBB6E3` | `#533B7F` (planeta), `#5F4140` (lua) | 8,66:1 a 8,72:1; 4,71:1 a 4,75:1 | 4,5:1 | Aprovado (`tests/ods-theme.test.cjs`); os astros ficam fixos enquanto o texto rola e crescem em paisagem |
+| Contorno `border-control` e foco `focus` / pico do brilho `orbit.glow` (#373) | `#7A70B8`, `#D4A3FF` | `#1B0F48` | 4,00:1; 8,67:1 | 3:1 | Aprovado (`tests/ods-theme.test.cjs`) |
 
 #### Pares novos da 1.2
 
@@ -105,6 +109,8 @@ Verificados em `tests/ods-theme.test.cjs` ("Moeda, cores de categoria e reflexo 
 | Ícones de categoria `category.*` / card | seis tons | `#141332` | 9,73:1 a 13,75:1 | 3:1 | Aprovado |
 | Ícones de categoria `category.*` / fundo tingido a 12% | seis tons | card com o tom a 12% | 7,74:1 a 10,45:1 | 3:1 | Aprovado |
 | Rótulo do botão no pico do reflexo `on-action` / `action` + `effect.shine` | `#FAF9FF` | `#7137F5` com branco a 12% | 4,61:1 | 4,5:1 | Aprovado |
+| Cadeado do planeta bloqueado `iconAccent` / selo `card` | `#A56AF4` | `#141332` | 5,11:1 | 3:1 | Aprovado |
+| "Editar" do cabeçalho do Perfil `focus` / pílula `sheet` (#379) | `#D4A3FF` | `#0D0D29` | 9,47:1 | 4,5:1 | Aprovado |
 
 Na 1.2, a porcentagem do progresso ficava **fora da barra**, ao lado do contador. Na 1.3, ela vai para o meio da barra: o branco passa nas duas partes (trilha e preenchimento), então o texto continua legível em qualquer avanço, inclusive metade sobre cada parte. Se o preenchimento ficar mais claro que `#8648FA`, refaça essa conta. O fio `color.border-subtle` (1,16:1 sobre o card) é decorativo e só serve para separar camadas, junto com a diferença de superfície e a sombra. **Nenhum controle pode depender dele** (WCAG 1.4.11): campos, seletores, chips e opções usam `color.border-control`, com no mínimo 3:1. O estado pressionado por escala e opacidade não altera texto nem fundo de forma persistente; a opacidade 0,8 é momentânea, durante o toque.
 
@@ -233,6 +239,7 @@ A interface do Orbity é flexível e se adapta às necessidades sensoriais e cog
   - Não utilizar alturas fixas (`height`) rígidas em elementos que contenham texto (`font.title`, `font.body`, `font.label`).
   - Utilizar `minHeight`, permitindo que o container cresça verticalmente para acomodar quebras de linha adicionais.
   - Prover rolagem vertical (`ScrollView`) em todas as telas com formulários ou listas para evitar que o conteúdo excedente seja cortado.
+- **Linhas com vários elementos (1.4, #418):** a partir de `text.large-scale` (150% da fonte do sistema), avatar, ícone, resumo e seta não disputam a largura com o texto. O hook `useLargeText` (`src/view/theme/useLargeText.ts`) avisa o componente, que empilha (o resumo desce para baixo do título, a grade vira uma coluna) ou tira o que é só decorativo. Assim o texto quebra entre palavras, nunca no meio delas. Primeiro uso: o Perfil em Configurações. (Novo)
 - **Controle de truncamento:** Textos com `numberOfLines` e reticências devem ser restritos a prévias resumidas que permitam expansão através de toque ou navegação para detalhe, nunca sendo aplicados a instruções críticas, botões ou mensagens de erro. (Adaptado)
 
 ### Redução de movimento (WCAG 2.3.3 e Material 3)
@@ -253,4 +260,4 @@ A interface do Orbity é flexível e se adapta às necessidades sensoriais e cog
 - **Suporte a retrato e paisagem (`app.json`):** O Orbity mantém `"orientation": "default"` em `app.json`, sem travar a interface em retrato nem exigir rotação específica (WCAG 2.2 **1.3.4 Orientação — Nível AA**, regra `ACE-11`).
 - **Área segura horizontal:** Telas, cabeçalhos (`ScreenHeader`, `ContextualHeader`), rodapés, barra de abas (`MainTabBar`) e avisos flutuantes (`Snackbar`) aplicam `insets.left` e `insets.right` para manter textos e alvos de toque fora de recortes de câmera e barras laterais do sistema em paisagem, preservando o fundo cósmico em tela cheia.
 - **Modais e diálogos roláveis:** Todos os diálogos e modais (`ConfirmDialog`, `SuccessDialog`, `EditProfileNameModal`, `TaskPickerModal`, `OptionsMenu` e o modal de categorias) declaram `supportedOrientations={["portrait", "landscape"]}`, usam largura máxima proporcional aos tokens e envolvem o conteúdo em `ScrollView` para manter campos e ações acessíveis mesmo em altura reduzida ou com o teclado aberto.
-- **Geometria adaptativa do planeta e do painel:** A Tela Inicial e o Modo Foco recalculam o tamanho e o posicionamento do planeta e das marcas de parada pela altura útil da cena (`computeHomeHeroLayout`), evitando sobreposição entre o cabeçalho, o planeta e o convite inferior em paisagem.
+- **Geometria adaptativa do planeta:** O Modo Foco limita o tamanho do planeta pela largura e pela altura úteis da tela (`focus-session-content.tsx`), evitando sobreposição entre o cabeçalho, o planeta e os controles em paisagem. A Tela Inicial da 1.4 não tem planeta nem painel; até a 1.3, ela usava `computeHomeHeroLayout` para o mesmo fim (#518).

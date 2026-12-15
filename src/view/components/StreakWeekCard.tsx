@@ -1,16 +1,22 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import type { StreakWeekDay } from "../../model/entities/streak";
-import { HOME_COPY, WEEK_LETTERS, formatCopy, joinNames, shortWeekday, streakUnit } from "../homeCopy";
+import { HOME_COPY, WEEK_SHORT, formatCopy, joinNames, shortWeekday, streakUnit } from "../homeCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "../theme/tokens";
 import { GradientSurface } from "./GradientSurface";
 import { MaterialSymbol } from "./MaterialSymbol";
+import { ProgressRing } from "./ProgressRing";
+import { WeekDayDot, WeekDayLabel, weekDayColumnStyle, weekRowStyle } from "./WeekDayDot";
 
 const theme = themes.cosmic;
 const motion = theme.motion;
-const DAY_SIZE = theme.space.lg + theme.space.sm;
 /** Chama de 36 dp, maior que o `size.icon-lg`. */
 const FLAME_SIZE = theme.size.iconLg + theme.primitive["space-4"];
+/**
+ * Largura reservada à sequência na primeira linha: cabe chama, dois dígitos e a palavra "sequência" inteira.
+ * Se o progresso não couber ao lado, ele desce inteiro para a linha de baixo (#552).
+ */
+const STREAK_BASIS = theme.size.progressRing * 2;
 const POP_EASING = Easing.bezier(...motion.popEasing);
 const FLOAT_EASING = Easing.inOut(Easing.ease);
 
@@ -20,6 +26,23 @@ export type StreakWeekCardProps = {
   reduceMotion: boolean;
   /** Tela fora de foco: a chama e a flutuação param, sem repetir o pulo de entrada ao voltar. */
   paused?: boolean;
+  /** Progresso do dia no mesmo card (#380): anel compacto, "N de M" e o convite embaixo da semana. */
+  progress?: StreakWeekProgress;
+};
+
+export type StreakWeekProgress = {
+  /** De 0 a 1. */
+  ratio: number;
+  /** Porcentagem no centro do anel (ex.: "20%"). */
+  percent: string;
+  /** Ex.: "1 de 5". */
+  count: string;
+  /** Unidade ao lado da contagem (ex.: "atividades"). */
+  unit: string;
+  /** Convite acolhedor do dia, abaixo da semana. */
+  message: string;
+  /** Frase completa para o leitor de tela (título, valor e convite). */
+  accessibilityLabel: string;
 };
 
 /** Rótulo único do card para o leitor de tela: sequência, dias estudados e o dia de hoje. */
@@ -128,48 +151,69 @@ const WeekDay = ({
 
   return (
     <Animated.View style={[styles.day, { transform: [{ translateY }] }]}>
-      <Text allowFontScaling style={[styles.dayLetter, day.isToday && styles.dayLetterToday]}>
-        {WEEK_LETTERS[index]}
-      </Text>
-      <Animated.View
-        style={[
-          styles.dayDot,
-          day.active && styles.dayDotActive,
-          pendingToday && styles.dayDotToday,
-          day.active && { opacity: pop, transform: [{ scale }] },
-        ]}
-      >
-        {day.active ? <MaterialSymbol name="check" color={theme.color.surface} size={theme.space.md} /> : null}
-      </Animated.View>
+      <WeekDayLabel label={day.isToday ? HOME_COPY["streak.today"] : WEEK_SHORT[index]} isToday={day.isToday} />
+      <WeekDayDot
+        state={day.active ? "done" : pendingToday ? "pendingToday" : "open"}
+        style={day.active ? { opacity: pop, transform: [{ scale }] } : undefined}
+      />
     </Animated.View>
   );
 };
 
 /**
- * Sequência da Tela Inicial (ODS 1.4): chama, número de dias e a semana de segunda a domingo.
- * Dia estudado fica dourado com ✓ (não só cor); hoje ainda sem estudo tem contorno tracejado; dia
+ * Sequência da Tela Inicial (ODS 1.4): chama, número de dias e a semana de segunda a domingo, com o progresso
+ * do dia no mesmo card (#380). Hoje se distingue pelo rótulo "Hoje" em negrito, sem caixa em volta (#552).
+ * Dia estudado fica dourado com ✓ (não só cor); hoje ainda sem estudo tem contorno dourado mais grosso; dia
  * futuro fica vazio, nunca como falta. A chama tremula, os dias estudados pulam ao entrar e a semana
  * flutua devagar; tudo para com movimento reduzido.
  */
-export const StreakWeekCard = ({ days, week, reduceMotion, paused = false }: StreakWeekCardProps) => (
-  <View accessible accessibilityLabel={describeStreakWeek(days, week)} style={styles.card}>
-    <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
-    <View style={styles.top}>
-      <Flame lit={days > 0} reduceMotion={reduceMotion || paused} />
-      <Text allowFontScaling style={styles.count}>
-        {days}
-      </Text>
-      <Text allowFontScaling style={styles.unit}>
-        {streakUnit(days)}
-      </Text>
+export const StreakWeekCard = ({ days, week, reduceMotion, paused = false, progress }: StreakWeekCardProps) => {
+  const streakLabel = describeStreakWeek(days, week);
+  return (
+    <View
+      accessible
+      accessibilityLabel={progress ? `${streakLabel} ${progress.accessibilityLabel}` : streakLabel}
+      style={styles.card}
+    >
+      <GradientSurface from={cosmicGradients.card[0]} to={cosmicGradients.card[1]} />
+      <View style={styles.top}>
+        {/* Cada dígito além do segundo pede mais largura. */}
+        <View style={[styles.streak, { flexBasis: STREAK_BASIS + Math.max(0, String(days).length - 2) * theme.space.md }]}>
+          <Flame lit={days > 0} reduceMotion={reduceMotion || paused} />
+          <Text allowFontScaling style={styles.count}>
+            {days}
+          </Text>
+          <Text allowFontScaling style={styles.unit}>
+            {streakUnit(days)}
+          </Text>
+        </View>
+        {progress ? (
+          <View style={styles.progress}>
+            <ProgressRing size="compact" ratio={progress.ratio} label={progress.percent} reduceMotion={reduceMotion} paused={paused} />
+            <View style={styles.progressText}>
+              <Text allowFontScaling style={styles.progressCount}>
+                {progress.count}
+              </Text>
+              <Text allowFontScaling style={styles.progressUnit}>
+                {progress.unit}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.week}>
+        {week.map((day, index) => (
+          <WeekDay key={day.date.toString()} day={day} index={index} reduceMotion={reduceMotion} paused={paused} />
+        ))}
+      </View>
+      {progress ? (
+        <Text allowFontScaling style={styles.message}>
+          {progress.message}
+        </Text>
+      ) : null}
     </View>
-    <View style={styles.week}>
-      {week.map((day, index) => (
-        <WeekDay key={day.date.toString()} day={day} index={index} reduceMotion={reduceMotion} paused={paused} />
-      ))}
-    </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   card: {
@@ -180,24 +224,17 @@ const styles = StyleSheet.create({
     borderWidth: theme.border.widthThin,
     borderColor: cosmicBorders.card,
   },
-  top: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexWrap: "wrap" },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm, flexWrap: "wrap" },
+  streak: { flexDirection: "row", alignItems: "center", gap: theme.space.sm, flexGrow: 1, flexShrink: 1 },
+  progress: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
+  progressText: { flexShrink: 1 },
+  progressCount: { ...theme.font.label, fontWeight: theme.font.title.fontWeight, color: theme.color["on-surface"] },
+  progressUnit: { ...theme.font.caption, color: theme.color["on-surface-variant"] },
+  message: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"] },
   // A base da chama fica parada enquanto ela tremula.
   flame: { transformOrigin: "50% 85%" },
   count: { ...theme.font.count, color: theme.color["on-surface"] },
   unit: { ...theme.font.label, color: theme.color["on-surface-variant"], flexShrink: 1 },
-  week: { flexDirection: "row", justifyContent: "space-between", gap: theme.primitive["space-4"] },
-  day: { flex: 1, alignItems: "center", gap: theme.primitive["space-4"] },
-  dayLetter: { ...theme.font.caption, fontWeight: theme.font.label.fontWeight, color: cosmicColors.inactive },
-  dayLetterToday: { color: theme.color["on-surface"], fontWeight: theme.font.title.fontWeight },
-  dayDot: {
-    width: DAY_SIZE,
-    height: DAY_SIZE,
-    borderRadius: DAY_SIZE / 2,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dayDotActive: { backgroundColor: cosmicColors.streakFlame, borderColor: cosmicColors.streakFlame },
-  dayDotToday: { borderWidth: theme.focus.ringWidth, borderStyle: "dashed", borderColor: cosmicColors.streakFlame },
+  week: weekRowStyle,
+  day: weekDayColumnStyle,
 });

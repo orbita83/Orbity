@@ -8,6 +8,8 @@ export type ActiveFocusSummary = {
   readonly targetTitle: string;
   readonly phase: FocusPhase;
   readonly status: Exclude<FocusSessionStatus, "ended">;
+  /** O cronômetro da fase chegou a zero e a sessão espera seguir para a próxima fase (#538). */
+  readonly cycleCompleted: boolean;
 };
 
 export type LastFocusSessionSummary = {

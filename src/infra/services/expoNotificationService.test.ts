@@ -131,7 +131,9 @@ describe("ExpoNotificationService (adaptador real na infraestrutura)", () => {
     mockGetPermissionsAsync.mockResolvedValueOnce({ status: "undetermined", granted: false });
     mockRequestPermissionsAsync.mockResolvedValueOnce({ status: "denied", granted: false });
 
-    const status = await service.requestPermission();
+    const onPrompt = jest.fn(() => expect(mockRequestPermissionsAsync).not.toHaveBeenCalled());
+    const status = await service.requestPermission(onPrompt);
+    expect(onPrompt).toHaveBeenCalledTimes(1);
     expect(status).toBe("denied");
     expect(mockSetNotificationChannelAsync).toHaveBeenCalledWith(ORBITY_NOTIFICATION_CHANNEL_ID, {
       name: ORBITY_NOTIFICATION_CHANNEL_NAME,
@@ -145,7 +147,9 @@ describe("ExpoNotificationService (adaptador real na infraestrutura)", () => {
     const service = new ExpoNotificationService();
     mockGetPermissionsAsync.mockResolvedValueOnce({ status: "granted", granted: true });
 
-    expect(await service.requestPermission()).toBe("granted");
+    const onPrompt = jest.fn();
+    expect(await service.requestPermission(onPrompt)).toBe("granted");
+    expect(onPrompt).not.toHaveBeenCalled();
     expect(mockRequestPermissionsAsync).not.toHaveBeenCalled();
   });
 

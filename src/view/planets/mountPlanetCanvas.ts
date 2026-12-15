@@ -29,12 +29,16 @@ const EXPOSURE = 1.1;
 const ELEVATION = 0.2;
 
 /** Raio que precisa caber no quadro: o maior entre anel, cristais e órbita das luas. */
-const FRAME_RADIUS: Record<FocusWorld["archetype"], number> = {
+export const FRAME_RADIUS: Record<FocusWorld["archetype"], number> = {
   rocky: 2.02,
   crystal: 2.02,
   garden: 2.02,
   gas: 2.3,
   ocean: 2.02,
+  blackHole: 2.15,
+  neutronStar: 2.05,
+  hypernova: 2.2,
+  solarSystem: 2.3,
 };
 
 /** Posiciona a câmera para o sistema completo ocupar o quadro, em qualquer proporção. */

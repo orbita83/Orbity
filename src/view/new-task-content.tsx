@@ -4,6 +4,7 @@ import {
   Easing,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -34,6 +35,7 @@ import { MaterialSymbol, type MaterialSymbolName } from "./components/MaterialSy
 import { PrimaryButton } from "./components/PrimaryButton";
 import { SafeInputArea } from "./components/SafeInputArea";
 import { ScreenHeader } from "./components/ScreenHeader";
+import { Snackbar } from "./components/Snackbar";
 import { SuccessDialog } from "./components/SuccessDialog";
 import { TaskPickerModal } from "./components/TaskPickerModal";
 import { TextButton } from "./components/TextButton";
@@ -48,7 +50,7 @@ import {
   formatDuration,
   formatTasksCopy,
 } from "./tasksCopy";
-import { categoryColors, cosmicBorders, cosmicColors, themes, type CategoryHue } from "./theme/tokens";
+import { categoryColors, cosmicColors, themes, type CategoryHue } from "./theme/tokens";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
@@ -190,6 +192,8 @@ const PERIODS: readonly { key: keyof typeof PERIOD_STARTS; label: string; icon: 
 export const NewTaskScreenContent = ({
   fields,
   titleError,
+  titleWarning = false,
+  rejectedSubmits,
   formError,
   reminderPermissionNotice,
   exactReminderPrompt = false,
@@ -234,6 +238,16 @@ export const NewTaskScreenContent = ({
   const [descriptionFocused, setDescriptionFocused] = useState(false);
   // A descrição só recebe o foco quando o estudante toca em "Adicionar descrição" (na edição, não).
   const [focusDescription, setFocusDescription] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const handledRejection = useRef(rejectedSubmits);
+
+  // O botão fica fixo no rodapé: a tela rola até o erro (nome no topo; os demais no fim do formulário).
+  useEffect(() => {
+    if (handledRejection.current === rejectedSubmits) return;
+    handledRejection.current = rejectedSubmits;
+    if (titleError) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    else if (formError) scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
+  }, [formError, reduceMotion, rejectedSubmits, titleError]);
 
   const hueOf = (id: string): CategoryHue | undefined => getCategoryHue(categories?.find((item) => item.id === id)?.icon ?? id);
   const categoryChoices: readonly CategoryChoice[] = [
@@ -323,8 +337,7 @@ export const NewTaskScreenContent = ({
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScreenHeader
         title={editing ? TASKS_COPY["form.editTitle"] : TASKS_COPY["form.title"]}
-        variant="close"
-        subtle
+        variant="back"
         backLabel={editing ? TASKS_COPY["form.editClose"] : TASKS_COPY["form.close"]}
         onBack={onClose}
         insetLeft={insets.left}
@@ -332,6 +345,7 @@ export const NewTaskScreenContent = ({
       />
       <SafeInputArea>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={[
             styles.form,
@@ -487,22 +501,27 @@ export const NewTaskScreenContent = ({
 
           {descriptionOpen ? (
             <EnterTransition>
-              <TextInput
-                accessibilityLabel={TASKS_COPY["form.description"]}
-                value={fields.description}
-                onChangeText={(value) => setField("description", value)}
-                placeholder={TASKS_COPY["form.description.placeholder"]}
-                placeholderTextColor={cosmicColors.inactive}
-                selectionColor={cosmicColors.focus}
-                cursorColor={cosmicColors.focus}
-                autoFocus={focusDescription}
-                onFocus={() => setDescriptionFocused(true)}
-                onBlur={() => setDescriptionFocused(false)}
-                multiline
-                textAlignVertical="top"
-                allowFontScaling
-                style={[styles.description, descriptionFocused && styles.descriptionFocused]}
-              />
+              <View style={styles.descriptionGroup}>
+                <Text allowFontScaling style={styles.descriptionLabel}>
+                  {TASKS_COPY["form.description"]}
+                </Text>
+                <TextInput
+                  accessibilityLabel={TASKS_COPY["form.description"]}
+                  value={fields.description}
+                  onChangeText={(value) => setField("description", value)}
+                  placeholder={TASKS_COPY["form.description.placeholder"]}
+                  placeholderTextColor={cosmicColors.inactive}
+                  selectionColor={cosmicColors.focus}
+                  cursorColor={cosmicColors.focus}
+                  autoFocus={focusDescription}
+                  onFocus={() => setDescriptionFocused(true)}
+                  onBlur={() => setDescriptionFocused(false)}
+                  multiline
+                  textAlignVertical="top"
+                  allowFontScaling
+                  style={[styles.description, descriptionFocused && styles.descriptionFocused]}
+                />
+              </View>
             </EnterTransition>
           ) : (
             <TextButton label={TASKS_COPY["form.description.add"]} icon="add" onPress={handleOpenDescription} style={styles.addDescription} />
@@ -536,6 +555,12 @@ export const NewTaskScreenContent = ({
             },
           ]}
         >
+          {titleWarning ? (
+            // Ancorado no topo do rodapé: sobe junto com o teclado e fica à vista ao lado do botão.
+            <View pointerEvents="none" style={[styles.warning, { left: theme.space.md + insets.left, right: theme.space.md + insets.right }]}>
+              <Snackbar icon="error" message={TASKS_COPY["form.name.warning"]} />
+            </View>
+          ) : null}
           <PrimaryButton
             theme={theme}
             label={editing ? TASKS_COPY["form.editSubmit"] : TASKS_COPY["form.submit"]}
@@ -610,10 +635,10 @@ const styles = StyleSheet.create({
   summary: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   summaryActive: { color: cosmicColors.focus },
   clearTime: { marginVertical: -(theme.space.sm + theme.primitive["space-4"]), marginRight: -theme.space.sm },
-  periods: { flexDirection: "row", gap: theme.space.sm },
+  periods: { flexDirection: "row", flexWrap: "wrap", gap: theme.space.sm },
   period: {
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
+    minWidth: theme.size.dayChipWidth * 2,
     minHeight: theme.size.dayChipHeight,
     alignItems: "center",
     justifyContent: "center",
@@ -621,7 +646,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space.sm,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   periodOther: { borderStyle: "dashed", borderColor: theme.color["border-control"], backgroundColor: "transparent" },
@@ -673,7 +698,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.target.minSize / 2,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   durationSelected: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.action, backgroundColor: theme.color["action-subtle"] },
   durationLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },
@@ -681,6 +706,8 @@ const styles = StyleSheet.create({
   reminder: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   reminderText: { ...theme.font["body-sm"], color: theme.color["on-surface-variant"], flexShrink: 1 },
   addDescription: { alignSelf: "flex-start", marginLeft: -theme.space.sm },
+  descriptionGroup: { gap: theme.space.sm },
+  descriptionLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   description: {
     ...theme.font.body,
     minHeight: theme.size.dialogIcon,
@@ -688,7 +715,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.color["surface-variant"],
     color: theme.color["on-surface"],
   },
@@ -712,6 +739,8 @@ const styles = StyleSheet.create({
     borderTopColor: theme.color["border-subtle"],
     boxShadow: theme.shadow.bar,
   },
+  // `bottom: "100%"` encosta o aviso no topo do rodapé, qualquer que seja a altura dele.
+  warning: { position: "absolute", bottom: "100%", marginBottom: theme.space.sm },
   pressed: { opacity: theme.motion.opacityPressed },
   pressedScale: { transform: [{ scale: theme.motion.scalePressed }] },
 });

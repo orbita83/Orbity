@@ -20,6 +20,7 @@ const createViewModel = () => ({
 
 const createProfileViewModel = (): ProfileState & ProfileActions => ({
   profile: createStudentProfileFixture(),
+  name: "Alex Silva",
   loading: false,
   saving: false,
   error: null,
@@ -34,6 +35,8 @@ const createProfileViewModel = (): ProfileState & ProfileActions => ({
   clearError: jest.fn(),
   handleOpenAchievements: jest.fn(),
   handleOpenCategories: jest.fn(),
+  handleOpenCosmos: jest.fn(),
+  handleOpenHelp: jest.fn(),
 });
 
 describe("Configurações e privacidade", () => {
@@ -44,7 +47,9 @@ describe("Configurações e privacidade", () => {
     expect(button.props.accessibilityHint).toContain("navegador externo");
     await fireEvent.press(button);
     expect(viewModel.handleOpenPrivacyPolicy).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(viewModel.policyUrl).props.selectable).toBe(true);
+    // A política é uma linha de link, não um botão primário: o endereço só aparece se a abertura falhar.
+    expect(screen.queryByRole("button", { name: "Política de privacidade" })).toBeNull();
+    expect(screen.queryByText(viewModel.policyUrl)).toBeNull();
   }, 30000);
 
   it("anuncia a abertura em andamento e desabilita a ação", async () => {
@@ -61,6 +66,24 @@ describe("Configurações e privacidade", () => {
     expect(screen.getByText(viewModel.policyUrl).props.selectable).toBe(true);
   });
 
+  it("mostra a seção de código só quando a ViewModel do código é passada e encaminha o envio", async () => {
+    const { rerender } = await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={createProfileViewModel()} />);
+    expect(screen.queryByRole("header", { name: "Código" })).toBeNull();
+
+    const codeViewModel = {
+      code: "ORBITY-ASTROS",
+      applying: false,
+      error: null as string | null,
+      statusText: null as string | null,
+      setCode: jest.fn(),
+      submit: jest.fn(async () => {}),
+    };
+    await rerender(<SettingsScreen viewModel={createViewModel()} profileViewModel={createProfileViewModel()} codeViewModel={codeViewModel} />);
+    expect(screen.getByRole("header", { name: "Código" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Aplicar código" }));
+    expect(codeViewModel.submit).toHaveBeenCalledTimes(1);
+  });
+
   it("volta ao início pelo cabeçalho", async () => {
     const viewModel = createViewModel();
     await render(<SettingsScreen viewModel={viewModel} profileViewModel={createProfileViewModel()} />);
@@ -69,18 +92,22 @@ describe("Configurações e privacidade", () => {
   });
 });
 
-describe("Configurações: seção Meu perfil", () => {
-  it("mostra o título da seção como cabeçalho e o nome do estudante", async () => {
+describe("Configurações: perfil (#379)", () => {
+  it("mostra o nome e as seções na ordem da proposta, sem subtítulo \"Explorando\"", async () => {
     const profile = createProfileViewModel();
     await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
-    expect(screen.getByRole("header", { name: "Meu perfil" })).toBeTruthy();
-    expect(screen.getByText(profile.profile?.name ?? "")).toBeTruthy();
+    expect(screen.getByText(profile.name)).toBeTruthy();
+    expect(screen.queryByText(/^Explorando/)).toBeNull();
+    const headers = screen.getAllByRole("header").map((header) => header.props.children);
+    expect(headers).toEqual(["Configurações", "Sua jornada", "Atalhos", "Ajuda e privacidade"]);
+    expect(screen.getByText(profile.name).props.numberOfLines).toBeUndefined();
   });
 
-  it("abre a edição do nome e salva pelo modal", async () => {
+  it("abre a edição do nome pelo cartão inteiro e salva pelo modal", async () => {
     const profile = createProfileViewModel();
     const view = await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
-    await fireEvent.press(screen.getByLabelText("Editar nome do perfil"));
+    const card = screen.getByRole("button", { name: "Alex Silva. Editar nome" });
+    await fireEvent.press(card);
     expect(profile.openEditNameModal).toHaveBeenCalledTimes(1);
 
     await view.rerender(<SettingsScreen viewModel={createViewModel()} profileViewModel={{ ...profile, isEditingName: true, nameInput: "Alex Silva Atualizado" }} />);
@@ -99,25 +126,50 @@ describe("Configurações: seção Meu perfil", () => {
     expect(profile.loadProfile).toHaveBeenCalledTimes(1);
   });
 
-  it("encaminha os atalhos Conquistas e Categorias", async () => {
+  it("encaminha os atalhos Conquistas e Categorias, com o resumo de cada um", async () => {
     const profile = createProfileViewModel();
     await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
-    await fireEvent.press(screen.getByRole("link", { name: "Conquistas" }));
-    await fireEvent.press(screen.getByRole("link", { name: "Categorias" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Conquistas, 5 de 17" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Categorias, 6" }));
     expect(profile.handleOpenAchievements).toHaveBeenCalledTimes(1);
     expect(profile.handleOpenCategories).toHaveBeenCalledTimes(1);
+  });
+
+  it("abre o Cosmos pelo cartão Seu cosmos, que mostra a constelação em andamento", async () => {
+    const profile = createProfileViewModel();
+    await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
+    const card = screen.getByRole("link", {
+      name: "Seu cosmos: Observatório de Índigo. Constelação Lyra, 3 de 5 estrelas",
+    });
+    expect(screen.getByText("Lyra 3/5")).toBeTruthy();
+    await fireEvent.press(card);
+    expect(profile.handleOpenCosmos).toHaveBeenCalledTimes(1);
+  });
+
+  it("não mostra o cartão do Cosmos nem o subtítulo quando o perfil não tem o resumo do Cosmos", async () => {
+    const profile = { ...createProfileViewModel(), profile: createStudentProfileFixture({ cosmos: null }) };
+    await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
+    expect(screen.queryByRole("link", { name: /^Seu cosmos/ })).toBeNull();
+    expect(screen.queryByText(/^Explorando/)).toBeNull();
+  });
+
+  it("abre \"Como funciona?\" em Ajuda e privacidade (ajuda consistente, NIE-10)", async () => {
+    const profile = createProfileViewModel();
+    await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
+    await fireEvent.press(screen.getByRole("link", { name: "Como funciona?" }));
+    expect(profile.handleOpenHelp).toHaveBeenCalledTimes(1);
   });
 
   it("oculta os atalhos durante o carregamento e os mantém quando a consulta falha", async () => {
     const profile = createProfileViewModel();
     const view = await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={{ ...profile, loading: true, profile: null }} />);
-    expect(screen.queryByRole("link", { name: "Conquistas" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Conquistas/ })).toBeNull();
     expect(screen.getByLabelText("Carregando métricas do perfil")).toBeTruthy();
     // A política de privacidade continua disponível enquanto o perfil carrega.
     expect(screen.getByRole("link", { name: "Política de privacidade" })).toBeTruthy();
 
     await view.rerender(<SettingsScreen viewModel={createViewModel()} profileViewModel={{ ...profile, profile: null, error: "Falha temporária." }} />);
-    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(screen.getAllByRole("link")).toHaveLength(4);
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.getByText("Métricas indisponíveis no momento.")).toBeTruthy();
   });
@@ -127,6 +179,6 @@ describe("Configurações: seção Meu perfil", () => {
     await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
     expect(screen.getByLabelText("42 horas de estudo")).toBeTruthy();
     expect(screen.queryByLabelText("Carregando métricas do perfil")).toBeNull();
-    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(screen.getAllByRole("link")).toHaveLength(5);
   });
 });

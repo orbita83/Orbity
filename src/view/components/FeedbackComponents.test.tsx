@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { ConfirmDialog } from "@/view/components/ConfirmDialog";
 import { ContextualActionBar, ContextualHeader } from "@/view/components/ContextualActionBar";
 import { Snackbar } from "@/view/components/Snackbar";
@@ -16,9 +16,21 @@ const hasNodeType = (node: JsonNode | null | undefined, types: readonly string[]
   return Array.isArray(node.children) && node.children.some((child) => hasNodeType(child, types));
 };
 
+const createTouchEvent = () => ({
+  persist: jest.fn(),
+  currentTarget: 1,
+  nativeEvent: { pageX: 0, pageY: 0, locationX: 0, locationY: 0, timestamp: 0, touches: [] },
+});
+
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
+
+beforeEach(() => {
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+});
+
+afterEach(() => jest.restoreAllMocks());
 
 const dialogProps = {
   visible: true,
@@ -111,9 +123,49 @@ describe("ConfirmDialog", () => {
     expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
     expect(hasNodeType(tree, ["RCTScrollView", "ScrollView"])).toBe(true);
   });
+
+  it("aplica border-control no botão secundário opcional e aciona onSecondaryAction (issue #326)", async () => {
+    const onSecondaryAction = jest.fn();
+    await render(
+      <SuccessDialog
+        visible
+        title="Tarefa criada!"
+        message="Ela já está na sua lista."
+        actionLabel="Ver minhas tarefas"
+        onClose={jest.fn()}
+        secondaryActionLabel="Agora não"
+        onSecondaryAction={onSecondaryAction}
+      />,
+    );
+
+    const secondaryButton = screen.getByRole("button", { name: "Agora não" });
+    const secondaryStyle = StyleSheet.flatten(secondaryButton.props.style);
+    expect(secondaryStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
+    expect(secondaryStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
+
+    await fireEvent.press(secondaryButton);
+    expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("SuccessDialog", () => {
+  it("#461: com onAction, a ação principal não fecha pelo onClose; sem ela, as duas saídas fecham", async () => {
+    const onClose = jest.fn();
+    const onAction = jest.fn();
+    const props = { visible: true, title: "Rotina atualizada!", message: "As alterações foram salvas.", actionLabel: "Ver rotina", onClose };
+    const view = await render(<SuccessDialog {...props} onAction={onAction} />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Ver rotina" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await view.rerender(<SuccessDialog {...props} />);
+    await fireEvent.press(screen.getByRole("button", { name: "Ver rotina" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   it("suporta orientação retrato e paisagem com rolagem interna", async () => {
     await render(
       <SuccessDialog
@@ -127,6 +179,62 @@ describe("SuccessDialog", () => {
     const tree = screen.toJSON() as JsonNode;
     expect(tree.props?.supportedOrientations).toEqual(["portrait", "landscape"]);
     expect(hasNodeType(tree, ["RCTScrollView", "ScrollView"])).toBe(true);
+  });
+
+  it("aplica border-control no botão secundário opcional e aciona onSecondaryAction (issue #326)", async () => {
+    const onSecondaryAction = jest.fn();
+    await render(
+      <SuccessDialog
+        visible
+        title="Tarefa criada!"
+        message="Ela já está na sua lista."
+        actionLabel="Ver minhas tarefas"
+        onClose={jest.fn()}
+        secondaryActionLabel="Agora não"
+        onSecondaryAction={onSecondaryAction}
+      />,
+    );
+
+    const secondaryButton = screen.getByRole("button", { name: "Agora não" });
+    const secondaryStyle = StyleSheet.flatten(secondaryButton.props.style);
+    expect(secondaryStyle.borderColor).toBe(themes.cosmic.color["border-control"]);
+    expect(secondaryStyle.borderWidth).toBe(themes.cosmic.border.widthThin);
+
+    await fireEvent.press(secondaryButton);
+    expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("respeita reduceMotion no animationType e na escala ao pressionar (issue #327)", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+
+    await render(
+      <SuccessDialog
+        visible
+        title="Tarefa criada!"
+        message="Ela já está na sua lista."
+        actionLabel="Ver minhas tarefas"
+        onClose={jest.fn()}
+        secondaryActionLabel="Agora não"
+        onSecondaryAction={jest.fn()}
+      />,
+    );
+
+    await waitFor(() => {
+      const tree = screen.toJSON() as JsonNode;
+      expect(tree.props?.animationType).toBe("none");
+    });
+
+    const closeButton = screen.getByRole("button", { name: "Fechar" });
+    await fireEvent(closeButton, "responderGrant", createTouchEvent());
+    const closeStyle = StyleSheet.flatten(closeButton.props.style);
+    expect(closeStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+    expect(closeStyle.transform).toBeUndefined();
+
+    const secondaryButton = screen.getByRole("button", { name: "Agora não" });
+    await fireEvent(secondaryButton, "responderGrant", createTouchEvent());
+    const secondaryStyle = StyleSheet.flatten(secondaryButton.props.style);
+    expect(secondaryStyle.opacity).toBe(themes.cosmic.motion.opacityPressed);
+    expect(secondaryStyle.transform).toBeUndefined();
   });
 });
 

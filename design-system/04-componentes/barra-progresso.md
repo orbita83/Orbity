@@ -57,7 +57,8 @@ Referências locais: [05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-
 ## Anel de progresso (ProgressRing, 1.4)
 
 - Substitui a barra no card "Seu progresso" da Tela Inicial. Anel de `size.progress-ring` (80 dp, traço de 10 dp; revisto em 04/12/2026): trilha `color.action-subtle`, preenchimento em `cosmicGradients.progress-ring` (diagonal, de `color.action` a `color.focus`) começando no topo, sentido horário, com pontas arredondadas. Quando o valor muda, o trecho cresce ou encolhe em `motion.ring.fill` (800 ms); com movimento reduzido, troca direto.
-- A porcentagem fica no centro em `font.body` com peso 700; ao lado do anel, "N de M atividades concluídas" e o convite do dia. O card inteiro tem um nome acessível com os dois textos; o anel é decorativo.
+- A porcentagem fica no centro em `font.body` com peso 700. O anel é decorativo: o valor também fica em texto ao lado e no nome acessível do card.
+- **Compacto (`size="compact"`, #380):** anel de `size.progress-ring-compact` (56 dp, traço de 8 dp) com a porcentagem em `font.label` de peso 700. Fica dentro do [card de sequência](visualizacao-sequencia.md#sequência-com-a-semana-streakweekcard-14) da Tela Inicial, ao lado de "N de M" e "concluídas". Desde a #380, a Tela Inicial não tem mais o card "Seu progresso" separado.
 - **Luz líquida** (`effect.liquid.*`): dois brilhos escorrem só dentro do trecho preenchido, em ritmos de 3,4 s e 4,6 s. Com movimento reduzido, ou sem nada concluído, a luz não aparece.
 
 ## Barra com luz líquida (ProgressBar, 1.4)

@@ -5,6 +5,7 @@ Origem no sistema base: Material 3, Snackbar. Situação: Novo (1.2). Motivo: co
 ## Quando usar
 
 - Use logo depois de uma ação que o estudante possa querer desfazer, como excluir uma rotina.
+- Use também como aviso informativo rápido quando um controle indisponível explicar o motivo ao toque (ex.: tocar em uma rotina fora do dia configurado, issue #344), sempre em tom acolhedor e sem depender apenas de cor.
 
 ## Quando não usar
 
@@ -14,15 +15,17 @@ Origem no sistema base: Material 3, Snackbar. Situação: Novo (1.2). Motivo: co
 ## Anatomia
 
 1. Superfície: `color.surface-variant`, contorno de 1 dp `cosmicBorders.sheet`, cantos `radius.md`, sombra `shadow.modal`, altura mínima `target.min-size`.
-2. Mensagem: `font.body-sm` em `color.on-surface`.
-3. Ação opcional: texto `font.label` em `color.focus`, alvo de 48 × 48 dp.
+2. Ícone opcional: `MaterialSymbol` de `24 dp` em `color.focus` à esquerda da mensagem (reforço visual sem depender só de cor, WCAG 1.4.1).
+3. Mensagem: `font.body-sm` em `color.on-surface`.
+4. Ação opcional: texto `font.label` em `color.focus`, alvo de 48 × 48 dp.
 
 ## Variantes
 
 | Variante | Uso | Tokens |
 | --- | --- | --- |
 | Com ação | "Rotina excluída. Desfazer" | Anatomia acima |
-| Só mensagem | Confirmação simples | Sem a ação |
+| Informativo com ícone | "Esta rotina é de sexta-feira. Volte nesse dia para concluí-la." | Ícone `color.focus` + mensagem sem ação |
+| Só mensagem | Confirmação simples | Sem ícone e sem ação |
 
 ## Estados
 

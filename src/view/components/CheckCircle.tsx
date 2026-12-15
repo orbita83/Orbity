@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import { themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol } from "./MaterialSymbol";
@@ -7,18 +7,53 @@ import { MaterialSymbol } from "./MaterialSymbol";
 const theme = themes.cosmic;
 const POP_EASING = Easing.bezier(...theme.motion.popEasing);
 
+export type CheckCircleMarkProps = {
+  checked: boolean;
+  inactive?: boolean;
+  disabled?: boolean;
+};
+
+/** Marca visual do círculo de concluir (24 dp dentro do quadro de 48 dp), para uso em controles compostos (#493). */
+export const CheckCircleMark = ({ checked, inactive = false, disabled = false }: CheckCircleMarkProps) => (
+  <View
+    accessible={false}
+    accessibilityElementsHidden
+    importantForAccessibility="no-hide-descendants"
+    style={styles.target}
+  >
+    <View
+      testID="check-circle-mark"
+      style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked]}
+    >
+      {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
+    </View>
+  </View>
+);
+
 export type CheckCircleProps = {
   checked: boolean;
   onToggle: () => void;
   /** Nome lido pelo leitor de tela, com a ação e o item (ex.: "Concluir tarefa Revisar SOLID"). */
   accessibilityLabel: string;
+  /** Dica opcional lida pelo leitor de tela (ex.: rotina fora do dia). */
+  accessibilityHint?: string;
   disabled?: boolean;
+  /** Aparência suavizada sem bloquear o toque, para a ViewModel explicar por que a ação está indisponível. */
+  inactive?: boolean;
   /** O ✓ pula ao marcar (`motion.pop`), como em "Para hoje" na Tela Inicial. */
   pop?: boolean;
 };
 
 /** Círculo de concluir das listas de Tarefas e Rotinas: 24 dp visíveis dentro de um alvo de 48 dp. */
-export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = false, pop = false }: CheckCircleProps) => {
+export const CheckCircle = ({
+  checked,
+  onToggle,
+  accessibilityLabel,
+  accessibilityHint,
+  disabled = false,
+  inactive = false,
+  pop = false,
+}: CheckCircleProps) => {
   const reduceMotion = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(1));
   const wasChecked = useRef(checked);
@@ -41,6 +76,7 @@ export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = 
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ checked, disabled }}
       aria-checked={checked}
       disabled={disabled}
@@ -52,7 +88,10 @@ export const CheckCircle = ({ checked, onToggle, accessibilityLabel, disabled = 
         pressed && !reduceMotion && styles.pressedScale,
       ]}
     >
-      <Animated.View style={[styles.circle, checked && styles.checked, popStyle]}>
+      <Animated.View
+        testID="check-circle-mark"
+        style={[styles.circle, inactive && !disabled && styles.circleInactive, checked && styles.checked, popStyle]}
+      >
         {checked ? <MaterialSymbol name="check" color={theme.color["on-action"]} size={theme.space.md} /> : null}
       </Animated.View>
     </Pressable>
@@ -76,8 +115,16 @@ const styles = StyleSheet.create({
     borderRadius: theme.navbar.iconSize / 2,
     borderWidth: theme.focus.ringWidth,
     borderColor: theme.color.action,
+    // Explícito: sem valor, o Android mantém o tracejado do estado anterior (#462).
+    borderStyle: "solid",
     alignItems: "center",
     justifyContent: "center",
+  },
+  // Contorno de controle (#7A70B8, contraste 4,14:1 sobre o card, 06-acessibilidade.md) + traço tracejado:
+  // distingue visualmente a rotina fora do dia sem perder o contraste mínimo de 3:1 (ACE-1 / WCAG 1.4.11).
+  circleInactive: {
+    borderColor: theme.color["border-control"],
+    borderStyle: "dashed",
   },
   checked: { backgroundColor: theme.color.action },
 });

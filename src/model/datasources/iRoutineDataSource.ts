@@ -8,6 +8,8 @@ export type RoutineTaskChanges = {
   readonly updated: readonly Task[];
   /** Saem da rotina, com as marcações delas. */
   readonly deletedIds: readonly string[];
+  /** Marcações gravadas na mesma transação, como a de hoje de uma tarefa devolvida pelo "Desfazer" (#584). */
+  readonly checks?: readonly { readonly taskId: string; readonly date: LocalDate }[];
 };
 
 /**
@@ -24,6 +26,8 @@ export interface IRoutineDataSource {
   create(routine: Routine, tasks: readonly Task[]): Promise<void>;
   /** Atualiza a rotina e as tarefas dela de uma vez: ou tudo, ou nada (#137). */
   update(routine: Routine, changes: RoutineTaskChanges): Promise<void>;
+  /** Fixa ou desafixa a rotina no topo do grupo dela na lista (#497). */
+  setPinned(id: string, pinned: boolean, updatedAt: string): Promise<void>;
   /** Exclusão reversível (R7). */
   markDeleted(id: string, deletedAt: string): Promise<void>;
   restore(id: string): Promise<void>;
@@ -32,6 +36,8 @@ export interface IRoutineDataSource {
   countCompletedOccurrences(): Promise<number>;
   /** Ids das rotinas com a ocorrência concluída nesta data. */
   listCompletedOn(date: LocalDate): Promise<string[]>;
+  /** Datas em que a rotina teve a ocorrência concluída no intervalo [from, to], em ordem crescente (#498). */
+  listCompletedDates(routineId: string, from: LocalDate, to: LocalDate): Promise<LocalDate[]>;
   /** Conclui a ocorrência e marca as tarefas, sem duplicar o que já existe (RN-0004, EC-0005). */
   completeOccurrence(routineId: string, date: LocalDate, taskIds: readonly string[], completedAt: string): Promise<void>;
   /** Reabre a ocorrência e desmarca as tarefas da data ("Desmarcar todos"). */

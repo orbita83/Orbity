@@ -65,8 +65,8 @@ Toda decisão de interface afeta três tipos de fator humano. Use-os para explic
 
 | ID | Princípio | Regra no Orbity | Onde o ODS atende | Como verificar |
 | :--- | :--- | :--- | :--- | :--- |
-| `NOR-1` | **Visibilidade** | Mostre as ações possíveis e o estado atual sem exigir que o estudante adivinhe. Ações escondidas atrás de gestos têm um controle visível equivalente. | `NavBar` sempre visível fora do foco ativo e da seleção (F1); "•••" visível em cada card ([menu-opcoes.md](04-componentes/menu-opcoes.md)); alça do painel ([painel-deslizante.md](04-componentes/painel-deslizante.md)). | Para cada ação da tela, existe um controle visível? Toque longo e swipe têm alternativa visível? |
-| `NOR-2` | **Mapeamento natural** | O sinal visual corresponde à ação e ao resultado: ícone, posição e direção prometem o que o controle faz. | Ícones da navbar ([03-fundamentos.md](03-fundamentos.md#ícones)); swipe para cima abre o painel (F2); botão `arrow_upward` em Rotinas promete "mover para cima" ([#311](https://github.com/orbita83/Orbity/issues/311), resolvido). | O ícone escolhido tem o significado convencional da ação? A direção do gesto corresponde ao movimento do conteúdo? |
+| `NOR-1` | **Visibilidade** | Mostre as ações possíveis e o estado atual sem exigir que o estudante adivinhe. Ações escondidas atrás de gestos têm um controle visível equivalente. | `NavBar` visível em todas as telas da barra, fora da seleção (F1); "•••" visível em cada card ([menu-opcoes.md](04-componentes/menu-opcoes.md)); botão "Dispensar aviso", alternativa ao arraste do aviso de conquista ([toast-conquista.md](04-componentes/toast-conquista.md)). | Para cada ação da tela, existe um controle visível? Toque longo e swipe têm alternativa visível? |
+| `NOR-2` | **Mapeamento natural** | O sinal visual corresponde à ação e ao resultado: ícone, posição e direção prometem o que o controle faz. | Ícones da navbar ([03-fundamentos.md](03-fundamentos.md#ícones)); arrastar o aviso de conquista para cima o tira da tela pelo mesmo lado por onde ele entrou ([toast-conquista.md](04-componentes/toast-conquista.md)); botão `arrow_upward` em Rotinas promete "mover para cima" ([#311](https://github.com/orbita83/Orbity/issues/311), resolvido). | O ícone escolhido tem o significado convencional da ação? A direção do gesto corresponde ao movimento do conteúdo? |
 | `NOR-3` | **Feedback** | Toda ação produz resposta perceptível e imediata, e o resultado fica visível depois dela. | `motion.opacity-pressed` e `motion.scale-pressed` ao toque ([03-fundamentos.md](03-fundamentos.md#movimento)); `SuccessDialog`, `Snackbar` e `CheckCircle` com estado. | Todo `Pressable` tem estado pressionado? Toda ação que altera dados mostra o resultado? |
 | `NOR-4` | **Restrições** | Impeça o erro antes que ele aconteça: desabilite o que não pode ser feito agora e diga por quê. | `CheckCircle` desabilitado fora dos dias da rotina, com o motivo em texto (README, inventário); botão de salvar com `{ disabled: true }` ([06-acessibilidade.md](06-acessibilidade.md#estados-dinâmicos-accessibilitystate)). | Ações indisponíveis estão desabilitadas, anunciadas como tal e com o motivo visível? |
 
@@ -77,13 +77,13 @@ Toda decisão de interface afeta três tipos de fator humano. Use-os para explic
 | ID | Regra | Regra no Orbity | Onde o ODS atende | Como verificar |
 | :--- | :--- | :--- | :--- | :--- |
 | `SHN-1` | **Consistência** | A mesma ação tem o mesmo nome, ícone, cor e posição em todas as telas. Use os componentes do ODS em vez de criar variantes locais. | Tokens semânticos ([02-tokens.md](02-tokens.md)); padrão único do "•••" e do toque longo em Tarefas e Rotinas (1.3); `ConfirmDialog` compartilhado (#151). | A tela usa componentes de `src/view/components/`? O rótulo da ação é igual ao das outras telas ("Excluir", não "Apagar" numa e "Remover" noutra)? |
-| `SHN-2` | **Atalhos para usuários experientes** | Ofereça caminhos mais rápidos sem tirar o caminho básico. | Toque longo para seleção múltipla (F6); toque no planeta abre o painel (F2). | O atalho tem um caminho equivalente para quem não o conhece ([`NOR-1`](#3-norman-design-centrado-no-usuário))? |
+| `SHN-2` | **Atalhos para usuários experientes** | Ofereça caminhos mais rápidos sem tirar o caminho básico. | Toque longo para seleção múltipla (F6); concluir pelo círculo de "Para hoje" na Início, sem abrir Tarefas ou Rotinas (F2). | O atalho tem um caminho equivalente para quem não o conhece ([`NOR-1`](#3-norman-design-centrado-no-usuário))? |
 | `SHN-3` | **Feedback informativo** | A resposta tem o tamanho da ação: discreta para ações frequentes, explícita para ações raras ou importantes. | Opacidade ao toque (frequente); `Snackbar` após excluir; `SuccessDialog` após criar tarefa (F4). | Ações frequentes não abrem diálogo? Ações destrutivas ou raras têm mensagem explícita? |
 | `SHN-4` | **Fechamento de diálogos** | Sequências de ações têm começo, meio e fim claros, com confirmação de conclusão. | F4 termina no modal de sucesso e volta à lista atualizada; F8 termina em "Marcar como concluída". | O fluxo termina num estado que diz "pronto" e devolve o estudante a um lugar previsível? |
 | `SHN-5` | **Prevenção de erros** | Prefira impedir o erro a explicá-lo: seletores em vez de texto livre, validação antes de enviar, confirmação antes de destruir. | `TaskPickerModal` para data, hora e categoria; `ConfirmDialog` antes de excluir ([modal.md](04-componentes/modal.md)). | Datas e horários usam seletor? Exclusão pede confirmação? Campos obrigatórios avisam antes do envio? |
 | `SHN-6` | **Reversão fácil** | Toda ação destrutiva ou em lote pode ser desfeita, e o caminho de volta é óbvio. | `Snackbar` com "Desfazer" ([snackbar.md](04-componentes/snackbar.md)); "Desmarcar todos" na rotina (F8); concluir tarefa é reversível pelo mesmo `CheckCircle`. | Depois de excluir ou concluir, existe "Desfazer" ou caminho de volta na mesma tela? |
 | `SHN-7` | **Controle do usuário** | O estudante inicia as ações; o app não muda contexto, conclui, exclui ou navega sozinho. | [Princípio 2](01-principios.md) ("O controle pertence ao estudante"). | Algo muda sem toque do estudante (navegação automática, tarefa concluída sozinha, foco movido sem motivo)? |
-| `SHN-8` | **Redução da carga de memória** | Mostre as informações necessárias na própria tela; não exija lembrar de uma tela para usar outra. | [Princípio 3](01-principios.md) ("O essencial deve estar à vista"); contador "N selecionada(s)" na seleção múltipla; progresso "1/25" no painel. | O estudante precisa lembrar algo de outra tela para decidir aqui? Rótulos e valores atuais estão visíveis? |
+| `SHN-8` | **Redução da carga de memória** | Mostre as informações necessárias na própria tela; não exija lembrar de uma tela para usar outra. | [Princípio 3](01-principios.md) ("O essencial deve estar à vista"); contador "N selecionada(s)" na seleção múltipla; progresso "N de M concluídas" no resumo do dia da Início. | O estudante precisa lembrar algo de outra tela para decidir aqui? Rótulos e valores atuais estão visíveis? |
 
 ---
 
@@ -100,7 +100,7 @@ Toda decisão de interface afeta três tipos de fator humano. Use-os para explic
 | `NIE-7` | **Flexibilidade e eficiência de uso** | Atalhos para quem já conhece, sem prejudicar quem está começando. | [`SHN-2`](#4-shneiderman-8-regras-de-ouro); filtros por status em Tarefas ([chips-filtro.md](04-componentes/chips-filtro.md)). | A tarefa mais frequente da tela leva no máximo dois toques? |
 | `NIE-8` | **Design estético e minimalista** | Cada elemento da tela compete pela atenção; mostre só o que serve à tarefa. Uma ação principal por tela. | [`03-fundamentos.md`](03-fundamentos.md#cor) (`color.action` só na ação principal; sem brilho, exceto o planeta); camada ambiente sutil (#287). | Há mais de uma ação em `color.action` competindo? A animação ambiente atrapalha a leitura? |
 | `NIE-9` | **Ajudar a reconhecer, diagnosticar e corrigir erros** | Diga o que aconteceu, por quê e como sair, em linguagem simples, sem culpar o estudante. | Erros com ícone e texto ([06-acessibilidade.md](06-acessibilidade.md#regras-de-uso-de-cor-e-estados-de-erro)); [Princípio 1](01-principios.md) (sem mensagens punitivas). | A mensagem de erro diz o que fazer em seguida? Fica perto do campo com problema? |
-| `NIE-10` | **Ajuda e documentação** | Ofereça ajuda contextual curta onde a dúvida surge, sempre no mesmo lugar. | Card "Como funciona?" no painel (F2); onboarding planejado (F0, #147). | Funcionalidades novas ou pouco óbvias têm explicação acessível na própria tela? |
+| `NIE-10` | **Ajuda e documentação** | Ofereça ajuda contextual curta onde a dúvida surge, sempre no mesmo lugar. | "Como funciona?" em Configurações reabre a apresentação (F0, F10). | Funcionalidades novas ou pouco óbvias têm explicação acessível na própria tela? |
 
 ---
 
@@ -112,7 +112,7 @@ O Orbity usa três dos cinco estilos de interação vistos em IHC. Escolha o est
 | :--- | :--- | :--- | :--- | :--- |
 | `EST-1` | **Menus** | Navbar, menu do "•••", filtros e seletores | Use para escolher entre poucas opções conhecidas. Mantenha a ordem estável e no máximo um nível de submenu. | [navbar.md](04-componentes/navbar.md), [menu-opcoes.md](04-componentes/menu-opcoes.md), [seletor-opcoes.md](04-componentes/seletor-opcoes.md) |
 | `EST-2` | **Formulários** | Nova tarefa, nova rotina, categorias e nome do perfil | Use para entrada estruturada. Siga [`MOB-9`](#74-formulários). | [campos-formulario.md](04-componentes/campos-formulario.md) |
-| `EST-3` | **Manipulação direta** | Concluir no `CheckCircle`, arrastar o painel, explorar o grafo do Cosmos | O objeto reage ao toque como um objeto físico, com resultado visível e reversível. Ofereça alternativa por toque simples a todo arraste ([`ACE-9`](#8-acessibilidade-mobile)). | [circulo-concluir.md](04-componentes/circulo-concluir.md), [painel-deslizante.md](04-componentes/painel-deslizante.md), [grafo-constelacao.md](04-componentes/grafo-constelacao.md) |
+| `EST-3` | **Manipulação direta** | Concluir no `CheckCircle`, arrastar o aviso de conquista para cima, explorar o grafo do Cosmos | O objeto reage ao toque como um objeto físico, com resultado visível e reversível. Ofereça alternativa por toque simples a todo arraste ([`ACE-9`](#8-acessibilidade-mobile)). | [circulo-concluir.md](04-componentes/circulo-concluir.md), [toast-conquista.md](04-componentes/toast-conquista.md), [grafo-constelacao.md](04-componentes/grafo-constelacao.md) |
 | `EST-4` | **Linguagem de comandos** | Não usado | Não introduza comandos digitados no app. | — |
 | `EST-5` | **Linguagem natural** | Não usado | Se um dia houver busca ou assistente em linguagem natural, ofereça também o caminho por menus e formulários. | — |
 
@@ -133,16 +133,16 @@ Usabilidade é a eficácia, a eficiência e a satisfação com que o estudante c
 
 | ID | Regra | Onde o ODS atende | Como verificar |
 | :--- | :--- | :--- | :--- |
-| `MOB-3` | Mantenha de 3 a 5 destinos principais numa barra inferior, cada um com ícone **e** rótulo. | `NavBar` com 5 abas e rótulo em `font.caption` ([navbar.md](04-componentes/navbar.md)). | Não crie uma sexta aba. Rotas secundárias ficam fora da barra (`href: null`). |
+| `MOB-3` | Mantenha de 3 a 5 destinos principais numa barra inferior, cada um com ícone **e** rótulo. | `NavBar` com 4 abas e rótulo em `font.caption` ([navbar.md](04-componentes/navbar.md)). | Não ultrapasse o limite de cinco abas (o app usa quatro). Rotas secundárias ficam fora da barra (`href: null`). |
 | `MOB-4` | O caminho de volta está sempre disponível: botão voltar no cabeçalho das telas secundárias e gesto ou botão voltar do Android funcionando. | `ScreenHeader` ([cabecalho-tela.md](04-componentes/cabecalho-tela.md)). | Toda tela fora da navbar tem voltar visível? O voltar do Android fecha modal antes de sair da tela? |
 
 ### 7.3. Gestos
 
 | ID | Regra | Onde o ODS atende | Como verificar |
 | :--- | :--- | :--- | :--- |
-| `MOB-5` | Gestos são fáceis de descobrir: há uma dica visual (alça, ícone ou texto) de que o gesto existe. | Alça do painel; preenchimento do toque longo (`motion.duration.hold`); dica do grafo ("Toque numa estrela · arraste para explorar"). | O gesto tem sinal visível ou `accessibilityHint`? |
-| `MOB-6` | Todo gesto tem uma alternativa por toque simples num controle visível. | Painel abre por toque no planeta ou na alça (F2); "•••" para ações de um item, além do toque longo; Lista e zoom no Cosmos. | Para cada `onLongPress`, `PanResponder` ou gesto: existe um botão que faz o mesmo? |
-| `MOB-7` | Gestos não exigem precisão: nada de alvos minúsculos, caminhos exatos ou tempo curto demais. | `motion.duration.hold` de 500 ms; distâncias mínimas de swipe no painel. | O gesto falha por poucos dp de diferença? Exige velocidade? |
+| `MOB-5` | Gestos são fáceis de descobrir: há uma dica visual (alça, ícone ou texto) de que o gesto existe. | Preenchimento do toque longo (`motion.duration.hold`). **Lacuna:** não têm dica de que o gesto existe o arraste para cima do aviso de conquista e a pinça e o arraste do mapa do céu do Cosmos (`SkyMap`). Os dois têm a alternativa por toque do [`MOB-6`](#73-gestos): o botão "Dispensar aviso" e os botões Aproximar, Afastar e Centralizar. | O gesto tem sinal visível ou `accessibilityHint`? |
+| `MOB-6` | Todo gesto tem uma alternativa por toque simples num controle visível. | O aviso de conquista sai pelo arraste para cima ou pelo botão "Dispensar aviso" ([toast-conquista.md](04-componentes/toast-conquista.md)); "•••" para ações de um item, além do toque longo; Lista e zoom no Cosmos. | Para cada `onLongPress`, `PanResponder` ou gesto: existe um botão que faz o mesmo? |
+| `MOB-7` | Gestos não exigem precisão: nada de alvos minúsculos, caminhos exatos ou tempo curto demais. | `motion.duration.hold` de 500 ms; o arraste do aviso de conquista dispensa a partir de 24 dp (metade de `target.min-size`), contados desde o toque. | O gesto falha por poucos dp de diferença? Exige velocidade? |
 | `MOB-8` | Use os gestos padrão da plataforma com o significado padrão (voltar, rolar, puxar para atualizar). Não reutilize um gesto do sistema para outra função. | Material 3 como sistema base. | Algum gesto conflita com o voltar do Android ou com a rolagem? |
 
 ### 7.4. Formulários
@@ -237,14 +237,14 @@ Critérios de nível A e AA da WCAG 2.2 que se aplicam a um app Android nativo s
 | 2.5.2 Cancelamento do acionamento | A | Coberto | `onPress` do `Pressable` | `ACE-10` |
 | 2.5.3 Rótulo no nome | A | Lacuna | Este documento | `ACE-6` |
 | 2.5.4 Atuação por movimento | A | N/A | Não há ação por sacudir ou inclinar. | — |
-| 2.5.7 Movimentos de arrastar | AA | Coberto | Alternativas por toque no painel e no grafo; reordenação de rotinas via botão `arrow_upward` ([#311](https://github.com/orbita83/Orbity/issues/311)). | `ACE-9` |
+| 2.5.7 Movimentos de arrastar | AA | Coberto | Alternativas por toque no aviso de conquista (botão "Dispensar aviso") e no grafo; reordenação de rotinas via botão `arrow_upward` ([#311](https://github.com/orbita83/Orbity/issues/311)). | `ACE-9` |
 | 2.5.8 Tamanho do alvo (mínimo) | AA | Coberto | `target.min-size` (48 dp, acima dos 24 px do critério); estrelas do grafo com 28 e 40 dp. | `MOB-2` |
 | 3.1.1 Idioma da página | A | Parcial | Textos em pt-BR; o leitor de tela usa o idioma do aparelho. | — |
 | 3.2.1 Em foco | A | Lacuna | Este documento | `ACE-12` |
 | 3.2.2 Em entrada | A | Lacuna | Este documento | `ACE-12` |
 | 3.2.3 Navegação consistente | AA | Coberto | `NavBar` fixa (F1) | `MOB-3` |
 | 3.2.4 Identificação consistente | AA | Coberto | Componentes do ODS | `SHN-1` |
-| 3.2.6 Ajuda consistente | A | Parcial | "Como funciona?" só no painel da Tela Inicial | `NIE-10` |
+| 3.2.6 Ajuda consistente | A | Coberto | "Como funciona?" fica sempre em Configurações, seção Ajuda e privacidade ([05-padroes.md](05-padroes.md#8-perfil-em-configurações-f10)) | `NIE-10` |
 | 3.3.1 Identificação do erro | A | Coberto | [06, Uso de cor e erros](06-acessibilidade.md#regras-de-uso-de-cor-e-estados-de-erro) | `NIE-9` |
 | 3.3.2 Rótulos ou instruções | A | Coberto | [campos-formulario.md](04-componentes/campos-formulario.md) | `MOB-9` |
 | 3.3.3 Sugestão de erro | AA | Parcial | Erros com texto; sem regra sobre sugerir a correção | `NIE-9` |

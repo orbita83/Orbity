@@ -1,5 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import { DEFAULT_ROUTINE_ICON, type RoutineIcon, type RoutineTaskDraft } from "@/model/entities/routine";
@@ -16,6 +17,8 @@ export type NewRoutineState = {
   draft: string;
   nameError: boolean;
   daysError: boolean;
+  /** Sobe a cada envio recusado: a tela rola até o erro, mesmo que ele já estivesse visível antes. */
+  rejectedSubmits: number;
   /** Falha ao carregar ou salvar, com o formulário preservado. */
   formError: string | null;
   submitting: boolean;
@@ -44,17 +47,21 @@ export type NewRoutineActions = {
   addTask: () => void;
   /** Adiciona um passo sugerido; um passo que já está na lista não se repete. */
   addSuggestedTask: (title: string) => void;
+  /** Renomeia um passo no lugar, preservando id e posição; texto vazio é ignorado (#495). */
+  renameTask: (index: number, nextTitle: string) => void;
   removeTask: (index: number) => void;
   moveTaskUp: (index: number) => void;
-  submit: () => void;
+  submit: (pendingRename?: { index: number; title: string }) => void;
   reset: () => void;
   /** `true` quando pode sair já; na edição com alterações, abre a confirmação e devolve `false`. */
   requestLeave: () => boolean;
   /** "Continuar editando": fecha a confirmação. */
   cancelLeave: () => void;
   openDescription: () => void;
-  /** Limpa o formulário e sai: para o detalhe na edição, para a lista na criação (FL-0007, passo 4). */
+  /** Limpa o formulário e volta para a tela de origem: a lista ou, na edição aberta por ele, o detalhe (#461). */
   handleLeave: () => void;
+  /** Botão do aviso de sucesso: abre o detalhe na edição e a lista na criação (FL-0007, passo 5). */
+  handleFinish: () => void;
 };
 
 type FormFields = {
@@ -87,7 +94,10 @@ export const useNewRoutineViewModel = (
 ): [NewRoutineState, NewRoutineActions] => {
   const useCases = resolveUseCase(routineUseCases, container.useCases.routines);
   // O `id` vem da rota (`/new-routine?id=...`); o parâmetro `routineId` substitui a rota em testes e histórias.
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; from?: string }>();
+  // Origem da edição: `routines` é o "•••" da lista; `home` é o detalhe aberto pela Início, que mantém essa origem.
+  const fromHome = params.from === "home";
+  const fromList = params.from === "routines";
   const routeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const requestedId = routineId ?? routeId;
   const editingId = requestedId && requestedId.trim().length > 0 ? requestedId.trim() : undefined;
@@ -98,6 +108,7 @@ export const useNewRoutineViewModel = (
   const [baseline, setBaseline] = useState(() => snapshotOf(EMPTY_FIELDS));
   const [draft, setDraft] = useState("");
   const [showErrors, setShowErrors] = useState(false);
+  const [rejectedSubmits, setRejectedSubmits] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState(false);
@@ -106,6 +117,7 @@ export const useNewRoutineViewModel = (
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const mounted = useRef(true);
+  const loadRequestRef = useRef(0);
 
   // A tela fica montada na pilha: outra rotina (ou a criação) recomeça o formulário do zero.
   if (trackedId !== editingId) {
@@ -114,6 +126,7 @@ export const useNewRoutineViewModel = (
     setBaseline(snapshotOf(EMPTY_FIELDS));
     setDraft("");
     setShowErrors(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setSubmitting(false);
     setCreated(false);
@@ -148,44 +161,51 @@ export const useNewRoutineViewModel = (
     loadCategories();
   }, [loadCategories]);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadCategories();
-    }, [loadCategories]),
+  // RF-0009 CA-02: a edição abre com as informações atuais da rotina (inclusive ao reabrir o mesmo id).
+  const fetchRoutine = useCallback(
+    (id: string) => {
+      const request = ++loadRequestRef.current;
+      useCases.getRoutine(id).then(
+        (details) => {
+          if (!mounted.current || request !== loadRequestRef.current) return;
+          setLoading(false);
+          if (!details) {
+            setFormError(NOT_FOUND);
+            return;
+          }
+          const loaded: FormFields = {
+            name: details.routine.title,
+            icon: details.routine.icon,
+            description: details.routine.description ?? "",
+            days: [...details.routine.days],
+            items: details.tasks.map(({ task }) => ({ id: task.id, title: task.title })),
+          };
+          setFields(loaded);
+          setBaseline(snapshotOf(loaded));
+          setDraft("");
+          setShowErrors(false);
+          setFormError(null);
+          setCreated(false);
+          setDiscardVisible(false);
+          setDescriptionExpanded(false);
+        },
+        () => {
+          if (!mounted.current || request !== loadRequestRef.current) return;
+          setLoading(false);
+          setFormError(LOAD_FAILED);
+        },
+      );
+    },
+    [useCases],
   );
 
-  // RF-0009 CA-02: a edição abre com as informações atuais da rotina.
   useEffect(() => {
     if (!editingId) return;
-    let active = true;
-    useCases.getRoutine(editingId).then(
-      (details) => {
-        if (!active) return;
-        setLoading(false);
-        if (!details) {
-          setFormError(NOT_FOUND);
-          return;
-        }
-        const loaded: FormFields = {
-          name: details.routine.title,
-          icon: details.routine.icon,
-          description: details.routine.description ?? "",
-          days: [...details.routine.days],
-          items: details.tasks.map(({ task }) => ({ id: task.id, title: task.title })),
-        };
-        setFields(loaded);
-        setBaseline(snapshotOf(loaded));
-      },
-      () => {
-        if (!active) return;
-        setLoading(false);
-        setFormError(LOAD_FAILED);
-      },
-    );
+    fetchRoutine(editingId);
     return () => {
-      active = false;
+      loadRequestRef.current += 1;
     };
-  }, [editingId, useCases]);
+  }, [editingId, fetchRoutine]);
 
   const update = useCallback((change: (current: FormFields) => FormFields) => setFields(change), []);
   const setName = useCallback((name: string) => update((current) => ({ ...current, name })), [update]);
@@ -226,6 +246,20 @@ export const useNewRoutineViewModel = (
     setDraft("");
   }, [draft, update]);
 
+  const renameTask = useCallback(
+    (index: number, nextTitle: string) => {
+      const trimmed = nextTitle.trim();
+      if (trimmed === "") return;
+      update((current) => {
+        if (index < 0 || index >= current.items.length) return current;
+        if (current.items[index].title === trimmed) return current;
+        const items = current.items.map((item, i) => (i === index ? { ...item, title: trimmed } : item));
+        return { ...current, items };
+      });
+    },
+    [update],
+  );
+
   const removeTask = useCallback(
     (index: number) => update((current) => ({ ...current, items: current.items.filter((_, i) => i !== index) })),
     [update],
@@ -244,37 +278,55 @@ export const useNewRoutineViewModel = (
 
   const nameMissing = fields.name.trim() === "";
   const daysMissing = fields.days.length === 0;
-  const submit = useCallback(() => {
-    if (submitting || loading) return;
-    if (nameMissing || daysMissing) {
-      setShowErrors(true);
-      return;
-    }
-    setFormError(null);
-    setSubmitting(true);
-    const { name, description, icon, days, items } = fields;
-    const saving = editingId
-      ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, tasks: items })
-      : useCases.createRoutine({ title: name, description, icon, days, tasks: items.map((item) => item.title) });
-    saving.then(
-      () => {
-        if (!mounted.current) return;
-        setSubmitting(false);
-        setCreated(true);
-      },
-      (caught: unknown) => {
-        if (!mounted.current) return;
-        setSubmitting(false);
-        setFormError(caught instanceof ValidationError ? caught.message : SAVE_FAILED);
-      },
-    );
-  }, [daysMissing, editingId, fields, loading, nameMissing, submitting, useCases]);
+  const submit = useCallback(
+    (pendingRename?: { index: number; title: string }) => {
+      if (submitting || loading) return;
+      if (nameMissing || daysMissing) {
+        setShowErrors(true);
+        setRejectedSubmits((count) => count + 1);
+        return;
+      }
+      setFormError(null);
+      setSubmitting(true);
+      const { name, description, icon, days, items } = fields;
+      const renamedTrimmed = pendingRename?.title.trim() ?? "";
+      const renamedItems =
+        pendingRename && renamedTrimmed !== "" && pendingRename.index >= 0 && pendingRename.index < items.length
+          ? items.map((item, i) => (i === pendingRename.index ? { ...item, title: renamedTrimmed } : item))
+          : items;
+      const pendingTitle = draft.trim();
+      const itemsToSave = pendingTitle !== "" ? [...renamedItems, { title: pendingTitle }] : renamedItems;
+      if (renamedItems !== items || pendingTitle !== "") {
+        setFields((current) => ({ ...current, items: itemsToSave }));
+      }
+      if (pendingTitle !== "") {
+        setDraft("");
+      }
+      const saving = editingId
+        ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, tasks: itemsToSave })
+        : useCases.createRoutine({ title: name, description, icon, days, tasks: itemsToSave.map((item) => item.title) });
+      saving.then(
+        () => {
+          if (!mounted.current) return;
+          setSubmitting(false);
+          setCreated(true);
+        },
+        (caught: unknown) => {
+          if (!mounted.current) return;
+          setSubmitting(false);
+          setFormError(caught instanceof ValidationError ? caught.message : SAVE_FAILED);
+        },
+      );
+    },
+    [daysMissing, draft, editingId, fields, loading, nameMissing, submitting, useCases],
+  );
 
   const reset = useCallback(() => {
     setFields(EMPTY_FIELDS);
     setBaseline(snapshotOf(EMPTY_FIELDS));
     setDraft("");
     setShowErrors(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setSubmitting(false);
     setCreated(false);
@@ -296,15 +348,53 @@ export const useNewRoutineViewModel = (
 
   const tasks = useMemo(() => fields.items.map((item) => item.title), [fields.items]);
 
-  const handleLeave = useCallback(() => {
-    reset();
-    router.setParams({ id: "" });
-    if (editingId) {
-      router.navigate({ pathname: "/routine-details", params: { id: editingId } });
-    } else {
-      router.navigate("/routines");
-    }
-  }, [editingId, reset]);
+  const leaveTo = useCallback(
+    (destination: "details" | "list") => {
+      reset();
+      router.setParams({ id: "", from: "" });
+      if (editingId && destination === "details") {
+        router.navigate({ pathname: "/routine-details", params: fromHome ? { id: editingId, from: "home" } : { id: editingId } });
+      } else {
+        router.navigate("/routines");
+      }
+    },
+    [editingId, fromHome, reset],
+  );
+  const handleLeave = useCallback(() => leaveTo(fromList ? "list" : "details"), [fromList, leaveTo]);
+  const handleFinish = useCallback(() => leaveTo("details"), [leaveTo]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadCategories();
+      if (editingId) {
+        setLoading(true);
+        fetchRoutine(editingId);
+      }
+    }, [editingId, fetchRoutine, loadCategories]),
+  );
+
+  const backStateRef = useRef({ discardVisible, cancelLeave, requestLeave, handleLeave });
+  useEffect(() => {
+    backStateRef.current = { discardVisible, cancelLeave, requestLeave, handleLeave };
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== "android") return;
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        const current = backStateRef.current;
+        if (current.discardVisible) {
+          current.cancelLeave();
+          return true;
+        }
+        if (current.requestLeave()) {
+          current.handleLeave();
+        }
+        return true;
+      });
+      return () => subscription.remove();
+    }, []),
+  );
 
   return [
     {
@@ -316,6 +406,7 @@ export const useNewRoutineViewModel = (
       draft,
       nameError: showErrors && nameMissing,
       daysError: showErrors && daysMissing,
+      rejectedSubmits,
       formError,
       submitting,
       created,
@@ -334,6 +425,7 @@ export const useNewRoutineViewModel = (
       setDraft,
       addTask,
       addSuggestedTask,
+      renameTask,
       removeTask,
       moveTaskUp,
       submit,
@@ -342,6 +434,7 @@ export const useNewRoutineViewModel = (
       cancelLeave,
       openDescription,
       handleLeave,
+      handleFinish,
     },
   ];
 };

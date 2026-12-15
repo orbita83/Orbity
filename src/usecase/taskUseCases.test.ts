@@ -118,6 +118,30 @@ describe("TaskUseCases", () => {
     expect(await starRepo.countAll()).toBe(1);
   });
 
+  it("#282: whenTogglesSettled espera a conclusão em andamento gravar, inclusive a que falha", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), createClock());
+    let release: () => void = () => undefined;
+    const realFind = taskRepo.findById.bind(taskRepo);
+    jest.spyOn(taskRepo, "findById").mockImplementationOnce(
+      (id: string) => new Promise((resolve) => (release = () => void realFind(id).then(resolve))),
+    );
+
+    const toggle = useCases.toggleTaskCompletion("t1");
+    let settled = false;
+    const waiting = useCases.whenTogglesSettled().then(() => (settled = true));
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    release();
+    await waiting;
+    expect((await toggle).completed).toBe(true);
+    expect((await taskRepo.findById("t1"))?.completed).toBe(true);
+
+    await expect(useCases.toggleTaskCompletion("inexistente")).rejects.toBeInstanceOf(ValidationError);
+    await expect(useCases.whenTogglesSettled()).resolves.toBeUndefined();
+  });
+
   it("togglePinTasks fixa quando há pelo menos uma não fixada e desafixa quando todas já estão fixadas", async () => {
     const a = createTaskFixture({ id: "a", pinned: false });
     const b = createTaskFixture({ id: "b", pinned: true });
@@ -354,17 +378,21 @@ describe("TaskUseCases — lembretes de tarefas agendadas (RF-0021, RN-0011, iss
     expect(await notifications.listScheduled()).toHaveLength(1);
 
     await useCases.toggleTaskCompletion(created.id);
+    await useCases.whenSideEffectsSettled();
     expect(await notifications.listScheduled()).toEqual([]);
 
     // Reabre ainda antes das 14:00 -> reagenda
     await useCases.toggleTaskCompletion(created.id);
+    await useCases.whenSideEffectsSettled();
     expect(await notifications.listScheduled()).toHaveLength(1);
 
     // Conclui novamente e tenta reabrir depois das 14:00 -> não agenda
     await useCases.toggleTaskCompletion(created.id);
+    await useCases.whenSideEffectsSettled();
     expect(await notifications.listScheduled()).toEqual([]);
     setNow("2026-11-15T15:00:00-03:00");
     await useCases.toggleTaskCompletion(created.id);
+    await useCases.whenSideEffectsSettled();
     expect(await notifications.listScheduled()).toEqual([]);
   });
 
@@ -427,6 +455,39 @@ describe("TaskUseCases — lembretes de tarefas agendadas (RF-0021, RN-0011, iss
       "focus-cycle-end",
       "task-reminder:open-future",
     ]);
+  });
+
+  it("#407: reconcilia ao voltar à aba só quando a permissão passou a valer", async () => {
+    const { useCases, taskRepo, notifications } = setupWithNotifications("2026-11-15T09:00:00-03:00", "denied", "denied");
+    await taskRepo.create(
+      createTaskFixture({ id: "open-future", title: "Leitura", startDate: "15/11/2026", startTime: "17:00", completed: false }),
+    );
+    await useCases.reconcileScheduledReminders();
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect(await notifications.listScheduled()).toEqual([]);
+
+    jest.spyOn(notifications, "getPermissionStatus").mockResolvedValue("granted");
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect((await notifications.listScheduled()).map((item) => item.id)).toEqual(["task-reminder:open-future"]);
+  });
+
+  it("#407: reconcilia mesmo sem uma consulta anterior e repete enquanto a reconciliação falhar", async () => {
+    const { useCases, taskRepo, notifications } = setupWithNotifications("2026-11-15T09:00:00-03:00", "granted");
+    await taskRepo.create(
+      createTaskFixture({ id: "open-future", title: "Leitura", startDate: "15/11/2026", startTime: "17:00", completed: false }),
+    );
+    const listScheduled = jest.spyOn(notifications, "listScheduled").mockRejectedValueOnce(new Error("serviço"));
+
+    // Primeira consulta (sem estado anterior): tenta e falha.
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect(listScheduled).toHaveBeenCalledTimes(1);
+    // Próxima volta à aba: tenta de novo e agenda.
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect((await notifications.listScheduled()).map((item) => item.id)).toEqual(["task-reminder:open-future"]);
+    const callsAfter = listScheduled.mock.calls.length;
+    // Já em dia: só consulta a permissão.
+    await useCases.reconcileRemindersIfPermissionGranted();
+    expect(listScheduled).toHaveBeenCalledTimes(callsAfter);
   });
 
   it("salva a tarefa normalmente quando a permissão é negada", async () => {

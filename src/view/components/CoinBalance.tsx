@@ -1,5 +1,6 @@
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { type ComponentRef, forwardRef, useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { formatStardustBalance } from "../stardustCopy";
 import { coinTokens, cosmicBorders, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { CoinIcon } from "./CoinIcon";
@@ -7,19 +8,18 @@ import { CoinIcon } from "./CoinIcon";
 const theme = themes.cosmic;
 
 export type CoinBalanceProps = {
-  /** Saldo de estrelas. `null` enquanto carrega. */
+  /** Saldo de poeira estelar. `null` enquanto carrega. */
   balance: number | null;
+  /** Anuncia ao leitor de tela cada mudança do saldo, sem mover o foco (WCAG 4.1.3). Fora do padrão: a Tela Inicial já anuncia por outro caminho. */
+  announceChanges?: boolean;
 };
 
-export const formatCoinBalanceLabel = (balance: number): string =>
-  balance === 1 ? "1 estrela disponível" : `${balance} estrelas disponíveis`;
-
 /**
- * Saldo de estrelas (ODS 1.4, `CoinBalance`): pílula com a moeda e o número. Pula de leve quando o
+ * Saldo de poeira estelar (ODS 1.4, `CoinBalance`): pílula com a moeda e o número. Pula de leve quando o
  * saldo muda (`motion.coin.bump`), sem pular com movimento reduzido. O `ref` aponta para a pílula,
  * para quem anima moedas até ela saber onde ela está.
  */
-export const CoinBalance = forwardRef<View, CoinBalanceProps>(function CoinBalance({ balance }, ref) {
+export const CoinBalance = forwardRef<ComponentRef<typeof View>, CoinBalanceProps>(function CoinBalance({ balance, announceChanges = false }, ref) {
   const reduceMotion = useReduceMotion();
   const [scale] = useState(() => new Animated.Value(1));
   const previous = useRef(balance);
@@ -51,7 +51,8 @@ export const CoinBalance = forwardRef<View, CoinBalanceProps>(function CoinBalan
       ref={ref}
       accessible
       accessibilityRole="text"
-      accessibilityLabel={balance === null ? "Carregando saldo" : formatCoinBalanceLabel(balance)}
+      accessibilityLiveRegion={announceChanges ? "polite" : undefined}
+      accessibilityLabel={balance === null ? "Carregando sua poeira estelar" : formatStardustBalance(balance)}
       style={styles.pill}
     >
       <CoinIcon size="balance" />

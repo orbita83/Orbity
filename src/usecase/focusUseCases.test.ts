@@ -70,6 +70,44 @@ describe("FocusUseCases (issue #217)", () => {
     };
   };
 
+  it("#282: uma leitura feita enquanto a pausa é gravada já vê a sessão pausada (widget ao sair do app)", async () => {
+    const { focusUseCases, tasks } = setup();
+    await tasks.create(createTaskFixture({ id: "t-1", title: "Estudar Álgebra" }));
+    await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1" });
+
+    // A tela do foco pede a pausa e, no mesmo instante, o widget lê o foco, sem esperar a gravação.
+    const pausing = focusUseCases.pauseSession();
+    const snapshot = await focusUseCases.loadSnapshot();
+
+    expect(snapshot.activeSession?.status).toBe("paused");
+    await expect(pausing).resolves.toMatchObject({ status: "paused" });
+  });
+
+  it("#282: um comando que falha não trava as leituras seguintes", async () => {
+    const { focusUseCases } = setup();
+
+    await expect(focusUseCases.pauseSession()).rejects.toBeDefined();
+    await expect(focusUseCases.loadSnapshot()).resolves.toMatchObject({ activeSession: null });
+  });
+
+  it("#433: retomar só a pausa (widget) recusa o foco pausado e retoma a pausa curta", async () => {
+    const { focusUseCases, tasks, setNow } = setup();
+    await tasks.create(createTaskFixture({ id: "t-1", title: "Estudar Álgebra" }));
+    await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1", durationMinutes: 15 });
+    await focusUseCases.pauseSession();
+
+    // Toque antigo em "Retomar" no widget, com o foco pausado: o foco não conta fora da tela.
+    await expect(focusUseCases.resumeSession({ breakOnly: true })).rejects.toBeInstanceOf(ValidationError);
+    expect((await focusUseCases.loadSnapshot()).activeSession).toMatchObject({ phase: "focus", status: "paused" });
+
+    await focusUseCases.resumeSession();
+    setNow("2026-11-25T14:15:00-03:00");
+    await focusUseCases.advanceCycle();
+    await focusUseCases.pauseSession();
+    const resumed = await focusUseCases.resumeSession({ breakOnly: true });
+    expect(resumed).toMatchObject({ phase: "short-break", status: "running" });
+  });
+
   it("RN-0001 e RF-0019: impede iniciar sem tarefa/rotina ou com duração fora da lista pré-definida", async () => {
     const { focusUseCases, tasks } = setup();
 
@@ -108,6 +146,7 @@ describe("FocusUseCases (issue #217)", () => {
 
     // Pausa -> congela 9 min e cancela a notificação
     const paused = await focusUseCases.pauseSession();
+    await focusUseCases.whenSideEffectsSettled();
     expect(paused.status).toBe("paused");
     expect(paused.pausedRemainingMs).toBe(9 * 60_000);
     expect(await notifications.listScheduled()).toEqual([]);
@@ -115,6 +154,7 @@ describe("FocusUseCases (issue #217)", () => {
     // Retoma 10 min depois (14:16) -> novo término em 14:25 e reagenda notificação
     setNow("2026-11-25T14:16:00-03:00");
     const resumed = await focusUseCases.resumeSession();
+    await focusUseCases.whenSideEffectsSettled();
     expect(resumed.cycleEndsAt).toBe("2026-11-25T14:25:00-03:00");
     expect(await notifications.listScheduled()).toEqual([
       expect.objectContaining({
@@ -140,6 +180,7 @@ describe("FocusUseCases (issue #217)", () => {
     // Encerra durante a pausa às 14:27 -> registra apenas os 15 min de foco e cancela notificação
     setNow("2026-11-25T14:27:00-03:00");
     const ended = await focusUseCases.endSession();
+    await focusUseCases.whenSideEffectsSettled();
     expect(ended?.status).toBe("ended");
     expect(computeTotalFocusedMinutes(ended!, "2026-11-25T14:27:00-03:00")).toBe(15);
     expect(await notifications.listScheduled()).toEqual([]);
@@ -170,6 +211,37 @@ describe("FocusUseCases (issue #217)", () => {
 
     expect((await focusUseCases.loadSnapshot()).activeSession).toBeNull();
     expect((await notifications.listScheduled()).some((n) => n.id === FOCUS_CYCLE_NOTIFICATION_ID)).toBe(false);
+  });
+
+  it("#433: rejeita um instante de pausa inválido sem mudar a sessão", async () => {
+    const { focusUseCases, tasks, focusSessions } = setup();
+    await tasks.create(createTaskFixture({ id: "t-1" }));
+    const started = await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1" });
+
+    await expect(focusUseCases.pauseSession("")).rejects.toBeInstanceOf(ValidationError);
+    expect(await focusSessions.getActive()).toEqual(started);
+  });
+
+  it("#433: se a atividade for excluída durante a gravação, a transição falha sem agendar aviso", async () => {
+    for (const command of ["pauseSession", "resumeSession", "advanceCycle"] as const) {
+      const { focusUseCases, tasks, focusSessions, notifications, setNow } = setup();
+      await tasks.create(createTaskFixture({ id: "t-1" }));
+      await focusUseCases.startSession({ targetKind: "standalone-task", targetId: "t-1" });
+      setNow("2026-11-25T14:05:00-03:00");
+      if (command === "resumeSession") await focusUseCases.pauseSession();
+      await focusUseCases.whenSideEffectsSettled();
+      const schedulesBefore = notifications.scheduleCalls;
+      const realSave = focusSessions.save.bind(focusSessions);
+      jest.spyOn(focusSessions, "save").mockImplementationOnce(async (session) => {
+        await focusSessions.endActiveByTarget("standalone-task", "t-1", focusUseCases.now());
+        return realSave(session);
+      });
+
+      await expect(focusUseCases[command]()).rejects.toBeInstanceOf(ValidationError);
+      await focusUseCases.whenSideEffectsSettled();
+      expect(notifications.scheduleCalls).toBe(schedulesBefore);
+      expect(await focusSessions.getActive()).toBeNull();
+    }
   });
 
   it("RF-0019 CA-06: funciona normalmente sem permissão de notificações e propaga toque na notificação de foco", async () => {

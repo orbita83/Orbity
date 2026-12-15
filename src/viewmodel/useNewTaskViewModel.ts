@@ -35,6 +35,10 @@ export type NewTaskState = {
   fields: NewTaskFields;
   /** Erro de validação do título, mostrado só depois de tentar criar. */
   titleError: boolean;
+  /** Aviso (toast) de título em branco: aparece a cada envio recusado por falta de título e some sozinho. */
+  titleWarning?: boolean;
+  /** Sobe a cada envio recusado: a tela rola até o erro, mesmo que ele já estivesse visível antes. */
+  rejectedSubmits: number;
   /** Erro de validação de datas/horários ou falha ao salvar, preservando o formulário. */
   formError: string | null;
   /** Aviso acolhedor e não bloqueante quando a permissão de notificações não está concedida (RF-0021 CA-05). */
@@ -131,6 +135,8 @@ const EMPTY_FIELDS: NewTaskFields = {
 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
+/** Tempo (ms) em que o aviso de título em branco fica na tela, para leitura confortável (snackbar.md). */
+export const TITLE_WARNING_MS = 5000;
 /** Faixa "Quando": hoje e os sete dias seguintes (ODS 1.4). */
 export const DAY_STRIP_DAYS = 8;
 /** "Outra data" abre os próximos 90 dias (decisão do operador, 04/12/2026). */
@@ -302,6 +308,8 @@ export const useNewTaskViewModel = (
   const [trackedTaskId, setTrackedTaskId] = useState<string | undefined>(normalizedTaskId);
   const [fields, setFields] = useState<NewTaskFields>(EMPTY_FIELDS);
   const [titleError, setTitleError] = useState(false);
+  const [titleWarning, setTitleWarning] = useState(false);
+  const [rejectedSubmits, setRejectedSubmits] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [reminderPermissionNotice, setReminderPermissionNotice] = useState<string | null>(null);
   const [exactReminderPrompt, setExactReminderPrompt] = useState(false);
@@ -314,11 +322,16 @@ export const useNewTaskViewModel = (
   // A tarefa carregada terminava em outro dia: se o término mudar para o mesmo dia, a tela avisa.
   const [loadedOtherDayEnd, setLoadedOtherDayEnd] = useState(false);
   const mountedRef = useRef(true);
+  // Sobe a cada mudança do título, ao limpar o formulário e ao trocar de tarefa: um envio que ainda não
+  // respondeu só mostra o erro do título se o título continua o mesmo de quando ele foi enviado.
+  const titleRevisionRef = useRef(0);
 
   if (trackedTaskId !== normalizedTaskId) {
     setTrackedTaskId(normalizedTaskId);
     setFields(EMPTY_FIELDS);
     setTitleError(false);
+    setTitleWarning(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setReminderPermissionNotice(null);
     setExactReminderPrompt(false);
@@ -336,6 +349,18 @@ export const useNewTaskViewModel = (
       mountedRef.current = false;
     };
   }, []);
+
+  // Trocar de tarefa invalida os envios que ainda não responderam.
+  useEffect(() => {
+    titleRevisionRef.current += 1;
+  }, [normalizedTaskId]);
+
+  // O aviso some sozinho; um novo envio recusado (`rejectedSubmits`) reinicia a contagem.
+  useEffect(() => {
+    if (!titleWarning) return undefined;
+    const timer = setTimeout(() => setTitleWarning(false), TITLE_WARNING_MS);
+    return () => clearTimeout(timer);
+  }, [rejectedSubmits, titleWarning]);
 
   const loadCategories = useCallback(() => {
     useCases.listCategories().then(
@@ -386,6 +411,10 @@ export const useNewTaskViewModel = (
           endTime: found.endTime ?? "",
           category: found.category,
         };
+        // O título carregado substitui o que estava no formulário: envios feitos antes disso não valem mais.
+        titleRevisionRef.current += 1;
+        setTitleError(false);
+        setTitleWarning(false);
         setFields(loaded);
         setLoadedOtherDayEnd(endsOnOtherDay(loaded));
       },
@@ -505,7 +534,9 @@ export const useNewTaskViewModel = (
           : value;
     setFields((current) => ({ ...current, [field]: formatted }));
     if (field === "title") {
+      titleRevisionRef.current += 1;
       setTitleError(false);
+      setTitleWarning(false);
     }
     setFormError(null);
   }, []);
@@ -540,6 +571,7 @@ export const useNewTaskViewModel = (
     setReminderPermissionNotice(null);
     setExactReminderPrompt(false);
     setSubmitting(true);
+    const titleRevision = titleRevisionRef.current;
 
     void (async () => {
       try {
@@ -576,9 +608,16 @@ export const useNewTaskViewModel = (
         if (!mountedRef.current) {
           return;
         }
-        if (caught instanceof ValidationError && caught.field === "title") {
-          // O texto do erro do título fica na View (TASKS_COPY), junto do campo.
+        const titleRejected = caught instanceof ValidationError && caught.field === "title";
+        // Rejeição de um título que já mudou (ou de um formulário trocado ou limpo) não vale mais.
+        if (titleRejected && titleRevisionRef.current !== titleRevision) {
+          return;
+        }
+        setRejectedSubmits((count) => count + 1);
+        if (titleRejected) {
+          // O texto do erro do título fica na View (TASKS_COPY), junto do campo e no aviso (toast).
           setTitleError(true);
+          setTitleWarning(true);
         } else {
           setFormError(
             caught instanceof ValidationError ? caught.message : "Não foi possível salvar a tarefa agora.",
@@ -593,8 +632,11 @@ export const useNewTaskViewModel = (
   }, [fields, normalizedTaskId, notifications, submitting, useCases]);
 
   const reset = useCallback(() => {
+    titleRevisionRef.current += 1;
     setFields(EMPTY_FIELDS);
     setTitleError(false);
+    setTitleWarning(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setReminderPermissionNotice(null);
     setExactReminderPrompt(false);
@@ -622,6 +664,8 @@ export const useNewTaskViewModel = (
     {
       fields,
       titleError,
+      titleWarning,
+      rejectedSubmits,
       formError,
       reminderPermissionNotice,
       exactReminderPrompt,

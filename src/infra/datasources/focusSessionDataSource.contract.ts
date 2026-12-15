@@ -62,6 +62,20 @@ export function describeFocusSessionDataSourceContract(
       expect(await harness.dataSource.getCompletionStats()).toEqual({ completedSessions: 2, maxFocusCycles: 4 });
     });
 
+    it("#540: getEndedFocusedMs soma o tempo focado só das sessões encerradas", async () => {
+      expect(await harness.dataSource.getEndedFocusedMs()).toBe(0);
+
+      await harness.dataSource.save(
+        createFocusSessionFixture({ id: "s-a", status: "ended", cycleEndsAt: null, accumulatedFocusMs: 900_000 }),
+      );
+      await harness.dataSource.save(
+        createFocusSessionFixture({ id: "s-b", status: "ended", cycleEndsAt: null, accumulatedFocusMs: 300_000 }),
+      );
+      await harness.dataSource.save(createFocusSessionFixture({ id: "s-active", accumulatedFocusMs: 600_000 }));
+
+      expect(await harness.dataSource.getEndedFocusedMs()).toBe(1_200_000);
+    });
+
     it("EC-0008: endActiveByTarget encerra apenas sessões ativas vinculadas ao alvo removido", async () => {
       const targetSession = createFocusSessionFixture({
         id: "s-target",
@@ -78,6 +92,19 @@ export function describeFocusSessionDataSourceContract(
       const latest = await harness.dataSource.getLatestEnded();
       expect(latest?.id).toBe("s-target");
       expect(latest?.accumulatedFocusMs).toBe(5 * 60_000);
+    });
+
+    it("#433: uma pausa atrasada não reabre a sessão encerrada pela exclusão da atividade", async () => {
+      const running = createFocusSessionFixture({ id: "s-late", targetKind: "standalone-task", targetId: "task-7" });
+      expect(await harness.dataSource.save(running)).toBe(true);
+      const latePause = pauseFocusSession(running, "2026-11-25T14:04:00-03:00");
+      await harness.dataSource.endActiveByTarget("standalone-task", "task-7", "2026-11-25T14:05:00-03:00");
+      const ended = await harness.dataSource.getLatestEnded();
+
+      expect(await harness.dataSource.save(latePause)).toBe(false);
+
+      expect(await harness.dataSource.getActive()).toBeNull();
+      expect(await harness.dataSource.getLatestEnded()).toEqual(ended);
     });
 
     it("RF-0019 CA-05: preserva a sessão ativa depois de fechar e reabrir o banco", async () => {

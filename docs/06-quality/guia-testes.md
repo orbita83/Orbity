@@ -8,8 +8,8 @@ Este documento consolida as convenções, diretrizes técnicas e padrões de qua
 
 O ambiente técnico do Orbity foi estabelecido na tarefa **T0004** e integrado ao CI na **T0005**, operando com as seguintes tecnologias:
 
-- **Jest (~29.7.0):** Test runner, executor de asserções e orquestrador de mocks (`jest.fn()`, `jest.spyOn()`).
-- **`jest-expo` (~57.0.6):** Preset oficial de configuração para React Native 0.86, Expo 57 e resolução de módulos de plataforma.
+- **Jest (~30.5.2):** Test runner, executor de asserções e orquestrador de mocks (`jest.fn()`, `jest.spyOn()`).
+- **`jest-expo` (~58.0.16):** Preset oficial de configuração para React Native 0.88, Expo 58 e resolução de módulos de plataforma.
 - **`@testing-library/react-native` (^14.1.0):** Utilitários de renderização assíncrona (`render`) e consulta semântica (`screen`) focados em comportamento observável e acessibilidade.
 - **TypeScript (~6.0.3):** Tipagem estrita em todas as suítes, fixtures e test doubles.
 
@@ -55,10 +55,12 @@ src/
 └── viewmodel/                                # Testes use*ViewModel.test.ts junto dos hooks
 tests/
 ├── fixtures/                                 # Quando necessárias, fixtures compartilhadas
+├── integration/                              # Casos de uso do container com o SQLite real (#548)
+│   └── telas/                                # Telas, ViewModels e navegação reais sobre o mesmo container (#549)
 └── pure-logic.test.ts                         # Exemplo sem módulo de produção associado
 ```
 
-A árvore indica a organização dos testes e dos arquivos de apoio quando necessários; não exige criar fixtures ou módulos de funcionalidades futuras. Testes de telas ficam na camada `view/`, fora de `src/app/`, para não serem interpretados como rotas pelo Expo Router.
+A árvore indica a organização dos testes e dos arquivos de apoio quando necessários; não exige criar fixtures ou módulos de funcionalidades futuras. Testes de telas ficam na camada `view/`, fora de `src/app/`, para não serem interpretados como rotas pelo Expo Router; os de telas integradas ficam em `tests/integration/telas/` (Seção 6.5).
 
 ### Convenções de Nomenclatura de Arquivos
 - **Lógica Pura, Use Cases e Infraestrutura:** Arquivos TypeScript em `camelCase` sob a extensão `*.test.ts` (ex.: `timestampUseCase.test.ts`, `systemClockService.test.ts`).
@@ -239,6 +241,25 @@ Conforme documentado em [`ARCHITECTURE.md`](../../ARCHITECTURE.md), a aplicaçã
 2. **Nível 2 (Composição com Container Overrides):** Utilizar `createContainer(definition, { services: { clock: fakeClockService } })` ou `createAppContainer(...)` para recompor automaticamente os Use Cases integrados.
 3. **Nível 3 (ViewModel Direta):** Passar um dublê do Use Case (`I*UseCase` / `I*UseCases`) diretamente como argumento de `use*ViewModel(stubUseCase)` ou resolver via `resolveUseCase(stubUseCase, defaultContainer.useCases.timestamp)`.
 
+#### Testes de integração com o SQLite (`tests/integration/`)
+
+Os testes de `tests/integration/` usam o nível 2 com os DataSources SQLite do app. `createSqliteApp` (`tests/fixtures/sqliteAppContainer.ts`) monta o `createAppContainer` com `createSqliteDataSources` (o mesmo de `src/di/persistence.ts`) sobre o `node:sqlite`, com todas as migrações, e troca só os serviços do sistema: o relógio (`MutableClock`, que o teste avança), as notificações (`FakeNotificationService`) e a virada do dia (`FakeDayChangeService`).
+
+- **Para que servem:** regras que atravessam domínios, com o SQL real. Ex.: concluir uma tarefa muda o progresso, a sequência, a poeira estelar, as conquistas e o perfil; o tempo do Modo Foco chega ao perfil (#540).
+- **Banco:** `:memory:` por padrão. Para fechar e reabrir, passe `filename` com um arquivo num diretório temporário e chame `close()` antes de apagá-lo.
+- **Migrações:** o teste de `persistencia.test.ts` abre o banco só com as migrações da última versão publicada (`PUBLISHED_SCHEMA_VERSION`), grava dados como ela e reabre com o app atual. Ao publicar uma versão com migração nova, atualize a constante.
+- **O que não entra aqui:** o que a tela mostra fica nos testes de telas integradas, abaixo; regras de um domínio só continuam nos testes do caso de uso.
+
+#### Testes de telas integradas (`tests/integration/telas/`)
+
+Renderizam as telas de `src/app/` com as ViewModels, a navegação e o container reais, sobre o mesmo `createSqliteApp` (#549). Pegam erros na ligação entre as camadas: um parâmetro de rota errado, uma releitura que não acontece, um estado que a ViewModel monta e a tela ignora.
+
+- **Como montar:** `renderApp(sqlite, "/rota")` (`tests/fixtures/renderApp.tsx`) usa o `renderRouter` do `expo-router/testing-library` com as rotas reais e o `_layout.tsx` (abas, aviso de conquista e efeitos globais), e já dá a apresentação como vista, para o `OnboardingGate` não desviar a rota. Crie os dados pelos casos de uso de `sqlite.useCases` antes de renderizar.
+- **Container isolado:** as telas não recebem casos de uso, e as ViewModels resolvem o `container` global. Cada arquivo troca esse `container` pelo do teste, antes de importar qualquer tela, com `jest.mock("@/di/container", () => jest.requireActual("../../fixtures/activeAppContainer").appContainerModule());`. Não importe o `container` global no teste.
+- **Navegação:** confira a rota com `expect(screen).toHavePathname("/tasks")` e os parâmetros com `toHaveSearchParams`, ambos do `expo-router/testing-library`. Importe `screen`, `fireEvent` e `waitFor` de lá também.
+- **Relógio falso:** o `renderRouter` liga os timers falsos do Jest. `findBy*` e `waitFor` avançam o tempo; um `await new Promise((r) => setTimeout(r, …))` no teste nunca termina. Para o cronômetro de uma tela, avance o `MutableClock` e depois `jest.advanceTimersByTime` dentro de `act`.
+- **Um fluxo por arquivo** e testes curtos: em máquinas lentas, a suíte completa pode estourar o tempo limite em testes de tela (`CLAUDE.md`, "Comandos").
+
 ---
 
 ## 7. Boas Práticas, Determinismo e Isolamento
@@ -410,16 +431,16 @@ describe("PrimaryButton", () => {
 ## 9. Execução no CI e Diagnóstico de Falhas
 
 ### 9.1. Verificações Automáticas nos Pull Requests
-O workflow [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) executa automaticamente em todos os Pull Requests direcionados à `development`:
+O workflow [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) executa automaticamente em todos os Pull Requests direcionados à `development`, em três jobs paralelos (`verificacoes`, `testes` e `storybook`) que começam pelos itens 1 e 2. O job `validate` reúne o resultado dos três e só passa se todos passarem.
 1. Instalação do Node.js do `.nvmrc` e do npm do `packageManager` (`CONTRIBUTING.md`, Seção 2.2).
 2. Instalação determinística de dependências (`npm ci`).
-3. Conferência do `package-lock.json`, regenerado com o npm do `packageManager` e comparado com o commitado.
-4. Verificação estática de formatação e lint (`npm run lint`).
-5. Verificação da arquitetura (`npm run lint:architecture`): camadas, dependências, contratos, nomes e ViewModels.
-6. Verificação rigorosa do compilador TypeScript com regeneração prévia das rotas tipadas do Expo Router (`npm run typecheck`).
-7. Geração estática do Storybook (`npm run build-storybook`).
-8. Execução completa da suíte de testes automatizados (`npm test`).
-9. Verificação dos contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
+3. `verificacoes`: conferência do `package-lock.json`, regenerado com o npm do `packageManager` e comparado com o commitado.
+4. `verificacoes`: formatação e lint (`npm run lint`).
+5. `verificacoes`: arquitetura (`npm run lint:architecture`): camadas, dependências, contratos, nomes e ViewModels.
+6. `verificacoes`: compilador TypeScript, com regeneração prévia das rotas tipadas do Expo Router (`npm run typecheck`).
+7. `verificacoes`: contratos e contrastes do ODS (`node tests/ods-theme.test.cjs`).
+8. `testes`: suíte completa de testes automatizados (`npm test`).
+9. `storybook`: geração estática (`npm run build-storybook`) e abertura de cada história num Chromium (`npm run test:storybook`).
 
 ### 9.2. Checklist Local Pré-Commit e Pré-PR
 Sempre execute localmente a sequência completa de validações antes de abrir ou atualizar seu Pull Request:
@@ -437,7 +458,7 @@ node scripts/verify-local-hooks.mjs
 
 ### 9.3. Como Investigar Falhas nos Logs do CI
 Caso o status check `validate` falhe no GitHub Actions:
-1. Abra a aba **Actions** ou **Checks** no Pull Request e clique no job `validate`.
-2. Expanda a seção **Executar testes**.
+1. Abra a aba **Actions** ou **Checks** no Pull Request e clique no job que falhou (`verificacoes`, `testes` ou `storybook`). O `validate` só reúne os resultados.
+2. Expanda a etapa marcada com erro; para falhas de teste, é **Executar testes**, no job `testes`.
 3. O Jest reportará explicitamente a suíte com falha (`FAIL`), o cenário específico (`✕`), a divergência entre o valor esperado (`Expected`) e o recebido (`Received`), e o rastreamento de pilha (*stack trace*) apontando para a linha exata.
 4. Reproduza localmente executando `npx jest caminho/do/arquivo.test.ts`, aplique as alterações necessárias e valide novamente com `npm test`.

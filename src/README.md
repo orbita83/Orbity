@@ -31,7 +31,7 @@ Fluxo atual: `app/<rota>.tsx` re-exporta uma tela de `view/` (`HomeScreen`, `Tas
 ## Global Side Effects
 
 - `app/_layout.tsx` configura a barra de status do sistema (`StatusBar style="light"`).
-- `MainTabBar` emite `tabPress` e chama `navigation.navigate`. Também lê os insets de área segura.
+- `MainTabBar` emite `tabPress` e chama `navigateToTab`. Também lê os insets de área segura.
 - `di/container.ts` instancia o singleton `container` quando o módulo carrega, com fábricas vazias e sem I/O.
 - Não há rede, persistência nem acesso a disco no código atual.
 

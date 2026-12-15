@@ -218,6 +218,22 @@ describe("DatabaseProvider", () => {
     expect(executor.database.prepare("SELECT value FROM app_state").all()).toEqual([{ value: "true" }]);
   });
 
+  it("issue #497: atualiza da v11 para a v12 adicionando pinned = 0 nas rotinas existentes", async () => {
+    await new DatabaseProvider(async () => executor, MIGRATIONS.filter((migration) => migration.version <= 11)).get();
+    executor.database.exec(`
+      INSERT INTO routines (id, title, icon, days, created_at, updated_at) VALUES
+        ('r-1', 'Matemática', 'mathematics', '1,2,3,4,5', '2026-11-15T08:00:00-03:00', '2026-11-15T08:00:00-03:00');
+    `);
+
+    await new DatabaseProvider(async () => executor).get();
+
+    expect(userVersion(executor)).toBe(LATEST_VERSION);
+    expect(executor.database.prepare("SELECT id, pinned FROM routines").all()).toEqual([{ id: "r-1", pinned: 0 }]);
+    expect(() =>
+      executor.database.exec("UPDATE routines SET pinned = 2 WHERE id = 'r-1'"),
+    ).toThrow();
+  });
+
   it("chamar get() duas vezes roda as migrações pendentes uma vez só", async () => {
     const spy = jest.spyOn(executor, "runInTransaction");
     const provider = new DatabaseProvider(async () => executor);

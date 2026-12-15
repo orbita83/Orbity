@@ -20,10 +20,10 @@ it("credita blocos completos uma vez, protege compras concorrentes e libera Lyra
     expect((await cosmos.load()).balance).toBe(0);
     await expect(cosmos.purchase("lyra-1")).rejects.toThrow();
     await expect(cosmos.equip("world-lyra")).rejects.toThrow();
-    const finished = { ...session, accumulatedFocusMs: 3 * 45 * 60000 };
+    const finished = { ...session, accumulatedFocusMs: 4 * 45 * 60000 };
     await sessions.save(finished);
     await sessions.save(finished);
-    expect((await cosmos.load()).balance).toBe(15);
+    expect((await cosmos.load()).balance).toBe(20);
     const results = await Promise.allSettled([
       cosmos.purchase("lyra-1"),
       cosmos.purchase("lyra-1"),
@@ -38,7 +38,7 @@ it("credita blocos completos uma vez, protege compras concorrentes e libera Lyra
     await expect(cosmos.purchase("lyra-5")).rejects.toThrow();
     await cosmos.equip("world-lyra");
     expect(await cosmos.load()).toMatchObject({
-      balance: 7,
+      balance: 5,
       equipped: "world-lyra",
       lit: ["lyra-1", "lyra-2", "lyra-3", "lyra-4", "lyra-5"],
     });

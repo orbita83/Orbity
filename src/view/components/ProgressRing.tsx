@@ -5,10 +5,11 @@ import { cosmicGradientStops, cosmicGradients, effectTokens, themes } from "../t
 
 const theme = themes.cosmic;
 const liquid = effectTokens.liquid;
-const SIZE = theme.size.progressRing;
-const STROKE = theme.size.progressRingStroke;
-const RADIUS = (SIZE - STROKE) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+/** Diâmetro e traço de cada tamanho: o padrão (`size.progress-ring`) e o compacto do card de sequência (#380). */
+const RING_SIZES = {
+  default: { size: theme.size.progressRing, stroke: theme.size.progressRingStroke },
+  compact: { size: theme.size.progressRingCompact, stroke: theme.size.progressRingCompactStroke },
+} as const;
 /** Cada brilho ocupa até 18% do anel, sem passar do trecho preenchido. */
 const GLOW_RATIO = 0.18;
 
@@ -41,6 +42,8 @@ export type ProgressRingProps = {
   reduceMotion: boolean;
   /** Tela fora de foco: a luz para (ela roda na thread de JS, então não pode correr escondida). */
   paused?: boolean;
+  /** `compact`: 56 dp com rótulo em `font.label`, dentro do card de sequência da Tela Inicial (#380). */
+  size?: keyof typeof RING_SIZES;
 };
 
 const useLiquidLoop = (period: number, enabled: boolean): Animated.Value => {
@@ -69,10 +72,13 @@ const useLiquidLoop = (period: number, enabled: boolean): Animated.Value => {
  * (`effect.liquid.*`): dois brilhos que escorrem só dentro dele, em ritmos diferentes. É decorativo;
  * o número fica em texto no centro e ao lado. Com movimento reduzido, a luz para.
  */
-export const ProgressRing = ({ ratio, label, reduceMotion, paused = false }: ProgressRingProps) => {
+export const ProgressRing = ({ ratio, label, reduceMotion, paused = false, size = "default" }: ProgressRingProps) => {
+  const { size: ringSize, stroke } = RING_SIZES[size];
+  const radius = (ringSize - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(1, ratio));
-  const filled = CIRCUMFERENCE * clamped;
-  const glow = Math.min(CIRCUMFERENCE * GLOW_RATIO, filled / 2);
+  const filled = circumference * clamped;
+  const glow = Math.min(circumference * GLOW_RATIO, filled / 2);
   const animate = !reduceMotion && !paused && glow > 0;
   const a = useLiquidLoop(liquid.periodA, animate);
   const b = useLiquidLoop(liquid.periodB, animate);
@@ -80,77 +86,85 @@ export const ProgressRing = ({ ratio, label, reduceMotion, paused = false }: Pro
   const travel = Math.max(0, filled - glow);
   const offsetA = a.interpolate({ inputRange: [0, 1], outputRange: [0, -travel] });
   const offsetB = b.interpolate({ inputRange: [0, 1], outputRange: [-travel, 0] });
-  const center = SIZE / 2;
+  const center = ringSize / 2;
   const shown = useAnimatedRatio(clamped, reduceMotion);
-  const fillOffset = shown.interpolate({ inputRange: [0, 1], outputRange: [CIRCUMFERENCE, 0] });
+  const fillOffset = shown.interpolate({ inputRange: [0, 1], outputRange: [circumference, 0] });
+  const compact = size === "compact";
 
   return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.box}>
-      <Svg width={SIZE} height={SIZE} style={styles.svg}>
-        <Defs>
-          <LinearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset={0} stopColor={RING_START} />
-            <Stop offset={cosmicGradientStops.progressRingMiddle} stopColor={RING_MIDDLE} />
-            <Stop offset={1} stopColor={RING_END} />
-          </LinearGradient>
-        </Defs>
-        <Circle cx={center} cy={center} r={RADIUS} stroke={theme.color["action-subtle"]} strokeWidth={STROKE} fill="none" />
-        {filled > 0 ? (
-          <AnimatedCircle
-            cx={center}
-            cy={center}
-            r={RADIUS}
-            stroke={`url(#${GRADIENT_ID})`}
-            strokeWidth={STROKE}
-            strokeLinecap="round"
-            strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-            strokeDashoffset={fillOffset}
-            fill="none"
-          />
-        ) : null}
-        {animate ? (
-          <>
-            {/* Halo largo e fraco por baixo de cada brilho faz as vezes do desfoque. */}
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.box, compact && styles.boxCompact]}
+    >
+      {/* Camada do tamanho da caixa: centraliza o anel sem posição em porcentagem, que o deslocava (#552). */}
+      <View style={styles.layer}>
+        <Svg width={ringSize} height={ringSize} style={styles.svg}>
+          <Defs>
+            <LinearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset={0} stopColor={RING_START} />
+              <Stop offset={cosmicGradientStops.progressRingMiddle} stopColor={RING_MIDDLE} />
+              <Stop offset={1} stopColor={RING_END} />
+            </LinearGradient>
+          </Defs>
+          <Circle cx={center} cy={center} r={radius} stroke={theme.color["action-subtle"]} strokeWidth={stroke} fill="none" />
+          {filled > 0 ? (
             <AnimatedCircle
               cx={center}
               cy={center}
-              r={RADIUS}
-              stroke={liquid.light}
-              strokeOpacity={liquid.softOpacity}
-              strokeWidth={STROKE}
+              r={radius}
+              stroke={`url(#${GRADIENT_ID})`}
+              strokeWidth={stroke}
               strokeLinecap="round"
-              strokeDasharray={`${glow} ${CIRCUMFERENCE}`}
-              strokeDashoffset={offsetA}
+              strokeDasharray={`${circumference} ${circumference}`}
+              strokeDashoffset={fillOffset}
               fill="none"
             />
-            <AnimatedCircle
-              cx={center}
-              cy={center}
-              r={RADIUS}
-              stroke={liquid.light}
-              strokeOpacity={liquid.lightOpacity}
-              strokeWidth={STROKE - liquid.blur * 2}
-              strokeLinecap="round"
-              strokeDasharray={`${glow / 2} ${CIRCUMFERENCE}`}
-              strokeDashoffset={offsetA}
-              fill="none"
-            />
-            <AnimatedCircle
-              cx={center}
-              cy={center}
-              r={RADIUS}
-              stroke={theme.color["on-surface"]}
-              strokeOpacity={liquid.softOpacity}
-              strokeWidth={STROKE - liquid.blur * 2}
-              strokeLinecap="round"
-              strokeDasharray={`${glow / 2} ${CIRCUMFERENCE}`}
-              strokeDashoffset={offsetB}
-              fill="none"
-            />
-          </>
-        ) : null}
-      </Svg>
-      <Text allowFontScaling style={styles.label}>
+          ) : null}
+          {animate ? (
+            <>
+              {/* Halo largo e fraco por baixo de cada brilho faz as vezes do desfoque. */}
+              <AnimatedCircle
+                cx={center}
+                cy={center}
+                r={radius}
+                stroke={liquid.light}
+                strokeOpacity={liquid.softOpacity}
+                strokeWidth={stroke}
+                strokeLinecap="round"
+                strokeDasharray={`${glow} ${circumference}`}
+                strokeDashoffset={offsetA}
+                fill="none"
+              />
+              <AnimatedCircle
+                cx={center}
+                cy={center}
+                r={radius}
+                stroke={liquid.light}
+                strokeOpacity={liquid.lightOpacity}
+                strokeWidth={stroke - liquid.blur * 2}
+                strokeLinecap="round"
+                strokeDasharray={`${glow / 2} ${circumference}`}
+                strokeDashoffset={offsetA}
+                fill="none"
+              />
+              <AnimatedCircle
+                cx={center}
+                cy={center}
+                r={radius}
+                stroke={theme.color["on-surface"]}
+                strokeOpacity={liquid.softOpacity}
+                strokeWidth={stroke - liquid.blur * 2}
+                strokeLinecap="round"
+                strokeDasharray={`${glow / 2} ${circumference}`}
+                strokeDashoffset={offsetB}
+                fill="none"
+              />
+            </>
+          ) : null}
+        </Svg>
+      </View>
+      <Text allowFontScaling style={[styles.label, compact && styles.labelCompact]}>
         {label}
       </Text>
     </View>
@@ -159,15 +173,11 @@ export const ProgressRing = ({ ratio, label, reduceMotion, paused = false }: Pro
 
 const styles = StyleSheet.create({
   // Mínimo do tamanho do anel: com fonte ampliada, o rótulo pode crescer sem ser cortado.
-  box: { minWidth: SIZE, minHeight: SIZE, alignItems: "center", justifyContent: "center" },
-  // Centrado na caixa e começando no topo do anel, no sentido horário.
-  svg: {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    marginTop: -SIZE / 2,
-    marginLeft: -SIZE / 2,
-    transform: [{ rotate: "-90deg" }],
-  },
+  box: { minWidth: RING_SIZES.default.size, minHeight: RING_SIZES.default.size, alignItems: "center", justifyContent: "center" },
+  boxCompact: { minWidth: RING_SIZES.compact.size, minHeight: RING_SIZES.compact.size },
+  layer: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  // Começa no topo do anel e segue no sentido horário.
+  svg: { transform: [{ rotate: "-90deg" }] },
   label: { ...theme.font.body, fontWeight: theme.font.title.fontWeight, color: theme.color["on-surface"] },
+  labelCompact: { ...theme.font.label, fontWeight: theme.font.title.fontWeight },
 });

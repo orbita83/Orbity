@@ -6,12 +6,25 @@
 
 Desde a 1.4, a Tela Inicial não usa mais o planeta: a sequência fica num card no topo ([05-padroes.md](../05-padroes.md#2-navegação-e-modo-foco-f1-f2)). O `PlanetStreakView` abaixo continua no Modo Foco e no onboarding. No onboarding (1.4), ele usa a prop `still`: desenha o planeta parado do protótipo (`PlanetIllustration`) no lugar do planeta animado (`ProceduralPlanet`).
 
-- **Card:** fundo `cosmicGradients.card`, contorno `cosmicBorders.card`, `radius.lg` e 12 dp entre o topo e a semana.
-- **Topo:** chama `local_fire_department` de 36 dp em `cosmicColors.streakFlame` (com 0 dias, apagada em `cosmicTokens.color.sheetBorder`), o número em `font.count` e "dias de sequência" em `font.label` com `color.on-surface-variant`. Com 0 dias, o convite "Sua jornada começa com a primeira atividade concluída." vai só para o nome acessível (revisto em 04/12/2026: antes aparecia abaixo).
-- **Semana:** sete dias de segunda a domingo, com a letra em `font.caption` de peso 500 e `cosmicColors.inactive` (hoje: `color.on-surface` em negrito) e um círculo de 32 dp. Dia estudado: preenchido em `cosmicColors.streakFlame` com ✓ em `color.surface` (revisto em 04/12/2026: antes `color.action`); hoje ainda sem estudo: contorno tracejado de 2 dp em `cosmicColors.streakFlame`; os outros dias, inclusive os futuros: contorno de 1 dp em `cosmicTokens.color.sheetBorder`, vazio, nunca marcado como falta.
+- **Card:** fundo `cosmicGradients.card`, contorno `cosmicBorders.card`, `radius.lg` e 12 dp entre o topo, a semana e o convite. Desde a #380, é o resumo do dia: junta a sequência e o progresso, que antes ficavam em dois cards.
+- **Topo:** chama `local_fire_department` de 36 dp em `cosmicColors.streakFlame` (com 0 dias, apagada em `cosmicTokens.color.sheetBorder`), o número em `font.count` e "dias de sequência" em `font.label` com `color.on-surface-variant`. Com 0 dias, o convite "Sua jornada começa com a primeira atividade concluída." vai só para o nome acessível (revisto em 04/12/2026: antes aparecia abaixo). À direita, o [anel compacto](barra-progresso.md#anel-de-progresso-progressring-14) (`size.progress-ring-compact`) com a porcentagem e, ao lado, "N de M" em `font.label` de peso 700 e "concluídas" em `font.caption` com `color.on-surface-variant` (#380). Quando o progresso não cabe ao lado da sequência (tela estreita ou fonte ampliada), ele desce inteiro para a linha de baixo, sem sobrepor a semana (#552).
+- **Semana:** sete dias de segunda a domingo, com a abreviação de três letras ("Seg", "Ter", "Qua"…) em `font.caption` de peso 500 e `cosmicColors.inactive`, e um círculo de 32 dp. As letras soltas ("S T Q Q S S D") saíram na #380 porque repetiam o Q e o S. **Hoje** troca a abreviação pelo rótulo "Hoje" em `color.on-surface` e negrito, sem caixa em volta da coluna (#552): o dia de hoje se reconhece pelo texto, não só pela cor ou pelo peso, mesmo depois de estudado. Dia estudado: preenchido em `cosmicColors.streakFlame` com ✓ em `color.surface` (revisto em 04/12/2026: antes `color.action`); hoje ainda sem estudo: contorno contínuo de 2 dp em `cosmicColors.streakFlame` (#552); os outros dias, inclusive os futuros: contorno de 1 dp em `cosmicTokens.color.sheetBorder`, vazio, nunca marcado como falta.
 - **Movimento:** a chama tremula (`motion.flame.flicker`) quando há sequência; os dias estudados entram com `motion.pop` (200 ms + 50 ms por dia); a semana inteira, letra e círculo, ondula devagar (`motion.week.float`: 3,2 s, 4 dp, 0,18 s entre os dias). Tudo para com movimento reduzido.
-- **Acessibilidade:** o card é um elemento só, com o nome "N dias de sequência. Sua semana: estudou segunda e terça. Hoje é quarta.". O estado não depende só da cor: o ✓ marca o dia estudado, e o tracejado marca hoje.
-- **Código:** [StreakWeekCard.tsx](../../src/view/components/StreakWeekCard.tsx); a semana vem do domínio (`buildStreakWeek` em `streak.ts`).
+- **Convite:** abaixo da semana, o convite do dia (poeira estelar de hoje, tudo concluído ou "crie uma tarefa") em `font.body-sm` com `color.on-surface-variant`.
+- **Acessibilidade:** o card é um elemento só, com o nome "N dias de sequência. Sua semana: estudou segunda e terça. Hoje é quarta. Seu progresso: N de M atividades concluídas. <convite>". O estado não depende só da cor: o ✓ marca o dia estudado, o contorno mais grosso marca hoje sem estudo, e o rótulo "Hoje" marca o dia de hoje.
+- **Código:** [StreakWeekCard.tsx](../../src/view/components/StreakWeekCard.tsx); a semana vem do domínio (`buildStreakWeek` em `streak.ts`). O rótulo e o círculo de cada dia vêm de [WeekDayDot.tsx](../../src/view/components/WeekDayDot.tsx), compartilhado com a faixa "Esta semana" do Detalhe da Rotina.
+
+### Faixa "Esta semana" do Detalhe da Rotina (#567)
+
+A faixa da rotina usa o mesmo visual da semana acima (`WeekDayDot` e `WeekDayLabel`): círculo de 32 dp, abreviação em `cosmicColors.inactive` e "Hoje" em negrito, sem caixa em volta. Os dias ficam **fixos**: sem `motion.week.float` e sem o pulo de entrada. Todos os círculos têm o contorno dourado, e o preenchimento mostra quais dias fazem parte da rotina:
+
+- **Dia da rotina:** preenchido em `cosmicColors.streakFlame` com ✓, como o dia estudado da Tela Inicial.
+- **Fora dos dias da rotina:** só o contorno de 1 dp em `cosmicColors.streakFlame`, vazio. Nunca marcado como falta.
+- **Exceção:** um dia já concluído que depois saiu da programação (a rotina foi editada) continua preenchido com ✓, porque a conclusão registrada não se perde.
+
+Hoje é o dia com o rótulo "Hoje". A conclusão de cada dia da semana fica só no rótulo acessível ("Segunda-feira, concluída"), não no círculo (pedido do operador em 15/12/2026). A lista de tarefas da rotina mostra apenas as marcações de hoje.
+
+Cada dia continua com papel `checkbox` (desabilitado) e o rótulo completo ("Sexta-feira, programada").
 
 ## Variante cósmica da Tela Inicial
 
@@ -33,6 +46,8 @@ Desde a 1.4, a Tela Inicial não usa mais o planeta: a sequência fica num card 
 Oculte camadas decorativas do leitor de tela e exponha contagem e ação por nome acessível. Permita quebra de linha e crescimento vertical do texto sem truncamento. Não use efeitos que pisquem mais de três vezes por segundo. Verifique contraste do texto sobre todas as áreas da ilustração que possam ficar atrás dele; a matriz completa pertence à #86.
 
 ## Órbitas diárias ao redor do planeta (RN-0012, RF-0022)
+
+> **Suspenso em 12/12/2026 (#448):** fora da versão atual do aplicativo. O planeta saiu da tela inicial na 1.4, e as órbitas diárias não foram implementadas. A especificação fica guardada como referência.
 
 Além do anel decorativo base do planeta — que **permanece sempre visível** em todos os estados —, o visualizador pode exibir de **0 a 3 órbitas diárias** que giram ao redor do planeta conforme a variedade de tipos de atividade concluídos no dia civil local ([RN-0012](../../docs/02-requirements/business-rules/RN-0012.md), [RF-0022](../../docs/02-requirements/functional/RF-0022.md)):
 

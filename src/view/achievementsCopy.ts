@@ -1,5 +1,6 @@
 import type { AchievementIcon, AchievementMetric } from "@/model/entities/achievement";
 import type { MaterialSymbolName } from "./components/MaterialSymbol";
+import { formatStardust } from "./stardustCopy";
 
 /** Textos da tela Conquistas, do detalhe (#333) e do toast (#216). Tom encorajador (01-principios.md). */
 export const ACHIEVEMENTS_COPY = {
@@ -24,40 +25,37 @@ export const ACHIEVEMENTS_COPY = {
   "badge.locked": "{title}, {progress}. {criterion}",
   "toast.title": "Conquista alcançada!",
   "toast.secretTitle": "Conquista secreta descoberta!",
-  "toast.reward": "{stars} para coletar",
+  "toast.reward": "{amount} para coletar",
   "toast.queue": "+{count} na fila",
+  "toast.dismiss": "Dispensar aviso",
   "toast.label": "{heading} {title}. {reward}. Toque para ver suas conquistas.",
   "item.hint": "Abre os detalhes da conquista",
   "detail.close": "Fechar",
   "detail.unlocked": "Conquista concluída",
   "detail.remaining": "Faltam {count} {unit} para esta conquista.",
   "detail.progressLabel": "Progresso: {progress}",
-  // Coleta de estrelas (ODS 1.4).
-  collect: "Coletar {stars}",
-  "collect.a11y": "Coletar {stars} de {title}",
+  // Coleta de poeira estelar (ODS 1.4, #454).
+  collect: "Coletar {amount}",
+  "collect.a11y": "Coletar {amount} de {title}",
   "collect.all": "Coletar tudo",
-  "collect.allA11y": "Coletar tudo: {stars} de {count}",
-  worth: "Vale {stars} ao concluir.",
-  "reward.a11y": "Vale {stars}",
+  "collect.allA11y": "Coletar tudo: {amount} de {count}",
+  worth: "Vale {amount} ao concluir.",
+  "reward.a11y": "Vale {amount}",
 } as const;
 
-/** "1 estrela" ou "N estrelas". */
-export const formatStars = (count: number): string => (count === 1 ? "1 estrela" : `${count} estrelas`);
-
-/** "1 estrela coletada" ou "N estrelas coletadas". */
-export const formatCollected = (count: number): string =>
-  count === 1 ? "1 estrela coletada" : `${count} estrelas coletadas`;
+/** "2 de poeira estelar coletada". */
+export const formatCollected = (amount: number): string => `${formatStardust(amount)} coletada`;
 
 /** "1 conquista" ou "N conquistas". */
 export const formatConquests = (count: number): string => (count === 1 ? "1 conquista" : `${count} conquistas`);
 
-/** Aviso do topo quando há o que coletar: "2 conquistas com 3 estrelas para coletar". */
-export const formatPendingBanner = (conquests: number, stars: number): string =>
-  `${formatConquests(conquests)} com ${formatStars(stars)} para coletar`;
+/** Aviso do topo quando há o que coletar: "2 conquistas com 3 de poeira estelar para coletar". */
+export const formatPendingBanner = (conquests: number, amount: number): string =>
+  `${formatConquests(conquests)} com ${formatStardust(amount)} para coletar`;
 
 /** Anúncio ao leitor de tela depois de coletar. */
 export const formatCollectAnnouncement = (amount: number, balance: number | null): string =>
-  balance === null ? `+${formatCollected(amount)}.` : `+${formatCollected(amount)}. Saldo: ${formatStars(balance)}.`;
+  balance === null ? `+${formatCollected(amount)}.` : `+${formatCollected(amount)}. Saldo: ${balance}.`;
 
 export type AchievementsCopyKey = keyof typeof ACHIEVEMENTS_COPY;
 
@@ -89,7 +87,7 @@ const METRIC_UNITS: Record<AchievementMetric, readonly [string, string]> = {
   completedTasks: ["tarefa", "tarefas"],
   completedRoutines: ["rotina", "rotinas"],
   focusSessions: ["sessão", "sessões"],
-  stars: ["estrela", "estrelas"],
+  stars: ["de poeira estelar", "de poeira estelar"],
   currentStreak: ["dia", "dias"],
   nightCompletions: ["tarefa", "tarefas"],
   earlyCompletions: ["tarefa", "tarefas"],

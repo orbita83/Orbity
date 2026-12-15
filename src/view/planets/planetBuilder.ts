@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FocusWorld } from '@/model/entities/cosmos';
+import { createObservatory, type Observatory, type ObservatoryPalette } from './observatoryBuilder';
 import {
   createCrystalTextures,
   createGardenTextures,
@@ -8,6 +9,10 @@ import {
   createOceanTextures,
   createRockyTextures,
 } from './planetTextures';
+import { buildBlackHoleRig } from './blackHoleBuilder';
+import { buildHypernovaRig } from './hypernovaBuilder';
+import { buildNeutronStarRig } from './neutronStarBuilder';
+import { buildSolarSystemRig } from './solarSystemBuilder';
 
 export interface PlanetRig {
   group: THREE.Group;
@@ -91,12 +96,40 @@ function createRadialRingGeometry(innerR: number, outerR: number, segments = 80)
   return geo;
 }
 
+/** Astros que não são planetas (buraco negro, pulsar, hipernova e sistema solar) têm construtores próprios. */
+function buildStellarRig(world: FocusWorld, isSoftwareGl: boolean): PlanetRig | null {
+  switch (world.archetype) {
+    case 'blackHole':
+      return buildBlackHoleRig(world, isSoftwareGl);
+    case 'neutronStar':
+      return buildNeutronStarRig(world, isSoftwareGl);
+    case 'hypernova':
+      return buildHypernovaRig(world, isSoftwareGl);
+    case 'solarSystem':
+      return buildSolarSystemRig(world, isSoftwareGl);
+    default:
+      return null;
+  }
+}
+
+/** Latão e índigo do observatório do planeta índigo (ilustração 3D; exceção de 02-tokens.md). */
+const OBSERVATORY_PALETTE: ObservatoryPalette = {
+  brass: '#f5c451',
+  brassGlow: '#f59e0b',
+  body: '#2b3767',
+  glass: '#161d3d',
+  light: '#fde68a',
+};
+
 /** Builds a composite 3D planet rig with archetype-specific 4-stage formation & orbiting moons */
 export function buildPlanetRig(
   world: FocusWorld,
   maxAnisotropy: number,
   isSoftwareGl: boolean,
 ): PlanetRig {
+  const stellar = buildStellarRig(world, isSoftwareGl);
+  if (stellar) return stellar;
+
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(res: T): T => {
     disposables.push(res);
@@ -118,22 +151,6 @@ export function buildPlanetRig(
   const segs = isSoftwareGl ? 64 : 128;
   const coreSphereGeo = track(new THREE.SphereGeometry(planetRadius, segs, segs));
 
-  // Shared inner seed/proto-core glow (visible during Stage 1 accretion/vortex)
-  const seedGeo = track(new THREE.SphereGeometry(0.42, 24, 24));
-  const seedMat = track(
-    new THREE.MeshStandardMaterial({
-      color: new THREE.Color(world.auraAccent),
-      emissive: new THREE.Color(world.archetype === 'gas' ? '#f5c451' : world.auraAccent),
-      emissiveIntensity: 1.6,
-      roughness: 0.35,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.9,
-    }),
-  );
-  const seedMesh = new THREE.Mesh(seedGeo, seedMat);
-  spinGroup.add(seedMesh);
-
   // Archetype-specific parts references
   let mainMaterial: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
   let mainMesh: THREE.Mesh;
@@ -143,7 +160,7 @@ export function buildPlanetRig(
   let atmosphereMesh: THREE.Mesh | null = null;
   let ringMesh: THREE.Mesh | null = null;
   let ringMat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial | null = null;
-  let accentGroup: THREE.Group | null = null;
+  let observatory: Observatory | null = null;
   const crystalSpires: { mesh: THREE.Mesh; targetScale: number }[] = [];
   const moons: MoonEntry[] = [];
 
@@ -194,33 +211,9 @@ export function buildPlanetRig(
     ringMesh.rotation.x = Math.PI / 2 - 0.14;
     axialTiltGroup.add(ringMesh);
 
-    // Miniature 3-part brass observatory dome resting flush on north-east ridge (Stage 4)
-    accentGroup = new THREE.Group();
-    const baseGeo = track(new THREE.CylinderGeometry(0.14, 0.17, 0.08, 16));
-    const domeGeo = track(new THREE.SphereGeometry(0.13, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55));
-    const scopeGeo = track(new THREE.CylinderGeometry(0.025, 0.032, 0.16, 10));
-    const brassMat = track(
-      new THREE.MeshStandardMaterial({
-        color: '#f5c451',
-        emissive: '#f59e0b',
-        emissiveIntensity: 0.35,
-        metalness: 0.85,
-        roughness: 0.25,
-      }),
-    );
-    const baseMesh = new THREE.Mesh(baseGeo, brassMat);
-    const domeMesh = new THREE.Mesh(domeGeo, brassMat);
-    domeMesh.position.y = 0.035;
-    const scopeMesh = new THREE.Mesh(scopeGeo, brassMat);
-    scopeMesh.position.set(0.08, 0.11, 0);
-    scopeMesh.rotation.z = -0.65;
-    accentGroup.add(baseMesh, domeMesh, scopeMesh);
-    // Position flush on upper hemisphere
-    accentGroup.position.set(0.42, planetRadius * 0.91, 0.22);
-    accentGroup.rotation.z = -0.42;
-    accentGroup.rotation.x = 0.2;
-    accentGroup.scale.setScalar(0.001);
-    spinGroup.add(accentGroup);
+    // Observatório de latão e índigo no topo, com telescópio que persegue uma estrela (Stage 4)
+    observatory = createObservatory(track, planetRadius, world.axialTilt, OBSERVATORY_PALETTE);
+    spinGroup.add(observatory.group);
   } else if (world.archetype === 'gas') {
     const tex = createGasGiantTextures(maxAnisotropy);
     track(tex.albedo);
@@ -577,6 +570,9 @@ export function buildPlanetRig(
   // Smoothly damped visual progress (0..1) so preview button jumps animate fluidly!
   // O primeiro quadro já mostra o estágio pedido; só as mudanças seguintes são suavizadas.
   let visualProgress: number | null = null;
+  // Giro acumulado dos fragmentos, quadro a quadro. A velocidade muda com o progresso (uma vez por segundo);
+  // multiplicá-la pelo tempo total faria os fragmentos saltarem a cada mudança (#436).
+  let debrisSwirl = 0;
 
   const update = (targetProgress: number, delta: number, elapsed: number, running: boolean) => {
     const clampedTarget = THREE.MathUtils.clamp(targetProgress, 0, 1);
@@ -607,21 +603,16 @@ export function buildPlanetRig(
       mainMesh.scale.setScalar(bodyGrowth);
     }
 
-    // Proto-seed fades as main sphere overtakes it
-    const seedFade = 1 - smoothstep(0.2, 0.48, p);
-    seedMesh.visible = seedFade > 0.02;
-    seedMat.opacity = seedFade * 0.92;
-    seedMesh.scale.setScalar(0.55 + Math.sin(elapsed * 2.5) * 0.06 + (1 - seedFade) * 0.5);
-
     // Debris accretion / vortex convergence (Stage 1 prominent, absorbed cleanly by 55%)
     const debrisPresence = 1 - smoothstep(0.18, 0.58, p);
     debrisInstanced.visible = debrisPresence > 0.015;
+    const pullIn = smoothstep(0.0, 0.56, p);
+    debrisSwirl += delta * (1 + pullIn * 1.4);
     if (debrisInstanced.visible) {
-      const pullIn = smoothstep(0.0, 0.56, p);
       for (let i = 0; i < debrisCount; i++) {
         const d = debrisData[i];
         const curRadius = THREE.MathUtils.lerp(d.radius, 0.58, pullIn);
-        const curAngle = d.angle + elapsed * d.speed * (1 + pullIn * 1.4);
+        const curAngle = d.angle + debrisSwirl * d.speed;
         const curY = d.height * (1 - pullIn * 0.72);
         const curScale = d.scale * debrisPresence;
 
@@ -643,11 +634,6 @@ export function buildPlanetRig(
       // Stage 2: Molten magma fissures peak around 38%, then cool cleanly into basalt crust by 72%
       const magmaHeat = smoothstep(0.16, 0.38, p) * (1 - smoothstep(0.46, 0.74, p));
       mainMaterial.emissiveIntensity = magmaHeat * 1.85 + smoothstep(0.75, 1.0, p) * 0.08;
-      if (accentGroup) {
-        const domeReveal = smoothstep(0.76, 0.96, p);
-        accentGroup.visible = domeReveal > 0.01;
-        accentGroup.scale.setScalar(Math.max(0.001, domeReveal * 1.5));
-      }
     } else if (world.archetype === 'gas') {
       // Inner amber glow softens as storm bands clarify
       mainMaterial.emissiveIntensity = THREE.MathUtils.lerp(0.65, 0.16, smoothstep(0.25, 0.75, p));
@@ -709,6 +695,9 @@ export function buildPlanetRig(
         m.mesh.rotation.y += delta * 0.6;
       }
     }
+
+    // Depois do giro do corpo (acima): o telescópio lê a orientação do prédio neste quadro.
+    observatory?.update(p, delta, elapsed);
   };
 
   const dispose = () => {

@@ -2,19 +2,24 @@ import { FOCUS_CYCLE_NOTIFICATION_ID } from "@/model/entities/focusSession";
 import type { LocalDate } from "@/model/entities/localDate";
 import {
   type CreateRoutineInput,
+  type RemovedRoutineTask,
   type Routine,
   type RoutineDetails,
   type RoutineOverview,
+  type RoutineTaskRemoval,
   type UpdateRoutineInput,
   DEFAULT_ROUTINE_ICON,
+  buildRoutineWeek,
   isRoutineActiveOn,
   nextActiveDay,
+  weekdayOf,
 } from "@/model/entities/routine";
 import { createDefaultCategories, isDefaultCategoryId, type Category } from "@/model/entities/category";
 import { createStreakStar } from "@/model/entities/star";
 import type { Task } from "@/model/entities/task";
-import { ValidationError } from "@/model/errors";
+import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IFocusSessionDataSource } from "@/model/datasources/iFocusSessionDataSource";
 import type { IRoutineDataSource } from "@/model/datasources/iRoutineDataSource";
@@ -25,7 +30,7 @@ import type { DayChangeListener, IDayChangeService } from "@/model/services/iDay
 import type { INotificationService } from "@/model/services/iNotificationService";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
-import { validateCreateRoutineInput, validateUpdateRoutineInput } from "@/usecase/routineInputValidation";
+import { validateCreateRoutineInput, validateRoutineTaskTitle, validateUpdateRoutineInput } from "@/usecase/routineInputValidation";
 
 const defaultGenerateId = (): string => {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -53,7 +58,14 @@ export class RoutineUseCases implements IRoutineUseCases {
     private readonly focusSessionDataSource?: IFocusSessionDataSource,
     private readonly notificationService?: INotificationService,
     private readonly achievements?: IAchievementUseCases,
+    private readonly dataVersionDataSource?: IDataVersionDataSource,
   ) {}
+
+  dataVersion(): string | undefined {
+    const version = this.dataVersionDataSource?.current();
+    // O dia entra na versão: na virada, o estado de hoje muda sem nenhuma gravação.
+    return version === undefined ? undefined : `${version}|${this.clock.todayLocal().toString()}`;
+  }
 
   /**
    * O ícone é "general" ou uma categoria que existe (categorias.md, RF-0020). Sem o DataSource de
@@ -91,13 +103,24 @@ export class RoutineUseCases implements IRoutineUseCases {
     ]);
     const done = new Set(completedToday);
     return Promise.all(
-      routines.map(async (routine) => ({
-        routine,
-        taskCount: (await this.taskDataSource.listByRoutine(routine.id)).length,
-        activeToday: isRoutineActiveOn(routine, today),
-        doneToday: done.has(routine.id),
-        nextActiveDay: nextActiveDay(routine, today),
-      })),
+      routines.map(async (routine) => {
+        const activeToday = isRoutineActiveOn(routine, today);
+        const [tasks, checks] = await Promise.all([
+          this.taskDataSource.listByRoutine(routine.id),
+          activeToday ? this.routineDataSource.listTaskChecks(routine.id, today) : Promise.resolve([]),
+        ]);
+        const checked = new Set(checks);
+        const completedTaskCount = tasks.filter((task) => checked.has(task.id)).length;
+        return {
+          routine,
+          taskCount: tasks.length,
+          completedTaskCount,
+          activeToday,
+          doneToday: done.has(routine.id),
+          nextActiveDay: nextActiveDay(routine, today),
+          occurrenceDate: today.toString(),
+        };
+      }),
     );
   }
 
@@ -116,6 +139,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       description: normalized.description,
       icon: normalized.icon,
       days: Object.freeze([...normalized.days]),
+      pinned: false,
       createdAt: now,
       updatedAt: now,
     });
@@ -123,6 +147,18 @@ export class RoutineUseCases implements IRoutineUseCases {
     const tasks = normalized.tasks.map((title, position) => this.newRoutineTask(routine.id, title, position, now));
     await this.routineDataSource.create(routine, tasks);
     return routine;
+  }
+
+  async duplicateRoutine(id: string): Promise<Routine> {
+    const current = await this.requireRoutine(id);
+    const tasks = await this.taskDataSource.listByRoutine(current.id);
+    return this.createRoutine({
+      title: `${current.title} (cópia)`,
+      description: current.description,
+      icon: current.icon,
+      days: current.days,
+      tasks: tasks.map((task) => task.title),
+    });
   }
 
   async updateRoutine(input: UpdateRoutineInput): Promise<RoutineDetails> {
@@ -165,6 +201,13 @@ export class RoutineUseCases implements IRoutineUseCases {
     return this.loadDetails(routine, this.clock.todayLocal());
   }
 
+  async setPinned(id: string, pinned: boolean): Promise<Routine> {
+    const current = await this.requireRoutine(id);
+    const now = this.clock.now();
+    await this.routineDataSource.setPinned(current.id, pinned, now);
+    return Object.freeze({ ...current, pinned, updatedAt: now });
+  }
+
   async deleteRoutine(id: string): Promise<void> {
     const nowIso = this.clock.now();
     await this.routineDataSource.markDeleted(id, nowIso);
@@ -180,8 +223,8 @@ export class RoutineUseCases implements IRoutineUseCases {
     await this.routineDataSource.restore(id);
   }
 
-  async completeOccurrence(id: string): Promise<RoutineDetails> {
-    const today = this.clock.todayLocal();
+  async completeOccurrence(id: string, occurrenceDate?: string): Promise<RoutineDetails> {
+    const today = this.todayFor(occurrenceDate);
     const routine = await this.requireActiveToday(id, today);
     const alreadyDone = (await this.routineDataSource.listCompletedOn(today)).includes(id);
     // Concluir de novo no mesmo dia não faz nada (RF-0011 CA-05; R5).
@@ -197,16 +240,16 @@ export class RoutineUseCases implements IRoutineUseCases {
     return this.loadDetails(routine, today);
   }
 
-  async reopenOccurrence(id: string): Promise<RoutineDetails> {
-    const today = this.clock.todayLocal();
+  async reopenOccurrence(id: string, occurrenceDate?: string): Promise<RoutineDetails> {
+    const today = this.todayFor(occurrenceDate);
     const routine = await this.requireActiveToday(id, today);
     // O dia registrado continua valendo (RF-0014 CA-04).
     await this.routineDataSource.reopenOccurrence(id, today);
     return this.loadDetails(routine, today);
   }
 
-  async toggleRoutineTask(routineId: string, taskId: string): Promise<RoutineDetails> {
-    const today = this.clock.todayLocal();
+  async toggleRoutineTask(routineId: string, taskId: string, occurrenceDate?: string): Promise<RoutineDetails> {
+    const today = this.todayFor(occurrenceDate);
     const routine = await this.requireActiveToday(routineId, today);
     const tasks = await this.taskDataSource.listByRoutine(routineId);
     if (!tasks.some((task) => task.id === taskId)) {
@@ -216,6 +259,82 @@ export class RoutineUseCases implements IRoutineUseCases {
     // Só a marcação do dia: não registra atividade (RN-0002, D1) nem mexe na ocorrência (R3).
     await this.routineDataSource.setTaskCheck(routineId, taskId, today, !checked);
     return this.loadDetails(routine, today);
+  }
+
+  async addRoutineTask(routineId: string, title: string): Promise<RoutineDetails> {
+    const normalizedTitle = validateRoutineTaskTitle(title);
+    const routine = await this.requireRoutine(routineId);
+    const tasks = await this.taskDataSource.listByRoutine(routineId);
+    const now = this.clock.now();
+    // Entra desmarcada, mesmo com a rotina já concluída hoje, como na edição (R11).
+    const position = tasks.reduce((last, task) => Math.max(last, task.position ?? -1), -1) + 1;
+    const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    await this.routineDataSource.update(updated, {
+      created: [this.newRoutineTask(routineId, normalizedTitle, position, now)],
+      updated: [],
+      deletedIds: [],
+    });
+    return this.loadDetails(updated, this.clock.todayLocal());
+  }
+
+  async removeRoutineTask(routineId: string, taskId: string): Promise<RoutineTaskRemoval> {
+    const routine = await this.requireRoutine(routineId);
+    const today = this.clock.todayLocal();
+    const tasks = await this.taskDataSource.listByRoutine(routineId);
+    const index = tasks.findIndex((task) => task.id === taskId);
+    if (index < 0) {
+      throw new ValidationError(TASK_NOT_FOUND);
+    }
+    const checked = (await this.routineDataSource.listTaskChecks(routineId, today)).includes(taskId);
+    const now = this.clock.now();
+    const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    const removed: RemovedRoutineTask = Object.freeze({
+      routineId,
+      task: tasks[index],
+      index,
+      ...(checked ? { checkedOn: today.toString() } : {}),
+    });
+    // Sai com as marcações dela, como na edição (R11); a ocorrência do dia e a sequência ficam como estão.
+    await this.routineDataSource.update(updated, { created: [], updated: [], deletedIds: [taskId] });
+    try {
+      return { details: await this.loadDetails(updated, today), removed };
+    } catch (error) {
+      // Sem a releitura, a tela não receberia o "Desfazer": a tarefa volta, e a falha aparece com ela na lista.
+      // Se nem a devolução gravar, o retrato vai no erro, e a tela ainda oferece "Desfazer".
+      const restored = await this.restoreRoutineTask(removed).then(
+        () => true,
+        () => false,
+      );
+      throw restored ? error : new RoutineTaskRemovalError(removed);
+    }
+  }
+
+  async restoreRoutineTask(removed: RemovedRoutineTask): Promise<RoutineDetails> {
+    const routine = await this.requireRoutine(removed.routineId);
+    const today = this.clock.todayLocal();
+    const tasks = await this.taskDataSource.listByRoutine(routine.id);
+    // Um segundo toque em "Desfazer" não duplica a tarefa.
+    if (tasks.some((task) => task.id === removed.task.id)) {
+      return this.loadDetails(routine, today);
+    }
+    const now = this.clock.now();
+    const index = Math.min(Math.max(removed.index, 0), tasks.length);
+    const reordered = [...tasks.slice(0, index), removed.task, ...tasks.slice(index)];
+    const shifted = reordered
+      .map((task, position) => ({ task, position }))
+      .filter(({ task, position }) => task.id !== removed.task.id && task.position !== position)
+      .map(({ task, position }) => Object.freeze({ ...task, position, updatedAt: now }));
+    const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    // A marcação só volta no mesmo dia: no dia seguinte, tudo começa desmarcado (R2). Ela entra na mesma
+    // transação da tarefa, para o "Desfazer" não ficar pela metade.
+    const restoreCheck = removed.checkedOn === today.toString() && isRoutineActiveOn(routine, today);
+    await this.routineDataSource.update(updated, {
+      created: [Object.freeze({ ...removed.task, routineId: routine.id, position: index })],
+      updated: shifted,
+      deletedIds: [],
+      ...(restoreCheck ? { checks: [{ taskId: removed.task.id, date: today }] } : {}),
+    });
+    return this.loadDetails(updated, today);
   }
 
   async moveRoutineTaskUp(routineId: string, index: number): Promise<RoutineDetails> {
@@ -248,6 +367,15 @@ export class RoutineUseCases implements IRoutineUseCases {
     });
   }
 
+  /** O hoje do relógio, se for o dia que a tela mostrava; senão, nada é gravado (#505). */
+  private todayFor(occurrenceDate?: string): LocalDate {
+    const today = this.clock.todayLocal();
+    if (occurrenceDate !== undefined && occurrenceDate !== today.toString()) {
+      throw new DayChangedError();
+    }
+    return today;
+  }
+
   private async requireRoutine(id: string): Promise<Routine> {
     const routine = await this.routineDataSource.findById(id);
     if (!routine) {
@@ -266,19 +394,26 @@ export class RoutineUseCases implements IRoutineUseCases {
   }
 
   private async loadDetails(routine: Routine, today: LocalDate): Promise<RoutineDetails> {
-    const [tasks, checks, completed] = await Promise.all([
+    const monday = today.addDays(-((weekdayOf(today) + 6) % 7));
+    const sunday = monday.addDays(6);
+    const [tasks, checks, completed, completedWeekDates] = await Promise.all([
       this.taskDataSource.listByRoutine(routine.id),
       this.routineDataSource.listTaskChecks(routine.id, today),
       this.routineDataSource.listCompletedOn(today),
+      this.routineDataSource.listCompletedDates(routine.id, monday, sunday),
     ]);
     const checked = new Set(checks);
+    const completedTaskCount = tasks.filter((task) => checked.has(task.id)).length;
     return {
       routine,
       taskCount: tasks.length,
+      completedTaskCount,
       activeToday: isRoutineActiveOn(routine, today),
       doneToday: completed.includes(routine.id),
       nextActiveDay: nextActiveDay(routine, today),
+      occurrenceDate: today.toString(),
       tasks: tasks.map((task) => ({ task, checkedToday: checked.has(task.id) })),
+      week: buildRoutineWeek(routine, completedWeekDates, today),
     };
   }
 }

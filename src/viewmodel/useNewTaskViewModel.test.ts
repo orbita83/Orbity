@@ -4,7 +4,7 @@ import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyAc
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError } from "@/model/errors";
+import { DataSourceError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
 import { NotificationUseCases } from "@/usecase/notificationUseCases";
@@ -14,6 +14,7 @@ import {
   DEFAULT_DURATION,
   OTHER_DATE_DAYS,
   PERIOD_STARTS,
+  TITLE_WARNING_MS,
   formatDisplayDateInput,
   formatDisplayTimeInput,
   useNewTaskViewModel,
@@ -77,6 +78,7 @@ describe("useNewTaskViewModel", () => {
 
     await act(async () => result.current[1].submit());
     await waitFor(() => expect(result.current[0].titleError).toBe(true));
+    expect(result.current[0].rejectedSubmits).toBe(1);
     expect(result.current[0].formError).toBeNull();
     expect(result.current[0].submitting).toBe(false);
     expect(result.current[0].created).toBe(false);
@@ -86,6 +88,162 @@ describe("useNewTaskViewModel", () => {
     // Digitar no título tira o erro do campo.
     await act(async () => result.current[1].setField("title", "R"));
     expect(result.current[0].titleError).toBe(false);
+  });
+
+  describe("aviso de título em branco", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("aparece ao tentar criar sem título, some sozinho e volta a cada nova tentativa", async () => {
+      const { useCases } = createVmDependencies();
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+      expect(result.current[0].titleWarning).toBeFalsy();
+
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].titleWarning).toBe(true);
+
+      await act(async () => jest.advanceTimersByTime(TITLE_WARNING_MS - 1));
+      expect(result.current[0].titleWarning).toBe(true);
+      await act(async () => jest.advanceTimersByTime(1));
+      expect(result.current[0].titleWarning).toBe(false);
+
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].titleWarning).toBe(true);
+      expect(result.current[0].rejectedSubmits).toBe(2);
+    });
+
+    it("uma nova tentativa recusada reinicia a contagem do aviso", async () => {
+      const { useCases } = createVmDependencies();
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+      await act(async () => result.current[1].submit());
+      await act(async () => jest.advanceTimersByTime(TITLE_WARNING_MS - 1000));
+      await act(async () => result.current[1].submit());
+      await act(async () => jest.advanceTimersByTime(TITLE_WARNING_MS - 1000));
+      expect(result.current[0].titleWarning).toBe(true);
+      await act(async () => jest.advanceTimersByTime(1000));
+      expect(result.current[0].titleWarning).toBe(false);
+    });
+
+    it("rejeição de um título que já mudou ou de um formulário limpo não reativa o aviso", async () => {
+      let rejectPending: (error: Error) => void = () => undefined;
+      const pending = () =>
+        new Promise<never>((_, reject) => {
+          rejectPending = reject;
+        });
+      const slowUseCases: ITaskUseCases = {
+        listTasks: jest.fn(),
+        listCategories: jest.fn().mockResolvedValue([]),
+        getTask: jest.fn(),
+        todayLocal: fixedClock.todayLocal,
+        createTask: jest.fn().mockImplementation(pending),
+        updateTask: jest.fn(),
+        toggleTaskCompletion: jest.fn(),
+        togglePinTasks: jest.fn(),
+        deleteTasks: jest.fn(),
+      };
+      const { result } = await renderHook(() => useNewTaskViewModel(slowUseCases));
+
+      // Envia sem título e preenche o título antes de a resposta chegar.
+      await act(async () => result.current[1].submit());
+      await act(async () => result.current[1].setField("title", "Revisar"));
+      await act(async () => rejectPending(new ValidationError("Título obrigatório.", "title")));
+      expect(result.current[0].titleWarning).toBeFalsy();
+      expect(result.current[0].titleError).toBe(false);
+      expect(result.current[0].rejectedSubmits).toBe(0);
+      expect(result.current[0].submitting).toBe(false);
+
+      // Mesmo caso, agora limpando o formulário antes da resposta.
+      await act(async () => result.current[1].setField("title", ""));
+      await act(async () => result.current[1].submit());
+      await act(async () => result.current[1].reset());
+      await act(async () => rejectPending(new ValidationError("Título obrigatório.", "title")));
+      expect(result.current[0].titleWarning).toBeFalsy();
+      expect(result.current[0].titleError).toBe(false);
+
+      // Sem mudar o título, a rejeição vale e o aviso aparece.
+      await act(async () => result.current[1].submit());
+      await act(async () => rejectPending(new ValidationError("Título obrigatório.", "title")));
+      expect(result.current[0].titleWarning).toBe(true);
+      expect(result.current[0].titleError).toBe(true);
+    });
+
+    it("na edição, o título carregado invalida o envio feito antes do carregamento (rejeição antes ou depois)", async () => {
+      type Loaded = Awaited<ReturnType<ITaskUseCases["getTask"]>>;
+      let resolveTask: (task: Loaded) => void = () => undefined;
+      let rejectUpdate: (error: Error) => void = () => undefined;
+      const slowUseCases: ITaskUseCases = {
+        listTasks: jest.fn(),
+        listCategories: jest.fn().mockResolvedValue([]),
+        getTask: jest.fn().mockImplementation(
+          () =>
+            new Promise<Loaded>((resolve) => {
+              resolveTask = resolve;
+            }),
+        ),
+        todayLocal: fixedClock.todayLocal,
+        createTask: jest.fn(),
+        updateTask: jest.fn().mockImplementation(
+          () =>
+            new Promise<never>((_, reject) => {
+              rejectUpdate = reject;
+            }),
+        ),
+        toggleTaskCompletion: jest.fn(),
+        togglePinTasks: jest.fn(),
+        deleteTasks: jest.fn(),
+      };
+      mockParams = { id: "t1" };
+      const { result } = await renderHook(() => useNewTaskViewModel(slowUseCases));
+      const loaded = { id: "t1", title: "Estudar Cálculo", category: "mathematics" } as Loaded;
+      const titleRejection = () => new ValidationError("Título obrigatório.", "title");
+
+      // Envia o título vazio, o `getTask` termina e só depois chega a rejeição.
+      await act(async () => result.current[1].submit());
+      await act(async () => resolveTask(loaded));
+      await waitFor(() => expect(result.current[0].fields.title).toBe("Estudar Cálculo"));
+      await act(async () => rejectUpdate(titleRejection()));
+      expect(result.current[0].titleWarning).toBeFalsy();
+      expect(result.current[0].titleError).toBe(false);
+
+      // A rejeição chega antes do `getTask` terminar: o aviso sai quando o título é carregado.
+      const { result: early } = await renderHook(() => useNewTaskViewModel(slowUseCases));
+      await act(async () => early.current[1].submit());
+      await act(async () => rejectUpdate(titleRejection()));
+      expect(early.current[0].titleWarning).toBe(true);
+      await act(async () => resolveTask(loaded));
+      await waitFor(() => expect(early.current[0].fields.title).toBe("Estudar Cálculo"));
+      expect(early.current[0].titleWarning).toBe(false);
+      expect(early.current[0].titleError).toBe(false);
+
+      // Um novo envio depois do carregamento, com o título apagado, volta a avisar.
+      await act(async () => early.current[1].setField("title", ""));
+      await act(async () => early.current[1].submit());
+      await act(async () => rejectUpdate(titleRejection()));
+      expect(early.current[0].titleWarning).toBe(true);
+    });
+
+    it("digitar o título e limpar o formulário tiram o aviso; erro de outro campo não o mostra", async () => {
+      const { useCases } = createVmDependencies();
+      const { result } = await renderHook(() => useNewTaskViewModel(useCases));
+
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].titleWarning).toBe(true);
+      await act(async () => result.current[1].setField("title", "R"));
+      expect(result.current[0].titleWarning).toBe(false);
+
+      await act(async () => result.current[1].setField("title", ""));
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].titleWarning).toBe(true);
+      await act(async () => result.current[1].reset());
+      expect(result.current[0].titleWarning).toBe(false);
+
+      await act(async () => result.current[1].setField("title", "Revisar"));
+      await act(async () => result.current[1].setField("startDate", "31/02/2026"));
+      await act(async () => result.current[1].submit());
+      expect(result.current[0].formError).not.toBeNull();
+      expect(result.current[0].titleWarning).toBe(false);
+    });
   });
 
   it("com título e dados válidos, cria e persiste a tarefa, e reset limpa o formulário", async () => {

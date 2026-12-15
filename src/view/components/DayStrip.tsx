@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { cosmicBorders, cosmicColors, themes } from "../theme/tokens";
+import { cosmicColors, themes } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
@@ -79,14 +79,15 @@ export const DayStrip = ({ accessibilityLabel, chips, inset = 0 }: DayStripProps
 const styles = StyleSheet.create({
   row: { gap: theme.space.sm, paddingVertical: theme.primitive["space-4"] / 2, paddingRight: theme.space.md },
   chip: {
-    width: theme.size.dayChipWidth,
+    minWidth: theme.size.dayChipWidth,
     minHeight: theme.size.dayChipHeight,
+    paddingHorizontal: theme.space.sm,
     alignItems: "center",
     justifyContent: "center",
     gap: theme.primitive["space-4"] / 2,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
   },
   chipSelected: { borderWidth: theme.focus.ringWidth, borderColor: theme.color.action, backgroundColor: theme.color.action },

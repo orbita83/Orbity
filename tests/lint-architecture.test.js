@@ -239,6 +239,40 @@ test("permite react-native-webview, three e try/catch apenas na fronteira WebGL 
   expect(violations.map(({ ruleId }) => ruleId)).toEqual(["ARCH-001", "ARCH-001", "ARCH-005"]);
 });
 
+test("ADR-0007: só os widgets de src/view/widgets/ importam react-native-android-widget", () => {
+  const allowed = {
+    "src/view/widgets/widgetTaskHandler.ts": `
+      import { TextWidget } from "react-native-android-widget";
+      export const render = () => TextWidget;
+    `,
+  };
+  expect(lintFixture(allowed)).toEqual({
+    ok: true,
+    violations: [],
+    checkedFiles: Object.keys(modules).length + Object.keys(allowed).length,
+  });
+
+  const { violations } = lintFixture({
+    "src/view/components/TaskCard.tsx": `
+      import { TextWidget } from "react-native-android-widget";
+      export const TaskCard = () => TextWidget;
+    `,
+    "src/infra/services/widgetService.ts": `
+      import { requestWidgetUpdate } from "react-native-android-widget";
+      export const update = () => requestWidgetUpdate;
+    `,
+    "src/di/widgets.ts": `
+      import { requestWidgetUpdate } from "react-native-android-widget";
+      export const update = () => requestWidgetUpdate;
+    `,
+  });
+  const rules = Object.groupBy(violations, ({ file }) => file);
+  expect(rules["src/view/components/TaskCard.tsx"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+  // infra/ e di/ não têm lista de pacotes permitidos: o bloqueio do ADR-0007 vale nelas também.
+  expect(rules["src/infra/services/widgetService.ts"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+  expect(rules["src/di/widgets.ts"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+});
+
 test("ADR-0006: só o serviço de som importa expo-audio e os sons de assets/sounds", () => {
   const allowed = {
     "src/model/services/iSoundService.ts": 'export interface ISoundService { play(effect: "coin"): Promise<void>; }',
@@ -271,4 +305,24 @@ test("ADR-0006: só o serviço de som importa expo-audio e os sons de assets/sou
   const rules = Object.groupBy(violations, ({ file }) => file);
   expect(rules["src/infra/services/otherSoundService.ts"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001", "ARCH-001"]);
   expect(rules["src/view/components/CoinButton.tsx"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+});
+
+test("ARCH-007 (#526): nomes especiais de rota em src/view/ só passam quando espelham rota em src/app/", () => {
+  const allowed = {
+    "src/app/+not-found.tsx": 'import NotFoundScreen from "../view/+not-found"; export default NotFoundScreen;',
+    "src/view/+not-found.tsx": "const NotFoundScreen = () => null; export default NotFoundScreen;",
+    "src/view/planets/planet-scene.tsx": "const PlanetScene = () => null; export default PlanetScene;",
+  };
+  expect(lintFixture(allowed)).toEqual({
+    ok: true,
+    violations: [],
+    checkedFiles: Object.keys(modules).length + Object.keys(allowed).length,
+  });
+
+  const { violations } = lintFixture({
+    "src/view/planets/_layout.tsx": "const BadLayout = () => null; export default BadLayout;",
+  });
+  expect(violations.map(({ ruleId, file }) => ({ ruleId, file }))).toEqual([
+    { ruleId: "ARCH-007", file: "src/view/planets/_layout.tsx" },
+  ]);
 });

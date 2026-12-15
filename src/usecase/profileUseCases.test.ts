@@ -1,7 +1,13 @@
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
+import { MemoryFocusSessionDataSource } from "@/infra/datasources/memoryFocusSessionDataSource";
+import { createFocusSessionFixture } from "@/model/__fixtures__/focusSession.fixture";
+import { ACHIEVEMENT_CATALOG } from "@/model/entities/achievement";
+import type { Category } from "@/model/entities/category";
 import { LocalDate } from "@/model/entities/localDate";
 import type { StudentIdentity } from "@/model/entities/studentProfile";
 import { DataSourceError, DomainError, ValidationError } from "@/model/errors";
+import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
+import type { ICosmosDataSource } from "@/model/datasources/iCosmosDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
 import type { IClockService } from "@/model/services/iClockService";
@@ -11,6 +17,9 @@ const fixedClock: IClockService = {
   now: () => "2026-11-14T10:00:00-03:00",
   todayLocal: () => LocalDate.parse("2026-11-14"),
 };
+
+/** Resumo sem Cosmos nem categorias: o caso de uso funciona só com o perfil e o registro diário. */
+const EMPTY_SUMMARY = { achievementsTotal: ACHIEVEMENT_CATALOG.length, litStars: 0, categoriesCount: 0, cosmos: null };
 
 describe("ProfileUseCases", () => {
   let fakeDataSource: IProfileDataSource;
@@ -37,7 +46,7 @@ describe("ProfileUseCases", () => {
       const profile = await createUseCases().getProfile();
 
       // Assert
-      expect(profile).toEqual({ id: "student-1", name: "Alex Silva", streakDays: 0, achievementsCount: 0, studyHours: 0 });
+      expect(profile).toEqual({ id: "student-1", name: "Alex Silva", streakDays: 0, achievementsCount: 0, studyMinutes: 0, ...EMPTY_SUMMARY });
       expect(fakeDataSource.getProfile).toHaveBeenCalledTimes(1);
     });
 
@@ -102,7 +111,7 @@ describe("ProfileUseCases", () => {
         name: "Alex Silva",
         streakDays: 12,
         achievementsCount: 5,
-        studyHours: 42,
+        studyMinutes: 42,
       }));
 
       // Act & Assert
@@ -111,11 +120,12 @@ describe("ProfileUseCases", () => {
         name: "Alex Silva",
         streakDays: 0,
         achievementsCount: 0,
-        studyHours: 0,
+        studyMinutes: 0,
+        ...EMPTY_SUMMARY,
       });
     });
 
-    it("deve devolver as métricas calculadas também depois de salvar o nome", async () => {
+    it("devolve só a identificação depois de salvar o nome, sem recalcular as métricas", async () => {
       // Arrange
       await recordDays("2026-11-14");
 
@@ -123,7 +133,139 @@ describe("ProfileUseCases", () => {
       const updated = await createUseCases().updateName("Ana");
 
       // Assert
-      expect(updated).toEqual({ id: "student-1", name: "Ana", streakDays: 1, achievementsCount: 0, studyHours: 0 });
+      expect(updated).toEqual({ id: "student-1", name: "Ana" });
+    });
+  });
+
+  describe("resumo da jornada (issue #379)", () => {
+    const cosmosWith = (lit: string[], equipped: string): ICosmosDataSource => ({
+      load: jest.fn(async () => ({ balance: 0, lit, equipped })),
+      getPreviewUntil: jest.fn(async () => null),
+      startPreview: jest.fn(),
+      purchase: jest.fn(),
+      equip: jest.fn(),
+    });
+    const categoriesWith = (count: number): ICategoryDataSource =>
+      ({ listAll: jest.fn(async () => Array.from({ length: count }, (_, index) => ({ id: `c${index}` }) as Category)) }) as unknown as ICategoryDataSource;
+
+    it("deve resumir o Cosmos: planeta equipado, constelação em andamento e estrelas acesas", async () => {
+      // Arrange
+      const cosmos = cosmosWith(["lyra-1", "lyra-2", "lyra-3"], "default-observatory");
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmos, categoriesWith(6));
+
+      // Act
+      const profile = await useCases.getProfile();
+
+      // Assert
+      expect(profile.litStars).toBe(3);
+      expect(profile.categoriesCount).toBe(6);
+      expect(profile.cosmos).toEqual({
+        worldName: "Observatório de Índigo",
+        constellationName: "Lyra",
+        constellationLit: 3,
+        constellationTotal: 5,
+      });
+    });
+
+    it("deve seguir para a próxima constelação e mostrar o planeta equipado depois de completar uma", async () => {
+      // Arrange
+      const lyra = ["lyra-1", "lyra-2", "lyra-3", "lyra-4", "lyra-5"];
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmosWith([...lyra, "cyg-1"], "world-lyra"));
+
+      // Act
+      const { cosmos, litStars } = await useCases.getProfile();
+
+      // Assert
+      expect(litStars).toBe(6);
+      expect(cosmos).toEqual({ worldName: "Cristais de Lyra", constellationName: "Cygnus", constellationLit: 1, constellationTotal: 5 });
+    });
+
+    it("deve voltar ao planeta inicial quando o planeta equipado é desconhecido", async () => {
+      // Arrange
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmosWith([], "planeta-removido"));
+
+      // Act & Assert
+      expect((await useCases.getProfile()).cosmos?.worldName).toBe("Observatório de Índigo");
+    });
+
+    it("deve informar o tamanho do catálogo de conquistas para o \"X de N\"", async () => {
+      // Act & Assert
+      expect((await createUseCases().getProfile()).achievementsTotal).toBe(ACHIEVEMENT_CATALOG.length);
+    });
+
+    it("deve propagar a falha do Cosmos, como as demais fontes do perfil", async () => {
+      // Arrange
+      const cosmos = cosmosWith([], "default-observatory");
+      cosmos.load = jest.fn(async () => {
+        throw new DataSourceError("Falha ao ler o Cosmos.");
+      });
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmos);
+
+      // Act & Assert
+      await expect(useCases.getProfile()).rejects.toThrow("Falha ao ler o Cosmos.");
+    });
+
+    it("salva o nome mesmo quando uma fonte das métricas falha", async () => {
+      // Arrange
+      const categories = categoriesWith(1);
+      categories.listAll = jest.fn(async () => {
+        throw new DataSourceError("Falha ao ler as categorias.");
+      });
+      const cosmos = cosmosWith([], "earth");
+      cosmos.load = jest.fn(async () => {
+        throw new DataSourceError("Falha ao ler o Cosmos.");
+      });
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, cosmos, categories);
+
+      // Act
+      const updated = await useCases.updateName("Ana");
+
+      // Assert
+      expect(updated).toEqual({ id: "student-1", name: "Ana" });
+      expect(fakeDataSource.updateName).toHaveBeenCalledWith("Ana");
+    });
+  });
+
+  describe("tempo de estudo (issue #540)", () => {
+    const MINUTE_MS = 60_000;
+    const ended = (id: string, minutes: number) =>
+      createFocusSessionFixture({
+        id,
+        status: "ended",
+        cycleEndsAt: null,
+        accumulatedFocusMs: minutes * MINUTE_MS,
+        endedAt: "2026-11-13T20:00:00-03:00",
+      });
+
+    it("deve somar os minutos focados das sessões encerradas e da ativa até agora", async () => {
+      // Arrange: 25 + 15 min encerrados e 10 min do ciclo em andamento (relógio às 10:00).
+      const focusSessions = new MemoryFocusSessionDataSource([
+        ended("s-1", 25),
+        ended("s-2", 15),
+        createFocusSessionFixture({
+          id: "s-active",
+          status: "running",
+          phase: "focus",
+          accumulatedFocusMs: 0,
+          cycleStartedAt: "2026-11-14T09:50:00-03:00",
+          cycleEndsAt: "2026-11-14T10:05:00-03:00",
+        }),
+      ]);
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, undefined, undefined, focusSessions);
+
+      // Act & Assert
+      expect((await useCases.getProfile()).studyMinutes).toBe(50);
+    });
+
+    it("deve contar só minutos inteiros, sem arredondar para cima", async () => {
+      // Arrange
+      const focusSessions = new MemoryFocusSessionDataSource([
+        createFocusSessionFixture({ id: "s-1", status: "ended", cycleEndsAt: null, accumulatedFocusMs: 59_999 }),
+      ]);
+      const useCases = new ProfileUseCases(fakeDataSource, dailyActivity, fixedClock, undefined, undefined, undefined, focusSessions);
+
+      // Act & Assert
+      expect((await useCases.getProfile()).studyMinutes).toBe(0);
     });
   });
 

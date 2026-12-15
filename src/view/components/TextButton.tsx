@@ -11,15 +11,19 @@ export type TextButtonProps = {
   icon?: MaterialSymbolName;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  /** Nome falado quando o texto visível é curto demais (deve começar pelo texto visível, WCAG 2.5.3). */
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 };
 
 /** Botão de texto dos formulários (ODS 1.4): rótulo em `color.focus`, sem fundo, 48 dp de altura. */
-export const TextButton = ({ label, icon, onPress, style }: TextButtonProps) => {
+export const TextButton = ({ label, icon, onPress, style, accessibilityLabel, accessibilityHint }: TextButtonProps) => {
   const reduceMotion = useReduceMotion();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       style={({ pressed }) => [styles.button, style, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
     >

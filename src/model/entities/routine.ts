@@ -23,6 +23,7 @@ export type Routine = {
   readonly icon: RoutineIcon;
   /** Dias ativos, sem repetição e em ordem crescente. */
   readonly days: readonly Weekday[];
+  readonly pinned: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 };
@@ -75,12 +76,19 @@ export type NextActiveDay = {
 export type RoutineOverview = {
   readonly routine: Routine;
   readonly taskCount: number;
+  /** Quantas tarefas da rotina foram marcadas na ocorrência de hoje (#492). */
+  readonly completedTaskCount: number;
   /** Hoje é um dos dias configurados (RF-0012 CA-04). */
   readonly activeToday: boolean;
   /** A ocorrência de hoje está concluída (RF-0011). */
   readonly doneToday: boolean;
   /** Próximo retorno da rotina após a data de hoje (issue #210). */
   readonly nextActiveDay?: NextActiveDay;
+  /**
+   * Data local ("aaaa-mm-dd") do "hoje" desta leitura. As ações da ocorrência a recebem de volta para não
+   * gravar no dia seguinte o que a tela mostrava do dia anterior (#505).
+   */
+  readonly occurrenceDate: string;
 };
 
 export type RoutineTaskState = {
@@ -89,9 +97,37 @@ export type RoutineTaskState = {
   readonly checkedToday: boolean;
 };
 
-/** Rotina como o detalhe a apresenta, com as tarefas em ordem. */
+/** Um dia da semana atual (segunda a domingo) no Detalhe da Rotina (#498). */
+export type RoutineWeekDay = {
+  readonly date: LocalDate;
+  readonly weekday: Weekday;
+  readonly completed: boolean;
+  readonly scheduled: boolean;
+  readonly isToday: boolean;
+  readonly isFuture: boolean;
+};
+
+/** Rotina como o detalhe a apresenta, com as tarefas em ordem e a semana atual (#498). */
 export type RoutineDetails = RoutineOverview & {
   readonly tasks: readonly RoutineTaskState[];
+  readonly week: readonly RoutineWeekDay[];
+};
+
+/**
+ * Tarefa tirada da rotina no detalhe (#584), guardada para o "Desfazer": a tarefa como estava, a posição e o dia
+ * ("aaaa-mm-dd") em que estava marcada, se estava.
+ */
+export type RemovedRoutineTask = {
+  readonly routineId: string;
+  readonly task: Task;
+  readonly index: number;
+  readonly checkedOn?: string;
+};
+
+/** Resultado de tirar uma tarefa da rotina: o detalhe já sem ela e o que o "Desfazer" devolve. */
+export type RoutineTaskRemoval = {
+  readonly details: RoutineDetails;
+  readonly removed: RemovedRoutineTask;
 };
 
 export function isWeekday(value: number): value is Weekday {
@@ -127,4 +163,30 @@ export function nextActiveDay(routine: Pick<Routine, "days">, from: LocalDate): 
     }
   }
   throw new ValidationError("Escolha pelo menos um dia.");
+}
+
+/**
+ * Semana atual (segunda a domingo) que contém `today`, com os dias concluídos da rotina (#498).
+ * Espelha `buildStreakWeek`: dias sem conclusão ficam neutros (sem indicação de falta).
+ */
+export function buildRoutineWeek(
+  routine: Pick<Routine, "days">,
+  completedDates: readonly LocalDate[],
+  today: LocalDate,
+): RoutineWeekDay[] {
+  const completed = new Set(completedDates.map((date) => date.toString()));
+  // weekdayOf: 0 = domingo; a semana começa na segunda.
+  const monday = today.addDays(-((weekdayOf(today) + 6) % 7));
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = monday.addDays(index);
+    const weekday = weekdayOf(date);
+    return Object.freeze({
+      date,
+      weekday,
+      completed: completed.has(date.toString()) && date.compare(today) <= 0,
+      scheduled: routine.days.includes(weekday),
+      isToday: date.equals(today),
+      isFuture: date.compare(today) > 0,
+    });
+  });
 }

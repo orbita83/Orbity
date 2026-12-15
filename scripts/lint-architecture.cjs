@@ -17,17 +17,24 @@ const PRESENTATION_PACKAGES = [
   "react-native-reanimated", "react-native-gesture-handler", "@shopify/react-native-skia", "@expo/ui",
   "expo-font", "expo-image", "expo-glass-effect", "expo-symbols",
 ];
-const LAYOUT_PACKAGES = ["react", "expo-router", "expo-status-bar", "expo-system-ui"];
+const LAYOUT_PACKAGES = ["react", "expo-router", "expo-splash-screen", "expo-status-bar", "expo-system-ui"];
 const VIEWMODEL_PACKAGES = ["react", "react-native", "expo-router"];
 const SQLITE_EXECUTOR = "src/infra/database/expoSqlExecutor.ts";
 const NOTIFICATION_SERVICE = "src/infra/services/expoNotificationService.ts";
 const SOUND_SERVICE = "src/infra/services/expoAudioSoundService.ts";
 const PLANET_THREE_FILES = [
+  "src/view/planets/blackHoleBuilder.ts",
+  "src/view/planets/hypernovaBuilder.ts",
   "src/view/planets/mountPlanetCanvas.ts",
+  "src/view/planets/neutronStarBuilder.ts",
+  "src/view/planets/observatoryBuilder.ts",
   "src/view/planets/planetBuilder.ts",
   "src/view/planets/planetTextures.ts",
+  "src/view/planets/rigKit.ts",
+  "src/view/planets/solarSystemBuilder.ts",
 ];
 const PLANET_WEBVIEW_FILE = "src/view/planets/planet-scene.tsx";
+const WIDGET_DIRECTORY = "src/view/widgets/";
 const PLANET_WEBGL_TRY_FILES = [
   "src/view/planets/mountPlanetCanvas.ts",
   "src/view/planets/planetWebEntry.ts",
@@ -175,6 +182,10 @@ function checkPackage(layer, file, pkg, node) {
   if (pkg === "expo-audio" && file !== SOUND_SERVICE) {
     return "Restrição do ADR-0006. Só o serviço de som da infraestrutura importa expo-audio.";
   }
+  if (pkg === "react-native-android-widget") {
+    if (layer === "view" && file.startsWith(WIDGET_DIRECTORY)) return;
+    return "Restrição do ADR-0007. Só os widgets da tela inicial (src/view/widgets/) importam react-native-android-widget.";
+  }
   const allowed = {
     app: LAYOUT_PACKAGES,
     view: PRESENTATION_PACKAGES,
@@ -258,11 +269,17 @@ function checkDependency({ node, specifier, target, layer, file, support, checke
   }
 }
 
-function validFileName(file, layer) {
+function validFileName(file, layer, projectFiles) {
   const name = path.basename(withoutExtension(file)).replace(SUPPORT_SUFFIX, "").replace(PLATFORM_SUFFIX, "");
   if (layer === "app") return file.endsWith(".tsx") && (KEBAB_CASE.test(name) || ROUTE_NAME.test(name));
   if (file.startsWith("src/view/components/")) return file.endsWith(".tsx") && PASCAL_CASE.test(name);
-  if (layer === "view" && file.endsWith(".tsx")) return KEBAB_CASE.test(name) || ROUTE_NAME.test(name);
+  if (layer === "view" && file.endsWith(".tsx")) {
+    if (KEBAB_CASE.test(name)) return true;
+    if (!ROUTE_NAME.test(name)) return false;
+    const dir = path.posix.relative("src/view", path.posix.dirname(file));
+    const mirroredRoute = `src/app/${dir ? `${dir}/` : ""}${name}.tsx`;
+    return projectFiles.has(mirroredRoute);
+  }
   if (layer === "viewmodel") return file.endsWith(".ts") && (CAMEL_CASE.test(name) || PASCAL_CASE.test(name));
   return file.endsWith(".ts") && CAMEL_CASE.test(name);
 }
@@ -452,6 +469,7 @@ function lintArchitecture({ rootDir = path.resolve(path.dirname(module.filename)
   }
 
   const files = collectFiles(srcDir, rootDir, add);
+  const projectFiles = new Set(files.map((filename) => projectPath(rootDir, filename)));
   const options = { ...parsed.options, allowJs: true, noEmit: true };
   const program = ts.createProgram(files, options);
   const checker = program.getTypeChecker();
@@ -473,7 +491,7 @@ function lintArchitecture({ rootDir = path.resolve(path.dirname(module.filename)
       report("ARCH-004", "Mantenha testes, histórias e fixtures fora das rotas do Expo Router.");
       continue;
     }
-    if (!validFileName(file, layer)) {
+    if (!validFileName(file, layer, projectFiles)) {
       report("ARCH-007", "Nome ou extensão fora da convenção da camada em RULES.md.");
     }
 

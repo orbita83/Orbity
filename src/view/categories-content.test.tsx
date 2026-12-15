@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { DEFAULT_CATEGORY_IDS, type Category } from "@/model/entities/category";
@@ -65,7 +65,9 @@ describe("CategoriesScreenContent", () => {
     const editPhysics = screen.getByRole("button", { name: "Editar categoria Física" });
     const deletePhysics = screen.getByRole("button", { name: "Excluir categoria Física" });
     expect(StyleSheet.flatten(editPhysics.props.style).minHeight).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(editPhysics.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
     expect(StyleSheet.flatten(deletePhysics.props.style).minHeight).toBe(themes.cosmic.target.minSize);
+    expect(StyleSheet.flatten(deletePhysics.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 
     await fireEvent.press(editPhysics);
     expect(props.openEdit).toHaveBeenCalledWith(custom, "Física");
@@ -99,8 +101,22 @@ describe("CategoriesScreenContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: CATEGORIES_COPY["form.save"] }));
     expect(props.submitForm).toHaveBeenCalledTimes(1);
 
-    await fireEvent.press(screen.getByRole("button", { name: CATEGORIES_COPY["form.cancel"] }));
+    const cancelBtn = screen.getByRole("button", { name: CATEGORIES_COPY["form.cancel"] });
+    expect(StyleSheet.flatten(cancelBtn.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
+    await fireEvent.press(cancelBtn);
     expect(props.closeForm).toHaveBeenCalledTimes(1);
+  });
+
+  it("desabilita os botões de fechar e cancelar do modal de forma acessível quando submitting é true", async () => {
+    const props = buildProps({ formVisible: true, submitting: true });
+    await renderInSafeArea(<CategoriesScreenContent {...props} />);
+
+    expect(screen.getByRole("button", { name: CATEGORIES_COPY["form.close"] }).props.accessibilityState.disabled).toBe(
+      true,
+    );
+    expect(screen.getByRole("button", { name: CATEGORIES_COPY["form.cancel"] }).props.accessibilityState.disabled).toBe(
+      true,
+    );
   });
 
   it("pede confirmação antes de excluir com ConfirmDialog no padrão da #151", async () => {
@@ -146,5 +162,27 @@ describe("CategoriesScreenContent", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(CATEGORIES_COPY["error.load"]);
     await fireEvent.press(screen.getByRole("button", { name: CATEGORIES_COPY["error.retry"] }));
     expect(errorProps.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("#423: com reduce motion ativo, o modal de formulário usa animationType none", async () => {
+    const spy = jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    try {
+      await renderInSafeArea(<CategoriesScreenContent {...buildProps({ formVisible: true })} />);
+      type JsonNode = { type?: string; props?: { visible?: boolean; animationType?: string }; children?: JsonNode[] };
+      const findVisibleModal = (node: JsonNode | null): JsonNode | undefined => {
+        if (!node) return undefined;
+        if (node.type === "Modal" && node.props?.visible === true) return node;
+        for (const child of node.children ?? []) {
+          if (typeof child === "object") {
+            const match = findVisibleModal(child);
+            if (match) return match;
+          }
+        }
+        return undefined;
+      };
+      expect(findVisibleModal(screen.toJSON() as JsonNode)?.props?.animationType).toBe("none");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { categoryColors, cosmicBorders, cosmicColors, themes, type CategoryHue } from "../theme/tokens";
+import { categoryColors, cosmicColors, themes, type CategoryHue } from "../theme/tokens";
 import { useReduceMotion } from "../theme/useReduceMotion";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
@@ -68,13 +68,13 @@ export const CategoryChooser = ({ accessibilityLabel, options, selectedId, onSel
 
 const styles = StyleSheet.create({
   root: { alignItems: "center", gap: theme.space.md, alignSelf: "stretch" },
-  group: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: theme.primitive["space-4"] },
+  group: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: theme.space.sm },
   option: {
     width: theme.target.minSize,
     height: theme.target.minSize,
     borderRadius: theme.target.minSize / 2,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
     backgroundColor: theme.navbar.bg,
     alignItems: "center",
     justifyContent: "center",

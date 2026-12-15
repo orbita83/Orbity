@@ -13,6 +13,8 @@ export type PrimaryButtonProps = {
   /** Link externo mantém o mesmo visual, com semântica de link para leitores de tela. */
   accessibilityRole?: "button" | "link";
   disabled?: boolean;
+  /** Aparência suavizada sem bloquear o toque, para a ViewModel responder com um aviso explicativo. */
+  inactive?: boolean;
   /** Ação em andamento (ex.: "Salvando..."): anuncia `busy` ao leitor de tela. */
   busy?: boolean;
   theme?: OrbityTheme;
@@ -27,6 +29,10 @@ export type PrimaryButtonProps = {
   shineDelay?: number;
   /** Reflexo no ritmo de formulário (6 s, 0,4 s depois de abrir), nos botões de criar e salvar. */
   shineCalm?: boolean;
+  /** Sombra flutuante (`shadow.dock`), para o botão que paira sobre a lista ([ExtendedFab]). */
+  elevated?: boolean;
+  /** `large`: 56 dp, `radius.lg` e `font.card-title`, no botão de iniciar o foco (protótipo FocoNova04). */
+  size?: "default" | "large";
 };
 
 export const PrimaryButton = ({
@@ -36,16 +42,20 @@ export const PrimaryButton = ({
   accessibilityHint,
   accessibilityRole = "button",
   disabled = false,
+  inactive = false,
   busy = false,
   theme = themes.light,
   icon,
   shine = false,
   shineDelay = 0,
   shineCalm = false,
+  elevated = false,
+  size = "default",
 }: PrimaryButtonProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const reduceMotion = useReduceMotion();
-  const styles = createStyles(theme, isFocused, disabled);
+  const visuallyDisabled = disabled || inactive;
+  const styles = createStyles(theme, isFocused, visuallyDisabled, size === "large");
 
   return (
     <View style={styles.focusContainer}>
@@ -60,11 +70,12 @@ export const PrimaryButton = ({
         onBlur={() => setIsFocused(false)}
         style={({ pressed }) => [
           styles.button,
+          elevated && styles.buttonElevated,
           pressed && styles.buttonPressed,
           pressed && !reduceMotion && styles.buttonPressedScale,
         ]}
       >
-        {shine && !disabled ? <ShineSweep calm={shineCalm} delay={shineCalm ? effectTokens.shine.delayForm + shineDelay : shineDelay} /> : null}
+        {shine && !visuallyDisabled ? <ShineSweep calm={shineCalm} delay={shineCalm ? effectTokens.shine.delayForm + shineDelay : shineDelay} /> : null}
         <View style={styles.content}>
           {icon}
           <Text allowFontScaling style={styles.label}>
@@ -76,14 +87,12 @@ export const PrimaryButton = ({
   );
 };
 
-const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean) =>
-  StyleSheet.create({
+const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean, large: boolean) => {
+  const radius = large ? theme.radius.lg : theme.button.radius;
+  return StyleSheet.create({
     focusContainer: {
       borderColor: theme.button.focusColor,
-      borderRadius:
-        theme.button.radius +
-        theme.button.focusOffset +
-        theme.button.focusWidth,
+      borderRadius: radius + theme.button.focusOffset + theme.button.focusWidth,
       borderWidth: isFocused ? theme.button.focusWidth : 0,
       padding: isFocused
         ? theme.button.focusOffset
@@ -92,13 +101,16 @@ const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean)
     button: {
       alignItems: "center",
       backgroundColor: disabled ? theme.button.bgDisabled : theme.button.bg,
-      borderRadius: theme.button.radius,
+      borderRadius: radius,
       justifyContent: "center",
-      minHeight: theme.button.minHeight,
+      minHeight: large ? theme.button.minHeight + theme.space.sm : theme.button.minHeight,
       minWidth: theme.button.minWidth,
       paddingHorizontal: theme.space.md,
       paddingVertical: theme.space.sm,
       boxShadow: theme.button.shadow,
+    },
+    buttonElevated: {
+      boxShadow: theme.shadow.dock,
     },
     // 1.2: o pressionado usa escala e opacidade, sem cor nova.
     buttonPressed: {
@@ -114,8 +126,9 @@ const createStyles = (theme: OrbityTheme, isFocused: boolean, disabled: boolean)
       justifyContent: "center",
     },
     label: {
-      ...theme.font.label,
+      ...(large ? theme.font["card-title"] : theme.font.label),
       color: disabled ? theme.button.labelDisabled : theme.button.label,
       textAlign: "center",
     },
   });
+};

@@ -1,5 +1,5 @@
-/** Sons curtos de feedback do app (ODS 1.4). Hoje só o tilintar da coleta de estrelas. */
-export type SoundEffect = "coin";
+/** Sons curtos de feedback do app (ODS 1.4): a moeda da coleta e a fanfarra da conquista desbloqueada. */
+export type SoundEffect = "coin" | "achievement";
 
 /**
  * Toca efeitos sonoros curtos. É um feedback a mais, nunca a única indicação do que aconteceu: a tela

@@ -9,6 +9,7 @@ const brush = (hex: string) => ({ type: 0, payload: processColor(hex) });
 
 // O mapa fica oculto para o leitor de tela (os chips são o caminho acessível); os testes o consultam mesmo assim.
 const HIDDEN = { includeHiddenElements: true };
+const starLabel = (star: { name: string }, isLit: boolean) => `${star.name}, ${isLit ? "acesa" : "apagada"}`;
 
 describe("ConstellationMap", () => {
   afterEach(() => {
@@ -26,11 +27,29 @@ describe("ConstellationMap", () => {
         reduceMotion
         active
         onSelectStar={onSelectStar}
+        starLabel={starLabel}
       />,
     );
 
-    await fireEvent.press(screen.getByTestId("constellation-star-hit-lyra-2", HIDDEN));
+    // As estrelas são botões acessíveis por cima do desenho, que segue oculto para o leitor de tela.
+    await fireEvent.press(screen.getByRole("button", { name: `${lyra.stars[1].name}, apagada` }));
     expect(onSelectStar).toHaveBeenCalledWith("lyra-2");
+    expect(screen.getByRole("button", { name: `${lyra.stars[0].name}, acesa` })).toBeTruthy();
+    expect(screen.getAllByRole("button")).toHaveLength(lyra.stars.length);
+  });
+
+  it("mostra o preço sobre a estrela apagada escolhida, e só nela", async () => {
+    const props = { constellation: lyra, lit: ["lyra-1"], ignitingStarId: null, reduceMotion: true, active: true, onSelectStar: jest.fn(), starLabel };
+    const view = await render(<ConstellationMap {...props} selectedId={null} />);
+    expect(screen.queryByTestId("constellation-cost-lyra-2", HIDDEN)).toBeNull();
+
+    await view.rerender(<ConstellationMap {...props} selectedId="lyra-2" />);
+    expect(screen.getByTestId("constellation-cost-lyra-2", HIDDEN)).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${lyra.stars[1].name}, apagada` }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByText(String(lyra.stars[1].cost), HIDDEN)).toBeTruthy();
+
+    await view.rerender(<ConstellationMap {...props} selectedId="lyra-1" />);
+    expect(screen.queryByTestId("constellation-cost-lyra-1", HIDDEN)).toBeNull();
   });
 
   it("diferencia estrelas e arestas acesas com tokens dourados e contorno/tracejado para apagadas", async () => {
@@ -43,6 +62,7 @@ describe("ConstellationMap", () => {
         reduceMotion
         active
         onSelectStar={jest.fn()}
+        starLabel={starLabel}
       />,
     );
 
@@ -89,6 +109,7 @@ describe("ConstellationMap", () => {
         reduceMotion={false}
         active
         onSelectStar={jest.fn()}
+        starLabel={starLabel}
       />,
     );
 
@@ -113,6 +134,7 @@ describe("ConstellationMap", () => {
         reduceMotion
         active
         onSelectStar={jest.fn()}
+        starLabel={starLabel}
       />,
     );
     expect(stops.every((stop) => stop.mock.calls.length >= 1)).toBe(true);
@@ -136,6 +158,7 @@ describe("ConstellationMap", () => {
         reduceMotion={false}
         active
         onSelectStar={jest.fn()}
+        starLabel={starLabel}
       />,
     );
     expect(

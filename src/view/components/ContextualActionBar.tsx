@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.sm,
     borderRadius: theme.radius.lg,
     borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
+    borderColor: theme.color["border-control"],
   },
   actionTonal: { backgroundColor: theme.color["action-subtle"] },
   actionLabel: { ...theme.font.label, color: theme.color["on-surface"], textAlign: "center" },

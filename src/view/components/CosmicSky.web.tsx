@@ -11,8 +11,9 @@ const loadCanvas = async (): Promise<{ default: ComponentType<CosmicSkyCanvasPro
   return { default: CosmicSkyCanvas };
 };
 
-export const CosmicSky = ({ glow = false }: CosmicSkyProps) => {
-  const reduceMotion = useReduceMotion();
+export const CosmicSky = ({ glow = false, reduceMotion }: CosmicSkyProps) => {
+  const systemReduceMotion = useReduceMotion();
+  const isReduced = reduceMotion ?? systemReduceMotion;
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const onLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -26,7 +27,7 @@ export const CosmicSky = ({ glow = false }: CosmicSkyProps) => {
           opts={{ locateFile: (file: string) => `/${file}` }}
           getComponent={loadCanvas}
           fallback={null}
-          componentProps={{ width: frame.width, height: frame.height, animate: !reduceMotion, glow }}
+          componentProps={{ width: frame.width, height: frame.height, animate: !isReduced, glow }}
         />
       ) : null}
     </View>

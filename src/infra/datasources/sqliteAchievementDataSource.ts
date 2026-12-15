@@ -33,21 +33,18 @@ export class SqliteAchievementDataSource implements IAchievementDataSource {
     }
   }
 
+  /**
+   * Verifica e grava numa única operação: o `RETURNING` só devolve a linha quando ela foi inserida. Um
+   * desbloqueio ignorado pela chave primária não é informado como conquista nova (#533, como a #362 nas estrelas).
+   */
   async unlockIfNew(achievement: UnlockedAchievement): Promise<boolean> {
     try {
       const executor = await this.provider.get();
-      const existing = await executor.all<{ achievement_id: string }>(
-        "SELECT achievement_id FROM achievements WHERE achievement_id = ? LIMIT 1",
-        [achievement.achievementId],
-      );
-      if (existing.length > 0) {
-        return false;
-      }
-      await executor.run(
-        "INSERT OR IGNORE INTO achievements (achievement_id, unlocked_at, unlocked_date) VALUES (?, ?, ?)",
+      const inserted = await executor.all<{ achievement_id: string }>(
+        "INSERT OR IGNORE INTO achievements (achievement_id, unlocked_at, unlocked_date) VALUES (?, ?, ?) RETURNING achievement_id",
         [achievement.achievementId, achievement.unlockedAt, achievement.unlockedDate.toString()],
       );
-      return true;
+      return inserted.length > 0;
     } catch (error) {
       throw toDataSourceError(error);
     }

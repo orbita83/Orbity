@@ -19,6 +19,10 @@ const meta = {
       control: "text",
       description: "Nome completo do estudante exibido no cartão de identificação.",
     },
+    subtitle: {
+      control: "text",
+      description: "Linha opcional abaixo do nome.",
+    },
     loading: {
       control: "boolean",
       description: "Exibe o estado de esqueleto enquanto as informações são carregadas.",
@@ -28,9 +32,9 @@ const meta = {
     docs: {
       description: {
         component:
-          "Cartão de identificação do estudante para o cabeçalho da tela Meu perfil. " +
-          "Possui avatar circular de 48 × 48 dp, nome com tipografia formal do ODS, " +
-          "esqueletos dimensionados e botão acessível com alvo mínimo de 48 × 48 dp.",
+          "Cartão de identificação do estudante no topo de Configurações (#379). " +
+          "O cartão inteiro edita o nome e mostra \"Editar\" visível; avatar de 48 × 48 dp, " +
+          "nome que quebra linha com o texto ampliado e subtítulo opcional.",
       },
     },
   },

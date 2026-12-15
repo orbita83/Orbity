@@ -1,3 +1,5 @@
+import type { RemovedRoutineTask } from "@/model/entities/routine";
+
 /**
  * Erros puros de domínio (ARCHITECTURE.md §5). O tipo da falha é a própria subclasse:
  * a ViewModel separa erros previstos de inesperados com `instanceof DomainError` e
@@ -41,6 +43,17 @@ export class DataSourceError extends DomainError {
   }
 }
 
+/**
+ * A tarefa saiu da rotina, mas a leitura seguinte e a devolução automática falharam (#584). Leva o retrato da
+ * tarefa, para a ViewModel ainda oferecer "Desfazer". Admite nova tentativa, como `DataSourceError`.
+ */
+export class RoutineTaskRemovalError extends DataSourceError {
+  constructor(readonly removed: RemovedRoutineTask) {
+    super("A tarefa saiu da rotina, mas não foi possível confirmar a gravação.");
+    this.name = "RoutineTaskRemovalError";
+  }
+}
+
 /** Banco gravado por uma versão mais nova do app. Não admite nova tentativa (D14). */
 export class SchemaVersionError extends DomainError {
   constructor(message: string = "O banco está em uma versão mais nova que a do app.") {
@@ -54,5 +67,24 @@ export class NotificationServiceError extends DomainError {
   constructor(message: string = "Falha ao acessar o serviço de notificações locais.") {
     super(message);
     this.name = "NotificationServiceError";
+  }
+}
+
+/**
+ * O dia local mudou entre a leitura e a ação: a ocorrência que estava na tela já não é a de hoje (#505).
+ * Nada é gravado; a ViewModel relê e mostra o estado de hoje, sem aviso de falha.
+ */
+export class DayChangedError extends DomainError {
+  constructor(message: string = "O dia mudou desde a última leitura.") {
+    super(message);
+    this.name = "DayChangedError";
+  }
+}
+
+/** Falha técnica ao manter a tela acesa ou ao liberá-la (ADR-0005). Não afeta a sessão de foco. */
+export class KeepAwakeServiceError extends DomainError {
+  constructor(message: string = "Falha ao controlar a tela acesa do aparelho.") {
+    super(message);
+    this.name = "KeepAwakeServiceError";
   }
 }

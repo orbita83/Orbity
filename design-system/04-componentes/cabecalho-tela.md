@@ -11,8 +11,8 @@ Origem no sistema base: Material 3, Top app bar (small). Situação: Adaptado (1
 
 | Variante | Uso | Tokens |
 | --- | --- | --- |
-| Voltar | Detalhe e formulários de rotina | `arrow_back` |
-| Fechar | Formulário que pode ser descartado (Nova tarefa) | `close` |
+| Voltar | Detalhe e formulários de tarefa e rotina (Nova/Editar tarefa, Nova/Editar rotina) | `arrow_back` |
+| Fechar | Fechamento explícito (`variant="close"`) | `close` |
 
 ## Estados
 

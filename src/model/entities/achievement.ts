@@ -70,6 +70,10 @@ export type AchievementProgress = {
   readonly collected: number;
 };
 
+/** Estrelas que faltam coletar de uma conquista (0 se bloqueada ou já coletada). */
+export const pendingStarsOf = (item: AchievementProgress): number =>
+  item.unlocked ? Math.max(item.definition.reward - item.collected, 0) : 0;
+
 /** Ação do estudante que disparou a verificação (conquistas.md D14). */
 export type AchievementActionKind = "task" | "routine" | "focus" | "activity";
 
@@ -102,8 +106,8 @@ export const ACHIEVEMENT_CATALOG: readonly AchievementDefinition[] = Object.free
   define("first-routine", "Primeira rotina", "Conclua sua primeira rotina.", "completedRoutines", 1, "routine", R.initial),
   define("routines-10", "Rotina em dia", "Conclua 10 rotinas.", "completedRoutines", 10, "routine", R.medium),
   define("first-focus", "Primeira sessão de foco", "Conclua sua primeira sessão de foco.", "focusSessions", 1, "timer", R.initial),
-  define("stars-5", "Primeira constelação", "Reúna 5 estrelas.", "stars", 5, "star", R.initial),
-  define("stars-20", "Céu estrelado", "Reúna 20 estrelas.", "stars", 20, "sky", R.medium),
+  define("stars-5", "Primeira constelação", "Reúna 5 de poeira estelar.", "stars", 5, "star", R.initial),
+  define("stars-20", "Céu estrelado", "Reúna 20 de poeira estelar.", "stars", 20, "sky", R.medium),
   define("streak-3", "Sequência de 3 dias", "Estude por 3 dias seguidos.", "currentStreak", 3, "fire", R.initial),
   define("streak-7", "Sequência de 7 dias", "Estude por 7 dias seguidos.", "currentStreak", 7, "target", R.medium),
   define("streak-14", "Sequência de 14 dias", "Estude por 14 dias seguidos.", "currentStreak", 14, "bolt", R.hard),
@@ -174,3 +178,32 @@ export function countComebacks(days: readonly LocalDate[], today: LocalDate): nu
   }
   return comebacks;
 }
+
+/** Conquista que o widget destaca (issue #282). */
+export type FeaturedAchievement =
+  | { readonly kind: "unlockedToday"; readonly achievement: AchievementProgress }
+  | { readonly kind: "next"; readonly achievement: AchievementProgress };
+
+/**
+ * Escolhe a conquista do widget: no dia de um desbloqueio, a alcançada hoje (a última da lista);
+ * senão, a bloqueada e não secreta mais perto do alvo, em proporção (empate: ordem do catálogo).
+ * Retorna `null` quando não há o que mostrar.
+ */
+export function selectFeaturedAchievement(
+  progress: readonly AchievementProgress[],
+  today: LocalDate,
+): FeaturedAchievement | null {
+  const unlockedToday = progress.filter((item) => item.unlocked && item.unlockedDate?.equals(today));
+  if (unlockedToday.length > 0) {
+    return { kind: "unlockedToday", achievement: unlockedToday[unlockedToday.length - 1] };
+  }
+
+  let best: AchievementProgress | null = null;
+  for (const item of progress) {
+    if (item.unlocked || item.definition.hidden) continue;
+    if (!best || ratio(item) > ratio(best)) best = item;
+  }
+  return best ? { kind: "next", achievement: best } : null;
+}
+
+const ratio = (item: AchievementProgress): number => item.current / item.definition.target;

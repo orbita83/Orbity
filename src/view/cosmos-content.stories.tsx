@@ -7,6 +7,8 @@ import { CosmosContent } from "./cosmos-content";
 const meta = {
   title: "Telas/Cosmos",
   component: CosmosContent,
+  // O planeta 3D monta uma cena WebGL pesada: o teste de fumaça abre estas histórias uma de cada vez (#502).
+  tags: ["webgl"],
   parameters: { layout: "fullscreen", cosmicHome: true },
   decorators: [
     (Story) => (
@@ -35,6 +37,29 @@ export const EmProgresso: StoryObj<typeof meta> = {
       lit: ["lyra-1", "lyra-2"],
       equipped: "default-observatory",
     },
+  },
+};
+
+export const PlanetaRevelado: StoryObj<typeof meta> = {
+  args: {
+    snapshot: {
+      balance: 6,
+      lit: ["lyra-1", "lyra-2", "lyra-3", "lyra-4", "lyra-5"],
+      equipped: "default-observatory",
+    },
+  },
+};
+
+export const PrimeiraEstrela: StoryObj<typeof meta> = {
+  args: {
+    snapshot: { balance: 2, lit: [], equipped: "default-observatory" },
+  },
+};
+
+/** Saldo que não dá para nenhuma estrela apagada: a nave de ajuda entra no mapa. */
+export const SemMoedas: StoryObj<typeof meta> = {
+  args: {
+    snapshot: { balance: 1, lit: ["lyra-1"], equipped: "default-observatory" },
   },
 };
 

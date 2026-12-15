@@ -34,4 +34,22 @@ describe("PrimaryButton", () => {
     );
     expect(style.backgroundColor).toBe(themes.cosmic.button.bgDisabled);
   });
+
+  it("#557: o tamanho grande aumenta a altura, o canto e o rótulo, sem mudar o padrão", async () => {
+    const styleOf = (name: string) => {
+      const button = screen.getByRole("button", { name });
+      return StyleSheet.flatten(
+        typeof button.props.style === "function" ? button.props.style({ pressed: false }) : button.props.style,
+      );
+    };
+    const theme = themes.cosmic;
+
+    await render(<PrimaryButton label="Comum" onPress={() => {}} theme={theme} />);
+    expect(styleOf("Comum").minHeight).toBe(theme.button.minHeight);
+
+    await render(<PrimaryButton label="Grande" onPress={() => {}} theme={theme} size="large" />);
+    expect(styleOf("Grande").minHeight).toBe(theme.button.minHeight + theme.space.sm);
+    expect(styleOf("Grande").borderRadius).toBe(theme.radius.lg);
+    expect(StyleSheet.flatten(screen.getByText("Grande").props.style).fontSize).toBe(theme.font["card-title"].fontSize);
+  });
 });

@@ -95,9 +95,9 @@ describe("FocusWorldPlanet", () => {
     expect(warnSpy).toHaveBeenCalled();
   });
 
-  it("faz fallback definitivo para 2D se onReady não responder dentro de 6000 ms", async () => {
+  it("mantém a cena 3D montada em boot lento e revela o 3D quando onReady chega depois de 6000 ms (#551)", async () => {
     jest.useFakeTimers();
-    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(console, "warn").mockImplementation(() => {});
 
     await render(
       <FocusWorldPlanet
@@ -113,11 +113,18 @@ describe("FocusWorldPlanet", () => {
     expect(screen.getByTestId("focus-world-planet-poster")).toBeTruthy();
 
     await act(async () => {
-      jest.advanceTimersByTime(6000);
+      jest.advanceTimersByTime(60_000);
     });
 
-    expect(screen.queryByTestId("focus-world-planet-scene")).toBeNull();
+    // Aparelho lento: o poster segue visível, mas a cena não é descartada.
+    expect(screen.getByTestId("focus-world-planet-scene")).toBeTruthy();
     expect(screen.getByTestId("focus-world-planet-poster")).toBeTruthy();
-    expect(warnSpy).toHaveBeenCalled();
+
+    await act(async () => {
+      latestSceneProps?.onReady();
+    });
+
+    expect(screen.getByTestId("focus-world-planet-scene")).toBeTruthy();
+    expect(screen.queryByTestId("focus-world-planet-poster")).toBeNull();
   });
 });
