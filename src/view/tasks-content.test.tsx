@@ -530,6 +530,15 @@ describe("NewTaskScreenContent", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Data inválida.");
   });
 
+  it("título em branco: o aviso (toast) aparece só quando a ViewModel o liga, sem mudar o erro do campo", async () => {
+    await renderInSafeArea(<NewTaskScreenContent {...formProps({ titleError: true })} />);
+    expect(screen.queryByText(TASKS_COPY["form.name.warning"])).toBeNull();
+
+    await renderInSafeArea(<NewTaskScreenContent {...formProps({ titleError: true, titleWarning: true })} />);
+    expect(screen.getByText(TASKS_COPY["form.name.warning"])).toBeTruthy();
+    expect(screen.getByText(TASKS_COPY["form.name.error"])).toBeTruthy();
+  });
+
   it("2.2: depois de criar, mostra a confirmação com o título e o horário e volta para a lista", async () => {
     const props = scheduledProps({ created: true });
     await renderInSafeArea(<NewTaskScreenContent {...props} />);
