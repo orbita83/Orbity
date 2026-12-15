@@ -1,4 +1,5 @@
 "use no memo";
+import { PixelRatio } from "react-native";
 import { requestWidgetUpdate } from "react-native-android-widget";
 
 import { loadOrbityWidgetState, type OrbityWidgetState } from "@/viewmodel/orbityWidgetViewModel";
@@ -12,7 +13,7 @@ import { ORBITY_WIDGET_NAMES, renderOrbityWidget, type OrbityWidgetName } from "
 export async function updateOrbityWidgets(state: OrbityWidgetState, except?: string): Promise<void> {
   const names: readonly OrbityWidgetName[] = ORBITY_WIDGET_NAMES.filter((widgetName) => widgetName !== except);
   await Promise.all(
-    names.map((widgetName) => requestWidgetUpdate({ widgetName, renderWidget: () => renderOrbityWidget(widgetName, state) })),
+    names.map((widgetName) => requestWidgetUpdate({ widgetName, renderWidget: (info) => renderOrbityWidget(widgetName, state, info, PixelRatio.getFontScale()) })),
   );
 }
 

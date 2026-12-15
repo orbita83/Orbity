@@ -8,21 +8,23 @@ jest.mock("react-native-android-widget", () => ({
 }));
 
 const mockState = { snapshot: "estado" };
-const mockLoad = jest.fn(async (_toggled?: unknown) => mockState);
-const mockRun = jest.fn(async (_action: string, _data: unknown) => "t1");
+const mockResult = { toggled: null, failedAction: "TOGGLE_TASK" };
+const mockLoad = jest.fn(async (_after?: unknown) => mockState);
+const mockRun = jest.fn(async (_action: string, _data: unknown) => mockResult);
 jest.mock("@/viewmodel/orbityWidgetViewModel", () => ({
-  loadOrbityWidgetState: (toggled?: unknown) => mockLoad(toggled),
+  loadOrbityWidgetState: (after?: unknown) => mockLoad(after),
   runOrbityWidgetAction: (action: string, data: unknown) => mockRun(action, data),
 }));
 
 jest.mock("@/view/widgets/orbity-widgets", () => ({
   ORBITY_WIDGET_NAMES: ["OrbityFull", "OrbityTasks", "OrbityFocus", "OrbityCosmos", "OrbityAchievements"],
-  renderOrbityWidget: (name: string, state: unknown) => ({ name, state }),
+  renderOrbityWidget: (name: string, state: unknown, size?: { width: number; height: number }) =>
+    size ? { name, state, height: size.height } : { name, state },
 }));
 
 const propsFor = (overrides: Partial<WidgetTaskHandlerProps>): WidgetTaskHandlerProps =>
   ({
-    widgetInfo: { widgetName: "OrbityTasks", widgetId: 1, width: 0, height: 0 },
+    widgetInfo: { widgetName: "OrbityTasks", widgetId: 1, width: 320, height: 140 },
     widgetAction: "WIDGET_UPDATE",
     renderWidget: jest.fn(),
     ...overrides,
@@ -40,8 +42,10 @@ describe("widgetTaskHandler", () => {
     );
 
     expect(mockRun).toHaveBeenCalledWith("TOGGLE_TASK", { id: "t1" });
-    expect(mockLoad).toHaveBeenCalledTimes(1);
-    expect(renderWidget).toHaveBeenCalledWith({ name: "OrbityTasks", state: mockState });
+    // NIE-9: o resultado da ação (inclusive a falha) chega ao desenho.
+    expect(mockLoad).toHaveBeenCalledWith(mockResult);
+    // O desenho usa o tamanho que o launcher informa.
+    expect(renderWidget).toHaveBeenCalledWith({ name: "OrbityTasks", state: mockState, height: 140 });
     const updated = mockRequestWidgetUpdate.mock.calls.map(([options]) => options.widgetName);
     expect(updated).toEqual(["OrbityFull", "OrbityFocus", "OrbityCosmos", "OrbityAchievements"]);
     expect(mockRequestWidgetUpdate.mock.calls[0][0].renderWidget()).toEqual({ name: "OrbityFull", state: mockState });
@@ -52,6 +56,7 @@ describe("widgetTaskHandler", () => {
     await widgetTaskHandler(propsFor({ widgetAction: "WIDGET_UPDATE", renderWidget }));
 
     expect(mockRun).not.toHaveBeenCalled();
+    expect(mockLoad).toHaveBeenCalledWith(undefined);
     expect(renderWidget).toHaveBeenCalledTimes(1);
     expect(mockRequestWidgetUpdate).not.toHaveBeenCalled();
   });

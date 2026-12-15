@@ -2,6 +2,7 @@ import { ACHIEVEMENT_CATALOG, type AchievementProgress } from "@/model/entities/
 import type { FocusSession } from "@/model/entities/focusSession";
 import type { Task } from "@/model/entities/task";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import type { IStreakUseCases } from "@/usecase/iStreakUseCases";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
@@ -58,7 +59,8 @@ function createUseCases(options: {
   tasks?: Task[];
   active?: FocusSession | null;
   streakDays?: number;
-  stars?: number;
+  stardust?: number;
+  lit?: string[];
   achievements?: AchievementProgress[];
   failTasks?: boolean;
 } = {}) {
@@ -82,12 +84,14 @@ function createUseCases(options: {
   } as unknown as IFocusUseCases;
   const streak = {
     getStreak: jest.fn(async () => ({ currentDays: options.streakDays ?? 0, lastActiveDate: null, asOf: LocalDate.parse("2026-12-03") })),
-    getStarCount: jest.fn(async () => options.stars ?? 0),
   } as unknown as IStreakUseCases;
   const achievements = {
     listAchievements: jest.fn(async () => options.achievements ?? []),
   } as unknown as IAchievementUseCases;
-  return { tasks, focus, streak, achievements } satisfies OrbityWidgetUseCases;
+  const cosmos = {
+    load: jest.fn(async () => ({ balance: options.stardust ?? 0, lit: options.lit ?? [], equipped: "default-observatory" })),
+  } as unknown as ICosmosUseCases;
+  return { tasks, focus, streak, achievements, cosmos } satisfies OrbityWidgetUseCases;
 }
 
 describe("orbityWidgetViewModel (issue #282)", () => {
@@ -102,7 +106,7 @@ describe("orbityWidgetViewModel (issue #282)", () => {
       ],
     });
 
-    const { snapshot, error } = await loadOrbityWidgetState(null, useCases);
+    const { snapshot, error } = await loadOrbityWidgetState(undefined, useCases);
 
     expect(error).toBe(false);
     expect(snapshot?.nextTask).toMatchObject({ id: "hoje", when: "Hoje, 15:00", completed: false });
@@ -112,41 +116,42 @@ describe("orbityWidgetViewModel (issue #282)", () => {
 
   it("mantém a tarefa recém-concluída à mostra para poder reabrir", async () => {
     const useCases = createUseCases({ tasks: [task("depois", "04/12/2026")] });
-    const toggled = await runOrbityWidgetAction("TOGGLE_TASK", { id: "agora" }, useCases);
+    const result = await runOrbityWidgetAction("TOGGLE_TASK", { id: "agora" }, useCases);
 
-    const { snapshot } = await loadOrbityWidgetState(toggled, useCases);
+    const { snapshot, failedAction } = await loadOrbityWidgetState(result, useCases);
 
     expect(useCases.tasks.toggleTaskCompletion).toHaveBeenCalledWith("agora");
     expect(snapshot?.nextTask).toMatchObject({ id: "agora", completed: true });
     expect(snapshot?.followingTask).toMatchObject({ id: "depois", when: "Amanhã" });
+    expect(failedAction).toBeNull();
   });
 
   it("descreve o foco pelo horário de término, pelo tempo restante ou pelo ciclo concluído", async () => {
-    const running = await loadOrbityWidgetState(null, createUseCases({ active: session({}) }));
+    const running = await loadOrbityWidgetState(undefined, createUseCases({ active: session({}) }));
     expect(running.snapshot?.focus).toEqual({ kind: "running", phase: "focus", endsAt: "14:45", target: "Revisar cálculo" });
     expect(running.snapshot?.planetStage).toBe(2);
 
     const paused = await loadOrbityWidgetState(
-      null,
+      undefined,
       createUseCases({ active: session({ status: "paused", cycleEndsAt: null, pausedRemainingMs: 11 * 60_000 + 1 }) }),
     );
     expect(paused.snapshot?.focus).toMatchObject({ kind: "paused", remainingMinutes: 12 });
 
-    const done = await loadOrbityWidgetState(null, createUseCases({ active: session({ cycleEndsAt: "2026-12-03T14:29:00-03:00" }) }));
+    const done = await loadOrbityWidgetState(undefined, createUseCases({ active: session({ cycleEndsAt: "2026-12-03T14:29:00-03:00" }) }));
     expect(done.snapshot?.focus).toMatchObject({ kind: "cycleDone" });
 
-    const idle = await loadOrbityWidgetState(null, createUseCases());
+    const idle = await loadOrbityWidgetState(undefined, createUseCases());
     expect(idle.snapshot?.focus).toEqual({ kind: "idle" });
     expect(idle.snapshot?.planetStage).toBe(0);
   });
 
-  it("traz a sequência, as estrelas e a conquista em destaque", async () => {
+  it("SHN-1: traz a sequência, o saldo de poeira estelar do Cosmos, a constelação e a conquista em destaque", async () => {
     const state = await loadOrbityWidgetState(
-      null,
-      createUseCases({ streakDays: 4, stars: 9, achievements: [progress("tasks-10", 4), progress("stars-5", 4)] }),
+      undefined,
+      createUseCases({ streakDays: 4, stardust: 9, lit: ["lyra-1", "lyra-2"], achievements: [progress("tasks-10", 4), progress("stars-5", 4)] }),
     );
 
-    expect(state.snapshot).toMatchObject({ streakDays: 4, stars: 9 });
+    expect(state.snapshot).toMatchObject({ streakDays: 4, stardust: 9, constellation: { name: "Lyra", lit: 2 } });
     expect(state.achievement).toMatchObject({ kind: "next", current: 4, target: 5, progress: 0.8 });
   });
 
@@ -160,11 +165,27 @@ describe("orbityWidgetViewModel (issue #282)", () => {
     expect(useCases.focus.resumeSession).toHaveBeenCalledTimes(1);
   });
 
-  it("sinaliza erro de leitura sem lançar, e ignora ação que falha", async () => {
+  it("sinaliza erro de leitura sem lançar", async () => {
     const useCases = createUseCases({ failTasks: true });
-    (useCases.focus.pauseSession as jest.Mock).mockRejectedValueOnce(new Error("sem sessão"));
 
-    await expect(runOrbityWidgetAction("PAUSE_FOCUS", {}, useCases)).resolves.toBeNull();
-    await expect(loadOrbityWidgetState(null, useCases)).resolves.toEqual({ snapshot: null, achievement: null, error: true });
+    await expect(loadOrbityWidgetState(undefined, useCases)).resolves.toEqual({
+      snapshot: null,
+      achievement: null,
+      error: true,
+      failedAction: null,
+    });
+  });
+
+  it("NIE-9: uma ação que falha não lança e vira aviso no próximo desenho", async () => {
+    const useCases = createUseCases();
+    (useCases.focus.pauseSession as jest.Mock).mockRejectedValueOnce(new Error("sem sessão"));
+    (useCases.tasks.toggleTaskCompletion as jest.Mock).mockRejectedValueOnce(new Error("tarefa excluída"));
+
+    const pause = await runOrbityWidgetAction("PAUSE_FOCUS", {}, useCases);
+    const toggle = await runOrbityWidgetAction("TOGGLE_TASK", { id: "sumiu" }, useCases);
+
+    expect(pause).toEqual({ toggled: null, failedAction: "PAUSE_FOCUS" });
+    expect(toggle).toEqual({ toggled: null, failedAction: "TOGGLE_TASK" });
+    await expect(loadOrbityWidgetState(pause, useCases)).resolves.toMatchObject({ error: false, failedAction: "PAUSE_FOCUS" });
   });
 });

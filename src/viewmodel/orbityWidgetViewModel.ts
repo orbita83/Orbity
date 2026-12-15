@@ -1,5 +1,6 @@
 import { container, resolveUseCase } from "@/di/container";
 import { selectFeaturedAchievement, type AchievementMetric } from "@/model/entities/achievement";
+import { currentConstellationProgress } from "@/model/entities/cosmos";
 import {
   computePlanetFocusStage,
   computeRemainingMs,
@@ -10,6 +11,7 @@ import {
 import { LocalDate } from "@/model/entities/localDate";
 import { listUpcomingTasks, type Task } from "@/model/entities/task";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
+import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 import type { IFocusUseCases } from "@/usecase/iFocusUseCases";
 import type { IStreakUseCases } from "@/usecase/iStreakUseCases";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
@@ -49,7 +51,10 @@ export type OrbityWidgetSnapshot = {
   readonly focus: WidgetFocus;
   readonly planetStage: PlanetFocusStage;
   readonly streakDays: number;
-  readonly stars: number;
+  /** Saldo de poeira estelar, o mesmo da pílula do app (#454). */
+  readonly stardust: number;
+  /** Constelação em andamento no Cosmos, como na Início ("Lyra 3/5"). */
+  readonly constellation: { readonly name: string; readonly lit: number; readonly total: number };
 };
 
 /** O que os widgets desenham: o snapshot ou a indicação de que a leitura falhou. */
@@ -57,16 +62,30 @@ export type OrbityWidgetState = {
   readonly snapshot: OrbityWidgetSnapshot | null;
   readonly achievement: WidgetAchievement | null;
   readonly error: boolean;
+  /** Ação tocada no widget que não deu certo, para o aviso no próximo desenho (NIE-9). */
+  readonly failedAction: OrbityWidgetAction | null;
 };
 
 /** Ações que os widgets executam sem abrir o app. */
 export type OrbityWidgetAction = "TOGGLE_TASK" | "PAUSE_FOCUS" | "RESUME_FOCUS";
+
+/** Resultado de uma ação tocada: a tarefa alterada, quando houver, e a ação que falhou, quando falhar. */
+export type OrbityWidgetActionResult = {
+  readonly toggled: Task | null;
+  readonly failedAction: OrbityWidgetAction | null;
+};
+
+const WIDGET_ACTIONS: readonly string[] = ["TOGGLE_TASK", "PAUSE_FOCUS", "RESUME_FOCUS"] satisfies OrbityWidgetAction[];
+const isWidgetAction = (action: string): action is OrbityWidgetAction => WIDGET_ACTIONS.includes(action);
+
+const NO_ACTION: OrbityWidgetActionResult = { toggled: null, failedAction: null };
 
 export type OrbityWidgetUseCases = {
   readonly tasks: ITaskUseCases;
   readonly focus: IFocusUseCases;
   readonly streak: IStreakUseCases;
   readonly achievements: IAchievementUseCases;
+  readonly cosmos: ICosmosUseCases;
 };
 
 const MS_PER_MINUTE = 60_000;
@@ -77,6 +96,7 @@ function resolveUseCases(overrides?: Partial<OrbityWidgetUseCases>): OrbityWidge
     focus: resolveUseCase(overrides?.focus, container.useCases.focus),
     streak: resolveUseCase(overrides?.streak, container.useCases.streak),
     achievements: resolveUseCase(overrides?.achievements, container.useCases.achievements),
+    cosmos: resolveUseCase(overrides?.cosmos, container.useCases.cosmos),
   };
 }
 
@@ -120,27 +140,30 @@ function describeFocus(session: FocusSession | null, nowIso: string): WidgetFocu
 
 /**
  * Monta o estado dos widgets com os casos de uso do app, sem regra de negócio própria (ADR-0007).
- * `justToggled` é a tarefa que o estudante acabou de concluir pelo widget: ela fica à mostra, marcada,
- * para que um segundo toque a reabra (Princípio 2 do design system).
+ * `after` é o resultado da ação tocada: a tarefa que o estudante acabou de concluir pelo widget fica à
+ * mostra, marcada, para que um segundo toque a reabra (Princípio 2 do design system), e uma ação que
+ * falhou vira aviso no desenho (NIE-9).
  */
 export async function loadOrbityWidgetState(
-  justToggled: Task | null = null,
+  after: OrbityWidgetActionResult = NO_ACTION,
   overrides?: Partial<OrbityWidgetUseCases>,
 ): Promise<OrbityWidgetState> {
   const useCases = resolveUseCases(overrides);
+  const justToggled = after.toggled;
   try {
-    const [tasks, focus, streak, stars, achievements] = await Promise.all([
+    const [tasks, focus, streak, achievements, cosmos] = await Promise.all([
       useCases.tasks.listTasks(),
       useCases.focus.loadSnapshot(),
       useCases.streak.getStreak(),
-      useCases.streak.getStarCount(),
       useCases.achievements.listAchievements(),
+      useCases.cosmos.load(),
     ]);
     const nowIso = focus.nowIso;
     const today = LocalDate.parse(nowIso.slice(0, 10));
     const upcoming = listUpcomingTasks(tasks, nowIso).map((task) => toWidgetTask(task, today));
     const shown = justToggled?.completed ? [toWidgetTask(justToggled, today), ...upcoming] : upcoming;
     const featured = selectFeaturedAchievement(achievements, today);
+    const constellation = currentConstellationProgress(cosmos.lit);
 
     return {
       snapshot: {
@@ -150,7 +173,8 @@ export async function loadOrbityWidgetState(
         focus: describeFocus(focus.activeSession, nowIso),
         planetStage: computePlanetFocusStage(focus.activeSession, nowIso),
         streakDays: streak.currentDays,
-        stars,
+        stardust: cosmos.balance,
+        constellation: { name: constellation.name, lit: constellation.lit, total: constellation.total },
       },
       achievement: featured
         ? {
@@ -163,34 +187,37 @@ export async function loadOrbityWidgetState(
           }
         : null,
       error: false,
+      failedAction: after.failedAction,
     };
   } catch {
-    return { snapshot: null, achievement: null, error: true };
+    return { snapshot: null, achievement: null, error: true, failedAction: after.failedAction };
   }
 }
 
 /**
  * Executa uma ação tocada no widget pelos mesmos casos de uso do app. Concluir uma tarefa passa por
- * `toggleTaskCompletion`, que já registra a atividade, a estrela e as conquistas. Devolve a tarefa
- * alterada, quando houver, para o próximo desenho.
+ * `toggleTaskCompletion`, que já registra a atividade, a poeira estelar e as conquistas. Devolve a tarefa
+ * alterada, quando houver, e a ação que falhou, para o próximo desenho avisar o estudante. Toques que só
+ * abrem o app (`OPEN_URI`, `OPEN_APP`) não chegam aqui como ação.
  */
 export async function runOrbityWidgetAction(
   action: string,
   data: Record<string, unknown>,
   overrides?: Partial<OrbityWidgetUseCases>,
-): Promise<Task | null> {
+): Promise<OrbityWidgetActionResult> {
   const useCases = resolveUseCases(overrides);
   try {
     if (action === "TOGGLE_TASK" && typeof data.id === "string") {
-      return await useCases.tasks.toggleTaskCompletion(data.id);
+      return { toggled: await useCases.tasks.toggleTaskCompletion(data.id), failedAction: null };
     }
     if (action === "PAUSE_FOCUS") {
       await useCases.focus.pauseSession();
     } else if (action === "RESUME_FOCUS") {
       await useCases.focus.resumeSession();
     }
+    return NO_ACTION;
   } catch {
-    // A ação falhou (tarefa excluída, sessão já encerrada): o redesenho mostra o estado atual.
+    // A ação falhou (tarefa excluída, sessão já encerrada): o redesenho mostra o estado atual e o aviso.
+    return { toggled: null, failedAction: isWidgetAction(action) ? action : null };
   }
-  return null;
 }

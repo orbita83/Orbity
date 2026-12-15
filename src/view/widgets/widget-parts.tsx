@@ -2,24 +2,39 @@
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget } from "react-native-android-widget";
 
 import { formatAchievementProgress } from "@/view/achievementsCopy";
+import { formatStardustBalance } from "@/view/stardustCopy";
 import {
   accessibilityTokens,
   borderTokens,
   coinTokens,
   cosmicBorders,
   cosmicColors,
+  cosmicGradients,
+  orbitBackgroundTokens,
   planetColors,
   primitives,
   sizeTokens,
   themes,
 } from "@/view/theme/tokens";
-import type { WidgetAchievement, WidgetFocus, WidgetTask } from "@/viewmodel/orbityWidgetViewModel";
+import type {
+  OrbityWidgetAction,
+  OrbityWidgetSnapshot,
+  WidgetAchievement,
+  WidgetFocus,
+  WidgetTask,
+} from "@/viewmodel/orbityWidgetViewModel";
 
 /**
- * Partes compartilhadas dos widgets da tela inicial (issue #282, ADR-0007), no desenho do preview aprovado
- * (artifact "Widgets do Orbity", Preview 3): blocos de card dentro da moldura, ícones em vetor, horário do
- * foco em destaque e alvos de toque de 48 dp. Só o tema cósmico, com os tokens de `tokens.ts`; todo estado
- * tem ícone e texto, nunca só cor (06-acessibilidade.md).
+ * Partes compartilhadas dos widgets da tela inicial (issue #282, ADR-0007). Só o tema cósmico, com os
+ * tokens de `tokens.ts`. Regras do desenho (09-fundamentos-ihc.md):
+ *
+ * - **Um alvo grande por área.** O widget inteiro (ou cada bloco, no Completo) abre a seção que mostra; só
+ *   as ações que não abrem o app (concluir, pausar, retomar) são alvos próprios, de 48 dp (MOB-2).
+ * - **O cabeçalho diz para onde o toque leva** ("Tarefas ›"), com o nome da seção no app (SHN-1).
+ * - **Nada depende só de cor.** Todo estado tem ícone e texto (06-acessibilidade.md); os rótulos acessíveis
+ *   começam pelo texto visível (ACE-6).
+ * - **O texto cresce com a fonte do sistema.** Nenhum contêiner com texto tem altura fixa; os 48 dp do
+ *   botão vêm do preenchimento (ACE-3).
  */
 const theme = themes.cosmic;
 export const widgetSpace = theme.space;
@@ -28,18 +43,40 @@ export const widgetFont = theme.font;
 
 const HALF_SPACE = widgetSpace.sm / 2;
 const ICON_SIZE = coinTokens.size.text;
+const SMALL_ICON = ICON_SIZE - HALF_SPACE;
 const TARGET = accessibilityTokens.target.minSize;
-// Contorno do quadrado de concluir: 2 dp, como o anel de foco, para o controle se destacar do card.
-const CHECK_BORDER = accessibilityTokens.focus.ringWidth;
+// Contorno do círculo de concluir: 2 dp, como o anel de foco, para o controle se destacar do card.
+const RING = accessibilityTokens.focus.ringWidth;
+const CHECK_SIZE = ICON_SIZE + widgetSpace.sm;
+export const FRAME_PADDING = widgetSpace.sm + HALF_SPACE;
 
 export const FOCUS_URI = "orbity://focus-session";
 export const COSMOS_URI = "orbity://cosmos";
 export const ACHIEVEMENTS_URI = "orbity://achievements";
 export const TASKS_URI = "orbity://tasks";
 
+type Font = (typeof widgetFont)[keyof typeof widgetFont];
+type HexColor = `#${string}`;
+
+/** Preenchimento vertical que leva uma linha de texto a 48 dp sem fixar a altura (ACE-3). */
+const targetPadding = (font: Font) => Math.max(HALF_SPACE, (TARGET - font.lineHeight) / 2);
+
 // ---------------------------------------------------------------- ícones
 
-type IconName = "flame" | "star" | "timer" | "pause" | "play" | "check" | "trophy" | "list" | "sun";
+type IconName =
+  | "flame"
+  | "star"
+  | "timer"
+  | "pause"
+  | "play"
+  | "check"
+  | "trophy"
+  | "list"
+  | "sun"
+  | "chevron"
+  | "open"
+  | "orbit"
+  | "error";
 
 const stroke = (d: string, color: string) =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -47,7 +84,7 @@ const stroke = (d: string, color: string) =>
 function iconSvg(name: IconName, color: string): string {
   const body: Record<IconName, string> = {
     flame: `<path fill="${cosmicColors.streakFlame}" d="M12 2c1 3.5 5 5.6 5 10.2A5 5 0 0 1 12 17a5 5 0 0 1-5-4.8c0-2.2 1.2-3.7 2.4-4.8.2 1.8 1 2.8 2 3.2C11 8 11.4 5 12 2zM12 22a6 6 0 0 1-6-5.5 6.5 6.5 0 0 0 12 0A6 6 0 0 1 12 22z"/>`,
-    star: `<path fill="${cosmicColors.streakFlame}" d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>`,
+    star: `<path fill="${color}" d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>`,
     timer: `<circle cx="12" cy="13" r="8" fill="none" stroke="${color}" stroke-width="2"/>${stroke("M12 9v4l3 2M9 2h6", color)}`,
     pause: `<rect x="6" y="5" width="4" height="14" rx="1" fill="${color}"/><rect x="14" y="5" width="4" height="14" rx="1" fill="${color}"/>`,
     play: `<path d="M8 5l11 7-11 7z" fill="${color}"/>`,
@@ -55,24 +92,120 @@ function iconSvg(name: IconName, color: string): string {
     trophy: stroke("M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8", color),
     list: stroke("M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1", color),
     sun: `<circle cx="12" cy="12" r="4" fill="none" stroke="${color}" stroke-width="2"/>${stroke("M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2", color)}`,
+    chevron: stroke("M9 6l6 6-6 6", color),
+    open: stroke("M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", color),
+    orbit: `<circle cx="12" cy="12" r="5" fill="${color}"/><ellipse cx="12" cy="12" rx="10" ry="4" fill="none" stroke="${color}" stroke-width="2" transform="rotate(-25 12 12)"/>`,
+    error: `<circle cx="12" cy="12" r="10" fill="${color}"/>${stroke("M12 7v6", cosmicColors.background)}<circle cx="12" cy="16.5" r="1.3" fill="${cosmicColors.background}"/>`,
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body[name]}</svg>`;
 }
 
 /** Ícone decorativo: o significado sempre está no texto ao lado. */
-export function Icon({ name, color = cosmicColors.text }: { name: IconName; color?: string }) {
-  return <SvgWidget svg={iconSvg(name, color)} style={{ height: ICON_SIZE, width: ICON_SIZE }} />;
+export function Icon({ name, color = cosmicColors.text, size = ICON_SIZE }: { name: IconName; color?: string; size?: number }) {
+  return <SvgWidget svg={iconSvg(name, color)} style={{ height: size, width: size }} />;
 }
 
-// ---------------------------------------------------------------- moldura, blocos e textos
+/** Moeda da poeira estelar, o mesmo desenho do `CoinIcon` do app (ODS 1.4). Decorativa. */
+export function coinSvg(): string {
+  const glyph = coinTokens.glyphRatio * 24;
+  const offset = (24 - glyph) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+<defs><radialGradient id="coin" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${coinTokens.light}"/><stop offset="0.55" stop-color="${coinTokens.base}"/><stop offset="1" stop-color="${coinTokens.dark}"/></radialGradient></defs>
+<circle cx="12" cy="12" r="11.5" fill="url(#coin)" stroke="${coinTokens.light}" stroke-width="1"/>
+<path transform="translate(${offset} ${offset}) scale(${glyph / 24})" fill="${coinTokens.glyph}" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+</svg>`;
+}
 
-/** Moldura de todo widget: fundo do tema, contorno sutil e os cantos da folha. */
-export function WidgetFrame({ children, clickAction, clickActionData, accessibilityLabel }: {
-  children: unknown;
-  clickAction?: string;
-  clickActionData?: Record<string, unknown>;
-  accessibilityLabel?: string;
-}) {
+function Coin() {
+  return <SvgWidget svg={coinSvg()} style={{ height: ICON_SIZE, width: ICON_SIZE }} />;
+}
+
+// ---------------------------------------------------------------- textos
+
+type TextProps = { text: string; color?: HexColor; align?: "left" | "center"; maxLines?: number };
+
+function Text({ text, font, color = cosmicColors.text, align, maxLines = 1 }: TextProps & { font: Font }) {
+  return (
+    <TextWidget
+      text={text}
+      maxLines={maxLines}
+      truncate="END"
+      style={{ color, fontSize: font.fontSize, fontFamily: font.fontFamily, fontWeight: font.fontWeight, textAlign: align }}
+    />
+  );
+}
+
+/** Título de bloco (16, semibold). */
+export const Title = (props: TextProps) => <Text font={widgetFont["card-title"]} {...props} />;
+/** Texto de apoio (14, cor secundária). */
+export const Muted = (props: TextProps) => <Text font={widgetFont["body-sm"]} color={cosmicColors.muted} {...props} />;
+/** Rótulo de destaque (14, médio), como o "Hoje, 15:00". */
+export const Accent = (props: TextProps) => <Text font={widgetFont.label} color={cosmicColors.focus} {...props} />;
+/** Número grande do foco ("até 21:35", "12 min"). */
+export const BigNumber = (props: TextProps) => <Text font={widgetFont.title} {...props} />;
+
+/** Ícone e texto na mesma linha. */
+export function IconLine({ icon, iconColor, children, center }: { icon: IconName; iconColor?: string; children: unknown; center?: boolean }) {
+  return (
+    <FlexWidget style={{ flexDirection: "row", alignItems: "center", justifyContent: center ? "center" : "flex-start", flexGap: HALF_SPACE }}>
+      <Icon name={icon} color={iconColor} />
+      {children}
+    </FlexWidget>
+  );
+}
+
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
+/** "12 dias" ou, sem sequência, um convite (nunca cobrança, 01-principios.md). */
+export function streakText(days: number): string {
+  return days === 0 ? "Comece hoje" : `${days} ${plural(days, "dia", "dias")}`;
+}
+
+type Constellation = OrbityWidgetSnapshot["constellation"];
+
+/** Como a Início mostra a constelação em andamento: "Lyra 3/5". */
+export const constellationText = ({ name, lit, total }: Constellation) => `${name} ${lit}/${total}`;
+export const constellationLabel = ({ name, lit, total }: Constellation) => `${name}: ${lit} de ${total} estrelas acesas`;
+
+// ---------------------------------------------------------------- moldura, cabeçalho e blocos
+
+// Canto com o brilho e as órbitas do fundo das telas (OrbitBackground, #373), em escala de widget.
+const CORNER = { width: 168, height: 120 };
+
+/** Decoração do canto de cima: brilho de `color.action` e três órbitas finas. Decorativa e estática. */
+export function cornerSvg(): string {
+  const { width: w, height: h } = CORNER;
+  const o = orbitBackgroundTokens;
+  const line = borderTokens.widthThin;
+  const r = widgetRadius.sheet - line;
+  const ellipse = (rx: number, ry: number, color: string, extra = "") =>
+    `<ellipse cx="${w}" cy="0" rx="${rx}" ry="${ry}" fill="none" stroke="${color}" stroke-width="${line}" ${extra}/>`;
+  // `width` e `height` explícitos: sem eles a biblioteca desenha o SVG num quadrado e o reduz para caber,
+  // e o canto fica menor e afastado da borda (visto no A06).
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+<defs>
+<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="${w}" cy="0" r="${w}"><stop offset="0" stop-color="${o.glow}" stop-opacity="${o.glowOpacity}"/><stop offset="0.7" stop-color="${o.glow}" stop-opacity="0"/></radialGradient>
+<clipPath id="corner"><rect x="${-r}" y="${line}" width="${w - line + r}" height="${h + r}" rx="${r}"/></clipPath>
+</defs>
+<g clip-path="url(#corner)">
+<rect width="${w}" height="${h}" fill="url(#glow)"/>
+<g transform="rotate(-18 ${w} 0)">
+${ellipse(w * 0.95, h * 0.62, o.lineOuter)}
+${ellipse(w * 0.68, h * 0.44, o.lineMiddle)}
+${ellipse(w * 0.42, h * 0.27, o.lineInner, `stroke-opacity="${o.lineInnerOpacity}" stroke-dasharray="${o.lineInnerDash}"`)}
+</g>
+<circle cx="${w * 0.38}" cy="${h * 0.42}" r="${HALF_SPACE - 1}" fill="${o.planet}" fill-opacity="${o.bodyOpacity}"/>
+</g>
+</svg>`;
+}
+
+type ClickProps = { clickAction?: string; clickActionData?: Record<string, unknown>; accessibilityLabel?: string };
+
+/**
+ * Moldura de todo widget: o fundo das telas do app (`color.surface`) com o canto de órbitas. O toque na moldura abre
+ * a seção do widget (o maior alvo possível); controles dentro dela têm alvo próprio.
+ */
+export function WidgetFrame({ children, clickAction, clickActionData, accessibilityLabel }: ClickProps & { children: unknown }) {
   return (
     <FlexWidget
       clickAction={clickAction}
@@ -81,33 +214,53 @@ export function WidgetFrame({ children, clickAction, clickActionData, accessibil
       style={{
         height: "match_parent",
         width: "match_parent",
-        flexDirection: "column",
-        flexGap: widgetSpace.sm,
         backgroundColor: cosmicColors.background,
-        borderColor: cosmicBorders.card,
+        borderColor: cosmicBorders.sheet,
         borderWidth: borderTokens.widthThin,
         borderRadius: widgetRadius.sheet,
-        padding: widgetSpace.sm,
       }}
     >
-      {children}
+      <OverlapWidget style={{ height: "match_parent", width: "match_parent" }}>
+        <FlexWidget style={{ height: "match_parent", width: "match_parent", alignItems: "flex-end" }}>
+          <SvgWidget svg={cornerSvg()} style={{ width: CORNER.width, height: CORNER.height }} />
+        </FlexWidget>
+        <FlexWidget style={{ height: "match_parent", width: "match_parent", flexDirection: "column", flexGap: widgetSpace.sm, padding: FRAME_PADDING }}>
+          {children}
+        </FlexWidget>
+      </OverlapWidget>
     </FlexWidget>
   );
 }
 
-type BlockProps = {
+/**
+ * Cabeçalho do widget: ícone e nome da seção, com a seta que diz que o toque abre essa seção, e um resumo
+ * opcional à direita. Não é alvo próprio: faz parte do alvo da moldura.
+ */
+export function WidgetHeader({ icon, title, trailing }: { icon: IconName; title: string; trailing?: unknown }) {
+  return (
+    <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: HALF_SPACE }}>
+      <Icon name={icon} color={cosmicColors.iconAccent} />
+      <Text text={title} font={widgetFont.label} color={cosmicColors.muted} />
+      <Icon name="chevron" color={cosmicColors.muted} size={SMALL_ICON} />
+      <FlexWidget style={{ flex: 1 }} />
+      {trailing ?? null}
+    </FlexWidget>
+  );
+}
+
+type BlockProps = ClickProps & {
   children: unknown;
   /** Ocupa o espaço que sobrar na moldura (na direção da moldura). */
   grow?: boolean;
   direction?: "row" | "column";
   center?: boolean;
-  clickAction?: string;
-  clickActionData?: Record<string, unknown>;
-  accessibilityLabel?: string;
+  /** `focus` usa o gradiente do card do Modo Foco da Início (`cosmicGradients.focusCard`). */
+  tone?: "card" | "focus";
 };
 
 /** Bloco com a superfície de card, como os cards do app. */
-export function Block({ children, grow, direction = "column", center, clickAction, clickActionData, accessibilityLabel }: BlockProps) {
+export function Block({ children, grow, direction = "column", center, tone = "card", clickAction, clickActionData, accessibilityLabel }: BlockProps) {
+  const [from, to] = tone === "focus" ? cosmicGradients.focusCard : cosmicGradients.card;
   return (
     <FlexWidget
       clickAction={clickAction}
@@ -120,11 +273,11 @@ export function Block({ children, grow, direction = "column", center, clickActio
         alignItems: center || direction === "row" ? "center" : "flex-start",
         justifyContent: "center",
         flexGap: direction === "row" ? widgetSpace.sm : HALF_SPACE,
-        backgroundColor: cosmicColors.card,
+        backgroundGradient: { from, to, orientation: tone === "focus" ? "TL_BR" : "TOP_BOTTOM" },
         borderColor: cosmicBorders.card,
         borderWidth: borderTokens.widthThin,
         borderRadius: widgetRadius.lg,
-        paddingHorizontal: widgetSpace.sm + HALF_SPACE / 2,
+        paddingHorizontal: widgetSpace.sm + HALF_SPACE,
         paddingVertical: widgetSpace.sm,
       }}
     >
@@ -133,70 +286,46 @@ export function Block({ children, grow, direction = "column", center, clickActio
   );
 }
 
-type HexColor = `#${string}`;
-type TextProps = { text: string; color?: HexColor; align?: "left" | "center" };
+// ---------------------------------------------------------------- avisos
 
-/** Título de bloco (16, semibold). */
-export function Title({ text, color = cosmicColors.text, align }: TextProps) {
-  const font = widgetFont["card-title"];
-  return (
-    <TextWidget
-      text={text}
-      maxLines={1}
-      truncate="END"
-      style={{ color, fontSize: font.fontSize, fontFamily: font.fontFamily, fontWeight: font.fontWeight, textAlign: align }}
-    />
-  );
-}
+const FAILURE_TEXT: Record<OrbityWidgetAction, string> = {
+  TOGGLE_TASK: "Não deu para salvar a tarefa",
+  PAUSE_FOCUS: "Não deu para pausar",
+  RESUME_FOCUS: "Não deu para retomar",
+};
+const FAILURE_HINT = "Toque para abrir e tentar de novo";
 
-/** Texto de apoio (14, cor secundária). */
-export function Muted({ text, color = cosmicColors.muted, align }: TextProps) {
-  const font = widgetFont["body-sm"];
+/**
+ * Aviso de que a ação tocada não deu certo (NIE-9): ícone `error` e texto em `color.on-surface`, com a saída
+ * (abrir o app, onde a ação tem nova tentativa). Fica no lugar do cabeçalho.
+ */
+export function ActionFailedNotice({ action }: { action: OrbityWidgetAction }) {
   return (
-    <TextWidget
-      text={text}
-      maxLines={1}
-      truncate="END"
-      style={{ color, fontSize: font.fontSize, fontFamily: font.fontFamily, textAlign: align }}
-    />
-  );
-}
-
-/** Rótulo de destaque (14, médio), como o "Próxima · Hoje" e o "+2 tarefas". */
-export function Accent({ text, color = cosmicColors.focus }: TextProps) {
-  const font = widgetFont.label;
-  return (
-    <TextWidget
-      text={text}
-      maxLines={1}
-      truncate="END"
-      style={{ color, fontSize: font.fontSize, fontFamily: font.fontFamily, fontWeight: font.fontWeight }}
-    />
-  );
-}
-
-/** Número grande do foco ("até 21:35", "12 min"). */
-export function BigNumber({ text }: { text: string }) {
-  const font = widgetFont.title;
-  return (
-    <TextWidget
-      text={text}
-      maxLines={1}
-      truncate="END"
-      style={{ color: cosmicColors.text, fontSize: font.fontSize, fontFamily: font.fontFamily, fontWeight: font.fontWeight }}
-    />
-  );
-}
-
-/** Ícone e texto na mesma linha. */
-export function IconLine({ icon, iconColor, children, center }: { icon: IconName; iconColor?: string; children: unknown; center?: boolean }) {
-  return (
-    <FlexWidget style={{ flexDirection: "row", alignItems: "center", justifyContent: center ? "center" : "flex-start", flexGap: HALF_SPACE }}>
-      <Icon name={icon} color={iconColor} />
-      {children}
+    <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: widgetSpace.sm }}>
+      <Icon name="error" color={theme.color.error} />
+      <FlexWidget style={{ flex: 1, flexDirection: "column" }}>
+        <Text text={FAILURE_TEXT[action]} font={widgetFont.label} />
+        <Muted text={FAILURE_HINT} />
+      </FlexWidget>
     </FlexWidget>
   );
 }
+
+export const failureLabel = (action: OrbityWidgetAction) => `${FAILURE_TEXT[action]}. ${FAILURE_HINT}`;
+
+/** A leitura dos dados falhou: diz o que houve e o que fazer (NIE-9). O toque na moldura abre o app. */
+export function ErrorNotice() {
+  return (
+    <Block grow>
+      <IconLine icon="error" iconColor={theme.color.error}>
+        <Title text="Não deu para carregar" />
+      </IconLine>
+      <Muted text="Toque para abrir o Orbity" maxLines={2} />
+    </Block>
+  );
+}
+
+export const ERROR_LABEL = "Não deu para carregar. Toque para abrir o Orbity";
 
 // ---------------------------------------------------------------- planeta
 
@@ -224,9 +353,9 @@ const RING_TRANSFORM = `translate(${SYMBOL_CENTER} ${SYMBOL_CENTER}) rotate(-25)
 
 /**
  * O planeta dos widgets é o símbolo do Orbity, com as cores do planeta nos tokens. Atrás dele, um brilho
- * que cresce com o estágio do ciclo de foco; em volta, as estrelas do estudante (no máximo 14 desenhadas;
- * o número exato aparece em texto). O vão entre o anel e a esfera, transparente no ícone, é pintado na cor
- * do card onde o planeta fica (`backdrop`). Decorativo.
+ * que cresce com o estágio do ciclo de foco; em volta, as estrelas acesas da constelação em andamento (no
+ * máximo 14 desenhadas; o número exato aparece em texto). O vão entre o anel e a esfera, transparente no
+ * ícone, é pintado na cor de fundo onde o planeta fica (`backdrop`). Decorativo.
  */
 export function planetSvg(stage: number, stars: number, backdrop: string = cosmicColors.card): string {
   const c = SYMBOL_CENTER;
@@ -264,314 +393,344 @@ ${glow}${starDots}
 </svg>`;
 }
 
-export function Planet({ stage, stars, size }: { stage: number; stars: number; size: number }) {
-  return <SvgWidget svg={planetSvg(stage, stars)} style={{ height: size, width: size }} />;
-}
-
-// ---------------------------------------------------------------- textos
-
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
-
-/** "12 dias" ou, sem sequência, um convite (nunca cobrança, 01-principios.md). */
-export function streakText(days: number): string {
-  return days === 0 ? "Comece hoje" : `${days} ${plural(days, "dia", "dias")}`;
-}
-
-export function starsText(stars: number): string {
-  return `${stars} ${plural(stars, "estrela", "estrelas")}`;
+export function Planet({ stage, stars, size, backdrop }: { stage: number; stars: number; size: number; backdrop?: string }) {
+  return <SvgWidget svg={planetSvg(stage, stars, backdrop)} style={{ height: size, width: size }} />;
 }
 
 // ---------------------------------------------------------------- tarefas
 
-/** Quadrado de concluir (48 dp): um toque conclui; se a tarefa foi concluída pelo widget, reabre. */
-function CheckBox({ task }: { task: WidgetTask }) {
+/**
+ * Círculo de concluir, com alvo de 48 dp: um toque conclui; se a tarefa foi concluída pelo widget, reabre.
+ * Concluída, o círculo fica cheio com ✓ e o texto ao lado diz "Concluída" (não só a cor).
+ */
+function CheckCircle({ task }: { task: WidgetTask }) {
   return (
     <FlexWidget
       clickAction="TOGGLE_TASK"
       clickActionData={{ id: task.id }}
       accessibilityLabel={task.completed ? `Reabrir a tarefa ${task.title}` : `Concluir a tarefa ${task.title}`}
-      style={{
-        height: TARGET,
-        width: TARGET,
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: widgetRadius.md,
-        borderWidth: CHECK_BORDER,
-        borderColor: task.completed ? cosmicColors.action : cosmicColors.borderControl,
-        backgroundColor: task.completed ? cosmicColors.action : cosmicColors.card,
-      }}
+      style={{ height: TARGET, width: TARGET, alignItems: "center", justifyContent: "center" }}
     >
-      {task.completed ? <Icon name="check" /> : <FlexWidget style={{ height: ICON_SIZE, width: ICON_SIZE }} />}
-    </FlexWidget>
-  );
-}
-
-// Selo de concluída sobre o planeta: o ✓ marca o estado além da cor (06-acessibilidade.md).
-const DONE_BADGE = ICON_SIZE + HALF_SPACE / 2;
-
-/**
- * O planeta como botão de concluir (widget de Tarefas): um toque conclui; se a tarefa foi concluída pelo
- * widget, reabre. Concluída, ganha um selo com ✓ no canto.
- */
-function PlanetCheck({ task }: { task: WidgetTask }) {
-  return (
-    <FlexWidget
-      clickAction="TOGGLE_TASK"
-      clickActionData={{ id: task.id }}
-      accessibilityLabel={task.completed ? `Reabrir a tarefa ${task.title}` : `Concluir a tarefa ${task.title}`}
-      style={{ height: TARGET, width: TARGET }}
-    >
-      <OverlapWidget style={{ height: TARGET, width: TARGET }}>
-        <Planet stage={0} stars={0} size={TARGET} />
-        {task.completed ? (
-          <FlexWidget style={{ height: TARGET, width: TARGET, alignItems: "flex-end", justifyContent: "flex-end" }}>
-            <FlexWidget
-              style={{
-                height: DONE_BADGE,
-                width: DONE_BADGE,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: DONE_BADGE / 2,
-                borderWidth: CHECK_BORDER,
-                borderColor: cosmicColors.card,
-                backgroundColor: cosmicColors.action,
-              }}
-            >
-              <Icon name="check" />
-            </FlexWidget>
-          </FlexWidget>
-        ) : null}
-      </OverlapWidget>
-    </FlexWidget>
-  );
-}
-
-/**
- * A próxima tarefa em destaque: o controle de concluir à esquerda (quadrado ou, no widget de Tarefas, o
- * planeta) e, ao tocar no texto, abre Tarefas.
- */
-export function NextTaskBlock({ task, control = "check" }: { task: WidgetTask; control?: "check" | "planet" }) {
-  return (
-    <Block direction="row">
-      {control === "planet" ? <PlanetCheck task={task} /> : <CheckBox task={task} />}
       <FlexWidget
-        clickAction="OPEN_URI"
-        clickActionData={{ uri: TASKS_URI }}
-        accessibilityLabel={`Abrir tarefas. Próxima: ${task.title}`}
-        style={{ flex: 1, flexDirection: "column" }}
+        style={{
+          height: CHECK_SIZE,
+          width: CHECK_SIZE,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: CHECK_SIZE / 2,
+          borderWidth: RING,
+          borderColor: task.completed ? cosmicColors.action : cosmicColors.borderControl,
+          backgroundColor: task.completed ? cosmicColors.action : cosmicColors.card,
+        }}
       >
-        <Accent text={task.completed ? "Concluída · toque para reabrir" : `Próxima · ${task.when}`} />
+        {task.completed ? <Icon name="check" size={SMALL_ICON} /> : null}
+      </FlexWidget>
+    </FlexWidget>
+  );
+}
+
+export const nextTaskText = (task: WidgetTask) => (task.completed ? "Concluída · reabra no ✓" : task.when);
+
+/** A próxima tarefa em destaque: o círculo de concluir à esquerda, o horário e o título ao lado. */
+export function NextTaskBlock({ task, clickable }: { task: WidgetTask; clickable?: boolean }) {
+  const open = clickable
+    ? { clickAction: "OPEN_URI", clickActionData: { uri: TASKS_URI }, accessibilityLabel: `${nextTaskText(task)}, ${task.title}. Abrir tarefas` }
+    : {};
+  return (
+    <Block direction="row" {...open}>
+      <CheckCircle task={task} />
+      <FlexWidget style={{ flex: 1, flexDirection: "column" }}>
+        <Accent text={nextTaskText(task)} color={task.completed ? cosmicColors.muted : cosmicColors.focus} />
         <Title text={task.title} color={task.completed ? cosmicColors.muted : cosmicColors.text} />
       </FlexWidget>
     </Block>
   );
 }
 
-/** Tarefa seguinte, mais discreta: tocar abre Tarefas. */
+/** Tarefa seguinte, mais discreta, alinhada ao texto da próxima. Faz parte do alvo da moldura. */
 export function FollowingTaskRow({ task }: { task: WidgetTask }) {
-  const font = widgetFont["body-sm"];
   return (
     <FlexWidget
-      clickAction="OPEN_URI"
-      clickActionData={{ uri: TASKS_URI }}
-      accessibilityLabel={`Abrir tarefas. Depois: ${task.title}, ${task.when}`}
-      style={{ width: "match_parent", height: TARGET, flexDirection: "row", alignItems: "center", flexGap: widgetSpace.sm, paddingHorizontal: HALF_SPACE }}
+      style={{ width: "match_parent", flexDirection: "row", alignItems: "center", flexGap: widgetSpace.sm, paddingHorizontal: widgetSpace.sm + HALF_SPACE }}
     >
-      <Accent text={task.when} color={cosmicColors.muted} />
+      <Muted text="Depois" />
       <FlexWidget style={{ flex: 1 }}>
-        <TextWidget text={task.title} maxLines={1} truncate="END" style={{ color: cosmicColors.text, fontSize: font.fontSize, fontFamily: font.fontFamily }} />
+        <Text text={task.title} font={widgetFont["body-sm"]} />
       </FlexWidget>
+      <Muted text={task.when} />
     </FlexWidget>
   );
 }
 
-export function EmptyTasks() {
+const EMPTY_TITLE = "Nada marcado por enquanto";
+const EMPTY_HINT = "Toque para planejar a próxima";
+
+/** Sem tarefas: convite, nunca cobrança (01-principios.md), e o que o toque faz. */
+export function EmptyTasks({ clickable }: { clickable?: boolean }) {
+  const open = clickable
+    ? { clickAction: "OPEN_URI", clickActionData: { uri: TASKS_URI }, accessibilityLabel: `${EMPTY_TITLE}. ${EMPTY_HINT}` }
+    : {};
   return (
-    <Block direction="row" clickAction="OPEN_URI" clickActionData={{ uri: TASKS_URI }} accessibilityLabel="Abrir tarefas">
-      <Icon name="sun" />
+    <Block direction="row" {...open}>
+      <FlexWidget style={{ height: TARGET, width: TARGET, alignItems: "center", justifyContent: "center" }}>
+        <Icon name="sun" color={cosmicColors.streakFlame} />
+      </FlexWidget>
       <FlexWidget style={{ flex: 1, flexDirection: "column" }}>
-        <Title text="Nada marcado por enquanto" />
-        <Muted text="Aproveite o tempo livre ou planeje a próxima." />
+        <Title text={EMPTY_TITLE} />
+        <Muted text={EMPTY_HINT} />
       </FlexWidget>
     </Block>
   );
 }
 
-// ---------------------------------------------------------------- foco
+export const moreText = (more: number) => `+${more} na lista`;
 
-function phaseName(phase: string): string {
-  return phase === "focus" ? "Em foco" : phase === "long-break" ? "Pausa longa" : "Pausa curta";
+/** Rótulo da moldura do widget de Tarefas: começa pelo texto visível do cabeçalho (ACE-6). */
+export function tasksLabel(snapshot: OrbityWidgetSnapshot): string {
+  const parts = ["Tarefas"];
+  if (snapshot.moreCount > 0) parts.push(moreText(snapshot.moreCount));
+  parts.push(snapshot.nextTask ? `${nextTaskText(snapshot.nextTask)}, ${snapshot.nextTask.title}` : EMPTY_TITLE);
+  if (snapshot.followingTask) parts.push(`Depois: ${snapshot.followingTask.title}, ${snapshot.followingTask.when}`);
+  return `${parts.join(". ")}. Abrir tarefas`;
 }
 
+// ---------------------------------------------------------------- foco
+
+const phaseName = (phase: string) => (phase === "focus" ? "Foco" : phase === "long-break" ? "Pausa longa" : "Pausa curta");
+
+type FocusButtonView = { text: string; icon: IconName; label: string; clickAction: string; clickActionData?: Record<string, unknown> };
+
 type FocusView = {
-  icon: IconName | null;
+  icon: IconName;
   label: string;
   main: string | null;
   detail: string;
-  button: { text: string; icon: IconName; clickAction: string; clickActionData?: Record<string, unknown> } | null;
+  button: FocusButtonView;
 };
 
-/** Texto e ação do Modo Foco no widget (sem contagem ao vivo: horário de término ou tempo restante). */
+const OPEN_FOCUS = { clickAction: "OPEN_URI", clickActionData: { uri: FOCUS_URI } };
+
+/**
+ * Texto e ação do Modo Foco no widget (sem contagem ao vivo: horário de término ou tempo restante). O ciclo
+ * de foco só conta com a sessão na tela (#433): pausado, o widget não o retoma, e o botão abre a sessão. As
+ * pausas curta e longa continuam contando fora do app, então o widget as pausa e retoma.
+ */
 export function describeFocusForWidget(focus: WidgetFocus): FocusView {
   switch (focus.kind) {
     case "running":
       return {
         icon: "timer",
-        label: phaseName(focus.phase),
+        label: focus.phase === "focus" ? "Em foco" : phaseName(focus.phase),
         main: `até ${focus.endsAt}`,
         detail: focus.target,
-        button: { text: "Pausar", icon: "pause", clickAction: "PAUSE_FOCUS" },
+        button: { text: "Pausar", icon: "pause", label: focus.phase === "focus" ? "Pausar o foco" : `Pausar a ${phaseName(focus.phase).toLowerCase()}`, clickAction: "PAUSE_FOCUS" },
       };
     case "paused":
-      return {
-        icon: "pause",
-        label: "Pausado",
-        main: `${focus.remainingMinutes} min`,
-        detail: `restantes · ${focus.target}`,
-        button: { text: "Retomar", icon: "play", clickAction: "RESUME_FOCUS" },
-      };
+      return focus.phase === "focus"
+        ? {
+            icon: "pause",
+            label: "Pausado",
+            main: `${focus.remainingMinutes} min`,
+            detail: "Retome no app",
+            button: { text: "Abrir", icon: "open", label: "Abrir o Modo Foco para retomar", ...OPEN_FOCUS },
+          }
+        : {
+            icon: "pause",
+            label: `${phaseName(focus.phase)} pausada`,
+            main: `${focus.remainingMinutes} min`,
+            detail: "restantes",
+            button: { text: "Retomar", icon: "play", label: "Retomar a pausa", clickAction: "RESUME_FOCUS" },
+          };
     case "cycleDone":
-      return { icon: "check", label: "Ciclo concluído", main: "Bom trabalho!", detail: "Abra para seguir para a pausa", button: null };
+      return focus.phase === "focus"
+        ? {
+            icon: "check",
+            label: "Ciclo concluído",
+            main: "Bom trabalho!",
+            detail: "Abra para seguir para a pausa",
+            button: { text: "Abrir", icon: "open", label: "Abrir o Modo Foco", ...OPEN_FOCUS },
+          }
+        : {
+            icon: "check",
+            label: "Pausa concluída",
+            main: "Pronto?",
+            detail: "Abra para o próximo ciclo",
+            button: { text: "Abrir", icon: "open", label: "Abrir o Modo Foco", ...OPEN_FOCUS },
+          };
     default:
       return {
-        icon: null,
-        label: "Modo Foco",
+        icon: "sun",
+        label: "Pronto para focar?",
         main: null,
-        detail: "Seu planeta cresce enquanto você foca.",
-        button: { text: "Iniciar", icon: "play", clickAction: "OPEN_URI", clickActionData: { uri: FOCUS_URI } },
+        detail: "Seu planeta cresce enquanto você foca",
+        button: { text: "Iniciar", icon: "play", label: "Iniciar o foco no app", ...OPEN_FOCUS },
       };
   }
 }
 
-function FocusButton({ button }: { button: NonNullable<FocusView["button"]> }) {
-  const font = widgetFont["card-title"];
+/** Botão do foco: 48 dp de altura pelo preenchimento, então cresce com a fonte (ACE-3). */
+function FocusButton({ button }: { button: FocusButtonView }) {
+  const font = widgetFont.label;
   return (
     <FlexWidget
       clickAction={button.clickAction}
       clickActionData={button.clickActionData}
-      accessibilityLabel={`${button.text} o foco`}
+      accessibilityLabel={button.label}
       style={{
-        height: TARGET,
         flexDirection: "row",
         alignItems: "center",
         flexGap: HALF_SPACE,
-        backgroundColor: cosmicColors.action,
+        backgroundGradient: { from: cosmicGradients.action[0], to: cosmicGradients.action[1], orientation: "LEFT_RIGHT" },
         borderRadius: widgetRadius.md,
-        paddingHorizontal: widgetSpace.sm + HALF_SPACE,
+        paddingVertical: targetPadding(font),
+        paddingLeft: widgetSpace.sm + HALF_SPACE,
+        paddingRight: widgetSpace.md,
       }}
     >
-      <Icon name={button.icon} />
+      <Icon name={button.icon} size={SMALL_ICON} />
       <TextWidget
         text={button.text}
-        style={{ color: cosmicColors.text, fontSize: widgetFont.label.fontSize, fontFamily: font.fontFamily, fontWeight: font.fontWeight }}
+        style={{ color: cosmicColors.text, fontSize: font.fontSize, fontFamily: font.fontFamily, fontWeight: widgetFont["card-title"].fontWeight }}
       />
     </FlexWidget>
   );
 }
 
-/** Bloco do Modo Foco: planeta e estado abrem o foco; o botão age sem abrir o app. */
-export function FocusBlock({ focus, planetStage, planetSize, grow }: { focus: WidgetFocus; planetStage: number; planetSize: number; grow?: boolean }) {
+/** Rótulo do Modo Foco: começa pelo nome da seção e repete o que está escrito (ACE-6). */
+export function focusLabel(focus: WidgetFocus): string {
   const view = describeFocusForWidget(focus);
+  return ["Modo Foco", view.label, view.main, view.detail].filter(Boolean).join(". ");
+}
+
+/**
+ * Bloco do Modo Foco: planeta que acende com o ciclo, estado, horário em destaque e o botão, que age sem
+ * abrir o app quando pode (pausar, retomar a pausa).
+ */
+export function FocusBlock({ focus, planetStage, planetSize, grow, clickable, showPlanet = true }: {
+  focus: WidgetFocus;
+  planetStage: number;
+  planetSize: number;
+  grow?: boolean;
+  clickable?: boolean;
+  /** Com a fonte do sistema grande, o planeta (decorativo) cede o espaço ao texto. */
+  showPlanet?: boolean;
+}) {
+  const view = describeFocusForWidget(focus);
+  const open = clickable ? { ...OPEN_FOCUS, accessibilityLabel: `${focusLabel(focus)}. Abrir o Modo Foco` } : {};
   return (
-    <Block direction="row" grow={grow}>
-      <FlexWidget
-        clickAction="OPEN_URI"
-        clickActionData={{ uri: FOCUS_URI }}
-        accessibilityLabel={`Abrir o Modo Foco. ${view.label}${view.main ? `, ${view.main}` : ""}`}
-        style={{ flex: 1, flexDirection: "row", alignItems: "center", flexGap: widgetSpace.sm }}
-      >
-        <Planet stage={planetStage} stars={0} size={planetSize} />
-        <FlexWidget style={{ flex: 1, flexDirection: "column" }}>
-          {view.icon ? (
-            <IconLine icon={view.icon}>
-              <Title text={view.label} />
-            </IconLine>
-          ) : (
-            <Title text={view.label} />
-          )}
-          {view.main ? <BigNumber text={view.main} /> : null}
-          <Muted text={view.detail} />
-        </FlexWidget>
+    <Block direction="row" grow={grow} tone="focus" {...open}>
+      {showPlanet ? <Planet stage={planetStage} stars={0} size={planetSize} backdrop={cosmicColors.track} /> : null}
+      <FlexWidget style={{ flex: 1, flexDirection: "column" }}>
+        <IconLine icon={view.icon} iconColor={cosmicColors.focus}>
+          <Accent text={view.label} />
+        </IconLine>
+        {view.main ? <BigNumber text={view.main} /> : null}
+        <Muted text={view.detail} maxLines={2} />
       </FlexWidget>
-      {view.button ? <FocusButton button={view.button} /> : null}
+      <FocusButton button={view.button} />
     </Block>
   );
 }
 
 // ---------------------------------------------------------------- cosmos e conquistas
 
-/** Sequência e estrelas, com chama e estrela desenhadas. */
-export function StreakAndStars({ streakDays, stars, center }: { streakDays: number; stars: number; center?: boolean }) {
-  const align = center ? "center" : "left";
+/**
+ * Sequência e saldo de poeira estelar, lado a lado ou um sob o outro (`column`). O saldo é a moeda e o
+ * número, como a pílula do app; o nome "poeira estelar" vai no rótulo acessível (`streakAndStardustLabel`).
+ */
+export function StreakAndStardust({ streakDays, stardust, column }: { streakDays: number; stardust: number; column?: boolean }) {
   return (
-    <FlexWidget style={{ flexDirection: "column", alignItems: center ? "center" : "flex-start", flexGap: HALF_SPACE }}>
-      <IconLine icon="flame" center={center}>
-        <Title text={streakText(streakDays)} align={align} />
+    <FlexWidget
+      style={{
+        ...(column ? { flex: 1 } : {}),
+        flexDirection: column ? "column" : "row",
+        alignItems: column ? "flex-start" : "center",
+        flexGap: column ? HALF_SPACE : widgetSpace.md,
+      }}
+    >
+      <IconLine icon="flame">
+        <Title text={streakText(streakDays)} maxLines={column ? 2 : 1} />
       </IconLine>
-      <IconLine icon="star" center={center}>
-        <Muted text={starsText(stars)} align={align} />
-      </IconLine>
+      <FlexWidget style={{ flexDirection: "row", alignItems: "center", flexGap: HALF_SPACE }}>
+        <Coin />
+        <Title text={String(stardust)} />
+      </FlexWidget>
     </FlexWidget>
   );
 }
 
-/** Barra de progresso; o número fica em texto embaixo, o avanço não depende só da cor. */
+export function streakAndStardustLabel(streakDays: number, stardust: number): string {
+  const streak = streakDays === 0 ? "Comece hoje a sua sequência" : `Sequência de ${streakText(streakDays)}`;
+  return `${streak}. ${formatStardustBalance(stardust)}`;
+}
+
+// A biblioteca trata `flex` como peso inteiro do Android: 0,8 e 0,2 viravam 0 e a barra ficava vazia.
+const PROGRESS_STEPS = 100;
+
+/** Barra de progresso; o número fica em texto ao lado, o avanço não depende só da cor. */
 export function ProgressBar({ progress }: { progress: number }) {
-  const done = Math.max(0, Math.min(1, progress));
+  const done = Math.round(Math.max(0, Math.min(1, progress)) * PROGRESS_STEPS);
+  const [from, to] = cosmicGradients.progress;
   return (
     <FlexWidget
       style={{ width: "match_parent", height: sizeTokens.achievementProgressHeight, flexDirection: "row", backgroundColor: cosmicColors.track, borderRadius: HALF_SPACE }}
     >
-      {done > 0 ? <FlexWidget style={{ flex: done, height: "match_parent", backgroundColor: cosmicColors.progress, borderRadius: HALF_SPACE }} /> : null}
-      {done < 1 ? <FlexWidget style={{ flex: 1 - done, height: "match_parent" }} /> : null}
+      {done > 0 ? (
+        <FlexWidget style={{ flex: done, height: "match_parent", backgroundGradient: { from, to, orientation: "LEFT_RIGHT" }, borderRadius: HALF_SPACE }} />
+      ) : null}
+      {done < PROGRESS_STEPS ? <FlexWidget style={{ flex: PROGRESS_STEPS - done, height: "match_parent" }} /> : null}
     </FlexWidget>
   );
 }
 
-/** Conteúdo do bloco de conquista: a próxima com progresso, a alcançada hoje ou nenhuma pendente. */
-function AchievementColumn({ children }: { children: unknown }) {
-  return <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: HALF_SPACE }}>{children}</FlexWidget>;
+/** Constelação em andamento: nome e "3/5" com a barra, como na Início. */
+export function ConstellationProgress({ constellation }: { constellation: Constellation }) {
+  return (
+    <FlexWidget style={{ width: "match_parent", flexDirection: "column", flexGap: HALF_SPACE }}>
+      <IconLine icon="star" iconColor={cosmicColors.streakFlameCore}>
+        <Muted text={constellationText(constellation)} />
+      </IconLine>
+      <ProgressBar progress={constellation.total ? constellation.lit / constellation.total : 0} />
+    </FlexWidget>
+  );
 }
 
+const NO_ACHIEVEMENT = { title: "Tudo em dia", hint: "Novas conquistas aparecem conforme você estuda" };
+const REWARD_HINT = "Veja a recompensa";
+
+/** Conteúdo de conquista: a próxima com progresso, a alcançada hoje ou nenhuma pendente. */
 export function AchievementContent({ achievement }: { achievement: WidgetAchievement | null }) {
+  const column = { width: "match_parent", flexDirection: "column", flexGap: HALF_SPACE } as const;
   if (!achievement) {
     return (
-      <AchievementColumn>
-        <IconLine icon="trophy">
-          <Title text="Conquistas em dia" />
-        </IconLine>
-        <Muted text="Novas aparecem conforme você estuda" />
-      </AchievementColumn>
+      <FlexWidget style={column}>
+        <Title text={NO_ACHIEVEMENT.title} />
+        <Muted text={NO_ACHIEVEMENT.hint} maxLines={2} />
+      </FlexWidget>
     );
   }
   if (achievement.kind === "unlockedToday") {
     return (
-      <AchievementColumn>
-        <IconLine icon="trophy" iconColor={cosmicColors.unlocked}>
-          <Title text="Alcançada hoje!" color={cosmicColors.unlocked} />
+      <FlexWidget style={column}>
+        <IconLine icon="check" iconColor={cosmicColors.unlocked}>
+          <Accent text="Alcançada hoje!" color={cosmicColors.unlocked} />
         </IconLine>
-        <Title text={achievement.title} />
-        <Muted text="Veja a recompensa" />
-      </AchievementColumn>
+        <Title text={achievement.title} maxLines={2} />
+        <Muted text={REWARD_HINT} />
+      </FlexWidget>
     );
   }
   return (
-    <AchievementColumn>
-      <IconLine icon="trophy" iconColor={cosmicColors.muted}>
-        <Muted text="Próxima conquista" />
-      </IconLine>
-      <Title text={achievement.title} />
+    <FlexWidget style={column}>
+      <Title text={achievement.title} maxLines={2} />
       <ProgressBar progress={achievement.progress} />
       <Muted text={formatAchievementProgress(achievement.metric, achievement.current, achievement.target)} />
-    </AchievementColumn>
+    </FlexWidget>
   );
 }
 
-export function ErrorNotice() {
-  return (
-    <Block grow clickAction="OPEN_APP" accessibilityLabel="Abrir o Orbity">
-      <Title text="Orbity" />
-      <Muted text="Toque para abrir e atualizar" />
-    </Block>
-  );
+export function achievementLabel(achievement: WidgetAchievement | null): string {
+  if (!achievement) return `Conquistas. ${NO_ACHIEVEMENT.title}. ${NO_ACHIEVEMENT.hint}`;
+  if (achievement.kind === "unlockedToday") return `Conquistas. Alcançada hoje! ${achievement.title}. ${REWARD_HINT}`;
+  return `Conquistas. ${achievement.title}. ${formatAchievementProgress(achievement.metric, achievement.current, achievement.target)}`;
 }
