@@ -871,7 +871,7 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     expect(result.current[0].completedCount).toBe(0);
   });
 
-  it("enquanto uma tarefa sai, reordenar espera a gravação", async () => {
+  it("enquanto uma tarefa sai, reordenar espera na fila e vale depois da remoção", async () => {
     const { useCases, idOf, titles, result } = await setup();
     let release: () => void = () => undefined;
     const original = useCases.removeRoutineTask.bind(useCases);
@@ -881,14 +881,14 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     });
     const move = jest.spyOn(useCases, "moveRoutineTaskUp");
     await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    // Na tela, "Anotar" já é a segunda: subir ela vale para a lista sem "Resolver", depois que a remoção grava.
     await act(async () => result.current[1].moveTaskUp(1));
     expect(move).not.toHaveBeenCalled();
     await act(async () => release());
-    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
-
-    await act(async () => result.current[1].moveTaskUp(1));
+    await waitFor(() => expect(move).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(titles()).toEqual(["Anotar", "Revisar"]));
-    expect(move).toHaveBeenCalledTimes(1);
+    const saved = (await useCases.getRoutine(result.current[0].routine!.id))!.tasks.map(({ task }) => task.title);
+    expect(saved).toEqual(["Anotar", "Revisar"]);
   });
 
   it("o prazo não apaga o Desfazer que está gravando; numa falha, abre uma janela nova", async () => {
@@ -915,6 +915,48 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     await act(async () => result.current[1].undoRemoveTask());
     await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
     expect(result.current[0].removedTaskNotice).toBeNull();
+  });
+
+  it("Desfazer tocado durante uma reordenação espera ela terminar e devolve a tarefa no lugar certo", async () => {
+    const { useCases, routine, titles, idOf, result } = await setup();
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+    let release: () => void = () => undefined;
+    const move = useCases.moveRoutineTaskUp.bind(useCases);
+    jest.spyOn(useCases, "moveRoutineTaskUp").mockImplementationOnce(async (routineId, index) => {
+      await new Promise<void>((resolve) => (release = resolve));
+      return move(routineId, index);
+    });
+    const restore = jest.spyOn(useCases, "restoreRoutineTask");
+    await act(async () => result.current[1].moveTaskUp(1));
+    await act(async () => result.current[1].undoRemoveTask());
+    expect(restore).not.toHaveBeenCalled();
+
+    await act(async () => release());
+    await waitFor(() => expect(result.current[0].removedTaskNotice).toBeNull());
+    const saved = (await useCases.getRoutine(routine.id))!.tasks.map(({ task }) => [task.title, task.position]);
+    expect(saved).toEqual([
+      ["Anotar", 0],
+      ["Resolver", 1],
+      ["Revisar", 2],
+    ]);
+    await waitFor(() => expect(titles()).toEqual(["Anotar", "Resolver", "Revisar"]));
+  });
+
+  it("Desmarcar todos tocado com o Desfazer gravando também desmarca a tarefa devolvida (R4)", async () => {
+    const { useCases, routine, titles, idOf, result } = await setup();
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+    await act(async () => {
+      result.current[1].undoRemoveTask();
+      result.current[1].undoAll();
+    });
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
+    await waitFor(() => expect(result.current[0].doneToday).toBe(false));
+    const saved = (await useCases.getRoutine(routine.id))!;
+    expect(saved.tasks.filter(({ checkedToday }) => checkedToday)).toEqual([]);
   });
 
   it("no protótipo, tira e devolve só na tela", async () => {

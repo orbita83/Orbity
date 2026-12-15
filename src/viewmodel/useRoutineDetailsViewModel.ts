@@ -179,8 +179,9 @@ export const useRoutineDetailsViewModel = (
   const lastRemoval = useRef<LastRemoval | null>(null);
   // Um "Desfazer" em andamento: toques repetidos não gravam de novo.
   const restoringTask = useRef(false);
-  // Remoções ainda gravando: a posição na tela e a do banco podem divergir até elas terminarem.
-  const removingTasks = useRef(0);
+  // Fila das gravações da rotina: cada caso de uso (leituras e gravação) termina antes do próximo começar, para
+  // remover, desfazer, mover, marcar e desmarcar todos valerem na ordem dos toques (#584).
+  const writeQueue = useRef<Promise<unknown>>(Promise.resolve());
   // Muda a cada "Desmarcar todos": a marcação guardada para o "Desfazer" deixa de valer (R4).
   const uncheckAllCount = useRef(0);
   const removalCount = useRef(0);
@@ -370,7 +371,10 @@ export const useRoutineDetailsViewModel = (
       const id = routine.id;
       const actionId = ++latestAction.current;
       pendingActions.current += 1;
-      return track(call(id), "error.save", checkInactiveOnValidationError).then(({ outcome, request }) => {
+      const run = () => call(id);
+      const queued = writeQueue.current.then(run, run);
+      writeQueue.current = queued.catch(() => undefined);
+      return track(queued, "error.save", checkInactiveOnValidationError).then(({ outcome, request }) => {
         const isCurrentAction = () => mounted.current && actionId === latestAction.current;
         pendingActions.current -= 1;
         if (rereadIfSuperseded && outcome === "ok" && shownRoutine.current === id && request !== latestRequest.current) {
@@ -423,8 +427,6 @@ export const useRoutineDetailsViewModel = (
 
   const moveTaskUp = useCallback(
     (index: number) => {
-      // Enquanto uma tarefa sai ou volta, a posição na tela pode não ser a do banco: o toque espera a gravação.
-      if (removingTasks.current > 0 || restoringTask.current) return;
       void act(
         (current) => ({ ...current, tasks: swapUp(current.tasks, index) }),
         (routineKey) => useCases.moveRoutineTaskUp(routineKey, index),
@@ -442,7 +444,6 @@ export const useRoutineDetailsViewModel = (
       const emptied = routine.tasks.length === 1;
       const removal: LastRemoval = { routineId: routine.id, item, index };
       const uncheckAllAtStart = uncheckAllCount.current;
-      removingTasks.current += 1;
       void act(
         (current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) }),
         (routineKey) =>
@@ -461,7 +462,6 @@ export const useRoutineDetailsViewModel = (
         // Uma releitura no meio pode trazer a lista de antes da remoção; ao terminar, a tela relê o banco.
         true,
       ).then((ok) => {
-        removingTasks.current -= 1;
         // Numa falha, a releitura devolve a tarefa à lista e o aviso de erro aparece; só há o que desfazer se a tarefa
         // saiu e o caso de uso não conseguiu devolvê-la (o retrato veio no erro).
         const removedAnyway = !ok && removal.removed !== undefined;
@@ -477,7 +477,6 @@ export const useRoutineDetailsViewModel = (
     const removal = lastRemoval.current;
     if (!removal || removal.routineId !== routine?.id || restoringTask.current) return;
     restoringTask.current = true;
-    const restored = removal.removed;
     void act(
       (current) =>
         current.tasks.some((task) => task.id === removal.item.id)
@@ -490,7 +489,11 @@ export const useRoutineDetailsViewModel = (
                 ...current.tasks.slice(removal.index),
               ],
             },
-      (routineKey) => (restored ? useCases.restoreRoutineTask(restored) : useCases.getRoutine(routineKey).then(requireDetails)),
+      (routineKey) => {
+        // Lido na vez da gravação: um "Desmarcar todos" que terminou antes na fila já tirou a marcação (R4).
+        const current = lastRemoval.current?.item.id === removal.item.id ? lastRemoval.current : removal;
+        return current.removed ? useCases.restoreRoutineTask(current.removed) : useCases.getRoutine(routineKey).then(requireDetails);
+      },
       false,
       true,
     ).then((ok) => {
