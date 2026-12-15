@@ -34,14 +34,19 @@ import { OrbitBackground } from "./components/OrbitBackground";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
+/** Ícone de 20 dp no quadrado de 32 dp do ✕ de remover tarefa (#584). */
+const REMOVE_ICON = theme.space.md + theme.primitive["space-4"];
 
 export type RoutineDetailsScreenContentProps = Omit<
   RoutineDetailsState,
-  "inactiveNotice" | "suggestCompleteRoutine" | "week" | "keyboardVisible"
+  "inactiveNotice" | "suggestCompleteRoutine" | "week" | "removedTaskNotice" | "keyboardVisible"
 > &
-  Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine" | "week" | "keyboardVisible">> &
-  Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted" | "reload" | "dismissInactiveNotice"> &
-  Partial<Pick<RoutineDetailsActions, "reload" | "dismissInactiveNotice">> & {
+  Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine" | "week" | "removedTaskNotice" | "keyboardVisible">> &
+  Omit<
+    RoutineDetailsActions,
+    "handleBack" | "handleEdit" | "handleDeleted" | "reload" | "dismissInactiveNotice" | "removeTask" | "undoRemoveTask"
+  > &
+  Partial<Pick<RoutineDetailsActions, "reload" | "dismissInactiveNotice" | "removeTask" | "undoRemoveTask">> & {
     onBack: () => void;
     /** Abre a edição da rotina (RF-0009, UC-0007, #137). */
     onEdit: (id: string) => void;
@@ -73,12 +78,15 @@ export const RoutineDetailsScreenContent = ({
   suggestCompleteRoutine = false,
   confirmDeleteVisible,
   inactiveNotice = null,
+  removedTaskNotice = null,
   categories,
   keyboardVisible = false,
   loading,
   errorKey,
   toggleTask,
   moveTaskUp,
+  removeTask,
+  undoRemoveTask,
   completeAll,
   undoAll,
   taskDraft,
@@ -341,6 +349,19 @@ export const RoutineDetailsScreenContent = ({
                     <StrikeText text={task.title} struck={task.done} style={[styles.taskTitle, task.done && styles.taskDone]} />
                   </View>
                 </Pressable>
+                {/* #584: tira só esta tarefa, em qualquer dia, com "Desfazer" no aviso. */}
+                {removeTask ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={formatRoutinesCopy("task.remove", { name: task.title })}
+                    onPress={() => removeTask(task.id)}
+                    style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+                  >
+                    <View style={styles.removeBox}>
+                      <MaterialSymbol name="close" color={theme.color["on-surface"]} size={REMOVE_ICON} />
+                    </View>
+                  </Pressable>
+                ) : null}
               </View>
             ))}
 
@@ -484,7 +505,7 @@ export const RoutineDetailsScreenContent = ({
           </Pressable>
         </ScrollView>
 
-        {inactiveNotice ? (
+        {inactiveNotice || removedTaskNotice ? (
           <View
             style={[
               styles.snackbar,
@@ -494,10 +515,24 @@ export const RoutineDetailsScreenContent = ({
               },
             ]}
           >
-            <Snackbar
-              icon="calendar_today"
-              message={formatInactiveRoutineNotice(inactiveNotice.days, inactiveNotice.nextActiveDay)}
-            />
+            {removedTaskNotice ? (
+              // A chave recria o aviso a cada remoção: o leitor de tela anuncia também um nome repetido (ACE-15).
+              <Snackbar
+                key={removedTaskNotice.nonce}
+                icon="delete_outline"
+                message={formatRoutinesCopy(removedTaskNotice.emptied ? "details.tasks.removedLast" : "details.tasks.removed", {
+                  name: removedTaskNotice.title,
+                })}
+                actionLabel={ROUTINES_COPY["details.tasks.removed.undo"]}
+                onAction={undoRemoveTask}
+              />
+            ) : null}
+            {inactiveNotice ? (
+              <Snackbar
+                icon="calendar_today"
+                message={formatInactiveRoutineNotice(inactiveNotice.days, inactiveNotice.nextActiveDay)}
+              />
+            ) : null}
           </View>
         ) : null}
 
@@ -675,6 +710,26 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
   },
   taskTitleBox: { flex: 1, minWidth: 0, paddingRight: theme.space.sm },
+  // Alvo de 48 dp, a 8 dp do toque que marca a tarefa (MOB-2); o desenho é um quadrado menor, de 32 dp (#584).
+  remove: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    marginLeft: theme.space.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+  },
+  // Contorno de controle (#284): ≥ 3:1 contra o card e o próprio fundo.
+  removeBox: {
+    width: theme.primitive["space-32"],
+    height: theme.primitive["space-32"],
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-control"],
+    backgroundColor: theme.color["action-subtle"],
+  },
   taskTitle: { ...theme.font.body, color: theme.color["on-surface"] },
   taskDone: { color: theme.color["on-surface-variant"] },
   celebration: {
@@ -766,5 +821,5 @@ const styles = StyleSheet.create({
   // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md; WCAG 1.4.1).
   alert: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   alertText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
-  snackbar: { paddingHorizontal: theme.space.md, paddingBottom: theme.space.sm },
+  snackbar: { gap: theme.space.sm, paddingHorizontal: theme.space.md, paddingBottom: theme.space.sm },
 });

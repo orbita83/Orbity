@@ -6,7 +6,7 @@ import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import type { RoutineDetails } from "@/model/entities/routine";
-import { DayChangedError, ValidationError } from "@/model/errors";
+import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 
@@ -32,7 +32,7 @@ const setup = (initialDay = MONDAY) => {
   const { clock, setDay } = createClock(initialDay);
   let seq = 0;
   const useCases = new RoutineUseCases(routines, tasks, dailyActivity, clock, () => `id-${++seq}`, undefined, stars);
-  return { useCases, tasks, dailyActivity, stars, setDay };
+  return { useCases, tasks, routines, dailyActivity, stars, setDay };
 };
 
 const createMath = (useCases: RoutineUseCases) =>
@@ -307,6 +307,142 @@ describe("RoutineUseCases", () => {
       const routine = await createMath(useCases);
       await expect(useCases.addRoutineTask(routine.id, "  ")).rejects.toThrow(new ValidationError("Dê um nome para a tarefa."));
       await expect(useCases.addRoutineTask("nada", "Nova")).rejects.toThrow(new ValidationError("Rotina não encontrada."));
+      expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(3);
+    });
+  });
+
+  describe("#584: tirar uma tarefa da rotina e desfazer", () => {
+    const titles = (details: RoutineDetails) => details.tasks.map(({ task }) => [task.title, task.position]);
+
+    it("tira só a tarefa escolhida, mantém a ordem e a marcação de hoje das outras", async () => {
+      const { useCases } = setup();
+      const routine = await createMath(useCases);
+      const before = (await useCases.getRoutine(routine.id))!;
+      const [revisar, resolver, anotar] = before.tasks.map(({ task }) => task.id);
+      await useCases.toggleRoutineTask(routine.id, revisar);
+      await useCases.toggleRoutineTask(routine.id, anotar);
+      const { details, removed } = await useCases.removeRoutineTask(routine.id, resolver);
+      expect(details.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Anotar"]);
+      expect(checked(details)).toEqual(["Revisar", "Anotar"]);
+      expect(details.completedTaskCount).toBe(2);
+      expect(details.taskCount).toBe(2);
+      expect(removed).toMatchObject({ routineId: routine.id, index: 1, task: { id: resolver, title: "Resolver" } });
+      expect(removed.checkedOn).toBeUndefined();
+      expect((await useCases.listRoutines())[0].taskCount).toBe(2);
+    });
+
+    it("não muda a conclusão de hoje nem a sequência, e vale em qualquer dia", async () => {
+      const { useCases, dailyActivity, setDay } = setup();
+      const routine = await createMath(useCases);
+      await useCases.completeOccurrence(routine.id);
+      const first = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+      const { details } = await useCases.removeRoutineTask(routine.id, first);
+      expect(details.doneToday).toBe(true);
+      expect(await days(dailyActivity)).toEqual([MONDAY]);
+
+      setDay(SATURDAY);
+      const second = details.tasks[0].task.id;
+      const later = await useCases.removeRoutineTask(routine.id, second);
+      expect(later.details.tasks.map(({ task }) => task.title)).toEqual(["Anotar"]);
+      expect(await days(dailyActivity)).toEqual([MONDAY]);
+    });
+
+    it("a rotina continua quando sai a última tarefa", async () => {
+      const { useCases } = setup();
+      const routine = await useCases.createRoutine({ title: "Leitura", days: [1], tasks: ["Ler"] });
+      const only = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+      const { details } = await useCases.removeRoutineTask(routine.id, only);
+      expect(details.tasks).toEqual([]);
+      expect(await useCases.getRoutine(routine.id)).not.toBeNull();
+      expect((await useCases.listRoutines()).map((item) => item.routine.title)).toEqual(["Leitura"]);
+    });
+
+    it("desfazer devolve a tarefa à mesma posição e com a marcação de hoje", async () => {
+      const { useCases } = setup();
+      const routine = await createMath(useCases);
+      const resolver = (await useCases.getRoutine(routine.id))!.tasks[1].task.id;
+      await useCases.toggleRoutineTask(routine.id, resolver);
+      const { removed } = await useCases.removeRoutineTask(routine.id, resolver);
+      expect(removed.checkedOn).toBe(MONDAY);
+      const restored = await useCases.restoreRoutineTask(removed);
+      expect(titles(restored)).toEqual([
+        ["Revisar", 0],
+        ["Resolver", 1],
+        ["Anotar", 2],
+      ]);
+      expect(restored.tasks[1].task.id).toBe(resolver);
+      expect(checked(restored)).toEqual(["Resolver"]);
+      // Um segundo "Desfazer" não duplica a tarefa.
+      expect((await useCases.restoreRoutineTask(removed)).tasks).toHaveLength(3);
+    });
+
+    it("devolve a tarefa e a marcação numa única gravação", async () => {
+      const { useCases, routines } = setup();
+      const routine = await createMath(useCases);
+      const resolver = (await useCases.getRoutine(routine.id))!.tasks[1].task.id;
+      await useCases.toggleRoutineTask(routine.id, resolver);
+      const { removed } = await useCases.removeRoutineTask(routine.id, resolver);
+      const update = jest.spyOn(routines, "update");
+      const setCheck = jest.spyOn(routines, "setTaskCheck");
+      await useCases.restoreRoutineTask(removed);
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(update.mock.calls[0][1].checks).toEqual([{ taskId: resolver, date: LocalDate.parse(MONDAY) }]);
+      expect(setCheck).not.toHaveBeenCalled();
+    });
+
+    it("se a leitura depois de remover falhar, a tarefa volta com a marcação e a falha é repassada", async () => {
+      const { useCases, routines } = setup();
+      const routine = await createMath(useCases);
+      const resolver = (await useCases.getRoutine(routine.id))!.tasks[1].task.id;
+      await useCases.toggleRoutineTask(routine.id, resolver);
+      jest.spyOn(routines, "listCompletedDates").mockRejectedValueOnce(new Error("leitura"));
+      await expect(useCases.removeRoutineTask(routine.id, resolver)).rejects.toThrow("leitura");
+      const after = (await useCases.getRoutine(routine.id))!;
+      expect(after.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Resolver", "Anotar"]);
+      expect(checked(after)).toEqual(["Resolver"]);
+    });
+
+    it("se a leitura e a devolução falharem, o erro leva o retrato e o Desfazer ainda devolve a tarefa", async () => {
+      const { useCases, routines } = setup();
+      const routine = await createMath(useCases);
+      const resolver = (await useCases.getRoutine(routine.id))!.tasks[1].task.id;
+      await useCases.toggleRoutineTask(routine.id, resolver);
+      jest.spyOn(routines, "listCompletedDates").mockRejectedValueOnce(new Error("leitura"));
+      const update = routines.update.bind(routines);
+      jest
+        .spyOn(routines, "update")
+        .mockImplementationOnce(update)
+        .mockRejectedValueOnce(new Error("gravação"));
+      const failure = await useCases.removeRoutineTask(routine.id, resolver).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(RoutineTaskRemovalError);
+      const { removed } = failure as RoutineTaskRemovalError;
+      expect(removed).toMatchObject({ index: 1, checkedOn: MONDAY, task: { id: resolver } });
+      expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(2);
+
+      const restored = await useCases.restoreRoutineTask(removed);
+      expect(restored.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Resolver", "Anotar"]);
+      expect(checked(restored)).toEqual(["Resolver"]);
+    });
+
+    it("desfazer no dia seguinte devolve a tarefa desmarcada", async () => {
+      const { useCases, setDay } = setup();
+      const routine = await createMath(useCases);
+      const revisar = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+      await useCases.toggleRoutineTask(routine.id, revisar);
+      const { removed } = await useCases.removeRoutineTask(routine.id, revisar);
+      setDay(TUESDAY);
+      const restored = await useCases.restoreRoutineTask(removed);
+      expect(restored.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Resolver", "Anotar"]);
+      expect(checked(restored)).toEqual([]);
+    });
+
+    it("recusa tarefa ou rotina que não existe, sem mexer nas outras", async () => {
+      const { useCases } = setup();
+      const routine = await createMath(useCases);
+      await expect(useCases.removeRoutineTask(routine.id, "nada")).rejects.toThrow(
+        new ValidationError("Tarefa não encontrada nesta rotina."),
+      );
+      await expect(useCases.removeRoutineTask("nada", "id-2")).rejects.toThrow(new ValidationError("Rotina não encontrada."));
       expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(3);
     });
   });

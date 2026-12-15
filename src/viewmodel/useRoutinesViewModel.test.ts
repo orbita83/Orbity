@@ -1390,6 +1390,8 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
         toggleRoutineTask: unexpected,
         addRoutineTask: unexpected,
         moveRoutineTaskUp: unexpected,
+        removeRoutineTask: unexpected,
+        restoreRoutineTask: unexpected,
         setPinned: unexpected,
       };
 

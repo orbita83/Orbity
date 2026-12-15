@@ -8,6 +8,8 @@ export type RoutineTaskChanges = {
   readonly updated: readonly Task[];
   /** Saem da rotina, com as marcações delas. */
   readonly deletedIds: readonly string[];
+  /** Marcações gravadas na mesma transação, como a de hoje de uma tarefa devolvida pelo "Desfazer" (#584). */
+  readonly checks?: readonly { readonly taskId: string; readonly date: LocalDate }[];
 };
 
 /**

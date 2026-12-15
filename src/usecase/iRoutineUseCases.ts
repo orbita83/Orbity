@@ -1,9 +1,11 @@
 import type { Category } from "@/model/entities/category";
 import type {
   CreateRoutineInput,
+  RemovedRoutineTask,
   Routine,
   RoutineDetails,
   RoutineOverview,
+  RoutineTaskRemoval,
   UpdateRoutineInput,
 } from "@/model/entities/routine";
 import type { DayChangeListener } from "@/model/services/iDayChangeService";
@@ -43,6 +45,13 @@ export interface IRoutineUseCases {
   toggleRoutineTask(routineId: string, taskId: string, occurrenceDate?: string): Promise<RoutineDetails>;
   /** Adiciona uma tarefa no fim da rotina, desmarcada, em qualquer dia; não muda a ocorrência nem a sequência (R12, #504). */
   addRoutineTask(routineId: string, title: string): Promise<RoutineDetails>;
+  /**
+   * Tira uma tarefa da rotina, em qualquer dia, com a marcação dela (#584). As outras mantêm a ordem e a marcação de
+   * hoje; a ocorrência e a sequência não mudam. Devolve o que `restoreRoutineTask` precisa para o "Desfazer".
+   */
+  removeRoutineTask(routineId: string, taskId: string): Promise<RoutineTaskRemoval>;
+  /** "Desfazer" de `removeRoutineTask`: devolve a tarefa à posição dela e, se ainda for o mesmo dia, a marcação de hoje. */
+  restoreRoutineTask(removed: RemovedRoutineTask): Promise<RoutineDetails>;
   /** Sobe a tarefa uma posição (alça do protótipo 3.2). */
   moveRoutineTaskUp(routineId: string, index: number): Promise<RoutineDetails>;
   /** Inscreve um ouvinte para recarregar as rotinas na virada do dia local (issue #210). */

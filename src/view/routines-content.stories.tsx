@@ -223,6 +223,8 @@ const storyRoutineUseCases: IRoutineUseCases = {
   toggleRoutineTask: unsaved,
   addRoutineTask: unsaved,
   moveRoutineTaskUp: unsaved,
+  removeRoutineTask: unsaved,
+  restoreRoutineTask: unsaved,
 };
 
 const InteractiveForm = () => {
@@ -309,14 +311,19 @@ const InteractiveDetails = ({
   inactive = false,
   allDone = false,
   empty = false,
+  single = false,
 }: {
   confirm?: boolean;
   inactive?: boolean;
   allDone?: boolean;
   empty?: boolean;
+  /** Só a primeira tarefa, para mostrar a remoção da última (#584). */
+  single?: boolean;
 }) => {
   const initial = empty
     ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: [] }
+    : single
+    ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.slice(0, 1) }
     : allDone
     ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task) => ({ ...task, done: true })) }
     : PROTOTYPE_ROUTINE_DETAILS;
@@ -344,6 +351,27 @@ export const DetalheAdicionandoTarefa: Story = {
     await userEvent.click(canvas.getByRole("button", { name: ROUTINES_COPY["details.tasks.draft.addLabel"] }));
     await canvas.findByText(formatRoutinesCopy("details.tasks.draft.added", { name: "Listar dúvidas" }));
     await userEvent.type(field, "Corrigir o simulado");
+  },
+};
+export const DetalheTarefaRemovida: Story = {
+  name: "3.2 · Tarefa removida com Desfazer (#584)",
+  render: () => <InteractiveDetails />,
+  // Tira a primeira tarefa pelo ✕ da linha: o aviso com "Desfazer" aparece e devolve a tarefa ao lugar.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [first] = PROTOTYPE_ROUTINE_DETAILS.tasks;
+    await userEvent.click(canvas.getByRole("button", { name: formatRoutinesCopy("task.remove", { name: first.title }) }));
+    await canvas.findByText(formatRoutinesCopy("details.tasks.removed", { name: first.title }));
+  },
+};
+export const DetalheUltimaTarefaRemovida: Story = {
+  name: "3.2 · Última tarefa removida (#584)",
+  render: () => <InteractiveDetails single />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [first] = PROTOTYPE_ROUTINE_DETAILS.tasks;
+    await userEvent.click(canvas.getByRole("button", { name: formatRoutinesCopy("task.remove", { name: first.title }) }));
+    await canvas.findByText(formatRoutinesCopy("details.tasks.removedLast", { name: first.title }));
   },
 };
 export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina (folha #499)", render: () => <InteractiveDetails confirm /> };
