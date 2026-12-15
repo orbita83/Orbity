@@ -1,0 +1,37 @@
+# Ciclo de vida do app
+
+Origem: [ADR-0003](../../05-architecture/decisions/ADR-0003.md) (raiz do app), [rotinas.md](../../designs/rotinas.md) (R2, virada do dia) e [ADR-0001](../../05-architecture/decisions/ADR-0001.md) (SQLite).
+
+## CT-0025 — Abertura a frio
+
+- **Origem:** ADR-0003.
+- **Pré-condições:** app fora dos recentes. Se possível, use **Forçar parada** nas informações do app.
+- **Passos:** abra o app pelo ícone. Repita três vezes.
+- **Resultado esperado:** a abertura vai direto para a Início (ou para o onboarding, numa instalação nova), sem tela branca longa nem piscada de tema. Os dados salvos aparecem completos.
+
+## CT-0026 — App encerrado pelo sistema no meio de uma ação
+
+- **Origem:** ADR-0001 (gravação no SQLite).
+- **Pré-condições:** opção de desenvolvedor "Não manter atividades" ligada, ou outro app pesado aberto logo depois.
+- **Passos:**
+  1. Comece a preencher Nova tarefa, vá para outro app e volte.
+  2. Conclua uma rotina e, logo em seguida, vá para outro app e volte.
+  3. Com uma sessão de foco rodando, vá para outro app, espere 2 minutos e volte.
+- **Resultado esperado:** nenhum dado salvo some e nada aparece gravado pela metade. A rotina concluída continua concluída. O foco mostra o tempo certo, contando os 2 minutos. Anote se o formulário perdeu o que estava preenchido.
+
+## CT-0027 — Virada do dia com o app aberto
+
+- **Origem:** rotinas.md, R2; #505.
+- **Pré-condições:** app aberto na lista de Rotinas pouco antes da meia-noite, com uma rotina de hoje concluída que também é do dia seguinte.
+- **Passos:**
+  1. Espere a meia-noite com a lista aberta.
+  2. Logo depois da virada, toque no círculo da rotina.
+  3. Repita na Início e no Detalhe da rotina.
+- **Resultado esperado:** depois da meia-noite, as telas mostram o novo dia, com a rotina desmarcada. Um toque logo na virada não grava nada no dia errado (#505): a tela relê e mostra o estado de hoje. A conclusão do dia anterior continua salva, e a sequência não perde o dia.
+
+## CT-0028 — Troca de fuso horário
+
+- **Origem:** rotinas.md, R2 (detecção de mudança de data e fuso).
+- **Pré-condições:** data e hora automáticas desligadas. Tarefas para hoje e para amanhã.
+- **Passos:** com o app aberto, mude o fuso para um em que a data local já é o dia seguinte. Volte ao app. Depois, restaure o fuso.
+- **Resultado esperado:** o app passa a mostrar o novo dia sem precisar ser fechado. Ao restaurar, volta ao dia original. Nenhuma tarefa ou rotina muda de dia salvo.
