@@ -959,6 +959,23 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     expect(saved.tasks.filter(({ checkedToday }) => checkedToday)).toEqual([]);
   });
 
+  it("se Desmarcar todos falhar, o Desfazer ainda devolve a tarefa marcada", async () => {
+    const { useCases, routine, titles, idOf, result } = await setup();
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+    jest.spyOn(useCases, "reopenOccurrence").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].undoAll());
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+
+    await act(async () => result.current[1].undoRemoveTask());
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
+    const saved = (await useCases.getRoutine(routine.id))!;
+    expect(saved.tasks.map(({ checkedToday }) => checkedToday)).toEqual([true, true, true]);
+  });
+
   it("no protótipo, tira e devolve só na tela", async () => {
     const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
     const [first] = PROTOTYPE_ROUTINE_DETAILS.tasks;

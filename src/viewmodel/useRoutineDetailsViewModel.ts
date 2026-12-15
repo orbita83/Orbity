@@ -565,6 +565,12 @@ export const useRoutineDetailsViewModel = (
     );
   }, [act, routine, showInactiveNotice, useCases]);
 
+  /** "Desmarcar todos" gravou: a marcação guardada para o "Desfazer" deixa de valer (R4). */
+  const invalidateRemovedCheck = useCallback(() => {
+    uncheckAllCount.current += 1;
+    if (lastRemoval.current) lastRemoval.current = withoutCheck(lastRemoval.current);
+  }, []);
+
   const undoAll = useCallback(() => {
     if (!routine) return;
     if (!routine.activeToday) {
@@ -578,12 +584,16 @@ export const useRoutineDetailsViewModel = (
         tasks: current.tasks.map((task) => ({ ...task, done: false })),
         week: current.week?.map((day) => (day.isToday ? { ...day, completed: false } : day)),
       }),
-      (routineKey) => useCases.reopenOccurrence(routineKey, routine.occurrenceDate),
+      (routineKey) =>
+        useCases.reopenOccurrence(routineKey, routine.occurrenceDate).then((details) => {
+          // Só depois de gravar, ainda na vez dela na fila: numa falha, o "Desfazer" devolve a marcação (R4).
+          invalidateRemovedCheck();
+          return details;
+        }),
       true,
     );
-    uncheckAllCount.current += 1;
-    if (lastRemoval.current) lastRemoval.current = withoutCheck(lastRemoval.current);
-  }, [act, routine, showInactiveNotice, useCases]);
+    if (isPrototypeMode) invalidateRemovedCheck();
+  }, [act, invalidateRemovedCheck, isPrototypeMode, routine, showInactiveNotice, useCases]);
 
   // Recarrega ao ganhar foco: a ocorrência de hoje pode ter mudado pela lista, e a rotina pela edição.
   useFocusEffect(
