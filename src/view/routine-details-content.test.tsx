@@ -427,4 +427,38 @@ describe("RoutineDetailsScreenContent", () => {
       expect(props.onDeleted).toHaveBeenCalledWith("r1");
     });
   });
+
+  describe("#583: rodapé com o teclado aberto", () => {
+    const renderWith = (props: RoutineDetailsScreenContentProps) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutineDetailsScreenContent {...props} />
+      </SafeAreaProvider>
+    );
+
+    it("esconde o botão de concluir enquanto o teclado está aberto e o mostra de novo quando ele fecha", async () => {
+      const props = baseProps({ taskDraft: "" });
+      const view = await render(renderWith(props));
+      const completeName = { name: ROUTINES_COPY["details.completeAll"] };
+      expect(screen.getByRole("button", completeName)).toBeTruthy();
+
+      await view.rerender(renderWith({ ...props, keyboardVisible: true }));
+      expect(screen.queryByRole("button", completeName)).toBeNull();
+      // O campo da tarefa nova continua na tela para a digitação.
+      expect(screen.getByDisplayValue("")).toBeTruthy();
+
+      await view.rerender(renderWith({ ...props, keyboardVisible: false }));
+      await fireEvent.press(screen.getByRole("button", completeName));
+      expect(props.completeAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("com a rotina concluída hoje, o botão de desfazer também some com o teclado aberto", async () => {
+      const props = baseProps({ doneToday: true });
+      const view = await render(renderWith({ ...props, keyboardVisible: true }));
+      const undoName = { name: ROUTINES_COPY["details.undoAll"] };
+      expect(screen.queryByRole("button", undoName)).toBeNull();
+
+      await view.rerender(renderWith({ ...props, keyboardVisible: false }));
+      expect(screen.getByRole("button", undoName)).toBeTruthy();
+    });
+  });
 });

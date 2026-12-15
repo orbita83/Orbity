@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackHandler, Platform } from "react-native";
+import { BackHandler, Keyboard, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
 import type { NextActiveDay, RoutineIcon, RoutineWeekDay, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
@@ -54,6 +54,8 @@ export type RoutineDetailsState = {
   addedTaskCount: number;
   /** Categorias salvas no DataSource para resolver o ícone da rotina (issue #213). */
   categories?: readonly Category[];
+  /** Teclado aberto: o rodapé com concluir/desfazer sai da tela até ele fechar (#583). */
+  keyboardVisible: boolean;
   loading: boolean;
   errorKey: RoutineDetailsErrorKey | null;
 };
@@ -136,6 +138,7 @@ export const useRoutineDetailsViewModel = (
   const [loading, setLoading] = useState(routineId !== null);
   const [errorKey, setErrorKey] = useState<RoutineDetailsErrorKey | null>(null);
   const [draft, setDraft] = useState<TaskDraft | null>(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
   const currentDraft = draft !== null && draft.routineId === routine?.id ? draft : null;
   const savingTask = useRef(false);
   const draftOpening = useRef(0);
@@ -164,6 +167,16 @@ export const useRoutineDetailsViewModel = (
     mounted.current = true;
     return () => {
       mounted.current = false;
+    };
+  }, []);
+
+  // O rodapé fixo subiria junto com o teclado e ficaria sobre ele enquanto o estudante digita (#583).
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
     };
   }, []);
 
@@ -494,6 +507,7 @@ export const useRoutineDetailsViewModel = (
       addedTaskTitle: currentDraft?.addedTitle ?? null,
       addedTaskCount: currentDraft?.addedCount ?? 0,
       categories,
+      keyboardVisible,
       loading,
       errorKey,
     },
