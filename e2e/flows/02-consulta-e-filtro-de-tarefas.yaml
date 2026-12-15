@@ -1,0 +1,33 @@
+# FL-0002: busca, chips Pendentes/Concluídas e grupo de concluídas.
+appId: io.github.orbita83.orbity
+tags: [tarefas]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Tarefas"
+- runFlow:
+    file: ../subflows/criar-tarefa.yaml
+    env:
+      TITULO: "Revisar Cálculo"
+- runFlow:
+    file: ../subflows/criar-tarefa.yaml
+    env:
+      TITULO: "Ler Capítulo"
+- tapOn: "Concluir tarefa: Ler Capítulo"
+- runFlow: ../subflows/dispensar-aviso-conquista.yaml
+# Filtros
+- tapOn: "Pendentes"
+- assertVisible: "Revisar Cálculo"
+- assertNotVisible: "Ler Capítulo"
+- tapOn: "Concluídas"
+- assertVisible: "Ler Capítulo"
+- assertNotVisible: "Revisar Cálculo"
+- tapOn: "Todos"
+# Busca
+- tapOn: "Buscar tarefas"
+- inputText: "Cálculo"
+- assertVisible: "Revisar Cálculo"
+- assertNotVisible: "Ler Capítulo"
+- eraseText: 20
+- inputText: "inexistente"
+- assertVisible: "Nenhuma tarefa encontrada"

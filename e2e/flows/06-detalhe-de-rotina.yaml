@@ -1,0 +1,22 @@
+# FL-0006: consulta e detalhe da rotina, com persistência após reiniciar o app.
+appId: io.github.orbita83.orbity
+tags: [rotinas, persistencia]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Rotinas"
+- runFlow:
+    file: ../subflows/criar-rotina.yaml
+    env:
+      NOME: "Rotina da manhã"
+      PASSO: "Revisar anotações"
+- tapOn:
+    text: "Abrir rotina Rotina da manhã.*"
+- assertVisible: "Tarefas da rotina"
+- assertVisible: "Revisar anotações"
+- assertVisible: "0 de 1 concluídas"
+# Persistência: fecha o app e abre de novo, sem apagar os dados
+- stopApp
+- launchApp
+- tapOn: "Rotinas"
+- assertVisible: "Rotina da manhã"

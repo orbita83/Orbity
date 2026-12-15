@@ -2,7 +2,7 @@
 
 Casos de teste feitos **por uma pessoa num aparelho Android físico**, com registro de cada execução. O roteiro cobre o que os testes automatizados não alcançam ou não conseguem julgar: widgets da tela inicial, notificações e alarmes, som, tela acesa, TalkBack, fonte ampliada, ciclo de vida do app, atualização e a fluidez percebida.
 
-> **Este roteiro não deve ser automatizado.** Os testes e2e automatizados ficam nas issues #544, #545 e #546. Se um caso daqui passar a ser coberto por eles, ele continua aqui enquanto depender do sistema, do launcher, do hardware ou da percepção de quem testa.
+> **Este roteiro não deve ser automatizado.** Os testes e2e automatizados (Maestro) ficam em `e2e/` e nas issues #544, #545 e #546; veja o `guia-testes.md`, Seção 10. Se um caso daqui passar a ser coberto por eles, ele continua aqui enquanto depender do sistema, do launcher, do hardware ou da percepção de quem testa.
 
 ## 1. Quando executar
 

@@ -1,0 +1,19 @@
+# Cria uma rotina de todo dia com um passo. Variáveis: NOME, PASSO.
+# Pré-condição: a aba Rotinas está aberta.
+appId: io.github.orbita83.orbity
+---
+- tapOn: "Nova rotina"
+- tapOn: "Nome da rotina"
+- inputText: ${NOME}
+- hideKeyboard
+- tapOn: "Todo dia"
+- tapOn: "Adicionar passo"
+- tapOn: "Novo passo"
+- inputText: ${PASSO}
+- pressKey: Enter
+- tapOn: "Criar rotina"
+- extendedWaitUntil:
+    visible: "Rotina criada!"
+    timeout: 10000
+- tapOn: "Ver minhas rotinas"
+- assertVisible: ${NOME}

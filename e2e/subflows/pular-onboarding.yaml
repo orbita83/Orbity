@@ -1,0 +1,15 @@
+# Passa pela abertura (splash, se aparecer) e pula a apresentação (F0).
+appId: io.github.orbita83.orbity
+---
+- extendedWaitUntil:
+    visible: "Continuar|Pular"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Continuar"
+    commands:
+      - tapOn: "Continuar"
+- tapOn: "Pular"
+- extendedWaitUntil:
+    visible: "Início"
+    timeout: 15000

@@ -1,0 +1,68 @@
+name: E2E Android (Maestro)
+
+# Fluxos e2e no emulador, sob demanda, antes de cada release (ADR-0008).
+# Fora das verificações obrigatórias dos PRs: é lento e instável no GitHub Actions.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'URL do APK do perfil preview (artefato do EAS Build)'
+        required: true
+        type: string
+      tags:
+        description: 'Tags dos fluxos (vazio roda todos)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v7
+
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Baixar o APK
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+        run: curl -fsSL "$APK_URL" -o orbity.apk
+
+      - name: Instalar o Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Rodar os fluxos no emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TAGS: ${{ inputs.tags }}
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install -r orbity.apk
+            if [ -n "$TAGS" ]; then maestro test e2e --include-tags="$TAGS" --format junit --output e2e-report.xml; else maestro test e2e --format junit --output e2e-report.xml; fi
+
+      - name: Anexar o relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: e2e-report.xml
+          if-no-files-found: ignore

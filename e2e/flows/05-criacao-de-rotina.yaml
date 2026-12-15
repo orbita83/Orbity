@@ -1,0 +1,18 @@
+# FL-0005: criação de rotina com dias e passo; validação do nome vazio.
+appId: io.github.orbita83.orbity
+tags: [rotinas]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Rotinas"
+- assertVisible: "Nenhuma rotina em órbita"
+- tapOn: "Nova rotina"
+- tapOn: "Criar rotina"
+- assertVisible: "Dê um nome para a rotina."
+- tapOn: "Voltar sem criar"
+- runFlow:
+    file: ../subflows/criar-rotina.yaml
+    env:
+      NOME: "Rotina da manhã"
+      PASSO: "Revisar anotações"
+- assertVisible: "1 tarefa"

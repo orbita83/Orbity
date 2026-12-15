@@ -1,0 +1,9 @@
+# O aviso de conquista aparece no topo nas primeiras conclusões e cobre o cabeçalho (#539).
+# Dispensa se estiver visível; não falha se não houver aviso.
+appId: io.github.orbita83.orbity
+---
+- runFlow:
+    when:
+      visible: "Dispensar aviso"
+    commands:
+      - tapOn: "Dispensar aviso"
