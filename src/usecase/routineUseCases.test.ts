@@ -390,6 +390,18 @@ describe("RoutineUseCases", () => {
       expect(setCheck).not.toHaveBeenCalled();
     });
 
+    it("se a leitura depois de remover falhar, a tarefa volta com a marcação e a falha é repassada", async () => {
+      const { useCases, routines } = setup();
+      const routine = await createMath(useCases);
+      const resolver = (await useCases.getRoutine(routine.id))!.tasks[1].task.id;
+      await useCases.toggleRoutineTask(routine.id, resolver);
+      jest.spyOn(routines, "listCompletedDates").mockRejectedValueOnce(new Error("leitura"));
+      await expect(useCases.removeRoutineTask(routine.id, resolver)).rejects.toThrow("leitura");
+      const after = (await useCases.getRoutine(routine.id))!;
+      expect(after.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Resolver", "Anotar"]);
+      expect(checked(after)).toEqual(["Resolver"]);
+    });
+
     it("desfazer no dia seguinte devolve a tarefa desmarcada", async () => {
       const { useCases, setDay } = setup();
       const routine = await createMath(useCases);

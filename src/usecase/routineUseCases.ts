@@ -296,7 +296,13 @@ export class RoutineUseCases implements IRoutineUseCases {
     });
     // Sai com as marcações dela, como na edição (R11); a ocorrência do dia e a sequência ficam como estão.
     await this.routineDataSource.update(updated, { created: [], updated: [], deletedIds: [taskId] });
-    return { details: await this.loadDetails(updated, today), removed };
+    try {
+      return { details: await this.loadDetails(updated, today), removed };
+    } catch (error) {
+      // Sem a releitura, a tela não receberia o "Desfazer": a tarefa volta, e a falha aparece com ela na lista.
+      await this.restoreRoutineTask(removed).catch(() => undefined);
+      throw error;
+    }
   }
 
   async restoreRoutineTask(removed: RemovedRoutineTask): Promise<RoutineDetails> {
