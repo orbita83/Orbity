@@ -43,7 +43,7 @@ Os papéis desta anatomia são compartilhados entre telas; consulte também o te
 
 ### Tema cósmico global
 
-A navbar usa os papéis `navbar.*` do mesmo tema em todas as telas. No cósmico, fundo é `sheet`, indicador é `track`, item ativo é `text`, item inativo é `inactive`, foco é `focus` e o fio superior é `color.border-subtle` (branco a 6%). Na 1.1 o fio usava `focus` (`#D4A3FF`), que competia com o conteúdo; a 1.2 o substituiu por fio sutil e `shadow.bar`. A seleção mantém rótulo, ícone preenchido e indicador de forma. Em F1/F2, permanece visível nos três estágios do painel e é ocultada durante foco ativo.
+A navbar usa os papéis `navbar.*` do mesmo tema em todas as telas. No cósmico, fundo é `sheet`, indicador é `track`, item ativo é `text`, item inativo é `inactive`, foco é `focus` e o fio superior é `color.border-subtle` (branco a 6%). Na 1.1 o fio usava `focus` (`#D4A3FF`), que competia com o conteúdo; a 1.2 o substituiu por fio sutil e `shadow.bar`. A seleção mantém rótulo, ícone preenchido e indicador de forma. Em F1, aparece em todas as telas da barra e fica oculta na sessão de foco, nas telas fora da barra (formulários, detalhes, Configurações) e na seleção múltipla.
 
 As razões das tabelas base abaixo descrevem os temas legados; a matriz cósmica está em [06-acessibilidade.md](../06-acessibilidade.md).
 

@@ -266,7 +266,7 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 
 - **F0 (Entrada):** Splash → Onboarding (4 passos) → 1. Tela Inicial.
 - **F1 (Navegação):** 4 abas fixas (*Início*, *Tarefas*, *Rotinas*, *Cosmos*); visível em todas as telas da barra e oculta na sessão de foco, nas telas fora da barra (formulários, detalhes, Configurações) e durante a seleção múltipla (2.3).
-- **F2 (Foco/Progresso):** Início (resumo do dia com o anel e "N de M concluídas") → card do Modo Foco → **Iniciar foco** (ou **Retomar foco**, **Seguir para a pausa**, **Seguir para o próximo foco**) → sessão do Modo Foco → Encerrar → volta à Início com o resumo atualizado. "Como funciona?" fica em Configurações (F10). Revisto na #518: o planeta e o painel deslizante saíram da Início na 1.4.
+- **F2 (Foco/Progresso):** Início (resumo do dia com o anel e "N de M concluídas") → card do Modo Foco → **Iniciar foco** (ou **Retomar foco**, **Seguir para a pausa**, **Seguir para o próximo foco**) → sessão do Modo Foco → **Encerrar** e confirmar → a tela da sessão mostra a "Última sessão" → **Voltar** leva à Início com o resumo atualizado. "Como funciona?" fica em Configurações (F10). Revisto na #518: o planeta e o painel deslizante saíram da Início na 1.4.
 - **F3 (Conquistas):** Troféu do Início / Configurações → 1.3 Lista → 1.4 Ver Conquista (detalhes e compartilhar).
 - **F4 (Criar Tarefa):** 2. Lista → 2.1 Nova Tarefa → 2.2 Modal Sucesso → Lista atualizada.
 - **F5 (Gestão Tarefa):** Checkbox simples (concluir/desmarcar); abas de filtro por status; tag de categoria no card (sem filtro por categoria); menu "…".
