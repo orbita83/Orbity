@@ -234,14 +234,17 @@ describe("RoutineDetailsScreenContent", () => {
       ).then(() => props);
     };
 
-    it("cada tarefa tem o próprio botão Remover, de 48 dp, separado da marcação", async () => {
+    it("cada tarefa tem o próprio botão Remover, com alvo de 48 dp e quadrado de 32 dp, separado da marcação", async () => {
       const props = await renderWith();
       const remove = screen.getByRole("button", { name: formatRoutinesCopy("task.remove", { name: "Resolver exercícios" }) });
       expect(screen.getByRole("button", { name: formatRoutinesCopy("task.remove", { name: "Revisar resumos" }) })).toBeTruthy();
       const style = StyleSheet.flatten(remove.props.style);
       expect(style.width).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
       expect(style.height).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
-      expect(style.borderColor).toBe(themes.cosmic.color["border-control"]);
+      const box = StyleSheet.flatten((remove.children[0] as typeof remove).props.style);
+      expect(box.width).toBe(themes.cosmic.primitive["space-32"]);
+      expect(box.height).toBe(themes.cosmic.primitive["space-32"]);
+      expect(box.borderColor).toBe(themes.cosmic.color["border-control"]);
 
       await fireEvent.press(remove);
       expect(props.removeTask).toHaveBeenCalledWith("t2");

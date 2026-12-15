@@ -51,7 +51,7 @@ const baseProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
 });
 
 describe("NewRoutineScreenContent", () => {
-  it("#584: o ✕ de cada passo fica à vista, com alvo de 48 dp e contorno de controle, e remove só aquele passo", async () => {
+  it("#584: o ✕ de cada passo fica à vista, com alvo de 48 dp e quadrado de 32 dp com contorno de controle, e remove só aquele passo", async () => {
     const props = baseProps({ tasks: ["Revisar", "Resolver"] });
     await render(
       <SafeAreaProvider initialMetrics={metrics}>
@@ -63,8 +63,10 @@ describe("NewRoutineScreenContent", () => {
     const style = StyleSheet.flatten(remove.props.style);
     expect(style.width).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
     expect(style.height).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
-    expect(style.borderColor).toBe(themes.cosmic.color["border-control"]);
-    expect(style.backgroundColor).toBe(themes.cosmic.color["action-subtle"]);
+    const box = StyleSheet.flatten((remove.children[0] as typeof remove).props.style);
+    expect(box.width).toBe(themes.cosmic.primitive["space-32"]);
+    expect(box.borderColor).toBe(themes.cosmic.color["border-control"]);
+    expect(box.backgroundColor).toBe(themes.cosmic.color["action-subtle"]);
 
     await fireEvent.press(remove);
     expect(props.removeTask).toHaveBeenCalledWith(1);

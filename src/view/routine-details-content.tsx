@@ -34,6 +34,8 @@ import { OrbitBackground } from "./components/OrbitBackground";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
+/** Ícone de 20 dp no quadrado de 32 dp do ✕ de remover tarefa (#584). */
+const REMOVE_ICON = theme.space.md + theme.primitive["space-4"];
 
 export type RoutineDetailsScreenContentProps = Omit<
   RoutineDetailsState,
@@ -350,7 +352,9 @@ export const RoutineDetailsScreenContent = ({
                     onPress={() => removeTask(task.id)}
                     style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
                   >
-                    <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
+                    <View style={styles.removeBox}>
+                      <MaterialSymbol name="close" color={theme.color["on-surface"]} size={REMOVE_ICON} />
+                    </View>
                   </Pressable>
                 ) : null}
               </View>
@@ -696,10 +700,18 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
   },
   taskTitleBox: { flex: 1, minWidth: 0, paddingRight: theme.space.sm },
-  // Alvo de 48 dp com o contorno de controle (#284): o ✕ fica à vista, separado do toque que marca a tarefa (#584).
+  // Alvo de 48 dp, separado do toque que marca a tarefa; o desenho é um quadrado menor, de 32 dp (#584).
   remove: {
     width: theme.target.minSize,
     height: theme.target.minSize,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+  },
+  // Contorno de controle (#284): ≥ 3:1 contra o card e o próprio fundo.
+  removeBox: {
+    width: theme.primitive["space-32"],
+    height: theme.primitive["space-32"],
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radius.md,

@@ -331,7 +331,9 @@ export const NewRoutineScreenContent = ({
                       onPress={() => handleRemoveStep(index)}
                       style={({ pressed }) => [styles.stepRemove, ...pressedStyles(pressed)]}
                     >
-                      <MaterialSymbol name="close" color={theme.color["on-surface"]} size={theme.navbar.iconSize} />
+                      <View style={styles.stepRemoveBox}>
+                        <MaterialSymbol name="close" color={theme.color["on-surface"]} size={SMALL_ICON} />
+                      </View>
                     </Pressable>
                   </EnterTransition>
                 ))}
@@ -560,10 +562,19 @@ const styles = StyleSheet.create({
     color: theme.color["on-surface"],
   },
   stepTitle: { ...theme.font.body, color: theme.color["on-surface"], flex: 1, minWidth: 0 },
-  // Alvo de 48 dp com o contorno de controle (#284), como o ✕ das tarefas no detalhe da rotina (#584).
+  // Alvo de 48 dp com um quadrado de 32 dp e o contorno de controle (#284), como o ✕ das tarefas no detalhe (#584).
+  // A margem negativa mantém o quadrado alinhado à borda do card, sem perder a área de toque.
   stepRemove: {
     width: theme.target.minSize,
     height: theme.target.minSize,
+    marginRight: -theme.space.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: theme.radius.md,
+  },
+  stepRemoveBox: {
+    width: theme.primitive["space-32"],
+    height: theme.primitive["space-32"],
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radius.md,
