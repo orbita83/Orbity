@@ -102,7 +102,8 @@ export const RoutineDetailsScreenContent = ({
   const sectionTop = useRef(0);
   const draftLayout = useRef<{ y: number; height: number } | null>(null);
   const draftFieldHeight = useRef<number | null>(null);
-  // Depois que o teclado abriu uma vez, o rodapé volta esmaecendo em vez de surgir de repente (#583).
+  // Depois que o teclado abriu uma vez, o rodapé volta esmaecendo em vez de surgir de repente (#583). Com movimento
+  // reduzido, volta já no lugar: o EnterTransition remontado ainda não sabe a preferência do sistema.
   const [footerReturns, setFooterReturns] = useState(false);
   if (keyboardVisible && !footerReturns) setFooterReturns(true);
   // Com o teclado aberto ou uma tarefa nova na lista, o campo continua à vista (WCAG 2.4.11). Se o bloco inteiro não
@@ -502,7 +503,7 @@ export const RoutineDetailsScreenContent = ({
 
         {/* Com o teclado aberto, o rodapé subiria junto e ficaria sobre ele; some até o teclado fechar (#583). */}
         {keyboardVisible ? null : (
-          <EnterTransition variant="fade" animate={footerReturns}>
+          <EnterTransition variant="fade" animate={footerReturns && !reduceMotion}>
             <View
               style={[
                 styles.footer,
