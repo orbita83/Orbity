@@ -209,6 +209,14 @@ describe("TasksScreenContent", () => {
     expect(props.reload).toHaveBeenCalledTimes(1);
   });
 
+  it("#531: durante a nova tentativa, Tentar novamente anuncia busy e o cartão continua", async () => {
+    await renderInSafeArea(
+      <TasksScreenContent {...listProps({ errorKey: "error.load", reloading: true, visibleTasks: [], pendingCount: 0, totalCount: 0 })} />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(TASKS_COPY["error.load"]);
+    expect(screen.getByRole("button", { name: TASKS_COPY["error.retry"] }).props.accessibilityState).toMatchObject({ busy: true });
+  });
+
   it("#487: na falha ao salvar, mostra a mensagem sem Tentar novamente, que só releria a lista", async () => {
     await renderInSafeArea(<TasksScreenContent {...listProps({ errorKey: "error.save" })} />);
     expect(screen.getByRole("alert")).toHaveTextContent(TASKS_COPY["error.save"]);
