@@ -33,7 +33,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const BoasVindas: Story = { name: "0.1 · Boas-vindas" };
-export const TarefasERotinas: Story = { name: "0.2 · Tarefas e rotinas", args: { step: 2 } };
-export const SequenciaEPlaneta: Story = { name: "0.3 · Sequência e planeta", args: { step: 3 } };
-export const FocoECosmos: Story = { name: "0.4 · Foco e Cosmos", args: { step: 4, isLastStep: true } };
+export const Universo: Story = { name: "0.1 · Seu universo de estudos" };
+export const Concluir: Story = { name: "0.2 · Conclua e veja acontecer", args: { step: 2 } };
+export const Foco: Story = { name: "0.3 · Foque no seu tempo", args: { step: 3 } };
+export const Planeta: Story = { name: "0.4 · Revele seu planeta", args: { step: 4, isLastStep: true } };
+export const ComMovimento: Story = { name: "0.1 · Com movimento (órbita animada)", args: { reduceMotion: false } };
