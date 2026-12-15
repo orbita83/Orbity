@@ -106,10 +106,32 @@ describe("useTasksViewModel", () => {
     expect(result.current[0].visibleTasks[0].completed).toBe(false);
     await act(async () => result.current[1].toggleCompleted("a"));
 
+    // #507: tocar no filtro já escolhido não muda nada.
+    await act(async () => result.current[1].selectFilter("all"));
+    expect(ids(result.current[0].visibleTasks)).toEqual(["a", "b", "c"]);
+    expect(result.current[0].visibleTasks[0].completed).toBe(true);
+
     // Trocar de filtro (ou sair da aba) leva as concluídas desta visita para o grupo.
+    await act(async () => result.current[1].selectFilter("pending"));
     await act(async () => result.current[1].selectFilter("all"));
     expect(ids(result.current[0].visibleTasks)).toEqual(["b", "c"]);
     expect(ids(result.current[0].completedTasks).sort()).toEqual(["a", "d"]);
+  });
+
+  it("#507: recolher Concluídas tira da seleção as tarefas que ficaram escondidas", async () => {
+    const { result } = await renderHook(() => useTasksViewModel(PROTOTYPE_TASKS));
+    await act(async () => result.current[1].toggleCompletedGroup());
+    await act(async () => result.current[1].startSelection("d"));
+    await act(async () => result.current[1].toggleSelectAll());
+    expect(result.current[0].selectedIds).toEqual(["a", "b", "c", "d"]);
+
+    await act(async () => result.current[1].toggleCompletedGroup());
+    expect(result.current[0].completedExpanded).toBe(false);
+    expect(result.current[0].selectedIds).toEqual(["a", "b", "c"]);
+    expect(result.current[0].deleteCount).toBe(3);
+    // Abrir de novo não devolve nada à seleção.
+    await act(async () => result.current[1].toggleCompletedGroup());
+    expect(result.current[0].selectedIds).toEqual(["a", "b", "c"]);
   });
 
   it("concluir e desmarcar atualiza a contagem de pendentes", async () => {
@@ -358,6 +380,81 @@ describe("useTasksViewModel", () => {
       });
       await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith(["t1"]));
       expect(result.current[0].deletedTasksNotice).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("#531: durante Tentar novamente, a releitura fica em andamento e o erro continua até o resultado", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+    const list = jest.spyOn(useCases, "listTasks").mockRejectedValueOnce(new DataSourceError());
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+    expect(result.current[0].reloading).toBe(false);
+
+    let fail: () => void = () => undefined;
+    list.mockImplementationOnce(() => new Promise((_, reject) => (fail = () => reject(new DataSourceError()))));
+    let retry: Promise<void> = Promise.resolve();
+    await act(async () => {
+      retry = result.current[1].reload();
+    });
+    expect(result.current[0].reloading).toBe(true);
+    expect(result.current[0].errorKey).toBe("error.load");
+
+    // Falhou de novo: o cartão continua, e o botão volta a aceitar toque.
+    await act(async () => {
+      fail();
+      await retry;
+    });
+    expect(result.current[0].reloading).toBe(false);
+    expect(result.current[0].errorKey).toBe("error.load");
+
+    let finish: (tasks: Awaited<ReturnType<typeof useCases.listTasks>>) => void = () => undefined;
+    list.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    await act(async () => {
+      retry = result.current[1].reload();
+    });
+    expect(result.current[0].errorKey).toBe("error.load");
+    await act(async () => {
+      finish([createTaskFixture({ id: "t1", title: "Estudar" })]);
+      await retry;
+    });
+    expect(result.current[0].reloading).toBe(false);
+    expect(result.current[0].errorKey).toBeNull();
+    expect(result.current[0].totalCount).toBe(1);
+  });
+
+  it("#531: a releitura ao voltar à aba não anuncia a nova tentativa", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    let finish: (tasks: Awaited<ReturnType<typeof useCases.listTasks>>) => void = () => undefined;
+    jest.spyOn(useCases, "listTasks").mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+
+    await act(async () => focusScreen());
+    expect(result.current[0].reloading).toBe(false);
+    await act(async () => finish([]));
+  });
+
+  it("#531: se a exclusão falhar, a releitura devolve as tarefas e o aviso da gravação continua", async () => {
+    jest.useFakeTimers();
+    try {
+      const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+      jest.spyOn(taskRepo, "deleteMany").mockRejectedValue(new DataSourceError("falhou"));
+      const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+      const { result } = await renderHook(() => useTasksViewModel(useCases));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+
+      await act(async () => result.current[1].requestDeleteTask("t1"));
+      await act(async () => result.current[1].confirmDelete());
+      expect(result.current[0].totalCount).toBe(0);
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      await waitFor(() => expect(result.current[0].totalCount).toBe(1));
+      await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
     } finally {
       jest.useRealTimers();
     }

@@ -63,6 +63,8 @@ export type TasksState = {
   /** Categorias salvas no DataSource para exibir nome e ícone atualizados nos cards (issue #213). */
   categories?: readonly Category[];
   loading: boolean;
+  /** Releitura pedida por "Tentar novamente" em andamento: o botão anuncia `busy` e o cartão fica até o resultado (#531). */
+  reloading: boolean;
   errorKey: "error.load" | "error.save" | null;
 };
 
@@ -86,6 +88,7 @@ export type TasksActions = {
   cancelDelete: () => void;
   confirmDelete: () => void;
   undoDelete: () => void;
+  /** "Tentar novamente": relê a lista; o aviso de erro só sai quando a leitura dá certo (#531). */
   reload: () => Promise<void>;
   /** Abre o formulário de Nova tarefa. */
   handleCreateTask: () => void;
@@ -178,6 +181,7 @@ export const useTasksViewModel = (
   const [deletedTasksNotice, setDeletedTasksNotice] = useState<DeletedTasksNotice | null>(null);
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<"error.load" | "error.save" | null>(null);
+  const [reloading, setReloading] = useState(false);
   const [completedExpanded, setCompletedExpanded] = useState(false);
   // Concluídas nesta visita: ficam na lista principal, riscadas, até sair da aba ou trocar de filtro (#406).
   const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
@@ -186,6 +190,8 @@ export const useTasksViewModel = (
   const lastReadVersionRef = useRef<number | undefined>(undefined);
   // Só a leitura mais recente publica a lista: uma antiga não sobrescreve dados mais novos.
   const latestReadRef = useRef(0);
+  // Só a nova tentativa mais recente desliga `reloading`.
+  const latestRetryRef = useRef(0);
   // Muda ao sair da aba ou trocar de filtro: uma conclusão que responde depois não volta para a lista principal.
   const visitRef = useRef(0);
   const pendingTogglesRef = useRef(new Set<string>());
@@ -210,11 +216,12 @@ export const useTasksViewModel = (
     };
   }, [isPrototypeMode, useCases]);
 
-  const reload = useCallback(async () => {
+  // Releitura da lista. O aviso de erro continua até a leitura dar certo: limpar antes deixaria a tela sem aviso
+  // e sem lista durante uma leitura lenta (#531).
+  const loadTasks = useCallback(async () => {
     if (isPrototypeMode) {
       return;
     }
-    setErrorKey(null);
     const request = ++latestReadRef.current;
     const isLatest = () => request === latestReadRef.current;
     lastReadVersionRef.current = useCases.dataVersion?.();
@@ -229,6 +236,7 @@ export const useTasksViewModel = (
         const mapped = loaded.map(toTaskListItem);
         setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
         setCategories(loadedCategories);
+        setErrorKey(null);
       }
     } catch (caught) {
       if (!isLatest()) return;
@@ -242,6 +250,17 @@ export const useTasksViewModel = (
       }
     }
   }, [isPrototypeMode, useCases]);
+
+  // "Tentar novamente" anuncia `busy` até o resultado; as releituras automáticas (foco da aba, gravações) não.
+  const reload = useCallback(async () => {
+    const request = ++latestRetryRef.current;
+    setReloading(true);
+    try {
+      await loadTasks();
+    } finally {
+      if (mountedRef.current && request === latestRetryRef.current) setReloading(false);
+    }
+  }, [loadTasks]);
 
   useEffect(() => {
     if (isPrototypeMode) {
@@ -305,12 +324,23 @@ export const useTasksViewModel = (
     () => (completedExpanded ? [...visibleTasks, ...completedTasks] : visibleTasks),
     [completedExpanded, completedTasks, visibleTasks],
   );
-  const selectFilter = useCallback((next: TaskFilter) => {
-    visitRef.current += 1;
-    setJustCompletedIds([]);
-    setFilter(next);
-  }, []);
-  const toggleCompletedGroup = useCallback(() => setCompletedExpanded((current) => !current), []);
+  const selectFilter = useCallback(
+    (next: TaskFilter) => {
+      // Tocar no filtro já escolhido não encerra a visita: a concluída continua riscada no lugar (#507).
+      if (next === filter) return;
+      visitRef.current += 1;
+      setJustCompletedIds([]);
+      setFilter(next);
+    },
+    [filter],
+  );
+  const toggleCompletedGroup = useCallback(() => {
+    setCompletedExpanded(!completedExpanded);
+    if (!completedExpanded) return;
+    // Ao recolher, as concluídas saem da seleção: nada fica marcado para excluir sem estar à vista (#507).
+    const hidden = new Set(completedTasks.map((task) => task.id));
+    setSelectedIds((current) => current && current.filter((id) => !hidden.has(id)));
+  }, [completedExpanded, completedTasks]);
   const rememberCompletion = useCallback((id: string, completed: boolean) => {
     setJustCompletedIds((current) => {
       const others = current.filter((item) => item !== id);
@@ -496,14 +526,18 @@ export const useTasksViewModel = (
         try {
           await useCases.deleteTasks(ids);
         } catch (caught) {
+          if (!mountedRef.current) return;
+          // A releitura devolve as tarefas que não saíram. O aviso da falha vem depois dela, que limpa o erro
+          // quando dá certo; se a releitura falhar, fica o aviso dela, que oferece a nova tentativa.
+          const saveError = resolveErrorKey(caught, "error.save");
+          await loadTasks();
           if (mountedRef.current) {
-            setErrorKey(resolveErrorKey(caught, "error.save"));
-            void reload();
+            setErrorKey((current) => (current === "error.load" ? current : saveError));
           }
         }
       })();
     },
-    [isPrototypeMode, reload, useCases],
+    [isPrototypeMode, loadTasks, useCases],
   );
 
   const confirmDelete = useCallback(() => {
@@ -562,7 +596,7 @@ export const useTasksViewModel = (
       const version = useCases.dataVersion?.();
       // Sem gravações desde a última leitura, a lista já está em dia (#407).
       if (version === undefined || version !== lastReadVersionRef.current) {
-        void reload();
+        void loadTasks();
       } else {
         // Sem gravação, a lista não é relida; só os lembretes, se a permissão foi ligada nas configurações.
         void useCases.reconcileRemindersIfPermissionGranted?.();
@@ -572,7 +606,7 @@ export const useTasksViewModel = (
         visitRef.current += 1;
         setJustCompletedIds([]);
       };
-    }, [reload, useCases]),
+    }, [loadTasks, useCases]),
   );
 
   // A barra de abas some durante a seleção múltipla, para dar lugar à barra de ações.
@@ -621,6 +655,7 @@ export const useTasksViewModel = (
       deletedTasksNotice,
       categories,
       loading,
+      reloading,
       errorKey,
     },
     {

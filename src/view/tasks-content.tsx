@@ -28,12 +28,14 @@ const FILTERS: readonly FilterChipOption<TaskFilter>[] = [
   { id: "completed", label: TASKS_COPY["filter.completed"] },
 ];
 
-export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice" | "completedTasks" | "completedExpanded"> &
+export type TasksScreenContentProps = Omit<TasksState, "deletedTasksNotice" | "completedTasks" | "completedExpanded" | "reloading"> &
   Omit<TasksActions, "handleCreateTask" | "handleEditTask" | "handleOpenTask" | "undoDelete" | "toggleCompletedGroup"> & {
     deletedTasksNotice?: TasksState["deletedTasksNotice"];
     /** Grupo "Concluídas (N)" no fim de "Todos" (#406). */
     completedTasks?: TasksState["completedTasks"];
     completedExpanded?: boolean;
+    /** "Tentar novamente" em andamento: o botão anuncia `busy` (#531). */
+    reloading?: boolean;
     toggleCompletedGroup?: TasksActions["toggleCompletedGroup"];
     undoDelete?: TasksActions["undoDelete"];
     onCreateTask: () => void;
@@ -87,6 +89,7 @@ export const TasksScreenContent = ({
   deletedTasksNotice,
   categories,
   loading,
+  reloading = false,
   errorKey,
   selectFilter,
   setQuery,
@@ -234,7 +237,12 @@ export const TasksScreenContent = ({
                     </View>
                     {/* O botão só relê a lista: numa falha ao salvar, ele prometeria repetir a gravação (#487). */}
                     {errorKey === "error.load" ? (
-                      <PrimaryButton theme={theme} label={TASKS_COPY["error.retry"]} onPress={() => void reload()} />
+                      <PrimaryButton
+                        theme={theme}
+                        label={TASKS_COPY["error.retry"]}
+                        busy={reloading}
+                        onPress={() => void reload()}
+                      />
                     ) : null}
                   </View>
                 ) : null}
