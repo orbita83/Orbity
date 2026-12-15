@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { FocusWorld } from '@/model/entities/cosmos';
-import { createObservatory, type Observatory } from './observatoryBuilder';
+import { createObservatory, type Observatory, type ObservatoryPalette } from './observatoryBuilder';
 import {
   createCrystalTextures,
   createGardenTextures,
@@ -92,6 +92,15 @@ function createRadialRingGeometry(innerR: number, outerR: number, segments = 80)
   return geo;
 }
 
+/** Latão e índigo do observatório do planeta índigo (ilustração 3D; exceção de 02-tokens.md). */
+const OBSERVATORY_PALETTE: ObservatoryPalette = {
+  brass: '#f5c451',
+  brassGlow: '#f59e0b',
+  body: '#2b3767',
+  glass: '#161d3d',
+  light: '#fde68a',
+};
+
 /** Builds a composite 3D planet rig with archetype-specific 4-stage formation & orbiting moons */
 export function buildPlanetRig(
   world: FocusWorld,
@@ -180,7 +189,7 @@ export function buildPlanetRig(
     axialTiltGroup.add(ringMesh);
 
     // Observatório de latão e índigo no topo, com telescópio que persegue uma estrela (Stage 4)
-    observatory = createObservatory(track, planetRadius, world.axialTilt);
+    observatory = createObservatory(track, planetRadius, world.axialTilt, OBSERVATORY_PALETTE);
     spinGroup.add(observatory.group);
   } else if (world.archetype === 'gas') {
     const tex = createGasGiantTextures(maxAnisotropy);

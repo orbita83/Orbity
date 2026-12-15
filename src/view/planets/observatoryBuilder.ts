@@ -47,6 +47,23 @@ export function starDirection(axialTilt: number, out = new THREE.Vector3()): THR
     .normalize();
 }
 
+/**
+ * Cores do observatório. Vêm de quem monta o planeta (`planetBuilder.ts`), o arquivo em que a
+ * exceção de 02-tokens.md permite valores literais; este módulo só aplica a paleta recebida.
+ */
+export interface ObservatoryPalette {
+  /** Latão do plinto, do aro e da cúpula. */
+  brass: string;
+  /** Brilho quente do latão. */
+  brassGlow: string;
+  /** Tambor, no mesmo índigo do terreno do planeta. */
+  body: string;
+  /** Vidro apagado das janelas. */
+  glass: string;
+  /** Luz das janelas e do sinalizador. */
+  light: string;
+}
+
 export interface Observatory {
   group: THREE.Group;
   /** Chamar depois de o planeta girar no quadro: o telescópio lê a orientação atual do prédio. */
@@ -74,6 +91,7 @@ export function createObservatory(
   track: <T extends { dispose: () => void }>(resource: T) => T,
   planetRadius: number,
   axialTilt: number,
+  palette: ObservatoryPalette,
 ): Observatory {
   const star = starDirection(axialTilt);
   const group = new THREE.Group();
@@ -86,8 +104,8 @@ export function createObservatory(
 
   const brass = track(
     new THREE.MeshStandardMaterial({
-      color: '#f5c451',
-      emissive: '#f59e0b',
+      color: palette.brass,
+      emissive: palette.brassGlow,
       emissiveIntensity: 0.35,
       metalness: 0.85,
       roughness: 0.25,
@@ -95,18 +113,18 @@ export function createObservatory(
   );
   // Mesmo índigo do terreno do planeta, para o prédio parecer parte dele.
   const body = track(
-    new THREE.MeshStandardMaterial({ color: '#2b3767', roughness: 0.6, metalness: 0.25 }),
+    new THREE.MeshStandardMaterial({ color: palette.body, roughness: 0.6, metalness: 0.25 }),
   );
   const windowMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#161d3d',
-      emissive: '#fde68a',
+      color: palette.glass,
+      emissive: palette.light,
       emissiveIntensity: 0,
       roughness: 0.4,
     }),
   );
   const beaconMat = track(
-    new THREE.MeshStandardMaterial({ color: '#fde68a', emissive: '#fde68a', emissiveIntensity: 0 }),
+    new THREE.MeshStandardMaterial({ color: palette.light, emissive: palette.light, emissiveIntensity: 0 }),
   );
 
   // Plinto largo e tambor: o plinto desce abaixo do solo para acompanhar a curvatura do planeta.
@@ -138,8 +156,8 @@ export function createObservatory(
   );
   const domeMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#f5c451',
-      emissive: '#f59e0b',
+      color: palette.brass,
+      emissive: palette.brassGlow,
       emissiveIntensity: 0.3,
       metalness: 0.8,
       roughness: 0.28,
