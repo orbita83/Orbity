@@ -138,6 +138,13 @@ type TaskDraft = { routineId: string; opening: number; text: string; addedTitle:
 /** Última tarefa tirada: o item da tela e, depois da gravação, o que o caso de uso precisa para devolvê-la. */
 type LastRemoval = { routineId: string; item: RoutineTaskItem; index: number; removed?: RemovedRoutineTask };
 
+/** Depois de "Desmarcar todos", o "Desfazer" devolve a tarefa desmarcada, como as outras (R4). */
+const withoutCheck = (removal: LastRemoval): LastRemoval => {
+  if (!removal.removed) return { ...removal, item: { ...removal.item, done: false } };
+  const { checkedOn: _dropped, ...removed } = removal.removed;
+  return { ...removal, item: { ...removal.item, done: false }, removed };
+};
+
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
 
 /**
@@ -170,6 +177,8 @@ export const useRoutineDetailsViewModel = (
   const lastRemoval = useRef<LastRemoval | null>(null);
   // Um "Desfazer" em andamento: toques repetidos não gravam de novo.
   const restoringTask = useRef(false);
+  // Muda a cada "Desmarcar todos": a marcação guardada para o "Desfazer" deixa de valer (R4).
+  const uncheckAllCount = useRef(0);
   const removalCount = useRef(0);
   const currentDraft = draft !== null && draft.routineId === routine?.id ? draft : null;
   const savingTask = useRef(false);
@@ -413,6 +422,7 @@ export const useRoutineDetailsViewModel = (
       const item = routine.tasks[index];
       const emptied = routine.tasks.length === 1;
       const removal: LastRemoval = { routineId: routine.id, item, index };
+      const uncheckAllAtStart = uncheckAllCount.current;
       void act(
         (current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) }),
         (routineKey) =>
@@ -426,7 +436,7 @@ export const useRoutineDetailsViewModel = (
       ).then((ok) => {
         // Numa falha, a releitura devolve a tarefa à lista e o aviso de erro aparece; não há o que desfazer.
         if (!ok || !mounted.current || (!isPrototypeMode && shownRoutine.current !== removal.routineId)) return;
-        lastRemoval.current = removal;
+        lastRemoval.current = uncheckAllCount.current === uncheckAllAtStart ? removal : withoutCheck(removal);
         setRemovedNotice({ routineId: removal.routineId, title: item.title, emptied, nonce: ++removalCount.current });
       });
     },
@@ -456,7 +466,7 @@ export const useRoutineDetailsViewModel = (
     ).then((ok) => {
       restoringTask.current = false;
       // Só some depois de confirmar: numa falha, o aviso continua e o "Desfazer" pode ser tentado de novo.
-      if (!ok || lastRemoval.current !== removal) return;
+      if (!ok || lastRemoval.current?.item.id !== removal.item.id) return;
       lastRemoval.current = null;
       setRemovedNotice((current) => (current?.routineId === removal.routineId ? null : current));
     });
@@ -533,6 +543,8 @@ export const useRoutineDetailsViewModel = (
       (routineKey) => useCases.reopenOccurrence(routineKey, routine.occurrenceDate),
       true,
     );
+    uncheckAllCount.current += 1;
+    if (lastRemoval.current) lastRemoval.current = withoutCheck(lastRemoval.current);
   }, [act, routine, showInactiveNotice, useCases]);
 
   // Recarrega ao ganhar foco: a ocorrência de hoje pode ter mudado pela lista, e a rotina pela edição.

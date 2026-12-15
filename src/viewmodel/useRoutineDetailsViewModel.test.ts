@@ -839,6 +839,22 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     expect(restore).toHaveBeenCalledTimes(2);
   });
 
+  it("depois de Desmarcar todos, o Desfazer devolve a tarefa desmarcada (R4)", async () => {
+    const { useCases, routine, titles, idOf, result } = await setup();
+    await act(async () => result.current[1].completeAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(true));
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+    await act(async () => result.current[1].undoAll());
+    await waitFor(() => expect(result.current[0].doneToday).toBe(false));
+
+    await act(async () => result.current[1].undoRemoveTask());
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
+    const saved = (await useCases.getRoutine(routine.id))!;
+    expect(saved.tasks.filter(({ checkedToday }) => checkedToday)).toEqual([]);
+    expect(result.current[0].completedCount).toBe(0);
+  });
+
   it("no protótipo, tira e devolve só na tela", async () => {
     const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
     const [first] = PROTOTYPE_ROUTINE_DETAILS.tasks;
