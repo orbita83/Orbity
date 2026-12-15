@@ -425,6 +425,31 @@ describe("useTasksViewModel", () => {
     expect(result.current[0].totalCount).toBe(1);
   });
 
+  it("#531: uma gravação que falha durante a releitura continua avisada quando a leitura termina", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);
+    const list = jest.spyOn(useCases, "listTasks").mockRejectedValueOnce(new DataSourceError());
+    const { result } = await renderHook(() => useTasksViewModel(useCases));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+
+    let finish: (tasks: Awaited<ReturnType<typeof useCases.listTasks>>) => void = () => undefined;
+    list.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    let retry: Promise<void> = Promise.resolve();
+    await act(async () => {
+      retry = result.current[1].reload();
+    });
+    jest.spyOn(useCases, "togglePinTasks").mockRejectedValueOnce(new DataSourceError("falhou"));
+    await act(async () => result.current[1].togglePinTask("t1"));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+
+    await act(async () => {
+      finish([createTaskFixture({ id: "t1", title: "Estudar" })]);
+      await retry;
+    });
+    expect(result.current[0].errorKey).toBe("error.save");
+    expect(result.current[0].reloading).toBe(false);
+  });
+
   it("#531: a releitura ao voltar à aba não anuncia a nova tentativa", async () => {
     const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
     const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), clock);

@@ -182,6 +182,9 @@ export const useTasksViewModel = (
   const [loading, setLoading] = useState(!isPrototypeMode);
   const [errorKey, setErrorKey] = useState<"error.load" | "error.save" | null>(null);
   const [reloading, setReloading] = useState(false);
+  // Conta os avisos de erro publicados. Uma leitura que dá certo só limpa o aviso se nenhum outro foi publicado
+  // depois de ela começar: uma gravação que falha durante a leitura continua avisada (#531).
+  const publishedErrorsRef = useRef(0);
   const [completedExpanded, setCompletedExpanded] = useState(false);
   // Concluídas nesta visita: ficam na lista principal, riscadas, até sair da aba ou trocar de filtro (#406).
   const [justCompletedIds, setJustCompletedIds] = useState<readonly string[]>([]);
@@ -224,6 +227,7 @@ export const useTasksViewModel = (
     }
     const request = ++latestReadRef.current;
     const isLatest = () => request === latestReadRef.current;
+    const errorsAtStart = publishedErrorsRef.current;
     lastReadVersionRef.current = useCases.dataVersion?.();
     try {
       const [loaded, loadedCategories] = await Promise.all([
@@ -236,12 +240,13 @@ export const useTasksViewModel = (
         const mapped = loaded.map(toTaskListItem);
         setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
         setCategories(loadedCategories);
-        setErrorKey(null);
+        if (publishedErrorsRef.current === errorsAtStart) setErrorKey(null);
       }
     } catch (caught) {
       if (!isLatest()) return;
       lastReadVersionRef.current = undefined;
       if (mountedRef.current) {
+        publishedErrorsRef.current += 1;
         setErrorKey(resolveErrorKey(caught, "error.load"));
       }
     } finally {
@@ -269,6 +274,7 @@ export const useTasksViewModel = (
     let active = true;
     const request = ++latestReadRef.current;
     const isLatest = () => active && request === latestReadRef.current;
+    const errorsAtStart = publishedErrorsRef.current;
     lastReadVersionRef.current = useCases.dataVersion?.();
     Promise.all([
       useCases.listTasks(),
@@ -281,13 +287,14 @@ export const useTasksViewModel = (
           const mapped = loaded.map(toTaskListItem);
           setItems(pendingIds.length > 0 ? mapped.filter((item) => !pendingIds.includes(item.id)) : mapped);
           setCategories(loadedCategories);
-          setErrorKey(null);
+          if (publishedErrorsRef.current === errorsAtStart) setErrorKey(null);
           setLoading(false);
         }
       },
       (caught: unknown) => {
         if (!isLatest()) return;
         lastReadVersionRef.current = undefined;
+        publishedErrorsRef.current += 1;
         setErrorKey(resolveErrorKey(caught, "error.load"));
         setLoading(false);
       },
@@ -414,6 +421,7 @@ export const useTasksViewModel = (
             // Uma releitura que falhou enquanto esta recuperação esperava fica com o aviso dela, que oferece a
             // nova tentativa: o toque limpou o aviso anterior, então um `error.load` aqui é mais recente.
             const saveError = resolveErrorKey(caught, "error.save");
+            publishedErrorsRef.current += 1;
             setErrorKey((current) => (current === "error.load" ? current : saveError));
           }
         } finally {
@@ -469,6 +477,7 @@ export const useTasksViewModel = (
         }
       } catch (caught) {
         if (mountedRef.current) {
+          publishedErrorsRef.current += 1;
           setErrorKey(resolveErrorKey(caught, "error.save"));
         }
       }
@@ -491,6 +500,7 @@ export const useTasksViewModel = (
           }
         } catch (caught) {
           if (mountedRef.current) {
+            publishedErrorsRef.current += 1;
             setErrorKey(resolveErrorKey(caught, "error.save"));
           }
         }
@@ -532,6 +542,7 @@ export const useTasksViewModel = (
           const saveError = resolveErrorKey(caught, "error.save");
           await loadTasks();
           if (mountedRef.current) {
+            publishedErrorsRef.current += 1;
             setErrorKey((current) => (current === "error.load" ? current : saveError));
           }
         }
