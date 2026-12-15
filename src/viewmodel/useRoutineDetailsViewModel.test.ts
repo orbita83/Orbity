@@ -748,7 +748,7 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
 
     await act(async () => result.current[1].undoRemoveTask());
-    expect(result.current[0].removedTaskNotice).toBeNull();
+    await waitFor(() => expect(result.current[0].removedTaskNotice).toBeNull());
     await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
     expect(result.current[0].completedCount).toBe(1);
     const saved = (await useCases.getRoutine(routine.id))!;
@@ -816,6 +816,27 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     await act(async () => focusScreen());
     await act(async () => release());
     await waitFor(() => expect(titles()).toEqual(["Revisar", "Anotar"]));
+  });
+
+  it("se o Desfazer falhar, o aviso continua e uma nova tentativa devolve a tarefa; toques repetidos gravam uma vez", async () => {
+    const { useCases, titles, idOf, result } = await setup();
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    await waitFor(() => expect(result.current[0].removedTaskNotice).not.toBeNull());
+    const restore = jest.spyOn(useCases, "restoreRoutineTask").mockRejectedValueOnce(new DataSourceError());
+
+    await act(async () => {
+      result.current[1].undoRemoveTask();
+      result.current[1].undoRemoveTask();
+    });
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(titles()).toEqual(["Revisar", "Anotar"]);
+    expect(result.current[0].removedTaskNotice?.title).toBe("Resolver");
+
+    await act(async () => result.current[1].undoRemoveTask());
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Resolver", "Anotar"]));
+    expect(result.current[0].removedTaskNotice).toBeNull();
+    expect(restore).toHaveBeenCalledTimes(2);
   });
 
   it("no protótipo, tira e devolve só na tela", async () => {

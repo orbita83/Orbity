@@ -168,6 +168,8 @@ export const useRoutineDetailsViewModel = (
   const [draft, setDraft] = useState<TaskDraft | null>(null);
   const [removedNotice, setRemovedNotice] = useState<(RemovedRoutineTaskNotice & { routineId: string }) | null>(null);
   const lastRemoval = useRef<LastRemoval | null>(null);
+  // Um "Desfazer" em andamento: toques repetidos não gravam de novo.
+  const restoringTask = useRef(false);
   const removalCount = useRef(0);
   const currentDraft = draft !== null && draft.routineId === routine?.id ? draft : null;
   const savingTask = useRef(false);
@@ -433,9 +435,8 @@ export const useRoutineDetailsViewModel = (
 
   const undoRemoveTask = useCallback(() => {
     const removal = lastRemoval.current;
-    if (!removal || removal.routineId !== routine?.id) return;
-    lastRemoval.current = null;
-    setRemovedNotice(null);
+    if (!removal || removal.routineId !== routine?.id || restoringTask.current) return;
+    restoringTask.current = true;
     const restored = removal.removed;
     void act(
       (current) =>
@@ -452,7 +453,13 @@ export const useRoutineDetailsViewModel = (
       (routineKey) => (restored ? useCases.restoreRoutineTask(restored) : useCases.getRoutine(routineKey).then(requireDetails)),
       false,
       true,
-    );
+    ).then((ok) => {
+      restoringTask.current = false;
+      // Só some depois de confirmar: numa falha, o aviso continua e o "Desfazer" pode ser tentado de novo.
+      if (!ok || lastRemoval.current !== removal) return;
+      lastRemoval.current = null;
+      setRemovedNotice((current) => (current?.routineId === removal.routineId ? null : current));
+    });
   }, [act, routine, useCases]);
 
   const openTaskDraft = useCallback(() => {
