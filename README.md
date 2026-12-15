@@ -64,7 +64,7 @@ Sequência com a semana, atalhos de **Poeira estelar** e **Conquistas**, anel de
 Busca, filtros *Todos / Pendentes / Concluídas*, criação com data, hora, categoria e **lembrete no horário**, **seleção múltipla** para fixar ou excluir em lote e confirmação antes de ações destrutivas.
 
 #### 🔁 Rotinas
-Rotinas com ícone, dias da semana e tarefas próprias, com busca. Detalhe com progresso do dia, conclusão item a item e **Desfazer** após excluir.
+Rotinas com ícone, dias da semana e tarefas próprias, com busca. Detalhe com progresso do dia, conclusão item a item, **remoção de uma tarefa** pelo ✕ dela e **Desfazer** após excluir ou remover.
 
 </td>
 <td width="50%" valign="top">
@@ -85,7 +85,10 @@ Fica em Configurações (engrenagem do Início): cabeçalho do estudante com nom
 Seis categorias iniciais e as que você criar, com nome e ícone próprios, para organizar tarefas e rotinas.
 
 #### 🚀 Onboarding
-Apresentação de 4 passos no primeiro uso, com **Pular** em qualquer momento. Para rever, abra **Configurações → Como funciona?**.
+Apresentação de 4 passos no primeiro uso, com **demonstrações animadas e interativas** e **Pular** em qualquer momento. Para rever, abra **Configurações → Como funciona?**.
+
+#### 🧩 Widgets (Android)
+Cinco widgets para a tela inicial do aparelho: **Completo** (4×4), **Tarefas**, **Foco**, **Cosmos** e **Conquistas**. Pelo widget você conclui ou reabre a próxima tarefa e pausa ou retoma o foco, sem abrir o app ([ADR-0007](./docs/05-architecture/decisions/ADR-0007.md)).
 
 </td>
 </tr>
@@ -105,6 +108,7 @@ Apresentação de 4 passos no primeiro uso, com **Pular** em qualquer momento. P
 | Configurações (perfil, atalhos e privacidade) | ✅ | ✅ | ✅ |
 | Onboarding (apresentação inicial) | ✅ | ✅ | ✅ |
 | Lembretes de tarefa (notificação e alarme exato) | ✅ | ✅ | ✅ |
+| Widgets da tela inicial (Android) | ✅ | ✅ | ✅ |
 
 <sub>✅ implementado</sub>
 
@@ -125,6 +129,7 @@ Apresentação de 4 passos no primeiro uso, com **Pular** em qualquer momento. P
 | **Linguagem** | TypeScript (`"strict": true`) | `~6.0.3` |
 | **Animações e gestos** | Reanimated · Gesture Handler · SVG | `4.7.1` · `~3.3.0` · `15.16.0` |
 | **Gráficos e planetas 3D** | Skia · three.js · WebView | `2.14.0` · `0.187.0` · `14.0.1` |
+| **Widgets (Android)** | `react-native-android-widget` (config plugin em `app.json`) | `0.26.0` |
 | **Lembretes e som** | `expo-notifications` · `expo-audio` · módulo nativo `exact-alarm` (alarme exato no Android) | `~58.1.11` · `~58.0.12` · `modules/exact-alarm` |
 | **Persistência local** | `expo-sqlite` (Android) · `node:sqlite` (testes, embutido no Node.js) | `58.0.18` · Node.js 24 |
 | **Catálogo de componentes** | Storybook (`react-native-web-vite`) · Vite | `10.6.2` · `6.4.6` |
@@ -239,6 +244,7 @@ src/
 - **Erros tipados:** a Infra converte falhas técnicas em subclasses de `DomainError`; só a ViewModel usa `try/catch` e decide com `instanceof`. A View apenas lê `error` e `loading`.
 - **Persistência isolada:** só `src/infra/database/expoSqlExecutor.ts` importa o `expo-sqlite` ([ADR-0001](./docs/05-architecture/decisions/ADR-0001.md)). Os testes usam um executor sobre o `node:sqlite`, embutido no Node.js.
 - **Testabilidade em três níveis:** as ViewModels recebem um `I*UseCases` opcional, o que permite substituir dependências no Use Case, no container ou na ViewModel.
+- **Widgets isolados:** só `src/view/widgets/` importa `react-native-android-widget`; a ViewModel do widget usa o `container` e os mesmos casos de uso do app ([ADR-0007](./docs/05-architecture/decisions/ADR-0007.md)).
 - **Alias:** `@/*` aponta para `src/*` e `@/assets/*` para `assets/*`.
 
 </details>
@@ -298,6 +304,8 @@ node scripts/verify-local-hooks.mjs  # Ao alterar .husky/, scripts/ ou commitlin
 
 > [!TIP]
 > Em máquinas lentas, testes de tela podem estourar o tempo limite na suíte completa. Rode o arquivo isolado (`npx jest caminho/do/arquivo.test.tsx`) ou use `npx jest --maxWorkers=2` antes de concluir que há defeito.
+
+Além dos testes por camada, `tests/integration/` traz testes de persistência e das telas montadas com o container real do app.
 
 O guia completo, com organização por camada, *test doubles* e *fixtures*, está em [`docs/06-quality/guia-testes.md`](./docs/06-quality/guia-testes.md).
 
