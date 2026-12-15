@@ -7,11 +7,12 @@ import { loadOrbityWidgetState, type OrbityWidgetState } from "@/viewmodel/orbit
 import { ORBITY_WIDGET_NAMES, renderOrbityWidget, type OrbityWidgetName } from "./orbity-widgets";
 
 /**
- * Redesenha com um estado já lido os widgets que estiverem na tela inicial, menos `except` (o que a tarefa
- * headless já redesenhou). Widgets ausentes são ignorados pela biblioteca.
+ * Redesenha com um estado já lido todas as instâncias dos widgets que estiverem na tela inicial. Inclui as do
+ * widget tocado: duas instâncias do mesmo widget mostram os mesmos dados, e a biblioteca só filtra por nome.
+ * Widgets ausentes são ignorados pela biblioteca.
  */
-export async function updateOrbityWidgets(state: OrbityWidgetState, except?: string): Promise<void> {
-  const names: readonly OrbityWidgetName[] = ORBITY_WIDGET_NAMES.filter((widgetName) => widgetName !== except);
+export async function updateOrbityWidgets(state: OrbityWidgetState): Promise<void> {
+  const names: readonly OrbityWidgetName[] = ORBITY_WIDGET_NAMES;
   await Promise.all(
     names.map((widgetName) => requestWidgetUpdate({ widgetName, renderWidget: (info) => renderOrbityWidget(widgetName, state, info, PixelRatio.getFontScale()) })),
   );

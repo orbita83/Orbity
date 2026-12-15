@@ -18,7 +18,7 @@ export async function widgetTaskHandler({ widgetInfo, widgetAction, clickAction,
   const result = acted && clickAction ? await runOrbityWidgetAction(clickAction, clickActionData ?? {}) : undefined;
   const state = await loadOrbityWidgetState(result);
   renderWidget(renderOrbityWidget(widgetInfo.widgetName, state, widgetInfo, PixelRatio.getFontScale()));
-  // O widget tocado já está em dia: uma falha ao redesenhar os outros não desfaz a ação, e o próximo
-  // ciclo do sistema (ou a volta ao app) os atualiza.
-  if (acted) await updateOrbityWidgets(state, widgetInfo.widgetName).catch(() => undefined);
+  // O widget tocado já está em dia: uma falha ao redesenhar os outros (e as outras instâncias dele) não desfaz
+  // a ação, e o próximo ciclo do sistema (ou a volta ao app) os atualiza.
+  if (acted) await updateOrbityWidgets(state).catch(() => undefined);
 }

@@ -35,7 +35,7 @@ describe("widgetTaskHandler", () => {
     jest.clearAllMocks();
   });
 
-  it("#282: depois de uma ação, redesenha o widget tocado e os outros com o mesmo estado", async () => {
+  it("#282: depois de uma ação, redesenha o widget tocado, as outras instâncias dele e os outros widgets com o mesmo estado", async () => {
     const renderWidget = jest.fn();
     await widgetTaskHandler(
       propsFor({ widgetAction: "WIDGET_CLICK", clickAction: "TOGGLE_TASK", clickActionData: { id: "t1" }, renderWidget }),
@@ -47,7 +47,8 @@ describe("widgetTaskHandler", () => {
     // O desenho usa o tamanho que o launcher informa.
     expect(renderWidget).toHaveBeenCalledWith({ name: "OrbityTasks", state: mockState, height: 140 });
     const updated = mockRequestWidgetUpdate.mock.calls.map(([options]) => options.widgetName);
-    expect(updated).toEqual(["OrbityFull", "OrbityFocus", "OrbityCosmos", "OrbityAchievements"]);
+    // Inclui o nome do widget tocado: outra instância dele também precisa do estado novo.
+    expect(updated).toEqual(["OrbityFull", "OrbityTasks", "OrbityFocus", "OrbityCosmos", "OrbityAchievements"]);
     expect(mockRequestWidgetUpdate.mock.calls[0][0].renderWidget()).toEqual({ name: "OrbityFull", state: mockState });
   });
 
