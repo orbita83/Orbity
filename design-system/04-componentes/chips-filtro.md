@@ -26,7 +26,7 @@ Referências locais: [05-padroes.md](../05-padroes.md) (Seção 4: Gestão de Ta
 2. **Item do chip (`FilterChipItem`):**
    - **Dimensões e alvo:** altura mínima `target.min-size` (48 dp) e largura mínima de 48 dp, assegurando a área de contato recomendada pelo Material 3 e critérios WCAG 2.5.5 / 2.5.8 sem depender de truncamento.
    - **Bordas e geometria:** cantos arredondados definidos por `radius.md` (12 dp), contorno com espessura `focus.ring-width` (2 dp) em `color.action`.
-   - **Preenchimento interno:** padding horizontal `space.md` (16 dp) e vertical `space.sm` (8 dp).
+   - **Preenchimento interno:** padding horizontal e vertical `space.sm` (8 dp).
 3. **Rótulo textual:** tipografia baseada em `font.label` (14 px, altura de linha 20 px), com `allowFontScaling={true}` habilitado. No estado selecionado, adota peso em negrito (`700`) e no estado não selecionado, peso médio (`500`), oferecendo indicador perceptível independente da percepção de cores (WCAG 1.4.1).
 4. **Anel externo de foco:** anel sólido em `color.focus`, espessura `focus.ring-width` (2 dp) e afastamento `focus.ring-offset` (2 dp) para navegação acessível por teclado (Tab).
 
@@ -49,7 +49,7 @@ Referências locais: [05-padroes.md](../05-padroes.md) (Seção 4: Gestão de Ta
   - Tema claro: atinge contrastes documentados de 17,17:1 (não selecionado) e 6,29:1 (selecionado).
 - **Independência de cor (WCAG 1.4.1):** O chip selecionado combina mudança de cor de fundo com alteração no peso da fonte (negrito `700` vs médio `500`) e anúncio semântico de seleção.
 - **Leitor de tela:** O grupo declara `accessibilityRole="radiogroup"` com rótulo "Filtros de tarefas". Cada chip declara `accessibilityRole="radio"`, `accessibilityLabel="Filtrar por [Rótulo]"` e estado dinâmico `accessibilityState={{ checked: selected }}`.
-- **Texto ampliado:** Utiliza `allowFontScaling={true}`, sem truncamento fixo e com `flexWrap: "wrap"` no contêiner para suportar escalas de fonte até 200%.
+- **Texto ampliado:** Utiliza `allowFontScaling={true}`, sem truncamento fixo, mantendo as colunas de largura igual e permitindo a quebra de linha do rótulo dentro da própria coluna para suportar escalas de fonte até 200%.
 - **Listas vazias:** Quando um filtro selecionado não retorna tarefas (ex.: "Concluídas" sem itens finalizados), a interface apresenta mensagem acolhedora, sem mensagens punitivas. Desde a 1.3, é o estado vazio com planeta do padrão F5/F6 ("Nenhuma tarefa concluída ainda", "Nenhuma tarefa pendente").
 
 ## Código

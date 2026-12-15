@@ -491,4 +491,79 @@ describe("RoutineUseCases com categorias persistidas (issue #212)", () => {
       "c-1",
     ]);
   });
+
+  it("#498: getRoutine preenche week com os dias concluídos da semana atual e ignora semanas anteriores", async () => {
+    const { useCases, setDay } = setup("2026-11-13"); // sexta da semana anterior
+    const routine = await createMath(useCases);
+    await useCases.completeOccurrence(routine.id);
+
+    setDay(MONDAY); // 2026-11-16
+    await useCases.completeOccurrence(routine.id);
+
+    setDay("2026-11-18"); // quarta da mesma semana
+    const details = await useCases.getRoutine(routine.id);
+
+    expect(details?.week).toHaveLength(7);
+    expect(details?.week.map((day) => day.date.toString())).toEqual([
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+    ]);
+    expect(details?.week.map((day) => day.completed)).toEqual([true, false, false, false, false, false, false]);
+    expect(details?.week[2].isToday).toBe(true);
+  });
+
+  it("#497: setPinned fixa e desafixa uma rotina existente e rejeita rotina inexistente ou excluída", async () => {
+    const { useCases } = setup();
+    const created = await createMath(useCases);
+    expect(created.pinned).toBe(false);
+
+    const pinned = await useCases.setPinned(created.id, true);
+    expect(pinned.pinned).toBe(true);
+    expect((await useCases.listRoutines())[0].routine.pinned).toBe(true);
+
+    const unpinned = await useCases.setPinned(created.id, false);
+    expect(unpinned.pinned).toBe(false);
+    expect((await useCases.listRoutines())[0].routine.pinned).toBe(false);
+
+    await expect(useCases.setPinned("inexistente", true)).rejects.toBeInstanceOf(ValidationError);
+
+    await useCases.deleteRoutine(created.id);
+    await expect(useCases.setPinned(created.id, true)).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it("#496: duplicateRoutine copia nome com sufixo, descrição, ícone, dias e tarefas sem levar marcações nem conclusão de hoje", async () => {
+    const { useCases } = setup();
+    const original = await useCases.createRoutine({
+      title: "Matemática",
+      description: "Bloco da manhã",
+      icon: "mathematics",
+      days: [1, 3, 5],
+      tasks: ["Revisar", "Resolver", "Anotar"],
+    });
+    await useCases.completeOccurrence(original.id);
+
+    const copy = await useCases.duplicateRoutine(original.id);
+    expect(copy.id).not.toBe(original.id);
+    expect(copy).toMatchObject({
+      title: "Matemática (cópia)",
+      description: "Bloco da manhã",
+      icon: "mathematics",
+      days: [1, 3, 5],
+    });
+
+    const copyDetails = await useCases.getRoutine(copy.id);
+    expect(copyDetails?.doneToday).toBe(false);
+    expect(copyDetails?.tasks.map((item) => ({ title: item.task.title, checkedToday: item.checkedToday }))).toEqual([
+      { title: "Revisar", checkedToday: false },
+      { title: "Resolver", checkedToday: false },
+      { title: "Anotar", checkedToday: false },
+    ]);
+
+    await expect(useCases.duplicateRoutine("inexistente")).rejects.toThrow(new ValidationError("Rotina não encontrada."));
+  });
 });

@@ -7,8 +7,10 @@ import {
   type RoutineOverview,
   type UpdateRoutineInput,
   DEFAULT_ROUTINE_ICON,
+  buildRoutineWeek,
   isRoutineActiveOn,
   nextActiveDay,
+  weekdayOf,
 } from "@/model/entities/routine";
 import { createDefaultCategories, isDefaultCategoryId, type Category } from "@/model/entities/category";
 import { createStreakStar } from "@/model/entities/star";
@@ -134,6 +136,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       description: normalized.description,
       icon: normalized.icon,
       days: Object.freeze([...normalized.days]),
+      pinned: false,
       createdAt: now,
       updatedAt: now,
     });
@@ -141,6 +144,18 @@ export class RoutineUseCases implements IRoutineUseCases {
     const tasks = normalized.tasks.map((title, position) => this.newRoutineTask(routine.id, title, position, now));
     await this.routineDataSource.create(routine, tasks);
     return routine;
+  }
+
+  async duplicateRoutine(id: string): Promise<Routine> {
+    const current = await this.requireRoutine(id);
+    const tasks = await this.taskDataSource.listByRoutine(current.id);
+    return this.createRoutine({
+      title: `${current.title} (cópia)`,
+      description: current.description,
+      icon: current.icon,
+      days: current.days,
+      tasks: tasks.map((task) => task.title),
+    });
   }
 
   async updateRoutine(input: UpdateRoutineInput): Promise<RoutineDetails> {
@@ -181,6 +196,13 @@ export class RoutineUseCases implements IRoutineUseCases {
     });
     await this.routineDataSource.update(routine, { created, updated, deletedIds });
     return this.loadDetails(routine, this.clock.todayLocal());
+  }
+
+  async setPinned(id: string, pinned: boolean): Promise<Routine> {
+    const current = await this.requireRoutine(id);
+    const now = this.clock.now();
+    await this.routineDataSource.setPinned(current.id, pinned, now);
+    return Object.freeze({ ...current, pinned, updatedAt: now });
   }
 
   async deleteRoutine(id: string): Promise<void> {
@@ -300,10 +322,13 @@ export class RoutineUseCases implements IRoutineUseCases {
   }
 
   private async loadDetails(routine: Routine, today: LocalDate): Promise<RoutineDetails> {
-    const [tasks, checks, completed] = await Promise.all([
+    const monday = today.addDays(-((weekdayOf(today) + 6) % 7));
+    const sunday = monday.addDays(6);
+    const [tasks, checks, completed, completedWeekDates] = await Promise.all([
       this.taskDataSource.listByRoutine(routine.id),
       this.routineDataSource.listTaskChecks(routine.id, today),
       this.routineDataSource.listCompletedOn(today),
+      this.routineDataSource.listCompletedDates(routine.id, monday, sunday),
     ]);
     const checked = new Set(checks);
     const completedTaskCount = tasks.filter((task) => checked.has(task.id)).length;
@@ -315,6 +340,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       doneToday: completed.includes(routine.id),
       nextActiveDay: nextActiveDay(routine, today),
       tasks: tasks.map((task) => ({ task, checkedToday: checked.has(task.id) })),
+      week: buildRoutineWeek(routine, completedWeekDates, today),
     };
   }
 }

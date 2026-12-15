@@ -38,10 +38,13 @@ import { useHoldFill } from "./useHoldFill";
 
 const theme = themes.cosmic;
 
-export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice"> &
-  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice">> &
-  Omit<RoutinesActions, "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice"> &
-  Partial<Pick<RoutinesActions, "dismissInactiveNotice">> & {
+export type RoutinesScreenContentProps = Omit<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice" | "duplicatedNotice" | "reloading"> &
+  Partial<Pick<RoutinesState, "inactiveNotice" | "deletedRoutinesNotice" | "duplicatedNotice" | "reloading">> &
+  Omit<
+    RoutinesActions,
+    "handleCreateRoutine" | "handleOpenRoutine" | "handleEditRoutine" | "dismissInactiveNotice" | "dismissDuplicatedNotice" | "duplicateRoutine"
+  > &
+  Partial<Pick<RoutinesActions, "dismissInactiveNotice" | "dismissDuplicatedNotice" | "duplicateRoutine">> & {
     onCreateRoutine: () => void;
     onOpenRoutine: (id: string) => void;
     /** "•••" → Editar. */
@@ -107,7 +110,7 @@ const anchorOf = (event?: GestureResponderEvent): OptionsMenuAnchor | null => {
 
 /**
  * Card da rotina (protótipo 3 e 3.5): abrir pelo card e concluir o dia pelo círculo, em toques separados;
- * o toque longo seleciona e o "•••" abre Editar e Excluir. Fora dos dias da rotina, o círculo fica
+ * o toque longo seleciona e o "•••" abre Editar, Fixar e Excluir. Fora dos dias da rotina, o círculo fica
  * desabilitado e o motivo aparece em texto (rotinas.md, R6).
  */
 const RoutineCard = ({
@@ -133,7 +136,17 @@ const RoutineCard = ({
     inactive || (routine.doneToday && routine.nextActiveDay !== undefined)
       ? formatRoutineReturn(routine.nextActiveDay)
       : null;
-  const openDetail = returnText ? `${detail}, ${returnText}` : detail;
+  const openDetail = [routine.pinned ? ROUTINES_COPY["card.pinned"] : null, detail, returnText].filter(Boolean).join(", ");
+  const pinBadge = routine.pinned ? (
+    <View
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.pin}
+    >
+      <MaterialSymbol name="push_pin" filled color={theme.color["on-surface-variant"]} size={theme.space.md} />
+    </View>
+  ) : null;
   const body = (
     <>
       <IconTile icon={getRoutineIconSymbol(routine.icon, categories)} hue={getRoutineIconHue(routine.icon, categories)} />
@@ -156,10 +169,11 @@ const RoutineCard = ({
   );
 
   if (selectionMode) {
+    const selectionLabel = formatRoutinesCopy("selection.item", { name: routine.title });
     return (
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityLabel={formatRoutinesCopy("selection.item", { name: routine.title })}
+        accessibilityLabel={routine.pinned ? `${selectionLabel}, ${ROUTINES_COPY["card.pinned"]}` : selectionLabel}
         accessibilityState={{ checked: selected }}
         aria-checked={selected}
         onPress={onToggleSelected}
@@ -168,6 +182,7 @@ const RoutineCard = ({
         <SelectedCardSurface selected={selected} />
         <SelectionMark selected={selected} popKey={selectionKey} />
         <View style={styles.cardMain}>{body}</View>
+        {pinBadge}
       </Pressable>
     );
   }
@@ -197,6 +212,7 @@ const RoutineCard = ({
       >
         {body}
       </Pressable>
+      {pinBadge}
       <CheckCircle
         checked={routine.doneToday}
         onToggle={onToggle}
@@ -231,17 +247,23 @@ export const RoutinesScreenContent = ({
   lastDeleted,
   deletedRoutinesNotice,
   inactiveNotice = null,
+  duplicatedNotice = null,
   categories,
   loading,
+  reloading = false,
   errorKey,
   setQuery,
   selectFilter,
   toggleCompletedGroup,
   reload,
   toggleDoneToday,
+  togglePinned,
+  togglePinSelected,
+  duplicateRoutine,
   undoDelete,
   selectionMode,
   selectedIds,
+  allSelectedPinned,
   pendingDelete,
   startSelection,
   toggleSelected,
@@ -270,10 +292,11 @@ export const RoutinesScreenContent = ({
   const noticeBottom = theme.space.md + (selectionMode ? 0 : fabHeight + theme.space.sm);
   const deletedNotice = deletedRoutinesNotice ?? (lastDeleted ? { count: 1, title: lastDeleted.title } : null);
   // O planeta é só para a lista vazia. Numa falha de leitura não se sabe se há rotinas: ele não aparece (#468).
+  // Numa falha ao salvar, a lista foi lida, e a busca sem resultado continua avisando (#521).
   const shownCount = visibleRoutines.length + otherDaysRoutines.length + completedRoutines.length;
   const rows: ListRow[] = [
     ...visibleRoutines.map(toRow),
-    ...(shownCount === 0 && !loading && !errorKey ? [{ kind: "empty", key: "empty" } as const] : []),
+    ...(shownCount === 0 && !loading && errorKey !== "error.load" ? [{ kind: "empty", key: "empty" } as const] : []),
     ...(otherDaysRoutines.length > 0 ? [{ kind: "otherDays", key: "other-days" } as const, ...otherDaysRoutines.map(toRow)] : []),
     ...(completedRoutines.length > 0 ? [{ kind: "completedGroup", key: "completed-group" } as const] : []),
     ...(completedExpanded ? completedRoutines.map(toRow) : []),
@@ -336,7 +359,7 @@ export const RoutinesScreenContent = ({
         renderItem={renderRow}
         ItemSeparatorComponent={ListSeparator}
         // Alternar o grupo ou a seleção redesenha as linhas já montadas.
-        extraData={`${selectionKey}|${completedExpanded}|${filter}`}
+        extraData={`${selectionKey}|${completedExpanded}|${filter}|${allSelectedPinned}`}
         initialNumToRender={8}
         windowSize={7}
         // Com o teclado da busca aberto, o primeiro toque já abre ou conclui a rotina (#468).
@@ -385,7 +408,12 @@ export const RoutinesScreenContent = ({
                     </View>
                     {/* O botão só relê a lista: numa falha ao salvar, ele prometeria repetir a gravação. */}
                     {errorKey === "error.load" ? (
-                      <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+                      <PrimaryButton
+                        theme={theme}
+                        label={ROUTINES_COPY["error.retry"]}
+                        busy={reloading}
+                        onPress={() => void reload()}
+                      />
                     ) : null}
                   </View>
                 ) : null}
@@ -412,6 +440,21 @@ export const RoutinesScreenContent = ({
           accessibilityLabel={ROUTINES_COPY["selection.actions"]}
           actions={[
             {
+              id: "pin",
+              label: allSelectedPinned ? ROUTINES_COPY["menu.unpin"] : ROUTINES_COPY["menu.pin"],
+              accessibilityLabel: allSelectedPinned
+                ? selectedCount === 1
+                  ? ROUTINES_COPY["selection.unpin.one"]
+                  : formatRoutinesCopy("selection.unpin.other", { n: selectedCount })
+                : selectedCount === 1
+                  ? ROUTINES_COPY["selection.pin.one"]
+                  : formatRoutinesCopy("selection.pin.other", { n: selectedCount }),
+              icon: "push_pin",
+              variant: "tonal",
+              onPress: togglePinSelected,
+              disabled: selectedCount === 0,
+            },
+            {
               id: "delete",
               label: ROUTINES_COPY["selection.deleteLabel"],
               accessibilityLabel:
@@ -435,6 +478,18 @@ export const RoutinesScreenContent = ({
           menuRoutine
             ? [
                 { id: "edit", label: ROUTINES_COPY["menu.edit"], icon: "edit", onPress: () => onEditRoutine?.(menuRoutine.id) },
+                {
+                  id: "duplicate",
+                  label: ROUTINES_COPY["menu.duplicate"],
+                  icon: "content_copy",
+                  onPress: () => duplicateRoutine?.(menuRoutine.id),
+                },
+                {
+                  id: "pin",
+                  label: menuRoutine.pinned ? ROUTINES_COPY["menu.unpin"] : ROUTINES_COPY["menu.pin"],
+                  icon: "push_pin",
+                  onPress: () => togglePinned(menuRoutine.id),
+                },
                 {
                   id: "delete",
                   label: ROUTINES_COPY["menu.delete"],
@@ -509,6 +564,22 @@ export const RoutinesScreenContent = ({
             message={formatInactiveRoutineNotice(inactiveNotice.days, inactiveNotice.nextActiveDay)}
           />
         </View>
+      ) : duplicatedNotice ? (
+        <View
+          style={[
+            styles.snackbar,
+            {
+              bottom: noticeBottom,
+              left: theme.space.md + insets.left,
+              right: theme.space.md + insets.right,
+            },
+          ]}
+        >
+          <Snackbar
+            icon="content_copy"
+            message={formatRoutinesCopy("duplicated.notice", { name: duplicatedNotice })}
+          />
+        </View>
       ) : null}
     </View>
   );
@@ -545,6 +616,7 @@ const styles = StyleSheet.create({
   cardSelected: { borderColor: theme.color.action, borderWidth: theme.focus.ringWidth },
   cardHolding: { borderColor: theme.color.action },
   holdFill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  pin: { justifyContent: "center", minHeight: theme.target.minSize },
   optionsButton: {
     alignItems: "center",
     justifyContent: "center",

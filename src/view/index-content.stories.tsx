@@ -144,6 +144,24 @@ export const EstrelaDoDia: Story = {
     starCelebration: 1,
   },
 };
+const withActiveFocus = (cycleCompleted: boolean): HomeSummary => {
+  const base = summaryWith(4, 1, 5);
+  return {
+    ...base,
+    focus: {
+      ...base.focus,
+      activeSession: { id: "f1", targetTitle: "Revisar SOLID", phase: "focus", status: "running", cycleCompleted },
+    },
+  };
+};
+export const FocoAtivo: Story = {
+  name: "Foco · sessão ativa",
+  args: { summary: withActiveFocus(false), todayItems },
+};
+export const FocoCicloConcluido: Story = {
+  name: "Foco · ciclo concluído",
+  args: { summary: withActiveFocus(true), todayItems },
+};
 export const MovimentoReduzido: Story = {
   name: "Movimento reduzido",
   args: { summary: summaryWith(4, 1, 5), todayItems, reduceMotion: true },

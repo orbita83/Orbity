@@ -31,11 +31,15 @@ const listProps = (overrides: Partial<RoutinesScreenContentProps> = {}): Routine
   selectFilter: jest.fn(),
   toggleCompletedGroup: jest.fn(),
   toggleDoneToday: jest.fn(),
+  togglePinned: jest.fn(),
+  togglePinSelected: jest.fn(),
+  duplicateRoutine: jest.fn(),
   deleteRoutine: jest.fn(),
   undoDelete: jest.fn(),
   dismissDeleted: jest.fn(),
   selectionMode: false,
   selectedIds: [],
+  allSelectedPinned: false,
   pendingDelete: null,
   startSelection: jest.fn(),
   toggleSelected: jest.fn(),
@@ -78,9 +82,9 @@ describe("RoutinesScreenContent", () => {
   it("#492: mostra andamento hoje com tarefas (singular e plural) e mantém texto original fora do dia ou sem tarefas", async () => {
     const props = listProps({
       visibleRoutines: [
-        { id: "plural", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, completedTaskCount: 1, activeToday: true, doneToday: false },
-        { id: "singular", title: "Leitura", icon: "reading", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 1, completedTaskCount: 0, activeToday: true, doneToday: false },
-        { id: "vazia", title: "Alongamento", icon: "general", days: [1, 3, 5], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false },
+        { id: "plural", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, completedTaskCount: 1, activeToday: true, doneToday: false, pinned: false },
+        { id: "singular", title: "Leitura", icon: "reading", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 1, completedTaskCount: 0, activeToday: true, doneToday: false, pinned: false },
+        { id: "vazia", title: "Alongamento", icon: "general", days: [1, 3, 5], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false, pinned: false },
         PROTOTYPE_INACTIVE_ROUTINE,
       ],
     });
@@ -121,6 +125,7 @@ describe("RoutinesScreenContent", () => {
   it.each([
     ["rotina excluída", { lastDeleted: PROTOTYPE_ROUTINES[0] }, "Rotina Matemática excluída."],
     ["rotina fora do dia", { inactiveNotice: { days: [], nonce: 1 } }, ROUTINES_COPY["inactive.notice.fallback"]],
+    ["rotina duplicada", { duplicatedNotice: "Matemática (cópia)" }, "Cópia criada: Matemática (cópia)"],
   ])("#460: o aviso de %s fica acima do botão flutuante", async (_name, overrides, message) => {
     await inSafeArea(<RoutinesScreenContent {...listProps(overrides)} />);
     await fireEvent(screen.getByTestId("routines-new-fab"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 180, height: 56 } } });
@@ -159,6 +164,29 @@ describe("RoutinesScreenContent", () => {
     expect(screen.getByText("2 rotinas excluídas.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["deleted.undo"] }));
     expect(props.undoDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("#496: exibe confirmação acessível ao duplicar rotina sem alterar o filtro Concluídas", async () => {
+    const props = listProps({
+      filter: "completed",
+      visibleRoutines: [PROTOTYPE_ROUTINES[0]],
+      duplicatedNotice: "Matemática (cópia)",
+    });
+    const view = await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(formatRoutinesCopy("duplicated.notice", { name: "Matemática (cópia)" }));
+    expect(alert.props.accessibilityLiveRegion).toBe("polite");
+    expect(props.selectFilter).not.toHaveBeenCalled();
+
+    // Não compete com exclusão nem com aviso de rotina fora do dia.
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...props} lastDeleted={PROTOTYPE_ROUTINES[0]} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByText("Cópia criada: Matemática (cópia)")).toBeNull();
+    expect(screen.getByText("Rotina Matemática excluída.")).toBeTruthy();
   });
 
   it("R6 / #344: fora do dia, o círculo continua acionável para exibir o aviso com o próximo dia", async () => {
@@ -214,6 +242,18 @@ describe("RoutinesScreenContent", () => {
     await inSafeArea(<RoutinesScreenContent {...listProps({ errorKey: "error.save" })} />);
     expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.save"]);
     expect(screen.queryByRole("button", { name: ROUTINES_COPY["error.retry"] })).toBeNull();
+  });
+
+  it("#521: depois de uma falha ao salvar, a busca sem resultado continua avisando abaixo da mensagem", async () => {
+    await inSafeArea(<RoutinesScreenContent {...listProps({ visibleRoutines: [], query: "xyz", errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.save"]);
+    expect(screen.getByText(ROUTINES_COPY["noResults.title"])).toBeTruthy();
+  });
+
+  it("#503: durante a nova tentativa, Tentar novamente anuncia busy e o cartão continua", async () => {
+    await inSafeArea(<RoutinesScreenContent {...listProps({ visibleRoutines: [], errorKey: "error.load", reloading: true })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.load"]);
+    expect(screen.getByRole("button", { name: ROUTINES_COPY["error.retry"] }).props.accessibilityState).toMatchObject({ busy: true });
   });
 
   it("issue #210: mostra quando a rotina volta tanto fora do dia quanto concluída hoje, acessível ao leitor de tela", async () => {
@@ -304,6 +344,10 @@ describe("RoutinesScreenContent", () => {
     expect(onEditRoutine).toHaveBeenCalledWith("ing");
 
     await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
+    await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.duplicate"] }));
+    expect(props.duplicateRoutine).toHaveBeenCalledWith("ing");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
     await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.delete"] }));
     expect(props.requestDelete).toHaveBeenCalledWith(["ing"]);
 
@@ -351,6 +395,52 @@ describe("RoutinesScreenContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["sheet.confirm"] }));
     expect(props.confirmDelete).toHaveBeenCalledTimes(1);
   });
+
+  it("#497: mostra sinal de fixação no card, Fixar/Desafixar no menu ••• e na seleção múltipla", async () => {
+    const pinnedIngles = { ...PROTOTYPE_ROUTINES[1], pinned: true };
+    const props = listProps({
+      visibleRoutines: [pinnedIngles, PROTOTYPE_ROUTINES[2]],
+    });
+    const view = await inSafeArea(<RoutinesScreenContent {...props} />);
+
+    expect(screen.queryByRole("image", { name: ROUTINES_COPY["card.pinned"] })).toBeNull();
+    expect(screen.getAllByLabelText(/Fixada/)).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: "Abrir rotina Inglês, Fixada, 1 de 2 tarefas · Seg, Qua e Sex" }),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Inglês" }));
+    await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.unpin"] }));
+    expect(props.togglePinned).toHaveBeenCalledWith("ing");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Opções da rotina Leitura antes de dormir" }));
+    await fireEvent.press(screen.getByRole("menuitem", { name: ROUTINES_COPY["menu.pin"] }));
+    expect(props.togglePinned).toHaveBeenCalledWith("leitura");
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...props} selectionMode selectedIds={["ing", "leitura"]} allSelectedPinned={false} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByRole("image", { name: ROUTINES_COPY["card.pinned"] })).toBeNull();
+    expect(screen.getAllByLabelText(/Fixada/)).toHaveLength(1);
+    expect(
+      screen.getByRole("checkbox", { name: "Selecionar rotina Inglês, Fixada" }).props.accessibilityState.checked,
+    ).toBe(true);
+    expect(
+      screen.getByRole("checkbox", { name: "Selecionar rotina Leitura antes de dormir" }).props.accessibilityState.checked,
+    ).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "Fixar 2 rotinas" }));
+    expect(props.togglePinSelected).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <RoutinesScreenContent {...props} selectionMode selectedIds={["ing"]} allSelectedPinned />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Desafixar 1 rotina" }));
+    expect(props.togglePinSelected).toHaveBeenCalledTimes(2);
+  });
 });
 
 const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRoutineScreenContentProps => ({
@@ -362,6 +452,7 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   draft: "",
   nameError: false,
   daysError: false,
+  rejectedSubmits: 0,
   formError: null,
   submitting: false,
   created: false,
@@ -377,6 +468,7 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDraft: jest.fn(),
   addTask: jest.fn(),
   addSuggestedTask: jest.fn(),
+  renameTask: jest.fn(),
   removeTask: jest.fn(),
   moveTaskUp: jest.fn(),
   submit: jest.fn(),
@@ -693,26 +785,24 @@ describe("RoutineDetailsScreenContent", () => {
     expect(screen.queryByText(ROUTINES_COPY["details.missing.title"])).toBeNull();
   });
 
-  it("3.3: confirmar a exclusão destaca Excluir rotina como primário, Manter rotina como secundário e volta para a lista", async () => {
+  it("3.3 (#499): confirmar a exclusão abre a folha DeleteConfirmSheet com Cancelar, Excluir e volta para a lista", async () => {
     const props = detailsProps({ confirmDeleteVisible: true });
     await inSafeArea(<RoutineDetailsScreenContent {...props} />);
 
-    expect(screen.getByRole("header", { name: "Excluir a rotina Matemática?" })).toBeTruthy();
-    expect(screen.getByText(ROUTINES_COPY["delete.note"])).toBeTruthy();
-    // O botão da página e o do diálogo têm o mesmo nome; o do diálogo vem por último.
-    const confirms = screen.getAllByRole("button", { name: ROUTINES_COPY["delete.confirm"] });
-    const dialogConfirm = confirms[confirms.length - 1];
-    const dialogCancel = screen.getByRole("button", { name: ROUTINES_COPY["delete.cancel"] });
+    expect(screen.getByRole("header", { name: ROUTINES_COPY["sheet.title.one"] })).toBeTruthy();
+    expect(screen.getByText(formatRoutinesCopy("sheet.message.other", { n: 3 }))).toBeTruthy();
+    expect(screen.getByText("3 tarefas")).toBeTruthy();
+    const sheetConfirm = screen.getByRole("button", { name: ROUTINES_COPY["sheet.confirm"] });
+    const sheetCancel = screen.getByRole("button", { name: ROUTINES_COPY["sheet.cancel"] });
 
-    expect(StyleSheet.flatten(dialogConfirm.props.style).backgroundColor).toBe(themes.cosmic.button.bg);
-    expect(StyleSheet.flatten(dialogCancel.props.style).backgroundColor).toBeUndefined();
-    expect(StyleSheet.flatten(dialogCancel.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
+    expect(StyleSheet.flatten(sheetConfirm.props.style).backgroundColor).toBe(themes.cosmic.color.error);
+    expect(StyleSheet.flatten(sheetCancel.props.style).borderColor).toBe(themes.cosmic.color["border-control"]);
 
-    await fireEvent.press(dialogCancel);
+    await fireEvent.press(sheetCancel);
     expect(props.cancelDelete).toHaveBeenCalledTimes(1);
     expect(props.onDeleted).not.toHaveBeenCalled();
 
-    await fireEvent.press(dialogConfirm);
+    await fireEvent.press(sheetConfirm);
     expect(props.onDeleted).toHaveBeenCalledWith("mat");
   });
 
@@ -722,6 +812,12 @@ describe("RoutineDetailsScreenContent", () => {
     expect(screen.getByText(ROUTINES_COPY["details.missing.title"])).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.back"] }));
     expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("#503: no detalhe, a falha ao salvar mostra a mensagem sem Tentar novamente", async () => {
+    await inSafeArea(<RoutineDetailsScreenContent {...detailsProps({ errorKey: "error.save" })} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(ROUTINES_COPY["error.save"]);
+    expect(screen.queryByRole("button", { name: ROUTINES_COPY["error.retry"] })).toBeNull();
   });
 
   it("com erro ao carregar rotina, oferece Tentar novamente e aciona reload", async () => {

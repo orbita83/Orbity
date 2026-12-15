@@ -17,6 +17,8 @@ export type NewRoutineState = {
   draft: string;
   nameError: boolean;
   daysError: boolean;
+  /** Sobe a cada envio recusado: a tela rola até o erro, mesmo que ele já estivesse visível antes. */
+  rejectedSubmits: number;
   /** Falha ao carregar ou salvar, com o formulário preservado. */
   formError: string | null;
   submitting: boolean;
@@ -45,9 +47,11 @@ export type NewRoutineActions = {
   addTask: () => void;
   /** Adiciona um passo sugerido; um passo que já está na lista não se repete. */
   addSuggestedTask: (title: string) => void;
+  /** Renomeia um passo no lugar, preservando id e posição; texto vazio é ignorado (#495). */
+  renameTask: (index: number, nextTitle: string) => void;
   removeTask: (index: number) => void;
   moveTaskUp: (index: number) => void;
-  submit: () => void;
+  submit: (pendingRename?: { index: number; title: string }) => void;
   reset: () => void;
   /** `true` quando pode sair já; na edição com alterações, abre a confirmação e devolve `false`. */
   requestLeave: () => boolean;
@@ -104,6 +108,7 @@ export const useNewRoutineViewModel = (
   const [baseline, setBaseline] = useState(() => snapshotOf(EMPTY_FIELDS));
   const [draft, setDraft] = useState("");
   const [showErrors, setShowErrors] = useState(false);
+  const [rejectedSubmits, setRejectedSubmits] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState(false);
@@ -121,6 +126,7 @@ export const useNewRoutineViewModel = (
     setBaseline(snapshotOf(EMPTY_FIELDS));
     setDraft("");
     setShowErrors(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setSubmitting(false);
     setCreated(false);
@@ -240,6 +246,20 @@ export const useNewRoutineViewModel = (
     setDraft("");
   }, [draft, update]);
 
+  const renameTask = useCallback(
+    (index: number, nextTitle: string) => {
+      const trimmed = nextTitle.trim();
+      if (trimmed === "") return;
+      update((current) => {
+        if (index < 0 || index >= current.items.length) return current;
+        if (current.items[index].title === trimmed) return current;
+        const items = current.items.map((item, i) => (i === index ? { ...item, title: trimmed } : item));
+        return { ...current, items };
+      });
+    },
+    [update],
+  );
+
   const removeTask = useCallback(
     (index: number) => update((current) => ({ ...current, items: current.items.filter((_, i) => i !== index) })),
     [update],
@@ -258,43 +278,55 @@ export const useNewRoutineViewModel = (
 
   const nameMissing = fields.name.trim() === "";
   const daysMissing = fields.days.length === 0;
-  const submit = useCallback(() => {
-    if (submitting || loading) return;
-    if (nameMissing || daysMissing) {
-      setShowErrors(true);
-      return;
-    }
-    setFormError(null);
-    setSubmitting(true);
-    const { name, description, icon, days, items } = fields;
-    const pendingTitle = draft.trim();
-    const itemsToSave = pendingTitle !== "" ? [...items, { title: pendingTitle }] : items;
-    if (pendingTitle !== "") {
-      setFields((current) => ({ ...current, items: [...current.items, { title: pendingTitle }] }));
-      setDraft("");
-    }
-    const saving = editingId
-      ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, tasks: itemsToSave })
-      : useCases.createRoutine({ title: name, description, icon, days, tasks: itemsToSave.map((item) => item.title) });
-    saving.then(
-      () => {
-        if (!mounted.current) return;
-        setSubmitting(false);
-        setCreated(true);
-      },
-      (caught: unknown) => {
-        if (!mounted.current) return;
-        setSubmitting(false);
-        setFormError(caught instanceof ValidationError ? caught.message : SAVE_FAILED);
-      },
-    );
-  }, [daysMissing, draft, editingId, fields, loading, nameMissing, submitting, useCases]);
+  const submit = useCallback(
+    (pendingRename?: { index: number; title: string }) => {
+      if (submitting || loading) return;
+      if (nameMissing || daysMissing) {
+        setShowErrors(true);
+        setRejectedSubmits((count) => count + 1);
+        return;
+      }
+      setFormError(null);
+      setSubmitting(true);
+      const { name, description, icon, days, items } = fields;
+      const renamedTrimmed = pendingRename?.title.trim() ?? "";
+      const renamedItems =
+        pendingRename && renamedTrimmed !== "" && pendingRename.index >= 0 && pendingRename.index < items.length
+          ? items.map((item, i) => (i === pendingRename.index ? { ...item, title: renamedTrimmed } : item))
+          : items;
+      const pendingTitle = draft.trim();
+      const itemsToSave = pendingTitle !== "" ? [...renamedItems, { title: pendingTitle }] : renamedItems;
+      if (renamedItems !== items || pendingTitle !== "") {
+        setFields((current) => ({ ...current, items: itemsToSave }));
+      }
+      if (pendingTitle !== "") {
+        setDraft("");
+      }
+      const saving = editingId
+        ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, tasks: itemsToSave })
+        : useCases.createRoutine({ title: name, description, icon, days, tasks: itemsToSave.map((item) => item.title) });
+      saving.then(
+        () => {
+          if (!mounted.current) return;
+          setSubmitting(false);
+          setCreated(true);
+        },
+        (caught: unknown) => {
+          if (!mounted.current) return;
+          setSubmitting(false);
+          setFormError(caught instanceof ValidationError ? caught.message : SAVE_FAILED);
+        },
+      );
+    },
+    [daysMissing, draft, editingId, fields, loading, nameMissing, submitting, useCases],
+  );
 
   const reset = useCallback(() => {
     setFields(EMPTY_FIELDS);
     setBaseline(snapshotOf(EMPTY_FIELDS));
     setDraft("");
     setShowErrors(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setSubmitting(false);
     setCreated(false);
@@ -374,6 +406,7 @@ export const useNewRoutineViewModel = (
       draft,
       nameError: showErrors && nameMissing,
       daysError: showErrors && daysMissing,
+      rejectedSubmits,
       formError,
       submitting,
       created,
@@ -392,6 +425,7 @@ export const useNewRoutineViewModel = (
       setDraft,
       addTask,
       addSuggestedTask,
+      renameTask,
       removeTask,
       moveTaskUp,
       submit,

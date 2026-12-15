@@ -35,6 +35,8 @@ export type NewTaskState = {
   fields: NewTaskFields;
   /** Erro de validação do título, mostrado só depois de tentar criar. */
   titleError: boolean;
+  /** Sobe a cada envio recusado: a tela rola até o erro, mesmo que ele já estivesse visível antes. */
+  rejectedSubmits: number;
   /** Erro de validação de datas/horários ou falha ao salvar, preservando o formulário. */
   formError: string | null;
   /** Aviso acolhedor e não bloqueante quando a permissão de notificações não está concedida (RF-0021 CA-05). */
@@ -302,6 +304,7 @@ export const useNewTaskViewModel = (
   const [trackedTaskId, setTrackedTaskId] = useState<string | undefined>(normalizedTaskId);
   const [fields, setFields] = useState<NewTaskFields>(EMPTY_FIELDS);
   const [titleError, setTitleError] = useState(false);
+  const [rejectedSubmits, setRejectedSubmits] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [reminderPermissionNotice, setReminderPermissionNotice] = useState<string | null>(null);
   const [exactReminderPrompt, setExactReminderPrompt] = useState(false);
@@ -319,6 +322,7 @@ export const useNewTaskViewModel = (
     setTrackedTaskId(normalizedTaskId);
     setFields(EMPTY_FIELDS);
     setTitleError(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setReminderPermissionNotice(null);
     setExactReminderPrompt(false);
@@ -576,6 +580,7 @@ export const useNewTaskViewModel = (
         if (!mountedRef.current) {
           return;
         }
+        setRejectedSubmits((count) => count + 1);
         if (caught instanceof ValidationError && caught.field === "title") {
           // O texto do erro do título fica na View (TASKS_COPY), junto do campo.
           setTitleError(true);
@@ -595,6 +600,7 @@ export const useNewTaskViewModel = (
   const reset = useCallback(() => {
     setFields(EMPTY_FIELDS);
     setTitleError(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setReminderPermissionNotice(null);
     setExactReminderPrompt(false);
@@ -622,6 +628,7 @@ export const useNewTaskViewModel = (
     {
       fields,
       titleError,
+      rejectedSubmits,
       formError,
       reminderPermissionNotice,
       exactReminderPrompt,

@@ -729,6 +729,54 @@ describe("useHomeViewModel (navegação)", () => {
     expect(useCases.loadHome).toHaveBeenCalledTimes(2);
   });
 
+  it("#538: com o foco correndo, ao ganhar foco relê o resumo mesmo sem gravação nova", async () => {
+    const running = (cycleCompleted: boolean): HomeSummary => {
+      const base = summaryWith(1);
+      return {
+        ...base,
+        focus: {
+          ...base.focus,
+          activeSession: { id: "s1", targetTitle: "Revisar", phase: "focus", status: "running", cycleCompleted },
+        },
+      };
+    };
+    const useCases = { ...useCasesFrom(running(false), running(true)), dataVersion: () => 0 };
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+
+    // O cronômetro chegou a zero com outra aba na frente: nada foi gravado, mas o card precisa mudar.
+    await act(async () => {
+      focusScreen();
+    });
+    await waitFor(() => expect(result.current[0].summary?.focus.activeSession?.cycleCompleted).toBe(true));
+    expect(useCases.loadHome).toHaveBeenCalledTimes(2);
+
+    // Com o ciclo já concluído, não há o que mudar sem gravação: não relê de novo.
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.loadHome).toHaveBeenCalledTimes(2);
+  });
+
+  it("#538: com o foco pausado, ao ganhar foco não relê o resumo sem gravação nova", async () => {
+    const base = summaryWith(1);
+    const paused: HomeSummary = {
+      ...base,
+      focus: {
+        ...base.focus,
+        activeSession: { id: "s1", targetTitle: "Revisar", phase: "focus", status: "paused", cycleCompleted: false },
+      },
+    };
+    const useCases = { ...useCasesFrom(paused), dataVersion: () => 0 };
+    const { result } = await renderHook(() => useHomeViewModel(useCases));
+    await waitFor(() => expect(result.current[0].status).toBe("ready"));
+
+    await act(async () => {
+      focusScreen();
+    });
+    expect(useCases.loadHome).toHaveBeenCalledTimes(1);
+  });
+
   it("#402: uma releitura que falhou não conta como atual; o próximo foco tenta de novo", async () => {
     let version = 1;
     const useCases = {

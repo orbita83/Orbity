@@ -33,6 +33,23 @@ describeAchievementDataSourceContract("SqliteAchievementDataSource", async () =>
   };
 });
 
+describe("SqliteAchievementDataSource (concorrência)", () => {
+  it("#533: dois desbloqueios simultâneos da mesma conquista informam só uma conquista nova", async () => {
+    const executor = new NodeSqliteExecutor();
+    const dataSource = new SqliteAchievementDataSource(new DatabaseProvider(async () => executor));
+    const day = LocalDate.parse("2026-12-01");
+
+    const results = await Promise.all([
+      dataSource.unlockIfNew({ achievementId: "first-task", unlockedAt: "2026-12-01T10:00:00-03:00", unlockedDate: day }),
+      dataSource.unlockIfNew({ achievementId: "first-task", unlockedAt: "2026-12-01T10:00:01-03:00", unlockedDate: day }),
+    ]);
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await dataSource.listUnlocked()).toHaveLength(1);
+    executor.close();
+  });
+});
+
 describe("SqliteAchievementDataSource (falhas)", () => {
   it("converte erro técnico do SQLite em DataSourceError", async () => {
     const executor = new NodeSqliteExecutor();

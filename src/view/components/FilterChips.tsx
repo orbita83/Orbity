@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, type TextStyle, View } from "react-native";
 import { themes, type OrbityTheme } from "../theme/tokens";
+
+// No React Native Web (Storybook), uma palavra única longa em 200% precisa de overflowWrap para quebrar dentro da coluna.
+const webLabelWrapStyle =
+  Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as unknown as TextStyle) : undefined;
 
 export type TaskFilter = "all" | "pending" | "completed";
 
@@ -52,7 +56,7 @@ export const FilterChipItem = ({
           pressed && styles.chipPressed,
         ]}
       >
-        <Text allowFontScaling style={styles.label}>
+        <Text allowFontScaling android_hyphenationFrequency="normal" style={[styles.label, webLabelWrapStyle]}>
           {label}
         </Text>
       </Pressable>
@@ -126,6 +130,7 @@ const createChipStyles = (
       borderColor: theme.color.action,
       borderRadius: theme.radius.md,
       borderWidth: theme.focus.ringWidth,
+      flex: 1,
       justifyContent: "center",
       minHeight: theme.target.minSize,
       minWidth: theme.target.minSize,
@@ -138,7 +143,9 @@ const createChipStyles = (
     label: {
       ...theme.font.label,
       color: selected ? theme.color["on-action"] : theme.color["on-surface"],
+      flexShrink: 1,
       fontWeight: selected ? "700" : "500",
+      maxWidth: "100%",
       textAlign: "center",
     },
   });

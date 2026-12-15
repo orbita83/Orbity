@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NewRoutineActions, NewRoutineState } from "../viewmodel/useNewRoutineViewModel";
 import { ROUTINE_ICONS } from "../viewmodel/useRoutinesViewModel";
@@ -65,6 +65,7 @@ export const NewRoutineScreenContent = ({
   draft,
   nameError,
   daysError,
+  rejectedSubmits,
   formError,
   submitting,
   created,
@@ -81,6 +82,7 @@ export const NewRoutineScreenContent = ({
   setDraft,
   addTask,
   addSuggestedTask,
+  renameTask,
   removeTask,
   submit,
   requestLeave,
@@ -93,6 +95,60 @@ export const NewRoutineScreenContent = ({
   const reduceMotion = useReduceMotion();
   const [descriptionFocused, setDescriptionFocused] = useState(false);
   const [focusDescription, setFocusDescription] = useState(false);
+  const [editingStepIndex, setEditingStepIndex] = useState<number | null>(null);
+  const [editingStepText, setEditingStepText] = useState("");
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const daysY = useRef(0);
+  const handledRejection = useRef(rejectedSubmits);
+
+  // O botão fica fixo no rodapé: sem rolar, o erro no topo passa despercebido. Só um envio recusado rola a
+  // tela; corrigir um campo enquanto digita não mexe nela.
+  useEffect(() => {
+    if (handledRejection.current === rejectedSubmits) return;
+    handledRejection.current = rejectedSubmits;
+    if (nameError) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    else if (daysError) scrollRef.current?.scrollTo({ y: daysY.current, animated: !reduceMotion });
+  }, [daysError, nameError, reduceMotion, rejectedSubmits]);
+
+  const startEditingStep = (index: number, currentTitle: string) => {
+    setEditingStepIndex(index);
+    setEditingStepText(currentTitle);
+  };
+
+  const commitEditingStep = () => {
+    if (editingStepIndex === null) return;
+    const trimmed = editingStepText.trim();
+    if (trimmed !== "") {
+      renameTask(editingStepIndex, trimmed);
+    }
+    setEditingStepIndex(null);
+    setEditingStepText("");
+  };
+
+  const handleRemoveStep = (index: number) => {
+    if (editingStepIndex === index) {
+      setEditingStepIndex(null);
+      setEditingStepText("");
+    } else if (editingStepIndex !== null && index < editingStepIndex) {
+      setEditingStepIndex(editingStepIndex - 1);
+    }
+    removeTask(index);
+  };
+
+  const handleSubmit = () => {
+    if (editingStepIndex !== null) {
+      const pending = { index: editingStepIndex, title: editingStepText };
+      const trimmed = editingStepText.trim();
+      if (trimmed !== "") {
+        renameTask(editingStepIndex, trimmed);
+      }
+      setEditingStepIndex(null);
+      setEditingStepText("");
+      submit(pending);
+      return;
+    }
+    submit();
+  };
 
   const iconOptions: readonly string[] =
     categories && categories.length > 0 ? ["general", ...categories.map((category) => category.id)] : ROUTINE_ICONS;
@@ -123,6 +179,7 @@ export const NewRoutineScreenContent = ({
       />
       <SafeInputArea>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={[
             styles.form,
@@ -154,71 +211,73 @@ export const NewRoutineScreenContent = ({
                 />
               </View>
 
-              <FormCard style={styles.cardTight}>
-                <View style={styles.cardHeader}>
-                  <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
-                    {ROUTINES_COPY["form.when"]}
-                  </Text>
-                  {daysError ? (
-                    <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.daysError}>
-                      <MaterialSymbol name="error" filled color={theme.color.error} size={SMALL_ICON} />
-                      <Text allowFontScaling style={styles.daysErrorText}>
-                        {ROUTINES_COPY["form.days.error"]}
-                      </Text>
-                    </View>
-                  ) : (
-                    <Text
-                      accessibilityLiveRegion="polite"
-                      allowFontScaling
-                      style={[styles.summary, days.length > 0 && styles.summaryActive]}
-                    >
-                      {formatFormDays(days)}
+              <View onLayout={(event) => { daysY.current = event.nativeEvent.layout.y; }}>
+                <FormCard style={styles.cardTight}>
+                  <View style={styles.cardHeader}>
+                    <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                      {ROUTINES_COPY["form.when"]}
                     </Text>
-                  )}
-                </View>
-                <View style={styles.week}>
-                  {WEEK.map((day) => {
-                    const on = days.includes(day);
-                    return (
-                      <Pressable
-                        key={day}
-                        accessibilityRole="checkbox"
-                        accessibilityLabel={weekdayLong(day)}
-                        accessibilityState={{ checked: on }}
-                        onPress={() => toggleDay(day)}
-                        style={({ pressed }) => [styles.dayCell, ...pressedStyles(pressed)]}
+                    {daysError ? (
+                      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.daysError}>
+                        <MaterialSymbol name="error" filled color={theme.color.error} size={SMALL_ICON} />
+                        <Text allowFontScaling style={styles.daysErrorText}>
+                          {ROUTINES_COPY["form.days.error"]}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        allowFontScaling
+                        style={[styles.summary, days.length > 0 && styles.summaryActive]}
                       >
-                        <View style={[styles.dayCircle, on && styles.dayCircleOn]}>
-                          <Text allowFontScaling style={[styles.dayLetter, on && styles.dayLetterOn]}>
-                            {weekdayLetter(day)}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <View style={styles.chips}>
-                  {DAY_PRESETS.map((preset) => {
-                    const on = sameDays(days, preset.days);
-                    return (
-                      <Pressable
-                        key={preset.key}
-                        accessibilityRole="button"
-                        accessibilityLabel={preset.label}
-                        accessibilityState={{ selected: on }}
-                        onPress={() => setDays(preset.days)}
-                        style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
-                      >
-                        <View style={[styles.chip, on && styles.chipOn]}>
-                          <Text allowFontScaling style={styles.chipLabel}>
-                            {preset.label}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </FormCard>
+                        {formatFormDays(days)}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={styles.week}>
+                    {WEEK.map((day) => {
+                      const on = days.includes(day);
+                      return (
+                        <Pressable
+                          key={day}
+                          accessibilityRole="checkbox"
+                          accessibilityLabel={weekdayLong(day)}
+                          accessibilityState={{ checked: on }}
+                          onPress={() => toggleDay(day)}
+                          style={({ pressed }) => [styles.dayCell, ...pressedStyles(pressed)]}
+                        >
+                          <View style={[styles.dayCircle, on && styles.dayCircleOn]}>
+                            <Text allowFontScaling style={[styles.dayLetter, on && styles.dayLetterOn]}>
+                              {weekdayLetter(day)}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <View style={styles.chips}>
+                    {DAY_PRESETS.map((preset) => {
+                      const on = sameDays(days, preset.days);
+                      return (
+                        <Pressable
+                          key={preset.key}
+                          accessibilityRole="button"
+                          accessibilityLabel={preset.label}
+                          accessibilityState={{ selected: on }}
+                          onPress={() => setDays(preset.days)}
+                          style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
+                        >
+                          <View style={[styles.chip, on && styles.chipOn]}>
+                            <Text allowFontScaling style={styles.chipLabel}>
+                              {preset.label}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </FormCard>
+              </View>
 
               <FormCard style={styles.stepsCard}>
                 <View style={[styles.cardHeader, styles.stepsHeader]}>
@@ -232,15 +291,44 @@ export const NewRoutineScreenContent = ({
                   ) : null}
                 </View>
                 {tasks.map((title, index) => (
-                  <EnterTransition key={`${title}-${index}`} style={styles.step}>
+                  <EnterTransition key={index} style={styles.step}>
                     <View style={styles.stepMark} />
-                    <Text allowFontScaling style={styles.stepTitle}>
-                      {title}
-                    </Text>
+                    {editingStepIndex === index ? (
+                      <View style={styles.stepEditField}>
+                        <Text allowFontScaling style={styles.stepEditLabel}>
+                          {ROUTINES_COPY["form.steps.editInput"]}
+                        </Text>
+                        <TextInput
+                          accessibilityLabel={ROUTINES_COPY["form.steps.editInput"]}
+                          allowFontScaling
+                          autoFocus
+                          value={editingStepText}
+                          onChangeText={setEditingStepText}
+                          onSubmitEditing={commitEditingStep}
+                          onBlur={commitEditingStep}
+                          returnKeyType="done"
+                          selectionColor={cosmicColors.focus}
+                          cursorColor={cosmicColors.focus}
+                          style={styles.stepEditInput}
+                        />
+                      </View>
+                    ) : (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={formatRoutinesCopy("form.steps.edit", { name: title })}
+                        onPress={() => startEditingStep(index, title)}
+                        style={({ pressed }) => [styles.stepEditButton, ...pressedStyles(pressed)]}
+                      >
+                        <Text allowFontScaling style={styles.stepTitle}>
+                          {title}
+                        </Text>
+                        <MaterialSymbol name="edit" color={cosmicColors.inactive} size={theme.space.md} />
+                      </Pressable>
+                    )}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={formatRoutinesCopy("task.remove", { name: title })}
-                      onPress={() => removeTask(index)}
+                      onPress={() => handleRemoveStep(index)}
                       style={({ pressed }) => [styles.stepRemove, ...pressedStyles(pressed)]}
                     >
                       <MaterialSymbol name="close" color={cosmicColors.inactive} size={SMALL_ICON} />
@@ -355,7 +443,7 @@ export const NewRoutineScreenContent = ({
           <PrimaryButton
             theme={theme}
             label={editing ? ROUTINES_COPY["form.editSubmit"] : ROUTINES_COPY["form.submit"]}
-            onPress={submit}
+            onPress={handleSubmit}
             disabled={submitting || loading}
             shineCalm
           />
@@ -448,6 +536,28 @@ const styles = StyleSheet.create({
     borderRadius: STEP_MARK / 2,
     borderWidth: theme.focus.ringWidth,
     borderColor: theme.color["border-control"],
+  },
+  stepEditButton: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: theme.target.minSize,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    borderRadius: theme.radius.md,
+  },
+  stepEditField: { flex: 1, minWidth: 0, gap: theme.primitive["space-4"] },
+  stepEditLabel: { ...theme.font.label, color: theme.color["on-surface-variant"] },
+  stepEditInput: {
+    ...theme.font.body,
+    minWidth: 0,
+    minHeight: theme.target.minSize,
+    paddingHorizontal: theme.space.sm,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicColors.focus,
+    backgroundColor: theme.color["surface-variant"],
+    color: theme.color["on-surface"],
   },
   stepTitle: { ...theme.font.body, color: theme.color["on-surface"], flex: 1, minWidth: 0 },
   stepRemove: {

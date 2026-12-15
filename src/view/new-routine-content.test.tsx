@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "@/view/new-routine-content";
-import { ROUTINES_COPY } from "@/view/routinesCopy";
+import { formatRoutinesCopy, ROUTINES_COPY } from "@/view/routinesCopy";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -18,6 +19,7 @@ const baseProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   draft: "",
   nameError: false,
   daysError: false,
+  rejectedSubmits: 0,
   formError: null,
   submitting: false,
   created: false,
@@ -34,6 +36,7 @@ const baseProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDraft: jest.fn(),
   addTask: jest.fn(),
   addSuggestedTask: jest.fn(),
+  renameTask: jest.fn(),
   removeTask: jest.fn(),
   moveTaskUp: jest.fn(),
   submit: jest.fn(),
@@ -97,5 +100,86 @@ describe("NewRoutineScreenContent", () => {
     await fireEvent.press(backButton);
     expect(props.requestLeave).toHaveBeenCalledTimes(1);
     expect(props.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("#495: toca no passo, edita no lugar e confirma pelo teclado ou blur; texto vazio restaura o anterior", async () => {
+    const props = baseProps({ tasks: ["Revisar resumos", "Resolver exercícios"] });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    const editButton = screen.getByRole("button", {
+      name: formatRoutinesCopy("form.steps.edit", { name: "Revisar resumos" }),
+    });
+    expect(editButton).toBeTruthy();
+
+    expect(screen.queryByText(ROUTINES_COPY["form.steps.editInput"])).toBeNull();
+    await fireEvent.press(editButton);
+    expect(screen.getByText(ROUTINES_COPY["form.steps.editInput"])).toBeTruthy();
+    const input = screen.getByLabelText(ROUTINES_COPY["form.steps.editInput"]);
+    expect(input.props.value).toBe("Revisar resumos");
+
+    await fireEvent.changeText(input, "Revisar fórmulas");
+    await fireEvent(input, "submitEditing");
+    expect(props.renameTask).toHaveBeenCalledWith(0, "Revisar fórmulas");
+
+    // Texto vazio ao perder foco não chama renameTask e restaura a exibição do passo.
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: formatRoutinesCopy("form.steps.edit", { name: "Resolver exercícios" }),
+      }),
+    );
+    const secondInput = screen.getByLabelText(ROUTINES_COPY["form.steps.editInput"]);
+    await fireEvent.changeText(secondInput, "   ");
+    await fireEvent(secondInput, "blur");
+    expect(props.renameTask).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Resolver exercícios")).toBeTruthy();
+  });
+
+  it("#495: tocar em Salvar durante edição inline aplica o novo texto antes de submeter", async () => {
+    const props = baseProps({ editing: true, name: "Matemática", days: [1], tasks: ["Revisar"] });
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+
+    await fireEvent.press(
+      screen.getByRole("button", {
+        name: formatRoutinesCopy("form.steps.edit", { name: "Revisar" }),
+      }),
+    );
+    const input = screen.getByLabelText(ROUTINES_COPY["form.steps.editInput"]);
+    await fireEvent.changeText(input, "Revisar exercícios");
+
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.editSubmit"] }));
+    expect(props.renameTask).toHaveBeenCalledWith(0, "Revisar exercícios");
+    expect(props.submit).toHaveBeenCalledWith({ index: 0, title: "Revisar exercícios" });
+  });
+});
+
+describe("NewRoutineScreenContent: rolagem até o erro", () => {
+  const tree = (props: NewRoutineScreenContentProps) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <NewRoutineScreenContent {...props} />
+    </SafeAreaProvider>
+  );
+
+  it("volta ao topo a cada envio recusado pelo nome, e não rola sem um novo envio", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (options: { y: number }) => void }, "scrollTo");
+    const view = await render(tree(baseProps()));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await view.rerender(tree(baseProps({ nameError: true, daysError: true, rejectedSubmits: 1 })));
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }));
+
+    await view.rerender(tree(baseProps({ daysError: true, rejectedSubmits: 1 })));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    await view.rerender(tree(baseProps({ daysError: true, rejectedSubmits: 2 })));
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    scrollTo.mockRestore();
   });
 });

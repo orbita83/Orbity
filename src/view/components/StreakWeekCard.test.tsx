@@ -28,17 +28,14 @@ describe("StreakWeekCard (#380)", () => {
     expect(screen.getByText(HOME_COPY["streak.today"])).toBeTruthy();
   });
 
-  it("marca hoje com contorno em color.focus e fundo color.action-subtle, além do peso da fonte", async () => {
+  it("marca hoje só pelo rótulo em negrito, sem caixa em volta (#552)", async () => {
     await render(<StreakWeekCard days={3} week={week} reduceMotion />);
 
     const label = screen.getByText(HOME_COPY["streak.today"]);
     expect(StyleSheet.flatten(label.props.style).fontWeight).toBe(theme.font.title.fontWeight);
-    // Sobe até a coluna do dia: o primeiro ancestral com contorno.
-    let node = label.parent;
-    while (node && !StyleSheet.flatten(node.props.style)?.borderColor) node = node.parent;
-    const column = StyleSheet.flatten(node?.props.style);
-    expect(column.borderColor).toBe(theme.color.focus);
-    expect(column.backgroundColor).toBe(theme.color["action-subtle"]);
+    const column = StyleSheet.flatten(label.parent?.props.style);
+    expect(column.borderWidth).toBeUndefined();
+    expect(column.backgroundColor).toBeUndefined();
   });
 
   it("com o progresso, mostra o anel compacto, a contagem e o convite, e soma tudo ao rótulo do card", async () => {

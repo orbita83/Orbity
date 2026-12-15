@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
-import type { NextActiveDay, RoutineIcon, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
+import type { NextActiveDay, RoutineIcon, RoutineWeekDay, RoutineDetails as RoutineDetailsEntity } from "@/model/entities/routine";
 import { ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { INACTIVE_NOTICE_MS, requestRoutineDeletion, type InactiveRoutineNotice } from "./useRoutinesViewModel";
@@ -26,6 +26,8 @@ export type RoutineDetails = {
   doneToday: boolean;
   /** Próximo retorno da rotina após a data de hoje (issue #210). */
   nextActiveDay?: NextActiveDay;
+  /** Dias da semana atual (segunda a domingo) com o estado de conclusão (#498). */
+  week?: readonly RoutineWeekDay[];
 };
 
 export type RoutineDetailsErrorKey = "error.load" | "error.save";
@@ -35,6 +37,8 @@ export type RoutineDetailsState = {
   routine: RoutineDetails | null;
   completedCount: number;
   doneToday: boolean;
+  /** Semana atual (segunda a domingo) com os dias concluídos da rotina (#498). */
+  week: readonly RoutineWeekDay[];
   /** Todas as tarefas da rotina ativa de hoje foram marcadas, mas a ocorrência ainda está pendente (#494). */
   suggestCompleteRoutine: boolean;
   confirmDeleteVisible: boolean;
@@ -85,6 +89,7 @@ const toDetails = (entity: RoutineDetailsEntity): RoutineDetails => ({
   activeToday: entity.activeToday,
   doneToday: entity.doneToday,
   ...(entity.nextActiveDay ? { nextActiveDay: entity.nextActiveDay } : {}),
+  week: entity.week,
 });
 
 const swapUp = <T,>(items: T[], index: number): T[] => {
@@ -305,13 +310,12 @@ export const useRoutineDetailsViewModel = (
         // mas qualquer nova ação invalida esta recuperação.
         void loadRoutineDetails(id).then((details) => {
           if (!isCurrentAction()) return;
-          if (outcome === "validation") {
-            if (details && !details.activeToday) {
-              setErrorKey(null);
-              showInactiveNotice(details);
-            } else {
-              setErrorKey("error.save");
-            }
+          // Sem dados, a releitura falhou e já publicou `error.load`, que oferece a nova tentativa (#503), ou a
+          // rotina deixou de existir. Em nenhum dos casos a falha ao salvar sobrescreve o aviso.
+          if (!details) return;
+          if (outcome === "validation" && !details.activeToday) {
+            setErrorKey(null);
+            showInactiveNotice(details);
           } else {
             setErrorKey("error.save");
           }
@@ -392,7 +396,12 @@ export const useRoutineDetailsViewModel = (
       return;
     }
     void act(
-      (current) => ({ ...current, doneToday: true, tasks: current.tasks.map((task) => ({ ...task, done: true })) }),
+      (current) => ({
+        ...current,
+        doneToday: true,
+        tasks: current.tasks.map((task) => ({ ...task, done: true })),
+        week: current.week?.map((day) => (day.isToday ? { ...day, completed: true } : day)),
+      }),
       (routineKey) => useCases.completeOccurrence(routineKey),
       true,
     );
@@ -405,7 +414,12 @@ export const useRoutineDetailsViewModel = (
       return;
     }
     void act(
-      (current) => ({ ...current, doneToday: false, tasks: current.tasks.map((task) => ({ ...task, done: false })) }),
+      (current) => ({
+        ...current,
+        doneToday: false,
+        tasks: current.tasks.map((task) => ({ ...task, done: false })),
+        week: current.week?.map((day) => (day.isToday ? { ...day, completed: false } : day)),
+      }),
       (routineKey) => useCases.reopenOccurrence(routineKey),
       true,
     );
@@ -464,6 +478,7 @@ export const useRoutineDetailsViewModel = (
       routine,
       completedCount,
       doneToday,
+      week: routine?.week ?? [],
       suggestCompleteRoutine,
       confirmDeleteVisible,
       inactiveNotice,

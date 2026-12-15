@@ -18,12 +18,16 @@ export interface IRoutineUseCases {
   getRoutine(id: string): Promise<RoutineDetails | null>;
   /** Cria a rotina e as tarefas dela (RF-0007, RF-0012). */
   createRoutine(input: CreateRoutineInput): Promise<Routine>;
+  /** Duplica uma rotina existente com sufixo " (cópia)", sem levar marcações nem conclusão de hoje (#496). */
+  duplicateRoutine(id: string): Promise<Routine>;
   /**
    * Edita a rotina e as tarefas dela (RF-0009, UC-0007, #137). Tarefas com `id` são mantidas, as
    * novas entram desmarcadas, e as ausentes saem com a marcação de hoje. A ocorrência e a sequência
    * não mudam. Pode ser feita em qualquer dia.
    */
   updateRoutine(input: UpdateRoutineInput): Promise<RoutineDetails>;
+  /** Fixa ou desafixa a rotina no topo do grupo dela na lista (#497). */
+  setPinned(id: string, pinned: boolean): Promise<Routine>;
   /** Exclusão reversível por `restoreRoutine` (RF-0010, R7). */
   deleteRoutine(id: string): Promise<void>;
   restoreRoutine(id: string): Promise<void>;

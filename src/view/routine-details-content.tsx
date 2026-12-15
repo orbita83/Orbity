@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RoutineDetailsActions, RoutineDetailsState } from "../viewmodel/useRoutineDetailsViewModel";
 import { CheckCircleMark } from "./components/CheckCircle";
-import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DeleteConfirmSheet } from "./components/DeleteConfirmSheet";
 import { GradientSurface } from "./components/GradientSurface";
 import { IconTile } from "./components/IconTile";
 import { MaterialSymbol, type MaterialSymbolName } from "./components/MaterialSymbol";
@@ -22,7 +22,10 @@ import {
   formatDays,
   formatInactiveRoutineNotice,
   formatRoutineReturn,
+  formatRoutineWeekDayLabel,
   formatRoutinesCopy,
+  taskCountLabel,
+  weekdayShort,
 } from "./routinesCopy";
 import { getRoutineIconHue } from "./categoryCopy";
 import { cosmicBorders, cosmicColors, cosmicGradients, themes } from "./theme/tokens";
@@ -30,9 +33,10 @@ import { OrbitBackground } from "./components/OrbitBackground";
 import { useReduceMotion } from "./theme/useReduceMotion";
 
 const theme = themes.cosmic;
+const WEEK_DAY_DOT_SIZE = theme.space.lg + theme.space.sm;
 
-export type RoutineDetailsScreenContentProps = Omit<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine"> &
-  Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine">> &
+export type RoutineDetailsScreenContentProps = Omit<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine" | "week"> &
+  Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine" | "week">> &
   Omit<RoutineDetailsActions, "handleBack" | "handleEdit" | "handleDeleted" | "reload" | "dismissInactiveNotice"> &
   Partial<Pick<RoutineDetailsActions, "reload" | "dismissInactiveNotice">> & {
     onBack: () => void;
@@ -56,6 +60,7 @@ export const RoutineDetailsScreenContent = ({
   routine,
   completedCount,
   doneToday,
+  week,
   suggestCompleteRoutine = false,
   confirmDeleteVisible,
   inactiveNotice = null,
@@ -145,7 +150,8 @@ export const RoutineDetailsScreenContent = ({
                 {ROUTINES_COPY[errorKey]}
               </Text>
             </View>
-            {reload ? (
+            {/* O botão só relê a rotina: numa falha ao salvar, ele prometeria repetir a gravação (#503). */}
+            {reload && errorKey === "error.load" ? (
               <View style={styles.retryAction}>
                 <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
               </View>
@@ -176,6 +182,7 @@ export const RoutineDetailsScreenContent = ({
       : formatRoutinesCopy("details.progress.a11y", { done: completedCount, total, percent: percentLabel });
   // Fora dos dias da rotina, concluir e marcar ficam bloqueados, com o retorno em texto (rotinas.md, R6; botao.md).
   const inactive = !routine.activeToday;
+  const currentWeek = week ?? routine.week ?? [];
   const returnText =
     inactive || (doneToday && routine.nextActiveDay !== undefined)
       ? formatRoutineReturn(routine.nextActiveDay)
@@ -235,6 +242,59 @@ export const RoutineDetailsScreenContent = ({
               <InfoChip icon="calendar_today" label={formatDays(routine.days)} />
               {routine.timeLabel ? <InfoChip icon="schedule" label={routine.timeLabel} /> : null}
             </View>
+            {currentWeek.length > 0 ? (
+              <View style={styles.weekSection}>
+                <Text accessibilityRole="header" allowFontScaling style={styles.weekTitle}>
+                  {ROUTINES_COPY["details.week.title"]}
+                </Text>
+                <View style={styles.weekRow}>
+                  {currentWeek.map((day) => {
+                    const unscheduled = !day.scheduled && !day.completed;
+                    const upcoming = day.isFuture && day.scheduled && !day.completed;
+                    const pendingToday = day.isToday && day.scheduled && !day.completed;
+                    const highlightToday = day.isToday && (day.scheduled || day.completed);
+                    return (
+                      <View
+                        key={day.date.toString()}
+                        accessible
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: day.completed, disabled: true }}
+                        accessibilityLabel={formatRoutineWeekDayLabel(day)}
+                        style={[
+                          styles.weekDay,
+                          highlightToday && styles.weekDayToday,
+                          day.isToday && unscheduled && styles.weekDayTodayUnscheduled,
+                        ]}
+                      >
+                        <Text
+                          allowFontScaling
+                          style={[
+                            styles.weekDayLabel,
+                            unscheduled && styles.weekDayLabelUnscheduled,
+                            highlightToday && styles.weekDayLabelToday,
+                          ]}
+                        >
+                          {weekdayShort(day.weekday)}
+                        </Text>
+                        <View
+                          style={[
+                            styles.weekDayDot,
+                            unscheduled && styles.weekDayDotUnscheduled,
+                            upcoming && styles.weekDayDotUpcoming,
+                            day.completed && styles.weekDayDotCompleted,
+                            pendingToday && styles.weekDayDotToday,
+                          ]}
+                        >
+                          {day.completed ? (
+                            <MaterialSymbol name="check" color={theme.color.surface} size={theme.space.md} />
+                          ) : null}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
           </View>
 
           <View
@@ -310,7 +370,9 @@ export const RoutineDetailsScreenContent = ({
                     {ROUTINES_COPY[errorKey]}
                   </Text>
                 </View>
-                {reload ? <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} /> : null}
+                {reload && errorKey === "error.load" ? (
+                  <PrimaryButton theme={theme} label={ROUTINES_COPY["error.retry"]} onPress={() => void reload()} />
+                ) : null}
               </View>
             ) : null}
 
@@ -505,26 +567,34 @@ export const RoutineDetailsScreenContent = ({
         </View>
       </SafeInputArea>
 
-      <ConfirmDialog
+      <DeleteConfirmSheet
         visible={confirmDeleteVisible}
-        icon="delete_outline"
-        title={formatRoutinesCopy("delete.title", { name: routine.title })}
-        message={total === 1 ? ROUTINES_COPY["delete.message.one"] : formatRoutinesCopy("delete.message.other", { n: total })}
-        cancelLabel={ROUTINES_COPY["delete.cancel"]}
-        confirmLabel={ROUTINES_COPY["delete.confirm"]}
+        title={ROUTINES_COPY["sheet.title.one"]}
+        message={
+          total === 0
+            ? ROUTINES_COPY["sheet.message.none"]
+            : total === 1
+              ? ROUTINES_COPY["sheet.message.one"]
+              : formatRoutinesCopy("sheet.message.other", { n: total })
+        }
+        items={[
+          {
+            key: routine.id,
+            title: routine.title,
+            detail: taskCountLabel(total),
+            icon: getRoutineIconSymbol(routine.icon, categories),
+            hue: getRoutineIconHue(routine.icon, categories),
+          },
+        ]}
+        itemsLabel={ROUTINES_COPY["sheet.items"]}
+        cancelLabel={ROUTINES_COPY["sheet.cancel"]}
+        confirmLabel={ROUTINES_COPY["sheet.confirm"]}
         onCancel={cancelDelete}
         onConfirm={() => {
           cancelDelete();
           onDeleted(routine.id);
         }}
-      >
-        <View style={styles.note}>
-          <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
-          <Text allowFontScaling style={styles.noteText}>
-            {ROUTINES_COPY["delete.note"]}
-          </Text>
-        </View>
-      </ConfirmDialog>
+      />
     </View>
   );
 };
@@ -577,6 +647,38 @@ const styles = StyleSheet.create({
     backgroundColor: theme.navbar.bg,
   },
   chipLabel: { ...theme.font.label, color: theme.color["on-surface"] },
+  weekSection: { gap: theme.space.sm },
+  weekTitle: { ...theme.font.label, color: theme.color["on-surface-variant"] },
+  weekRow: { flexDirection: "row", justifyContent: "space-between", gap: theme.primitive["space-4"] },
+  weekDay: {
+    flex: 1,
+    alignItems: "center",
+    gap: theme.primitive["space-4"],
+    paddingVertical: theme.primitive["space-4"],
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.widthThin,
+    borderColor: "transparent",
+  },
+  weekDayToday: { borderColor: theme.color.focus, backgroundColor: theme.color["action-subtle"] },
+  weekDayTodayUnscheduled: { borderColor: cosmicBorders.sheet },
+  weekDayLabel: { ...theme.font.caption, fontWeight: theme.font.label.fontWeight, color: theme.color["on-surface-variant"] },
+  weekDayLabelUnscheduled: { color: cosmicColors.inactive },
+  weekDayLabelToday: { color: theme.color["on-surface"], fontWeight: theme.font.title.fontWeight },
+  weekDayDot: {
+    width: WEEK_DAY_DOT_SIZE,
+    height: WEEK_DAY_DOT_SIZE,
+    borderRadius: WEEK_DAY_DOT_SIZE / 2,
+    borderWidth: theme.border.widthThin,
+    borderColor: cosmicBorders.sheet,
+    // Explícito: sem valor, o Android mantém o tracejado de hoje depois de concluir (#462).
+    borderStyle: "solid",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  weekDayDotUnscheduled: { borderColor: theme.color["border-subtle"] },
+  weekDayDotUpcoming: { borderColor: theme.color["border-subtle"], backgroundColor: theme.color["action-subtle"] },
+  weekDayDotCompleted: { backgroundColor: theme.color.action, borderColor: theme.color.action },
+  weekDayDotToday: { borderWidth: theme.focus.ringWidth, borderStyle: "dashed", borderColor: theme.color.focus },
   section: { gap: theme.space.sm },
   sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space.sm },
   counterChip: {
@@ -697,17 +799,6 @@ const styles = StyleSheet.create({
   // Fora do dia o botão continua acionável: usa contorno tracejado e texto secundário sólido (7,80:1 / 3,46:1) em vez de opacidade reduzida.
   secondaryInactive: { borderStyle: "dashed" },
   secondaryLabelInactive: { color: theme.color["on-surface-variant"] },
-  note: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.space.md,
-    padding: theme.space.md,
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: cosmicBorders.sheet,
-    backgroundColor: theme.navbar.bg,
-  },
-  noteText: { ...theme.font["body-sm"], color: theme.color["on-surface"], flex: 1 },
   // Erro com ícone em color.error e texto em color.on-surface (05-padroes.md; WCAG 1.4.1).
   alert: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
   alertText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },

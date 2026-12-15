@@ -1,4 +1,4 @@
-import type { LocalDate } from "@/model/entities/localDate";
+import { LocalDate } from "@/model/entities/localDate";
 import { DEFAULT_ROUTINE_ICON, type Routine } from "@/model/entities/routine";
 import type { Task } from "@/model/entities/task";
 import type { IRoutineDataSource, RoutineTaskChanges } from "@/model/datasources/iRoutineDataSource";
@@ -61,6 +61,14 @@ export class MemoryRoutineDataSource implements IRoutineDataSource {
     }
   }
 
+  async setPinned(id: string, pinned: boolean, updatedAt: string): Promise<void> {
+    const entry = this.routines.get(id);
+    if (!entry || entry.deletedAt !== null) {
+      return;
+    }
+    this.routines.set(id, { ...entry, routine: Object.freeze({ ...entry.routine, pinned, updatedAt }) });
+  }
+
   async markDeleted(id: string, deletedAt: string): Promise<void> {
     const entry = this.routines.get(id);
     if (entry && entry.deletedAt === null) {
@@ -85,6 +93,17 @@ export class MemoryRoutineDataSource implements IRoutineDataSource {
       .map((entry) => entry.split("|"))
       .filter(([, entryDay]) => entryDay === day)
       .map(([routineId]) => routineId);
+  }
+
+  async listCompletedDates(routineId: string, from: LocalDate, to: LocalDate): Promise<LocalDate[]> {
+    const fromDay = from.toString();
+    const toDay = to.toString();
+    return [...this.occurrences.keys()]
+      .map((entry) => entry.split("|"))
+      .filter(([id, entryDay]) => id === routineId && entryDay >= fromDay && entryDay <= toDay)
+      .map(([, entryDay]) => entryDay)
+      .sort((a, b) => a.localeCompare(b))
+      .map((entryDay) => LocalDate.parse(entryDay));
   }
 
   async completeOccurrence(

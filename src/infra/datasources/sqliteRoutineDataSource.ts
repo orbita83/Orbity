@@ -2,7 +2,7 @@ import type { DatabaseProvider } from "@/infra/database/databaseProvider";
 import type { SqlStatement } from "@/infra/database/iSqlExecutor";
 import { toDataSourceError } from "@/infra/database/persistenceError";
 import { insertTaskStatement, updateTaskStatement } from "@/infra/datasources/sqliteTaskDataSource";
-import type { LocalDate } from "@/model/entities/localDate";
+import { LocalDate } from "@/model/entities/localDate";
 import { isWeekday, type Routine, type Weekday } from "@/model/entities/routine";
 import type { Task } from "@/model/entities/task";
 import type { IRoutineDataSource, RoutineTaskChanges } from "@/model/datasources/iRoutineDataSource";
@@ -13,11 +13,12 @@ type RoutineRow = {
   description: string | null;
   icon: string;
   days: string;
+  pinned: number;
   created_at: string;
   updated_at: string;
 };
 
-const SELECT_COLUMNS = "id, title, description, icon, days, created_at, updated_at";
+const SELECT_COLUMNS = "id, title, description, icon, days, pinned, created_at, updated_at";
 
 /** Dias guardados como texto "1,3,5" (0 = domingo). */
 const serializeDays = (days: readonly Weekday[]): string => days.join(",");
@@ -35,6 +36,7 @@ const mapRowToRoutine = (row: RoutineRow): Routine =>
     description: row.description ?? undefined,
     icon: row.icon,
     days: Object.freeze(parseDays(row.days)),
+    pinned: row.pinned === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   });
@@ -73,13 +75,14 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
       const executor = await this.db.get();
       const statements: SqlStatement[] = [
         {
-          sql: `INSERT INTO routines (${SELECT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT INTO routines (${SELECT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           params: [
             routine.id,
             routine.title,
             routine.description ?? null,
             routine.icon,
             serializeDays(routine.days),
+            routine.pinned ? 1 : 0,
             routine.createdAt,
             routine.updatedAt,
           ],
@@ -127,6 +130,18 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
     }
   }
 
+  async setPinned(id: string, pinned: boolean, updatedAt: string): Promise<void> {
+    try {
+      const executor = await this.db.get();
+      await executor.run(
+        "UPDATE routines SET pinned = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL",
+        [pinned ? 1 : 0, updatedAt, id],
+      );
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
   async markDeleted(id: string, deletedAt: string): Promise<void> {
     try {
       const executor = await this.db.get();
@@ -163,6 +178,19 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
         [date.toString()],
       );
       return rows.map((row) => row.routine_id);
+    } catch (error) {
+      throw toDataSourceError(error);
+    }
+  }
+
+  async listCompletedDates(routineId: string, from: LocalDate, to: LocalDate): Promise<LocalDate[]> {
+    try {
+      const executor = await this.db.get();
+      const rows = await executor.all<{ local_date: string }>(
+        "SELECT local_date FROM routine_occurrences WHERE routine_id = ? AND local_date >= ? AND local_date <= ? ORDER BY local_date ASC",
+        [routineId, from.toString(), to.toString()],
+      );
+      return rows.map((row) => LocalDate.parse(row.local_date));
     } catch (error) {
       throw toDataSourceError(error);
     }

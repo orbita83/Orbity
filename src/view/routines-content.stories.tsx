@@ -6,7 +6,8 @@ import { useNewRoutineViewModel } from "../viewmodel/useNewRoutineViewModel";
 import { useRoutineDetailsViewModel } from "../viewmodel/useRoutineDetailsViewModel";
 import { useRoutinesViewModel } from "../viewmodel/useRoutinesViewModel";
 import { createDefaultCategories } from "../model/entities/category";
-import type { RoutineDetails as RoutineDetailsEntity } from "../model/entities/routine";
+import { LocalDate } from "../model/entities/localDate";
+import { buildRoutineWeek, type RoutineDetails as RoutineDetailsEntity } from "../model/entities/routine";
 import type { IRoutineUseCases } from "../usecase/iRoutineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINE_DETAILS, PROTOTYPE_ROUTINES } from "./__fixtures__/routines.fixture";
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "./new-routine-content";
@@ -30,17 +31,22 @@ const baseArgs: RoutinesScreenContentProps = {
   doneTodayCount: 1,
   query: "",
   lastDeleted: null,
+  duplicatedNotice: null,
   loading: false,
   errorKey: null,
   setQuery: fn(),
   selectFilter: fn(),
   toggleCompletedGroup: fn(),
   toggleDoneToday: fn(),
+  togglePinned: fn(),
+  togglePinSelected: fn(),
+  duplicateRoutine: fn(),
   deleteRoutine: fn(),
   undoDelete: fn(),
   dismissDeleted: fn(),
   selectionMode: false,
   selectedIds: [],
+  allSelectedPinned: false,
   pendingDelete: null,
   startSelection: fn(),
   toggleSelected: fn(),
@@ -101,11 +107,38 @@ export const ForaDoDia: Story = {
   args: {
     visibleRoutines: [
       ...PROTOTYPE_ROUTINES.slice(1),
-      { id: "sem-tarefas", title: "Alongamento rápido", icon: "general", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false },
+      { id: "sem-tarefas", title: "Alongamento rápido", icon: "general", days: [0, 1, 2, 3, 4, 5, 6], taskCount: 0, completedTaskCount: 0, activeToday: true, doneToday: false, pinned: false },
     ],
     otherDaysRoutines: [PROTOTYPE_INACTIVE_ROUTINE],
     routineCount: 5,
     totalCount: 4,
+  },
+};
+/** #497: rotinas fixadas aparecem no topo de cada grupo com o alfinete no card e Fixar/Desafixar na seleção. */
+export const FixadasNoTopo: Story = {
+  name: "3 · Rotinas fixadas no topo (#497)",
+  args: {
+    visibleRoutines: [
+      { ...PROTOTYPE_ROUTINES[2], pinned: true },
+      PROTOTYPE_ROUTINES[1],
+    ],
+    otherDaysRoutines: [{ ...PROTOTYPE_INACTIVE_ROUTINE, pinned: true }],
+    completedRoutines: [{ ...PROTOTYPE_ROUTINES[0], pinned: true }],
+    completedExpanded: true,
+    routineCount: 4,
+    totalCount: 3,
+  },
+};
+export const SelecaoComFixar: Story = {
+  name: "3.5 · Seleção múltipla com Fixar (#497)",
+  args: {
+    visibleRoutines: [
+      { ...PROTOTYPE_ROUTINES[2], pinned: true },
+      PROTOTYPE_ROUTINES[1],
+    ],
+    selectionMode: true,
+    selectedIds: [PROTOTYPE_ROUTINES[2].id, PROTOTYPE_ROUTINES[1].id],
+    allSelectedPinned: false,
   },
 };
 /** #467: o grupo "Concluídas (N)" aberto, depois de "Outros dias". */
@@ -127,6 +160,12 @@ export const Carregando: Story = { name: "3 · Carregando (esqueleto)", args: { 
 
 /** Rotina que a história de edição carrega pelo dublê. */
 const STORY_AT = "2026-11-16T08:00:00-03:00";
+const STORY_WEDNESDAY = LocalDate.parse("2026-11-18");
+const STORY_WEEK = buildRoutineWeek(
+  { days: [1, 2, 3, 4, 5] },
+  [LocalDate.parse("2026-11-16"), LocalDate.parse("2026-11-17")],
+  STORY_WEDNESDAY,
+);
 const STORY_DETAILS: RoutineDetailsEntity = {
   routine: {
     id: "story-routine",
@@ -134,6 +173,7 @@ const STORY_DETAILS: RoutineDetailsEntity = {
     description: PROTOTYPE_ROUTINE_DETAILS.description,
     icon: PROTOTYPE_ROUTINE_DETAILS.icon,
     days: [1, 2, 3, 4, 5],
+    pinned: false,
     createdAt: STORY_AT,
     updatedAt: STORY_AT,
   },
@@ -154,6 +194,7 @@ const STORY_DETAILS: RoutineDetailsEntity = {
     },
     checkedToday: task.done,
   })),
+  week: STORY_WEEK,
 };
 
 /** Dublê do caso de uso: a história não grava nada nem importa a composição real. */
@@ -167,10 +208,13 @@ const storyRoutineUseCases: IRoutineUseCases = {
     title: input.title,
     icon: "general",
     days: [],
+    pinned: false,
     createdAt: "2026-11-16T08:00:00-03:00",
     updatedAt: "2026-11-16T08:00:00-03:00",
   }),
+  duplicateRoutine: unsaved,
   updateRoutine: unsaved,
+  setPinned: unsaved,
   deleteRoutine: async () => undefined,
   restoreRoutine: async () => undefined,
   completeOccurrence: unsaved,
@@ -202,6 +246,7 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   draft: "",
   nameError: false,
   daysError: false,
+  rejectedSubmits: 0,
   formError: null,
   submitting: false,
   created: false,
@@ -217,6 +262,7 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDraft: fn(),
   addTask: fn(),
   addSuggestedTask: fn(),
+  renameTask: fn(),
   removeTask: fn(),
   moveTaskUp: fn(),
   submit: fn(),
@@ -231,6 +277,16 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
 export const NovaRotinaPreenchida: Story = {
   name: "Nova rotina · preenchida (1.4)",
   render: () => <NewRoutineScreenContent {...fixedForm()} />,
+};
+export const EditarPassoRotina: Story = {
+  name: "Nova rotina · editar passo no lugar (#495)",
+  render: () => <NewRoutineScreenContent {...fixedForm()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: formatRoutinesCopy("form.steps.edit", { name: "Resolver a lista de exercícios" }) }),
+    );
+  },
 };
 export const NovaRotinaErros: Story = {
   name: "Nova rotina · sem nome e sem dia (1.4)",
@@ -263,10 +319,14 @@ const InteractiveDetails = ({
     : allDone
     ? { ...PROTOTYPE_ROUTINE_DETAILS, tasks: PROTOTYPE_ROUTINE_DETAILS.tasks.map((task) => ({ ...task, done: true })) }
     : PROTOTYPE_ROUTINE_DETAILS;
-  const [state, actions] = useRoutineDetailsViewModel({ ...initial, activeToday: !inactive });
+  const [state, actions] = useRoutineDetailsViewModel({ ...initial, activeToday: !inactive, week: STORY_WEEK });
   return <RoutineDetailsScreenContent {...state} {...actions} confirmDeleteVisible={confirm || state.confirmDeleteVisible} onBack={noop} onEdit={noop} onDeleted={noop} />;
 };
 export const Detalhe: Story = { name: "3.2 · Detalhe da rotina (interativa)", render: () => <InteractiveDetails /> };
+export const DetalheSemanaConcluida: Story = {
+  name: "3.2 · Semana atual concluída (#498)",
+  render: () => <InteractiveDetails allDone />,
+};
 export const DetalheCompleto: Story = { name: "3.2 · Detalhe com 100% concluído (#220)", render: () => <InteractiveDetails allDone /> };
 export const DetalheSugestaoConcluir: Story = { name: "3.2 · Sugestão de concluir rotina (#494)", render: () => <InteractiveDetails allDone /> };
 export const DetalheForaDoDia: Story = { name: "3.2 · Detalhe fora do dia (R6)", render: () => <InteractiveDetails inactive /> };
@@ -285,7 +345,7 @@ export const DetalheAdicionandoTarefa: Story = {
     await userEvent.type(field, "Corrigir o simulado");
   },
 };
-export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina", render: () => <InteractiveDetails confirm /> };
+export const ExcluirRotina: Story = { name: "3.3 · Excluir rotina (folha #499)", render: () => <InteractiveDetails confirm /> };
 
 const styles = StyleSheet.create({
   frame: { width: 390, height: 844, backgroundColor: themes.cosmic.color.surface },

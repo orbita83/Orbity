@@ -2,6 +2,7 @@ import { container, createAppContainer } from "@/di/container";
 import { DatabaseProvider } from "@/infra/database/databaseProvider";
 import { MemoryAchievementDataSource } from "@/infra/datasources/memoryAchievementDataSource";
 import { MemoryCategoryDataSource } from "@/infra/datasources/memoryCategoryDataSource";
+import { MemoryCosmosDataSource } from "@/infra/datasources/memoryCosmosDataSource";
 import { MemoryDailyActivityDataSource } from "@/infra/datasources/memoryDailyActivityDataSource";
 import { MemoryFocusSessionDataSource } from "@/infra/datasources/memoryFocusSessionDataSource";
 import { MemoryOnboardingDataSource } from "@/infra/datasources/memoryOnboardingDataSource";
@@ -11,6 +12,7 @@ import { MemoryStarDataSource } from "@/infra/datasources/memoryStarDataSource";
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { TaskActivityDataSource } from "@/infra/datasources/taskActivityDataSource";
 import { createFocusSessionFixture } from "@/model/__fixtures__/focusSession.fixture";
+import { ACHIEVEMENT_CATALOG } from "@/model/entities/achievement";
 import { LocalDate } from "@/model/entities/localDate";
 import type { IClockService } from "@/model/services/iClockService";
 import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
@@ -34,6 +36,7 @@ const memoryDataSources = () => {
     profile: new MemoryProfileDataSource(),
     achievements: new MemoryAchievementDataSource(),
     onboarding: new MemoryOnboardingDataSource(),
+    cosmos: new MemoryCosmosDataSource(),
   };
 };
 
@@ -133,12 +136,18 @@ describe("container da aplicação", () => {
   it("issue #188: sem dados, o perfil do app começa sem nome e com as métricas zeradas", async () => {
     const isolated = createAppContainer({ dataSources: memoryDataSources(), services: { clock: fixedClock } });
 
+    const defaultCategories = (await isolated.useCases.categories.listCategories()).length;
+
     expect(await isolated.useCases.profile.getProfile()).toEqual({
       id: "local-student",
       name: "",
       streakDays: 0,
       achievementsCount: 0,
-      studyHours: 0,
+      achievementsTotal: ACHIEVEMENT_CATALOG.length,
+      studyMinutes: 0,
+      litStars: 0,
+      categoriesCount: defaultCategories,
+      cosmos: { worldName: "Observatório de Índigo", constellationName: "Lyra", constellationLit: 0, constellationTotal: 5 },
     });
   });
 

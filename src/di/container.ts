@@ -443,12 +443,27 @@ export const appContainerDefinition: ContainerDefinition<AppDataSources, AppServ
           dailyActivity: IDailyActivityDataSource;
           clock: IClockService;
           achievements: IAchievementDataSource;
-        }) => new ProfileUseCases(deps.profile, deps.dailyActivity, deps.clock, deps.achievements),
+          cosmos: ICosmosDataSource;
+          categories: ICategoryDataSource;
+          focusSessions: IFocusSessionDataSource;
+        }) =>
+          new ProfileUseCases(
+            deps.profile,
+            deps.dailyActivity,
+            deps.clock,
+            deps.achievements,
+            deps.cosmos,
+            deps.categories,
+            deps.focusSessions,
+          ),
         {
           profile: dataSources.profile,
           dailyActivity: dataSources.dailyActivity,
           clock: services.clock,
           achievements: dataSources.achievements,
+          cosmos: dataSources.cosmos,
+          categories: dataSources.categories,
+          focusSessions: dataSources.focusSessions,
         },
       ),
       onboarding: composeUseCase(
