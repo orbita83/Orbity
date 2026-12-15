@@ -237,7 +237,23 @@ export class TaskUseCases implements ITaskUseCases {
     return this.sideEffects;
   }
 
-  async toggleTaskCompletion(id: string): Promise<Task> {
+  /**
+   * Conclusões em andamento. O widget conclui tarefas fora da tela: ao voltar ao app, a aba espera essas
+   * gravações antes de decidir se relê a lista, para não comparar a versão antes de a gravação acontecer (#282).
+   */
+  private pendingToggles: Promise<void> = Promise.resolve();
+
+  whenTogglesSettled(): Promise<void> {
+    return this.pendingToggles;
+  }
+
+  toggleTaskCompletion(id: string): Promise<Task> {
+    const command = this.toggleTaskCompletionNow(id);
+    this.pendingToggles = Promise.allSettled([this.pendingToggles, command]).then(() => undefined);
+    return command;
+  }
+
+  private async toggleTaskCompletionNow(id: string): Promise<Task> {
     await this.sideEffects; // efeitos da ação anterior antes desta (#398)
     const existing = await this.taskDataSource.findById(id);
     if (!existing) {

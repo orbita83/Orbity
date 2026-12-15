@@ -830,6 +830,39 @@ describe("useTasksViewModel (navegação)", () => {
       appState.restore();
     }
   });
+
+  it("#282: ao voltar ao app com uma conclusão do widget ainda gravando, espera a gravação e relê", async () => {
+    const appState = captureAppState();
+    try {
+      let version = 1;
+      let finishToggle: () => void = () => undefined;
+      const useCases = {
+        listTasks: jest.fn(async () => []),
+        listCategories: jest.fn(async () => []),
+        dataVersion: () => version,
+        whenTogglesSettled: jest.fn(() => new Promise<void>((resolve) => (finishToggle = resolve))),
+      } as unknown as ITaskUseCases;
+      const { result } = await renderHook(() => useTasksViewModel(useCases));
+      await waitFor(() => expect(result.current[0].loading).toBe(false));
+      await act(async () => {
+        focusScreen();
+      });
+      const reads = (useCases.listTasks as jest.Mock).mock.calls.length;
+
+      // O app volta antes de a conclusão do widget gravar: a versão ainda é a da última leitura.
+      await act(async () => appState.emit("active"));
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads);
+
+      // A gravação termina e muda a versão: a aba relê.
+      await act(async () => {
+        version = 2;
+        finishToggle();
+      });
+      expect(useCases.listTasks).toHaveBeenCalledTimes(reads + 1);
+    } finally {
+      appState.restore();
+    }
+  });
 });
 
 describe("formatTaskDueLabel", () => {

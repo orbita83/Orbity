@@ -658,8 +658,13 @@ export const useTasksViewModel = (
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState !== "active" || !focusedRef.current) return;
-      const version = useCases.dataVersion?.();
-      if (version === undefined || version !== lastReadVersionRef.current) void reload();
+      // Uma conclusão tocada no widget pode ainda estar gravando: a versão só muda depois dela (#282).
+      void (async () => {
+        await useCases.whenTogglesSettled?.().catch(() => undefined);
+        if (!mountedRef.current || !focusedRef.current) return;
+        const version = useCases.dataVersion?.();
+        if (version === undefined || version !== lastReadVersionRef.current) void reload();
+      })();
     });
     return () => subscription.remove();
   }, [reload, useCases]);

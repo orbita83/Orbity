@@ -118,6 +118,30 @@ describe("TaskUseCases", () => {
     expect(await starRepo.countAll()).toBe(1);
   });
 
+  it("#282: whenTogglesSettled espera a conclusão em andamento gravar, inclusive a que falha", async () => {
+    const taskRepo = new MemoryTaskDataSource([createTaskFixture({ id: "t1", title: "Estudar" })]);
+    const useCases = new TaskUseCases(taskRepo, new MemoryDailyActivityDataSource(), createClock());
+    let release: () => void = () => undefined;
+    const realFind = taskRepo.findById.bind(taskRepo);
+    jest.spyOn(taskRepo, "findById").mockImplementationOnce(
+      (id: string) => new Promise((resolve) => (release = () => void realFind(id).then(resolve))),
+    );
+
+    const toggle = useCases.toggleTaskCompletion("t1");
+    let settled = false;
+    const waiting = useCases.whenTogglesSettled().then(() => (settled = true));
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    release();
+    await waiting;
+    expect((await toggle).completed).toBe(true);
+    expect((await taskRepo.findById("t1"))?.completed).toBe(true);
+
+    await expect(useCases.toggleTaskCompletion("inexistente")).rejects.toBeInstanceOf(ValidationError);
+    await expect(useCases.whenTogglesSettled()).resolves.toBeUndefined();
+  });
+
   it("togglePinTasks fixa quando há pelo menos uma não fixada e desafixa quando todas já estão fixadas", async () => {
     const a = createTaskFixture({ id: "a", pinned: false });
     const b = createTaskFixture({ id: "b", pinned: true });
