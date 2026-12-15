@@ -168,6 +168,61 @@ describe("useNewTaskViewModel", () => {
       expect(result.current[0].titleError).toBe(true);
     });
 
+    it("na edição, o título carregado invalida o envio feito antes do carregamento (rejeição antes ou depois)", async () => {
+      type Loaded = Awaited<ReturnType<ITaskUseCases["getTask"]>>;
+      let resolveTask: (task: Loaded) => void = () => undefined;
+      let rejectUpdate: (error: Error) => void = () => undefined;
+      const slowUseCases: ITaskUseCases = {
+        listTasks: jest.fn(),
+        listCategories: jest.fn().mockResolvedValue([]),
+        getTask: jest.fn().mockImplementation(
+          () =>
+            new Promise<Loaded>((resolve) => {
+              resolveTask = resolve;
+            }),
+        ),
+        todayLocal: fixedClock.todayLocal,
+        createTask: jest.fn(),
+        updateTask: jest.fn().mockImplementation(
+          () =>
+            new Promise<never>((_, reject) => {
+              rejectUpdate = reject;
+            }),
+        ),
+        toggleTaskCompletion: jest.fn(),
+        togglePinTasks: jest.fn(),
+        deleteTasks: jest.fn(),
+      };
+      mockParams = { id: "t1" };
+      const { result } = await renderHook(() => useNewTaskViewModel(slowUseCases));
+      const loaded = { id: "t1", title: "Estudar Cálculo", category: "mathematics" } as Loaded;
+      const titleRejection = () => new ValidationError("Título obrigatório.", "title");
+
+      // Envia o título vazio, o `getTask` termina e só depois chega a rejeição.
+      await act(async () => result.current[1].submit());
+      await act(async () => resolveTask(loaded));
+      await waitFor(() => expect(result.current[0].fields.title).toBe("Estudar Cálculo"));
+      await act(async () => rejectUpdate(titleRejection()));
+      expect(result.current[0].titleWarning).toBeFalsy();
+      expect(result.current[0].titleError).toBe(false);
+
+      // A rejeição chega antes do `getTask` terminar: o aviso sai quando o título é carregado.
+      const { result: early } = await renderHook(() => useNewTaskViewModel(slowUseCases));
+      await act(async () => early.current[1].submit());
+      await act(async () => rejectUpdate(titleRejection()));
+      expect(early.current[0].titleWarning).toBe(true);
+      await act(async () => resolveTask(loaded));
+      await waitFor(() => expect(early.current[0].fields.title).toBe("Estudar Cálculo"));
+      expect(early.current[0].titleWarning).toBe(false);
+      expect(early.current[0].titleError).toBe(false);
+
+      // Um novo envio depois do carregamento, com o título apagado, volta a avisar.
+      await act(async () => early.current[1].setField("title", ""));
+      await act(async () => early.current[1].submit());
+      await act(async () => rejectUpdate(titleRejection()));
+      expect(early.current[0].titleWarning).toBe(true);
+    });
+
     it("digitar o título e limpar o formulário tiram o aviso; erro de outro campo não o mostra", async () => {
       const { useCases } = createVmDependencies();
       const { result } = await renderHook(() => useNewTaskViewModel(useCases));

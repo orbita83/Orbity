@@ -411,6 +411,10 @@ export const useNewTaskViewModel = (
           endTime: found.endTime ?? "",
           category: found.category,
         };
+        // O título carregado substitui o que estava no formulário: envios feitos antes disso não valem mais.
+        titleRevisionRef.current += 1;
+        setTitleError(false);
+        setTitleWarning(false);
         setFields(loaded);
         setLoadedOtherDayEnd(endsOnOtherDay(loaded));
       },
