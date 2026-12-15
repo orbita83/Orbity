@@ -310,11 +310,12 @@ Sem categoria, o ícone continua em `color.focus` sobre `color.action-subtle`, c
 
 #### Paleta ilustrativa dos planetas 3D do Cosmos (exceção)
 
-Os mundos do Cosmos são modelos 3D procedurais desenhados com Three.js fora da árvore de componentes. Como na paleta do planeta da Tela Inicial ([08-home-cosmica.md](08-home-cosmica.md)), suas cores são ilustração, não papéis de interface: aprovada pelo operador em 03/12/2026, esta exceção permite valores hexadecimais literais **somente** nestes pontos:
+Os mundos do Cosmos são modelos 3D procedurais desenhados com Three.js fora da árvore de componentes. Como na paleta do planeta da Tela Inicial ([08-home-cosmica.md](08-home-cosmica.md)), suas cores são ilustração, não papéis de interface: aprovada pelo operador em 03/12/2026 e ampliada por ele em 14/12/2026 para os astros novos (buraco negro, estrela de nêutrons, hipernova e mini sistema solar), esta exceção permite valores hexadecimais literais **somente** nestes pontos:
 
 | Onde | O que | Por que fica literal |
 | --- | --- | --- |
 | `src/view/planets/planetBuilder.ts` | Materiais, emissivos, anéis, cristais, luas e detritos | Cor de material 3D (albedo, emissivo, PBR), sem equivalente semântico no ODS |
+| `src/view/planets/blackHoleBuilder.ts`, `neutronStarBuilder.ts`, `hypernovaBuilder.ts` e `solarSystemBuilder.ts` | Materiais, brilhos, nuvens de pontos e gradientes (inclusive nos shaders GLSL) dos astros novos | Cor de material 3D e de luz emitida, sem equivalente semântico no ODS |
 | `src/view/planets/planetTextures.ts` | Rampas e canais RGB das texturas procedurais | Pintadas pixel a pixel em canvas, fora do React Native |
 | `src/view/planets/mountPlanetCanvas.ts` | Luzes direcional, de contorno e hemisférica | Iluminação da cena, compartilhada pela cena ao vivo e pelos pôsteres |
 | `src/model/entities/cosmos.ts` (`auraAccent`) | Acento de cada mundo no catálogo | Identidade do mundo, consumida só pela ilustração 3D |
