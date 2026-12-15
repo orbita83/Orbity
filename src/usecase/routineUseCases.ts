@@ -2,9 +2,11 @@ import { FOCUS_CYCLE_NOTIFICATION_ID } from "@/model/entities/focusSession";
 import type { LocalDate } from "@/model/entities/localDate";
 import {
   type CreateRoutineInput,
+  type RemovedRoutineTask,
   type Routine,
   type RoutineDetails,
   type RoutineOverview,
+  type RoutineTaskRemoval,
   type UpdateRoutineInput,
   DEFAULT_ROUTINE_ICON,
   buildRoutineWeek,
@@ -273,6 +275,58 @@ export class RoutineUseCases implements IRoutineUseCases {
       deletedIds: [],
     });
     return this.loadDetails(updated, this.clock.todayLocal());
+  }
+
+  async removeRoutineTask(routineId: string, taskId: string): Promise<RoutineTaskRemoval> {
+    const routine = await this.requireRoutine(routineId);
+    const today = this.clock.todayLocal();
+    const tasks = await this.taskDataSource.listByRoutine(routineId);
+    const index = tasks.findIndex((task) => task.id === taskId);
+    if (index < 0) {
+      throw new ValidationError(TASK_NOT_FOUND);
+    }
+    const checked = (await this.routineDataSource.listTaskChecks(routineId, today)).includes(taskId);
+    const now = this.clock.now();
+    const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    // Sai com as marcações dela, como na edição (R11); a ocorrência do dia e a sequência ficam como estão.
+    await this.routineDataSource.update(updated, { created: [], updated: [], deletedIds: [taskId] });
+    return {
+      details: await this.loadDetails(updated, today),
+      removed: Object.freeze({
+        routineId,
+        task: tasks[index],
+        index,
+        ...(checked ? { checkedOn: today.toString() } : {}),
+      }),
+    };
+  }
+
+  async restoreRoutineTask(removed: RemovedRoutineTask): Promise<RoutineDetails> {
+    const routine = await this.requireRoutine(removed.routineId);
+    const today = this.clock.todayLocal();
+    const tasks = await this.taskDataSource.listByRoutine(routine.id);
+    // Um segundo toque em "Desfazer" não duplica a tarefa.
+    if (tasks.some((task) => task.id === removed.task.id)) {
+      return this.loadDetails(routine, today);
+    }
+    const now = this.clock.now();
+    const index = Math.min(Math.max(removed.index, 0), tasks.length);
+    const reordered = [...tasks.slice(0, index), removed.task, ...tasks.slice(index)];
+    const shifted = reordered
+      .map((task, position) => ({ task, position }))
+      .filter(({ task, position }) => task.id !== removed.task.id && task.position !== position)
+      .map(({ task, position }) => Object.freeze({ ...task, position, updatedAt: now }));
+    const updated: Routine = Object.freeze({ ...routine, updatedAt: now });
+    await this.routineDataSource.update(updated, {
+      created: [Object.freeze({ ...removed.task, routineId: routine.id, position: index })],
+      updated: shifted,
+      deletedIds: [],
+    });
+    // A marcação só volta no mesmo dia: no dia seguinte, tudo começa desmarcado (R2).
+    if (removed.checkedOn === today.toString() && isRoutineActiveOn(routine, today)) {
+      await this.routineDataSource.setTaskCheck(routine.id, removed.task.id, today, true);
+    }
+    return this.loadDetails(updated, today);
   }
 
   async moveRoutineTaskUp(routineId: string, index: number): Promise<RoutineDetails> {

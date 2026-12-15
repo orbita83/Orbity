@@ -113,6 +113,23 @@ export type RoutineDetails = RoutineOverview & {
   readonly week: readonly RoutineWeekDay[];
 };
 
+/**
+ * Tarefa tirada da rotina no detalhe (#584), guardada para o "Desfazer": a tarefa como estava, a posição e o dia
+ * ("aaaa-mm-dd") em que estava marcada, se estava.
+ */
+export type RemovedRoutineTask = {
+  readonly routineId: string;
+  readonly task: Task;
+  readonly index: number;
+  readonly checkedOn?: string;
+};
+
+/** Resultado de tirar uma tarefa da rotina: o detalhe já sem ela e o que o "Desfazer" devolve. */
+export type RoutineTaskRemoval = {
+  readonly details: RoutineDetails;
+  readonly removed: RemovedRoutineTask;
+};
+
 export function isWeekday(value: number): value is Weekday {
   return Number.isInteger(value) && value >= 0 && value <= 6;
 }

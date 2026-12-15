@@ -311,6 +311,94 @@ describe("RoutineUseCases", () => {
     });
   });
 
+  describe("#584: tirar uma tarefa da rotina e desfazer", () => {
+    const titles = (details: RoutineDetails) => details.tasks.map(({ task }) => [task.title, task.position]);
+
+    it("tira só a tarefa escolhida, mantém a ordem e a marcação de hoje das outras", async () => {
+      const { useCases } = setup();
+      const routine = await createMath(useCases);
+      const before = (await useCases.getRoutine(routine.id))!;
+      const [revisar, resolver, anotar] = before.tasks.map(({ task }) => task.id);
+      await useCases.toggleRoutineTask(routine.id, revisar);
+      await useCases.toggleRoutineTask(routine.id, anotar);
+      const { details, removed } = await useCases.removeRoutineTask(routine.id, resolver);
+      expect(details.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Anotar"]);
+      expect(checked(details)).toEqual(["Revisar", "Anotar"]);
+      expect(details.completedTaskCount).toBe(2);
+      expect(details.taskCount).toBe(2);
+      expect(removed).toMatchObject({ routineId: routine.id, index: 1, task: { id: resolver, title: "Resolver" } });
+      expect(removed.checkedOn).toBeUndefined();
+      expect((await useCases.listRoutines())[0].taskCount).toBe(2);
+    });
+
+    it("não muda a conclusão de hoje nem a sequência, e vale em qualquer dia", async () => {
+      const { useCases, dailyActivity, setDay } = setup();
+      const routine = await createMath(useCases);
+      await useCases.completeOccurrence(routine.id);
+      const first = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+      const { details } = await useCases.removeRoutineTask(routine.id, first);
+      expect(details.doneToday).toBe(true);
+      expect(await days(dailyActivity)).toEqual([MONDAY]);
+
+      setDay(SATURDAY);
+      const second = details.tasks[0].task.id;
+      const later = await useCases.removeRoutineTask(routine.id, second);
+      expect(later.details.tasks.map(({ task }) => task.title)).toEqual(["Anotar"]);
+      expect(await days(dailyActivity)).toEqual([MONDAY]);
+    });
+
+    it("a rotina continua quando sai a última tarefa", async () => {
+      const { useCases } = setup();
+      const routine = await useCases.createRoutine({ title: "Leitura", days: [1], tasks: ["Ler"] });
+      const only = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+      const { details } = await useCases.removeRoutineTask(routine.id, only);
+      expect(details.tasks).toEqual([]);
+      expect(await useCases.getRoutine(routine.id)).not.toBeNull();
+      expect((await useCases.listRoutines()).map((item) => item.routine.title)).toEqual(["Leitura"]);
+    });
+
+    it("desfazer devolve a tarefa à mesma posição e com a marcação de hoje", async () => {
+      const { useCases } = setup();
+      const routine = await createMath(useCases);
+      const resolver = (await useCases.getRoutine(routine.id))!.tasks[1].task.id;
+      await useCases.toggleRoutineTask(routine.id, resolver);
+      const { removed } = await useCases.removeRoutineTask(routine.id, resolver);
+      expect(removed.checkedOn).toBe(MONDAY);
+      const restored = await useCases.restoreRoutineTask(removed);
+      expect(titles(restored)).toEqual([
+        ["Revisar", 0],
+        ["Resolver", 1],
+        ["Anotar", 2],
+      ]);
+      expect(restored.tasks[1].task.id).toBe(resolver);
+      expect(checked(restored)).toEqual(["Resolver"]);
+      // Um segundo "Desfazer" não duplica a tarefa.
+      expect((await useCases.restoreRoutineTask(removed)).tasks).toHaveLength(3);
+    });
+
+    it("desfazer no dia seguinte devolve a tarefa desmarcada", async () => {
+      const { useCases, setDay } = setup();
+      const routine = await createMath(useCases);
+      const revisar = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+      await useCases.toggleRoutineTask(routine.id, revisar);
+      const { removed } = await useCases.removeRoutineTask(routine.id, revisar);
+      setDay(TUESDAY);
+      const restored = await useCases.restoreRoutineTask(removed);
+      expect(restored.tasks.map(({ task }) => task.title)).toEqual(["Revisar", "Resolver", "Anotar"]);
+      expect(checked(restored)).toEqual([]);
+    });
+
+    it("recusa tarefa ou rotina que não existe, sem mexer nas outras", async () => {
+      const { useCases } = setup();
+      const routine = await createMath(useCases);
+      await expect(useCases.removeRoutineTask(routine.id, "nada")).rejects.toThrow(
+        new ValidationError("Tarefa não encontrada nesta rotina."),
+      );
+      await expect(useCases.removeRoutineTask("nada", "id-2")).rejects.toThrow(new ValidationError("Rotina não encontrada."));
+      expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(3);
+    });
+  });
+
   describe("#137: editar rotina (RF-0009, UC-0007)", () => {
     const draftsOf = (details: RoutineDetails) => details.tasks.map(({ task }) => ({ id: task.id, title: task.title }));
 
