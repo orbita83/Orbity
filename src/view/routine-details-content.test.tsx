@@ -241,6 +241,8 @@ describe("RoutineDetailsScreenContent", () => {
       const style = StyleSheet.flatten(remove.props.style);
       expect(style.width).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
       expect(style.height).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
+      // 8 dp entre o alvo de remover e o de marcar a tarefa.
+      expect(style.marginLeft).toBe(themes.cosmic.space.sm);
       const box = StyleSheet.flatten((remove.children[0] as typeof remove).props.style);
       expect(box.width).toBe(themes.cosmic.primitive["space-32"]);
       expect(box.height).toBe(themes.cosmic.primitive["space-32"]);

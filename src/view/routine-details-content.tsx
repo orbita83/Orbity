@@ -700,10 +700,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
   },
   taskTitleBox: { flex: 1, minWidth: 0, paddingRight: theme.space.sm },
-  // Alvo de 48 dp, separado do toque que marca a tarefa; o desenho é um quadrado menor, de 32 dp (#584).
+  // Alvo de 48 dp, a 8 dp do toque que marca a tarefa (MOB-2); o desenho é um quadrado menor, de 32 dp (#584).
   remove: {
     width: theme.target.minSize,
     height: theme.target.minSize,
+    marginLeft: theme.space.sm,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: theme.radius.md,
