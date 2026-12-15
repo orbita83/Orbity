@@ -418,6 +418,9 @@ export const useRoutineDetailsViewModel = (
             removal.removed = removed;
             return details;
           }),
+        false,
+        // Uma releitura no meio pode trazer a lista de antes da remoção; ao terminar, a tela relê o banco.
+        true,
       ).then((ok) => {
         // Numa falha, a releitura devolve a tarefa à lista e o aviso de erro aparece; não há o que desfazer.
         if (!ok || !mounted.current || (!isPrototypeMode && shownRoutine.current !== removal.routineId)) return;
@@ -447,6 +450,8 @@ export const useRoutineDetailsViewModel = (
               ],
             },
       (routineKey) => (restored ? useCases.restoreRoutineTask(restored) : useCases.getRoutine(routineKey).then(requireDetails)),
+      false,
+      true,
     );
   }, [act, routine, useCases]);
 

@@ -800,6 +800,24 @@ describe("useRoutineDetailsViewModel (#584, tirar uma tarefa)", () => {
     expect(titles()).toEqual(["Revisar", "Anotar"]);
   });
 
+  it("uma releitura durante a remoção não deixa a tarefa removida na lista", async () => {
+    const { useCases, idOf, titles, result } = await setup();
+    const original = useCases.removeRoutineTask.bind(useCases);
+    let release: () => void = () => undefined;
+    jest.spyOn(useCases, "removeRoutineTask").mockImplementationOnce(async (routineId, taskId) => {
+      // A releitura por foco lê a lista antes da remoção e responde depois dela.
+      await new Promise<void>((resolve) => (release = resolve));
+      return original(routineId, taskId);
+    });
+    const getRoutine = useCases.getRoutine.bind(useCases);
+    await act(async () => result.current[1].removeTask(idOf("Resolver")));
+    const stale = await getRoutine(result.current[0].routine!.id);
+    jest.spyOn(useCases, "getRoutine").mockResolvedValueOnce(stale);
+    await act(async () => focusScreen());
+    await act(async () => release());
+    await waitFor(() => expect(titles()).toEqual(["Revisar", "Anotar"]));
+  });
+
   it("no protótipo, tira e devolve só na tela", async () => {
     const { result } = await renderHook(() => useRoutineDetailsViewModel(PROTOTYPE_ROUTINE_DETAILS));
     const [first] = PROTOTYPE_ROUTINE_DETAILS.tasks;
