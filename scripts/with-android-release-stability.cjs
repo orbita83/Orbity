@@ -20,12 +20,15 @@ function disableReleaseLint(contents) {
 const PROPERTIES = {
   'org.gradle.workers.max': '3',
   'kotlin.daemon.jvmargs': '-Xmx2g',
-  // Sem x86/x86_64 (so emulador): metade da compilacao nativa, que sufocava o worker do EAS.
-  reactNativeArchitectures: 'armeabi-v7a,arm64-v8a',
 };
 
-function setProperties(properties) {
-  for (const [key, value] of Object.entries(PROPERTIES)) {
+// Sem x86/x86_64 (so emulador): metade da compilacao nativa, que sufocava o worker do EAS.
+// So no perfil production; o preview continua com x86_64 para validar no emulador.
+const PRODUCTION_PROPERTIES = { reactNativeArchitectures: 'armeabi-v7a,arm64-v8a' };
+
+function setProperties(properties, profile = process.env.EAS_BUILD_PROFILE) {
+  const wanted = profile === 'production' ? { ...PROPERTIES, ...PRODUCTION_PROPERTIES } : PROPERTIES;
+  for (const [key, value] of Object.entries(wanted)) {
     const found = properties.find((item) => item.type === 'property' && item.key === key);
     if (found) found.value = value;
     else properties.push({ type: 'property', key, value });

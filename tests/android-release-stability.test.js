@@ -20,11 +20,16 @@ describe('estabilidade do build de release no Prebuild', () => {
   });
 
   it('define as propriedades do Gradle sem duplicar', () => {
-    const result = setProperties([{ type: 'property', key: 'org.gradle.workers.max', value: '8' }]);
+    const result = setProperties([{ type: 'property', key: 'org.gradle.workers.max', value: '8' }], 'production');
     expect(result.filter((item) => item.key === 'org.gradle.workers.max')).toEqual([
       { type: 'property', key: 'org.gradle.workers.max', value: '3' },
     ]);
     expect(result.some((item) => item.key === 'kotlin.daemon.jvmargs')).toBe(true);
     expect(result.find((item) => item.key === 'reactNativeArchitectures').value).toBe('armeabi-v7a,arm64-v8a');
+  });
+
+  it('mantem x86 fora do perfil production', () => {
+    const result = setProperties([], 'preview');
+    expect(result.some((item) => item.key === 'reactNativeArchitectures')).toBe(false);
   });
 });
