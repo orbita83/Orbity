@@ -10,12 +10,15 @@ jest.mock("expo-router", () => ({
   },
 }));
 
+/** Fim da visualização sempre no futuro em relação ao relógio do teste (nunca uma data fixa, que vence). */
+const inFortyMinutes = () => new Date(Date.now() + 40 * 60_000).toISOString();
+
 const createUseCases = (overrides: Partial<ICosmosUseCases> = {}): ICosmosUseCases => ({
   load: jest.fn(),
   purchase: jest.fn(),
   equip: jest.fn(),
   subscribeWorldUnlocked: jest.fn(() => () => undefined),
-  redeemCode: jest.fn(async () => ({ previewUntil: "2026-12-14T18:40:00.000Z" })),
+  redeemCode: jest.fn(async () => ({ previewUntil: inFortyMinutes() })),
   getPreviewUntil: jest.fn(async () => null),
   ...overrides,
 });
@@ -28,7 +31,7 @@ describe("useRedeemCodeViewModel", () => {
   });
 
   it("mostra até quando vale se a visualização já estava ativa ao abrir a tela", async () => {
-    const useCases = createUseCases({ getPreviewUntil: jest.fn(async () => "2026-12-14T18:40:00.000Z") });
+    const useCases = createUseCases({ getPreviewUntil: jest.fn(async () => inFortyMinutes()) });
     const { result } = await renderHook(() => useRedeemCodeViewModel(useCases));
     await waitFor(() => expect(result.current[0].statusText).toMatch(/^Todos os astros estão liberados para visualização até \d{2}:\d{2}\.$/));
   });
@@ -113,7 +116,7 @@ describe("useRedeemCodeViewModel", () => {
       redeemCode: jest.fn(
         () =>
           new Promise<{ previewUntil: string }>((resolve) => {
-            finish = () => resolve({ previewUntil: "2026-12-14T18:40:00.000Z" });
+            finish = () => resolve({ previewUntil: inFortyMinutes() });
           }),
       ),
     });
@@ -133,7 +136,7 @@ describe("useRedeemCodeViewModel", () => {
       redeemCode: jest.fn(
         () =>
           new Promise<{ previewUntil: string }>((resolve) => {
-            finish = () => resolve({ previewUntil: "2026-12-14T18:40:00.000Z" });
+            finish = () => resolve({ previewUntil: inFortyMinutes() });
           }),
       ),
     });
