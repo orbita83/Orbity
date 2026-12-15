@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RoutineDetailsActions, RoutineDetailsState } from "../viewmodel/useRoutineDetailsViewModel";
@@ -39,9 +39,9 @@ const REMOVE_ICON = theme.space.md + theme.primitive["space-4"];
 
 export type RoutineDetailsScreenContentProps = Omit<
   RoutineDetailsState,
-  "inactiveNotice" | "suggestCompleteRoutine" | "week" | "removedTaskNotice"
+  "inactiveNotice" | "suggestCompleteRoutine" | "week" | "removedTaskNotice" | "keyboardVisible"
 > &
-  Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine" | "week" | "removedTaskNotice">> &
+  Partial<Pick<RoutineDetailsState, "inactiveNotice" | "suggestCompleteRoutine" | "week" | "removedTaskNotice" | "keyboardVisible">> &
   Omit<
     RoutineDetailsActions,
     "handleBack" | "handleEdit" | "handleDeleted" | "reload" | "dismissInactiveNotice" | "removeTask" | "undoRemoveTask"
@@ -80,6 +80,7 @@ export const RoutineDetailsScreenContent = ({
   inactiveNotice = null,
   removedTaskNotice = null,
   categories,
+  keyboardVisible = false,
   loading,
   errorKey,
   toggleTask,
@@ -109,6 +110,9 @@ export const RoutineDetailsScreenContent = ({
   const sectionTop = useRef(0);
   const draftLayout = useRef<{ y: number; height: number } | null>(null);
   const draftFieldHeight = useRef<number | null>(null);
+  // Depois que o teclado abriu uma vez, o rodapé volta esmaecendo em vez de surgir de repente (#583).
+  const [footerReturns, setFooterReturns] = useState(false);
+  if (keyboardVisible && !footerReturns) setFooterReturns(true);
   // Com o teclado aberto ou uma tarefa nova na lista, o campo continua à vista (WCAG 2.4.11). Se o bloco inteiro não
   // couber (paisagem, fonte grande), o campo tem prioridade sobre a confirmação e os botões.
   const revealDraft = () => {
@@ -531,57 +535,62 @@ export const RoutineDetailsScreenContent = ({
           </View>
         ) : null}
 
-        <View
-          style={[
-            styles.footer,
-            {
-              paddingBottom: insets.bottom + theme.space.md,
-              paddingLeft: theme.space.md + insets.left,
-              paddingRight: theme.space.md + insets.right,
-            },
-          ]}
-        >
-          {returnText ? (
-            <Text allowFontScaling style={[styles.muted, styles.centered]}>
-              {returnText}
-            </Text>
-          ) : null}
-          {doneToday ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={ROUTINES_COPY["details.undoAll"]}
-              accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
-              onPress={undoAll}
-              style={({ pressed }) => [styles.secondary, inactive && styles.secondaryInactive, pressed && styles.pressed]}
+        {/* Com o teclado aberto, o rodapé subiria junto e ficaria sobre ele; some até o teclado fechar (#583). */}
+        {keyboardVisible ? null : (
+          <EnterTransition variant="fade" animate={footerReturns}>
+            <View
+              style={[
+                styles.footer,
+                {
+                  paddingBottom: insets.bottom + theme.space.md,
+                  paddingLeft: theme.space.md + insets.left,
+                  paddingRight: theme.space.md + insets.right,
+                },
+              ]}
             >
-              <MaterialSymbol
-                name="undo"
-                color={inactive ? theme.color["on-surface-variant"] : theme.color["on-surface"]}
-                size={theme.navbar.iconSize}
-              />
-              <Text allowFontScaling style={[styles.secondaryLabel, inactive && styles.secondaryLabelInactive]}>
-                {ROUTINES_COPY["details.undoAll"]}
-              </Text>
-            </Pressable>
-          ) : (
-            <PrimaryButton
-              theme={theme}
-              label={ROUTINES_COPY["details.completeAll"]}
-              accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
-              icon={
-                <MaterialSymbol
-                  name="check"
-                  color={inactive ? theme.button.labelDisabled : theme.button.label}
-                  size={theme.navbar.iconSize}
+              {returnText ? (
+                <Text allowFontScaling style={[styles.muted, styles.centered]}>
+                  {returnText}
+                </Text>
+              ) : null}
+              {doneToday ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={ROUTINES_COPY["details.undoAll"]}
+                  accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
+                  onPress={undoAll}
+                  style={({ pressed }) => [styles.secondary, inactive && styles.secondaryInactive, pressed && styles.pressed]}
+                >
+                  <MaterialSymbol
+                    name="undo"
+                    color={inactive ? theme.color["on-surface-variant"] : theme.color["on-surface"]}
+                    size={theme.navbar.iconSize}
+                  />
+                  <Text allowFontScaling style={[styles.secondaryLabel, inactive && styles.secondaryLabelInactive]}>
+                    {ROUTINES_COPY["details.undoAll"]}
+                  </Text>
+                </Pressable>
+              ) : (
+                <PrimaryButton
+                  theme={theme}
+                  label={ROUTINES_COPY["details.completeAll"]}
+                  accessibilityHint={inactive ? ROUTINES_COPY["inactive.hint"] : undefined}
+                  icon={
+                    <MaterialSymbol
+                      name="check"
+                      color={inactive ? theme.button.labelDisabled : theme.button.label}
+                      size={theme.navbar.iconSize}
+                    />
+                  }
+                  onPress={completeAll}
+                  inactive={inactive}
+                  shine
+                  shineCalm
                 />
-              }
-              onPress={completeAll}
-              inactive={inactive}
-              shine
-              shineCalm
-            />
-          )}
-        </View>
+              )}
+            </View>
+          </EnterTransition>
+        )}
       </SafeInputArea>
 
       <DeleteConfirmSheet
