@@ -27,6 +27,7 @@ const PLANET_THREE_FILES = [
   "src/view/planets/hypernovaBuilder.ts",
   "src/view/planets/mountPlanetCanvas.ts",
   "src/view/planets/neutronStarBuilder.ts",
+  "src/view/planets/observatoryBuilder.ts",
   "src/view/planets/planetBuilder.ts",
   "src/view/planets/planetTextures.ts",
   "src/view/planets/rigKit.ts",

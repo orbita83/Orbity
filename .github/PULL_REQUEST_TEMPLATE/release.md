@@ -31,6 +31,7 @@
 
 - [ ] Alterações validadas previamente pelo CI na `development` e verificações locais (`lint`, `tsc --noEmit` e testes Jest) aprovadas com 100% de sucesso
 - [ ] Testes manuais/exploratórios executados e validados em ambiente Android (dispositivo físico ou emulador)
+- [ ] Roteiro manual de `docs/06-quality/test-cases/` executado num aparelho Android físico, com o registro em `docs/06-quality/test-cases/execucoes/` e as falhas abertas como issues
 - [ ] Ausência de defeitos críticos ou bloqueadores conhecidos (severidade P0)
 - [ ] Versão proposta (`versionName`) conferida e consistente nos manifestos (`app.json` e `package.json`), e `versionCode` remoto conferido no EAS
 

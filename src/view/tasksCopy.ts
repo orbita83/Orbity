@@ -77,6 +77,7 @@ export const TASKS_COPY = {
   "form.name.placeholder": "O que você vai estudar?",
   "form.name.label": "Título",
   "form.name.error": "Dê um título para a tarefa.",
+  "form.name.warning": "Escreva um título para salvar a tarefa.",
   "form.description": "Descrição",
   "form.description.placeholder": "Detalhes, links, páginas…",
   "form.description.add": "Adicionar descrição",

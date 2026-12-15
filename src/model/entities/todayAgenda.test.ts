@@ -19,6 +19,7 @@ const routine = (id: string, overrides: Partial<RoutineOverview> = {}): RoutineO
   completedTaskCount: 0,
   activeToday: true,
   doneToday: false,
+  occurrenceDate: "2026-12-03",
   ...overrides,
 });
 

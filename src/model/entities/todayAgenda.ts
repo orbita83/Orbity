@@ -16,6 +16,8 @@ export type TodayAgendaItem = {
   readonly timeRange?: string;
   /** Quantas tarefas a rotina tem. */
   readonly taskCount?: number;
+  /** Rotina: dia ("aaaa-mm-dd") da ocorrência mostrada, que concluir e reabrir recebem (#505). */
+  readonly occurrenceDate?: string;
 };
 
 /** Itens que cabem no card "Para hoje"; o resto fica em Tarefas e Rotinas ("Ver tarefas" e a aba Rotinas). */
@@ -55,6 +57,7 @@ function listTodayItems(
       done: overview.doneToday,
       categoryId: overview.routine.icon === "general" ? undefined : overview.routine.icon,
       taskCount: overview.taskCount,
+      occurrenceDate: overview.occurrenceDate,
     }));
 
   const taskItems: TodayAgendaItem[] = tasks

@@ -12,7 +12,19 @@ Desde a 1.4, a Tela Inicial não usa mais o planeta: a sequência fica num card 
 - **Movimento:** a chama tremula (`motion.flame.flicker`) quando há sequência; os dias estudados entram com `motion.pop` (200 ms + 50 ms por dia); a semana inteira, letra e círculo, ondula devagar (`motion.week.float`: 3,2 s, 4 dp, 0,18 s entre os dias). Tudo para com movimento reduzido.
 - **Convite:** abaixo da semana, o convite do dia (poeira estelar de hoje, tudo concluído ou "crie uma tarefa") em `font.body-sm` com `color.on-surface-variant`.
 - **Acessibilidade:** o card é um elemento só, com o nome "N dias de sequência. Sua semana: estudou segunda e terça. Hoje é quarta. Seu progresso: N de M atividades concluídas. <convite>". O estado não depende só da cor: o ✓ marca o dia estudado, o contorno mais grosso marca hoje sem estudo, e o rótulo "Hoje" marca o dia de hoje.
-- **Código:** [StreakWeekCard.tsx](../../src/view/components/StreakWeekCard.tsx); a semana vem do domínio (`buildStreakWeek` em `streak.ts`).
+- **Código:** [StreakWeekCard.tsx](../../src/view/components/StreakWeekCard.tsx); a semana vem do domínio (`buildStreakWeek` em `streak.ts`). O rótulo e o círculo de cada dia vêm de [WeekDayDot.tsx](../../src/view/components/WeekDayDot.tsx), compartilhado com a faixa "Esta semana" do Detalhe da Rotina.
+
+### Faixa "Esta semana" do Detalhe da Rotina (#567)
+
+A faixa da rotina usa o mesmo visual da semana acima (`WeekDayDot` e `WeekDayLabel`): círculo de 32 dp, abreviação em `cosmicColors.inactive` e "Hoje" em negrito, sem caixa em volta. Os dias ficam **fixos**: sem `motion.week.float` e sem o pulo de entrada. Todos os círculos têm o contorno dourado, e o preenchimento mostra quais dias fazem parte da rotina:
+
+- **Dia da rotina:** preenchido em `cosmicColors.streakFlame` com ✓, como o dia estudado da Tela Inicial.
+- **Fora dos dias da rotina:** só o contorno de 1 dp em `cosmicColors.streakFlame`, vazio. Nunca marcado como falta.
+- **Exceção:** um dia já concluído que depois saiu da programação (a rotina foi editada) continua preenchido com ✓, porque a conclusão registrada não se perde.
+
+Hoje é o dia com o rótulo "Hoje". A conclusão de cada dia da semana fica só no rótulo acessível ("Segunda-feira, concluída"), não no círculo (pedido do operador em 15/12/2026). A lista de tarefas da rotina mostra apenas as marcações de hoje.
+
+Cada dia continua com papel `checkbox` (desabilitado) e o rótulo completo ("Sexta-feira, programada").
 
 ## Variante cósmica da Tela Inicial
 

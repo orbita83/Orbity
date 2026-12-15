@@ -354,7 +354,7 @@ gitGraph
 | 🗂️ **Backlog** | [Épicos e histórias](./docs/03-backlog/) |
 | 🔀 **Especificações** | [Casos de uso](./docs/04-specifications/use-cases/) · [Fluxos](./docs/04-specifications/flows/) · [Casos de borda](./docs/04-specifications/edge-cases/) |
 | 📐 **Designs técnicos** | [`docs/designs/`](./docs/designs/README.md) |
-| 🧪 **Qualidade** | [Guia de testes](./docs/06-quality/guia-testes.md) |
+| 🧪 **Qualidade** | [Guia de testes](./docs/06-quality/guia-testes.md) · [Roteiro manual em aparelho](./docs/06-quality/test-cases/README.md) |
 | 📖 **Storybook** | [`docs/storybook.md`](./docs/storybook.md) |
 | 📦 **Distribuição** | [`docs/08-distribution/`](./docs/08-distribution/README.md) |
 
