@@ -12,12 +12,20 @@ import { MaterialSymbol } from "./MaterialSymbol";
 const theme = themes.cosmic;
 /** Lado do céu no `viewBox`; cada constelação ocupa um quadrante deslocado, como num céu real. */
 const SKY = 400;
-const REGION = 150;
+const REGION = 112;
+/**
+ * Oito regiões em três fileiras (3, 2 e 3), levemente desencontradas como num céu real. Entre duas regiões
+ * vizinhas sobram pelo menos 10 unidades (8 dp numa tela de 320 dp, o espaço mínimo entre alvos, MOB-2).
+ */
 const ORIGINS: readonly [number, number][] = [
-  [28, 24],
-  [218, 56],
-  [36, 222],
-  [222, 238],
+  [12, 12],
+  [144, 26],
+  [276, 10],
+  [28, 148],
+  [262, 150],
+  [14, 274],
+  [146, 284],
+  [276, 276],
 ];
 const MIN_SCALE = 1;
 const MAX_SCALE = 3;
@@ -289,9 +297,10 @@ const styles = StyleSheet.create({
   title: { ...theme.font.title, color: colors.text },
   viewport: { flex: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   region: { position: "absolute", justifyContent: "flex-end", alignItems: "flex-start" },
-  label: { flexDirection: "row", alignItems: "center", gap: theme.primitive["space-4"] },
-  planet: { width: theme.target.minSize, height: theme.target.minSize },
-  name: { ...theme.font.label, color: colors.text },
+  label: { flexDirection: "row", alignItems: "center", gap: theme.primitive["space-4"], maxWidth: "100%" },
+  // Miniatura decorativa: o alvo de toque é a região inteira, então ela pode ser menor que o alvo mínimo.
+  planet: { width: theme.primitive["space-32"], height: theme.primitive["space-32"] },
+  name: { ...theme.font.label, color: colors.text, flexShrink: 1 },
   empty: {
     ...theme.font.body,
     position: "absolute",

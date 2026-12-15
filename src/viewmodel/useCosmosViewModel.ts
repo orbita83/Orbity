@@ -84,7 +84,7 @@ export function useCosmosViewModel(
         await act(async () => {
           await cosmos.equip(id);
           return false;
-        }, "Planeta equipado para o modo foco.");
+        }, "Astro equipado para o modo foco.");
       },
       purchase: (id: string, feedback: string) =>
         act(async () => (await cosmos.purchase(id)).completed, feedback),

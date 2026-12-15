@@ -43,7 +43,7 @@ describe("CosmosGuideToast", () => {
       <CosmosGuideToast
         variant="planet"
         worldId="world-cygnus"
-        title="Planeta bloqueado"
+        title="Astro bloqueado"
         body="Acenda as estrelas de Cygnus."
         reduceMotion
         onClose={jest.fn()}

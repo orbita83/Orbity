@@ -56,7 +56,7 @@ export class CosmosUseCases implements ICosmosUseCases {
       const { lit } = await this.load();
       if (!group || !group.stars.every((star) => lit.includes(star.id))) {
         throw new ValidationError(
-          "Complete a constelação para usar este planeta.",
+          "Complete a constelação para usar este astro.",
         );
       }
     }
