@@ -5,9 +5,11 @@ Origem: teste no Galaxy A06 em 14/12/2026 (#538, #539 e #540) e [`design-system/
 ## CT-0031 — Tempo de abertura a frio
 
 - **Origem:** medição de 14/12/2026 no A06: cerca de 1,4 s.
-- **Pré-condições:** app fechado com **Forçar parada**. Aparelho sem outros apps pesados abertos.
-- **Passos:** meça a abertura três vezes e anote a mediana. Com o aparelho ligado ao computador, a medida pode vir de `adb shell am start -W -n io.github.orbita83.orbity/.MainActivity` (campo `TotalTime`). Sem computador, cronometre do toque no ícone até a Início mostrar os dados.
-- **Resultado esperado:** a mediana fica perto da referência do mesmo aparelho. Uma piora de mais de 30% em relação ao último registro vira issue `[FIX]` com as duas medidas.
+- **Pré-condições:** aparelho sem outros apps pesados abertos.
+- **Passos:** meça a abertura três vezes, com **Forçar parada** antes de cada uma, e anote a mediana e o método no registro:
+  - **`adb` (preferido):** `adb shell am force-stop io.github.orbita83.orbity` e, em seguida, `adb shell am start -W -n io.github.orbita83.orbity/.MainActivity` (campo `TotalTime`), três vezes.
+  - **Cronômetro:** sem computador, force a parada nas informações do app e cronometre do toque no ícone até a Início mostrar os dados.
+- **Resultado esperado:** a mediana fica perto da última medida **do mesmo aparelho e do mesmo método**. Uma piora de mais de 30% vira issue `[FIX]` com as duas medidas. Medidas de métodos diferentes não se comparam.
 
 ## CT-0032 — Fluidez das animações num aparelho de entrada
 

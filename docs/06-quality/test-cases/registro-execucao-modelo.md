@@ -1,6 +1,6 @@
 # Registro de execução do roteiro manual
 
-Copie este arquivo para `execucoes/AAAA-MM-DD-<aparelho>.md` e preencha. Não inclua capturas com notificações ou dados de outros apps (README, Seção 3).
+Copie este arquivo para `execucoes/AAAA-MM-DD-<aparelho>-<commit>.md` (ex.: `2026-12-20-galaxy-a06-4e8396f.md`) e preencha. Não inclua capturas com notificações ou dados de outros apps (README, Seção 3).
 
 ## Identificação
 
@@ -16,7 +16,7 @@ Copie este arquivo para `execucoes/AAAA-MM-DD-<aparelho>.md` e preencha. Não in
 
 ## Resultado por caso
 
-Situação: **Passou**, **Falhou**, **Bloqueado** ou **N/A**. Em toda falha, abra a issue `[FIX]` com o caso no campo **Origem**.
+Situação: **Passou**, **Falhou**, **Bloqueado** ou **N/A**. Em toda falha, cite a issue: a que já registra a falha ou uma `[FIX]` nova, com o caso no campo **Origem**.
 
 | Caso | Situação | Observação | Issue |
 | :--- | :--- | :--- | :--- |
@@ -55,9 +55,9 @@ Situação: **Passou**, **Falhou**, **Bloqueado** ou **N/A**. Em toda falha, abr
 
 ## Medições
 
-| Medida | Valor | Referência |
-| :--- | :--- | :--- |
-| Abertura a frio (CT-0031) | | A06 em 14/12/2026: cerca de 1,4 s |
+| Medida | Método | Valor | Referência |
+| :--- | :--- | :--- | :--- |
+| Abertura a frio (CT-0031) | `adb` (`TotalTime`) ou cronômetro | | A06 em 14/12/2026: cerca de 1,4 s |
 
 ## Resumo
 

@@ -24,10 +24,15 @@ Origem: [ADR-0003](../../05-architecture/decisions/ADR-0003.md) (raiz do app), [
 - **Origem:** rotinas.md, R2; #505.
 - **Pré-condições:** app aberto na lista de Rotinas pouco antes da meia-noite, com uma rotina de hoje concluída que também é do dia seguinte.
 - **Passos:**
-  1. Espere a meia-noite com a lista aberta.
-  2. Logo depois da virada, toque no círculo da rotina.
-  3. Repita na Início e no Detalhe da rotina.
-- **Resultado esperado:** depois da meia-noite, as telas mostram o novo dia, com a rotina desmarcada. Um toque logo na virada não grava nada no dia errado (#505): a tela relê e mostra o estado de hoje. A conclusão do dia anterior continua salva, e a sequência não perde o dia.
+  1. Espere a meia-noite com a lista aberta. Sem tocar, confira a rotina.
+  2. Abra a Início e o Detalhe da rotina e confira também.
+  3. Toque no círculo da rotina para concluí-la no novo dia.
+  4. No Detalhe da rotina, confira a semana.
+- **Resultado esperado:**
+  - Nos passos 1 e 2, sem nenhum toque, as três telas mostram o novo dia, com a rotina desmarcada.
+  - No passo 3, a rotina fica concluída hoje.
+  - No passo 4, a semana mostra os dois dias concluídos, e a sequência não perdeu o dia anterior.
+  - O toque no instante exato da virada (#505) tem janela curta demais para teste manual e é coberto pelos testes automatizados.
 
 ## CT-0028 — Troca de fuso horário
 

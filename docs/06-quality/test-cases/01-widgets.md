@@ -1,6 +1,6 @@
 # Widgets da tela inicial
 
-Origem: #282 e [ADR-0007](../../05-architecture/decisions/ADR-0007.md). Os cinco widgets são `OrbityFull` (Completo, 4×4), `OrbityTasks`, `OrbityFocus`, `OrbityCosmos` e `OrbityAchievements`.
+Origem: #282 e o ADR-0007 (`docs/05-architecture/decisions/ADR-0007.md`), que entra com o PR #528. Os cinco widgets são `OrbityFull` (Completo, 4×4), `OrbityTasks`, `OrbityFocus`, `OrbityCosmos` e `OrbityAchievements`.
 
 > Os widgets entram com o PR #528. Numa versão sem eles, marque estes casos como **N/A**.
 
@@ -25,15 +25,15 @@ Origem: #282 e [ADR-0007](../../05-architecture/decisions/ADR-0007.md). Os cinco
   4. Abra o app e confira Tarefas e a Início.
 - **Resultado esperado:** o widget mostra a tarefa concluída e, depois, a reabertura. No app, a tarefa está no estado do último toque, e a sequência, a poeira estelar e as conquistas refletem a conclusão, como se ela tivesse sido feita no app. Anote quanto tempo o primeiro redesenho levou com o app fechado.
 
-## CT-0003 — Pausar e retomar o foco pelo widget
+## CT-0003 — Retomar e pausar o foco pelo widget
 
-- **Origem:** #282; ADR-0007, item 6.
-- **Pré-condições:** sessão de foco em andamento, iniciada no app. Widget de Foco ou Completo na tela.
+- **Origem:** #282; ADR-0007, item 6; #433 (sair durante o foco pausa a sessão).
+- **Pré-condições:** sessão de foco iniciada no app. Widget de Foco ou Completo na tela.
 - **Passos:**
-  1. Vá para a tela inicial e confira o widget.
-  2. Toque em pausar. Aguarde 1 minuto e toque em retomar.
+  1. Vá para a tela inicial do Android. Como a saída pausa o foco (#433), confira o widget pausado.
+  2. Toque em retomar no widget. Aguarde 1 minuto e toque em pausar.
   3. Abra o app na sessão de foco.
-- **Resultado esperado:** com o foco rodando, o widget mostra o horário de término do ciclo, sem contagem segundo a segundo. Pausado, mostra o tempo restante. Ao retomar, o término é recalculado e não conta o minuto de pausa. O app mostra o mesmo estado.
+- **Resultado esperado:** pausado, o widget mostra o tempo restante. Ao retomar, mostra o horário de término do ciclo, sem contagem segundo a segundo. Ao pausar de novo, o tempo restante diminuiu cerca de 1 minuto. O app mostra o mesmo estado.
 
 ## CT-0004 — Abrir o app pelo widget
 
