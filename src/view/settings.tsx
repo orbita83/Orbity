@@ -45,7 +45,6 @@ const SettingsContent = ({ viewModel, profileViewModel: profile }: Required<Sett
         ) : null}
         <ProfileHeaderCard
           name={profile.name}
-          subtitle={profile.profile?.cosmos ? `Explorando ${profile.profile.cosmos.worldName}` : undefined}
           loading={profile.loading}
           onEditPress={profile.openEditNameModal}
           theme={theme}

@@ -9,7 +9,6 @@ const meta = {
   tags: ["autodocs"],
   args: {
     name: "Alex Silva",
-    subtitle: "Explorando Observatório de Índigo",
     loading: false,
     onEditPress: fn(),
   },
@@ -22,7 +21,7 @@ const meta = {
     },
     subtitle: {
       control: "text",
-      description: "Linha abaixo do nome: o planeta que o estudante explora no Cosmos.",
+      description: "Linha opcional abaixo do nome.",
     },
     loading: {
       control: "boolean",
@@ -35,7 +34,7 @@ const meta = {
         component:
           "Cartão de identificação do estudante no topo de Configurações (#379). " +
           "O cartão inteiro edita o nome e mostra \"Editar\" visível; avatar de 48 × 48 dp, " +
-          "nome que quebra linha com o texto ampliado e o planeta explorado como subtítulo.",
+          "nome que quebra linha com o texto ampliado e subtítulo opcional.",
       },
     },
   },
@@ -70,13 +69,6 @@ export const SemNome: Story = {
   name: "Sem nome (primeiro uso)",
   args: {
     name: "",
-  },
-};
-
-export const SemCosmos: Story = {
-  name: "Sem subtítulo",
-  args: {
-    subtitle: undefined,
   },
 };
 

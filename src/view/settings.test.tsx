@@ -75,11 +75,11 @@ describe("Configurações e privacidade", () => {
 });
 
 describe("Configurações: perfil (#379)", () => {
-  it("mostra o nome, o planeta explorado e as seções na ordem da proposta", async () => {
+  it("mostra o nome e as seções na ordem da proposta, sem subtítulo \"Explorando\"", async () => {
     const profile = createProfileViewModel();
     await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
     expect(screen.getByText(profile.name)).toBeTruthy();
-    expect(screen.getByText("Explorando Observatório de Índigo")).toBeTruthy();
+    expect(screen.queryByText(/^Explorando/)).toBeNull();
     const headers = screen.getAllByRole("header").map((header) => header.props.children);
     expect(headers).toEqual(["Configurações", "Sua jornada", "Atalhos", "Ajuda e privacidade"]);
     expect(screen.getByText(profile.name).props.numberOfLines).toBeUndefined();
@@ -88,7 +88,7 @@ describe("Configurações: perfil (#379)", () => {
   it("abre a edição do nome pelo cartão inteiro e salva pelo modal", async () => {
     const profile = createProfileViewModel();
     const view = await render(<SettingsScreen viewModel={createViewModel()} profileViewModel={profile} />);
-    const card = screen.getByRole("button", { name: "Alex Silva. Explorando Observatório de Índigo. Editar nome" });
+    const card = screen.getByRole("button", { name: "Alex Silva. Editar nome" });
     await fireEvent.press(card);
     expect(profile.openEditNameModal).toHaveBeenCalledTimes(1);
 

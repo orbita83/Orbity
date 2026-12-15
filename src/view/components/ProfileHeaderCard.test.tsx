@@ -76,22 +76,22 @@ describe("ProfileHeaderCard", () => {
     expect(onEditMock).toHaveBeenCalledTimes(1);
   });
 
-  it("com a fonte grande, leva \"Editar\" para baixo do subtítulo e deixa a largura para o nome (#418)", async () => {
+  it("com a fonte grande, leva \"Editar\" para baixo do nome e deixa a largura para o nome (#418)", async () => {
     mockLargeText = true;
-    await render(<ProfileHeaderCard name="Alex Silva" subtitle="Explorando Observatório de Índigo" />);
+    await render(<ProfileHeaderCard name="Alex Silva" />);
 
-    const subtitle = screen.getByText("Explorando Observatório de Índigo");
+    const name = screen.getByText("Alex Silva");
     const edit = screen.getByText(EDIT_LABEL, { includeHiddenElements: true });
-    // O "Editar" passa a ficar na mesma coluna do nome e do subtítulo.
-    expect(edit.parent?.parent).toBe(subtitle.parent);
+    // O "Editar" passa a ficar na mesma coluna do nome.
+    expect(edit.parent?.parent).toBe(name.parent);
   });
 
   it("com a fonte normal, mantém \"Editar\" à direita, fora da coluna do texto", async () => {
-    await render(<ProfileHeaderCard name="Alex Silva" subtitle="Explorando Observatório de Índigo" />);
+    await render(<ProfileHeaderCard name="Alex Silva" />);
 
-    const subtitle = screen.getByText("Explorando Observatório de Índigo");
+    const name = screen.getByText("Alex Silva");
     const edit = screen.getByText(EDIT_LABEL, { includeHiddenElements: true });
-    expect(edit.parent?.parent).not.toBe(subtitle.parent);
+    expect(edit.parent?.parent).not.toBe(name.parent);
   });
 
   it("#423: com reduce motion ativo, pressionar o cartão mantém opacidade sem escala", async () => {
