@@ -10,7 +10,7 @@
 Aprovada pelo operador com a página 0.4 do protótipo. Só a apresentação mudou; a ViewModel, os casos de uso e a persistência continuam como abaixo.
 
 - **Entrada:** o Modo Foco abre pelo card do Modo Foco da nova Tela Inicial (o `FocusBottomSheet` citado em D1 saiu).
-- **Configuração:** um card com a atividade numa linha que abre o seletor (`TaskPickerModal`, itens `radio`), a duração num passo −/+ sobre `FOCUS_DURATIONS` (papel `adjustable`, ações de aumentar e diminuir) e o rendimento por bloco com a moeda. O botão **Iniciar foco** tem o reflexo laminado.
+- **Configuração (revista na #557):** o planeta, a atividade num botão que abre o seletor (`TaskPickerModal`, itens `radio`), a duração em número grande entre os botões −/+ sobre `FOCUS_DURATIONS` (papel `adjustable`, ações de aumentar e diminuir) o rendimento por bloco com a moeda e, abaixo, as durações da pausa curta e da longa. O **Iniciar foco**, com o reflexo laminado, fica fixo no rodapé, abaixo da última sessão, limitada a duas linhas.
 - **Sessão:** a barra do ciclo usa `ChargeBar` (`effect.charge.*`, versão calma) e o aviso de pausa ou de ciclo concluído fica num espaço de altura fixa, para nada saltar.
 
 ## Atualização #433: sair pausa o foco (12/12/2026)
