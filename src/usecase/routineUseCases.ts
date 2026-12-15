@@ -15,7 +15,7 @@ import {
 import { createDefaultCategories, isDefaultCategoryId, type Category } from "@/model/entities/category";
 import { createStreakStar } from "@/model/entities/star";
 import type { Task } from "@/model/entities/task";
-import { ValidationError } from "@/model/errors";
+import { DayChangedError, ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
@@ -116,6 +116,7 @@ export class RoutineUseCases implements IRoutineUseCases {
           activeToday,
           doneToday: done.has(routine.id),
           nextActiveDay: nextActiveDay(routine, today),
+          occurrenceDate: today.toString(),
         };
       }),
     );
@@ -220,8 +221,8 @@ export class RoutineUseCases implements IRoutineUseCases {
     await this.routineDataSource.restore(id);
   }
 
-  async completeOccurrence(id: string): Promise<RoutineDetails> {
-    const today = this.clock.todayLocal();
+  async completeOccurrence(id: string, occurrenceDate?: string): Promise<RoutineDetails> {
+    const today = this.todayFor(occurrenceDate);
     const routine = await this.requireActiveToday(id, today);
     const alreadyDone = (await this.routineDataSource.listCompletedOn(today)).includes(id);
     // Concluir de novo no mesmo dia não faz nada (RF-0011 CA-05; R5).
@@ -237,16 +238,16 @@ export class RoutineUseCases implements IRoutineUseCases {
     return this.loadDetails(routine, today);
   }
 
-  async reopenOccurrence(id: string): Promise<RoutineDetails> {
-    const today = this.clock.todayLocal();
+  async reopenOccurrence(id: string, occurrenceDate?: string): Promise<RoutineDetails> {
+    const today = this.todayFor(occurrenceDate);
     const routine = await this.requireActiveToday(id, today);
     // O dia registrado continua valendo (RF-0014 CA-04).
     await this.routineDataSource.reopenOccurrence(id, today);
     return this.loadDetails(routine, today);
   }
 
-  async toggleRoutineTask(routineId: string, taskId: string): Promise<RoutineDetails> {
-    const today = this.clock.todayLocal();
+  async toggleRoutineTask(routineId: string, taskId: string, occurrenceDate?: string): Promise<RoutineDetails> {
+    const today = this.todayFor(occurrenceDate);
     const routine = await this.requireActiveToday(routineId, today);
     const tasks = await this.taskDataSource.listByRoutine(routineId);
     if (!tasks.some((task) => task.id === taskId)) {
@@ -304,6 +305,15 @@ export class RoutineUseCases implements IRoutineUseCases {
     });
   }
 
+  /** O hoje do relógio, se for o dia que a tela mostrava; senão, nada é gravado (#505). */
+  private todayFor(occurrenceDate?: string): LocalDate {
+    const today = this.clock.todayLocal();
+    if (occurrenceDate !== undefined && occurrenceDate !== today.toString()) {
+      throw new DayChangedError();
+    }
+    return today;
+  }
+
   private async requireRoutine(id: string): Promise<Routine> {
     const routine = await this.routineDataSource.findById(id);
     if (!routine) {
@@ -339,6 +349,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       activeToday: isRoutineActiveOn(routine, today),
       doneToday: completed.includes(routine.id),
       nextActiveDay: nextActiveDay(routine, today),
+      occurrenceDate: today.toString(),
       tasks: tasks.map((task) => ({ task, checkedToday: checked.has(task.id) })),
       week: buildRoutineWeek(routine, completedWeekDates, today),
     };
