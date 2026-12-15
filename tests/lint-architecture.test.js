@@ -257,8 +257,20 @@ test("ADR-0007: só os widgets de src/view/widgets/ importam react-native-androi
       import { TextWidget } from "react-native-android-widget";
       export const TaskCard = () => TextWidget;
     `,
+    "src/infra/services/widgetService.ts": `
+      import { requestWidgetUpdate } from "react-native-android-widget";
+      export const update = () => requestWidgetUpdate;
+    `,
+    "src/di/widgets.ts": `
+      import { requestWidgetUpdate } from "react-native-android-widget";
+      export const update = () => requestWidgetUpdate;
+    `,
   });
-  expect(violations.map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+  const rules = Object.groupBy(violations, ({ file }) => file);
+  expect(rules["src/view/components/TaskCard.tsx"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+  // infra/ e di/ não têm lista de pacotes permitidos: o bloqueio do ADR-0007 vale nelas também.
+  expect(rules["src/infra/services/widgetService.ts"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
+  expect(rules["src/di/widgets.ts"].map(({ ruleId }) => ruleId)).toEqual(["ARCH-001"]);
 });
 
 test("ADR-0006: só o serviço de som importa expo-audio e os sons de assets/sounds", () => {

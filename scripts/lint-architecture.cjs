@@ -182,6 +182,10 @@ function checkPackage(layer, file, pkg, node) {
   if (pkg === "expo-audio" && file !== SOUND_SERVICE) {
     return "Restrição do ADR-0006. Só o serviço de som da infraestrutura importa expo-audio.";
   }
+  if (pkg === "react-native-android-widget") {
+    if (layer === "view" && file.startsWith(WIDGET_DIRECTORY)) return;
+    return "Restrição do ADR-0007. Só os widgets da tela inicial (src/view/widgets/) importam react-native-android-widget.";
+  }
   const allowed = {
     app: LAYOUT_PACKAGES,
     view: PRESENTATION_PACKAGES,
@@ -197,8 +201,6 @@ function checkPackage(layer, file, pkg, node) {
   // O renderizador WebGL do Cosmos é a única fronteira DOM/WebView da apresentação.
   if (layer === "view" && PLANET_THREE_FILES.includes(file) && pkg === "three") return;
   if (layer === "view" && file === PLANET_WEBVIEW_FILE && pkg === "react-native-webview") return;
-  // Restrição do ADR-0007: só os widgets da tela inicial importam react-native-android-widget.
-  if (layer === "view" && file.startsWith(WIDGET_DIRECTORY) && pkg === "react-native-android-widget") return;
   if (allowed && !allowed.includes(pkg)) {
     return `Pacote "${pkg}" fora das dependências permitidas em "${layer}/".`;
   }
