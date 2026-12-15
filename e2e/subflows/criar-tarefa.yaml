@@ -1,0 +1,14 @@
+# Cria uma tarefa só com título. Variável: TITULO.
+# Pré-condição: a aba Tarefas está aberta.
+appId: io.github.orbita83.orbity
+---
+- tapOn: "Nova tarefa"
+- tapOn: "Título da tarefa"
+- inputText: ${TITULO}
+- hideKeyboard
+- tapOn: "Criar tarefa"
+- extendedWaitUntil:
+    visible: "Tarefa criada!"
+    timeout: 10000
+- tapOn: "Ver minhas tarefas"
+- assertVisible: ${TITULO}

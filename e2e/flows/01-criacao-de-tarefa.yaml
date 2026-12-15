@@ -1,0 +1,25 @@
+# FL-0001: criação de tarefa, incluindo a validação do título vazio.
+appId: io.github.orbita83.orbity
+tags: [tarefas]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Tarefas"
+- assertVisible: "Nenhuma tarefa em órbita"
+# Título vazio: não cria e mostra o erro
+- tapOn: "Nova tarefa"
+- tapOn: "Criar tarefa"
+- assertVisible: "Dê um título para a tarefa."
+- assertNotVisible: "Tarefa criada!"
+# Título preenchido, com data
+- tapOn: "Título da tarefa"
+- inputText: "Revisar Cálculo"
+- hideKeyboard
+- tapOn: "Amanhã"
+- tapOn: "Criar tarefa"
+- extendedWaitUntil:
+    visible: "Tarefa criada!"
+    timeout: 10000
+- tapOn: "Ver minhas tarefas"
+- assertVisible: "Revisar Cálculo"
+- assertVisible: "1 tarefa pendente"

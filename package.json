@@ -76,7 +76,9 @@
     "lint:architecture": "node scripts/lint-architecture.mjs",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "test": "jest --watchAll=false",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "e2e": "maestro test e2e",
+    "e2e:smoke": "maestro test e2e --include-tags=smoke"
   },
   "private": true,
   "engines": {

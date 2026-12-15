@@ -1,0 +1,26 @@
+# FL-0004: seleção múltipla (toque longo), fixar e excluir com desfazer.
+appId: io.github.orbita83.orbity
+tags: [tarefas]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Tarefas"
+- runFlow:
+    file: ../subflows/criar-tarefa.yaml
+    env:
+      TITULO: "Revisar Cálculo"
+- runFlow:
+    file: ../subflows/criar-tarefa.yaml
+    env:
+      TITULO: "Ler Capítulo"
+- longPressOn: "Revisar Cálculo"
+- tapOn: "Selecionar todas"
+- assertVisible: "2 selecionadas"
+- tapOn: "Fixar 2 tarefas"
+- assertVisible: "Fixada"
+- longPressOn: "Revisar Cálculo"
+- tapOn: "Excluir 1 tarefa"
+- tapOn: "Excluir"
+- assertVisible: "Tarefa \"Revisar Cálculo\" excluída."
+- tapOn: "Desfazer"
+- assertVisible: "Revisar Cálculo"

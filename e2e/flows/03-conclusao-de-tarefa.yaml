@@ -1,0 +1,21 @@
+# FL-0003: concluir e desmarcar; o estado muda na lista e na Tela Inicial.
+appId: io.github.orbita83.orbity
+tags: [tarefas]
+---
+- runFlow: ../subflows/abrir-app-limpo.yaml
+- runFlow: ../subflows/pular-onboarding.yaml
+- tapOn: "Tarefas"
+- runFlow:
+    file: ../subflows/criar-tarefa.yaml
+    env:
+      TITULO: "Revisar Cálculo"
+- tapOn: "Concluir tarefa: Revisar Cálculo"
+- runFlow: ../subflows/dispensar-aviso-conquista.yaml
+- assertVisible: "Tudo concluído por hoje"
+- tapOn: "Início"
+- assertVisible: "1 de 1 atividades concluídas"
+- tapOn: "Tarefas"
+- tapOn: "Desmarcar tarefa: Revisar Cálculo"
+- assertVisible: "1 tarefa pendente"
+- tapOn: "Início"
+- assertVisible: "0 de 1 atividades concluídas"
