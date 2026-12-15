@@ -22,17 +22,17 @@ Origem: [ADR-0003](../../05-architecture/decisions/ADR-0003.md) (raiz do app), [
 ## CT-0027 — Virada do dia com o app aberto
 
 - **Origem:** rotinas.md, R2; #505.
-- **Pré-condições:** app aberto na lista de Rotinas pouco antes da meia-noite, com uma rotina de hoje concluída que também é do dia seguinte.
+- **Pré-condições:** app aberto na lista de Rotinas pouco antes da meia-noite, com uma rotina de hoje concluída que também é do dia seguinte. Não use a virada de domingo para segunda: a semana do Detalhe começa na segunda e não mostraria o domingo.
 - **Passos:**
   1. Espere a meia-noite com a lista aberta. Sem tocar, confira a rotina.
   2. Abra a Início e o Detalhe da rotina e confira também.
-  3. Toque no círculo da rotina para concluí-la no novo dia.
+  3. Volte à lista de Rotinas e toque no círculo da rotina para concluí-la no novo dia. No Detalhe, os círculos marcam tarefas e não concluem a rotina.
   4. No Detalhe da rotina, confira a semana.
 - **Resultado esperado:**
   - Nos passos 1 e 2, sem nenhum toque, as três telas mostram o novo dia, com a rotina desmarcada.
   - No passo 3, a rotina fica concluída hoje.
   - No passo 4, a semana mostra os dois dias concluídos, e a sequência não perdeu o dia anterior.
-  - O toque no instante exato da virada (#505) tem janela curta demais para teste manual e é coberto pelos testes automatizados.
+  - O toque no instante exato da virada, antes de a tela reler (#505), tem janela curta demais para teste manual. Ele é coberto por `src/viewmodel/useRoutinesViewModel.test.ts` ("#505: tocar depois da virada, antes da releitura, …") e por `src/usecase/routineUseCases.test.ts`, do PR #568.
 
 ## CT-0028 — Troca de fuso horário
 

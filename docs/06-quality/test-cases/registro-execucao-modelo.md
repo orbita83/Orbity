@@ -1,6 +1,6 @@
 # Registro de execução do roteiro manual
 
-Copie este arquivo para `execucoes/AAAA-MM-DD-<aparelho>-<commit>.md` (ex.: `2026-12-20-galaxy-a06-4e8396f.md`) e preencha. Não inclua capturas com notificações ou dados de outros apps (README, Seção 3).
+Copie este arquivo para `execucoes/AAAA-MM-DD-<aparelho>-<commit>-<n>.md` (ex.: `2026-12-20-galaxy-a06-4e8396f-1.md`, com `<n>` contando as execuções do mesmo build no dia) e preencha. Não inclua capturas com notificações ou dados de outros apps (README, Seção 3).
 
 ## Identificação
 
@@ -57,7 +57,7 @@ Situação: **Passou**, **Falhou**, **Bloqueado** ou **N/A**. Em toda falha, cit
 
 | Medida | Método | Valor | Referência |
 | :--- | :--- | :--- | :--- |
-| Abertura a frio (CT-0031) | `adb` (`TotalTime`) ou cronômetro | | A06 em 14/12/2026: cerca de 1,4 s |
+| Abertura a frio (CT-0031) | `adb` (`TotalTime`) ou cronômetro | | A06 em 14/12/2026: cerca de 1,4 s, sem o método registrado. Na primeira execução, registre a medida como nova linha de base, sem compará-la com esse valor. |
 
 ## Resumo
 

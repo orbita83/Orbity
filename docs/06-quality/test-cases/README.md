@@ -23,7 +23,7 @@ Casos de teste feitos **por uma pessoa num aparelho Android físico**, com regis
 
 ## 4. Como executar e registrar
 
-1. Copie o [modelo de registro](registro-execucao-modelo.md) para `execucoes/AAAA-MM-DD-<aparelho>-<commit>.md`, por exemplo `execucoes/2026-12-20-galaxy-a06-4e8396f.md`. O commit curto do build distingue duas execuções no mesmo dia.
+1. Copie o [modelo de registro](registro-execucao-modelo.md) para `execucoes/AAAA-MM-DD-<aparelho>-<commit>-<n>.md`, por exemplo `execucoes/2026-12-20-galaxy-a06-4e8396f-1.md`. O commit é o do build testado, e `<n>` conta as execuções desse build no mesmo dia e aparelho (1, 2, …).
 2. Siga os casos na ordem dos arquivos. Cada caso tem pré-condições, passos, resultado esperado e a origem (requisito, fluxo, caso de borda, ADR ou issue).
 3. Marque cada caso como **Passou**, **Falhou**, **Bloqueado** (não deu para executar, com o motivo) ou **N/A** (a funcionalidade não existe nesta versão).
 4. Cada falha vira uma issue `[FIX]` com o identificador do caso no campo **Origem** (ex.: "Roteiro manual, CT-0007"), salvo se já houver uma issue aberta para a mesma falha: nesse caso, cite a existente. Anote o número da issue no registro.

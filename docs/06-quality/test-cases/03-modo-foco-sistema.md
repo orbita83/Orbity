@@ -11,7 +11,7 @@ Para não esperar 25 minutos, use a menor duração que o preparo permite.
 - **Origem:** FL-0010; #538.
 - **Pré-condições:** sessão de foco iniciada, com a tela da sessão aberta.
 - **Passos:** deixe a tela da sessão aberta até o fim do ciclo. Volte à Início pelo **Voltar**.
-- **Resultado esperado:** no fim do ciclo, a sessão mostra o ciclo concluído e oferece **Seguir para a pausa**. A Início mostra "Ciclo concluído em …" e o mesmo botão (#538).
+- **Resultado esperado:** no fim do ciclo, a sessão mostra o ciclo concluído e oferece **Iniciar pausa curta** (ou **Iniciar pausa longa**, depois do quarto ciclo). A Início mostra "Ciclo concluído em …" e **Seguir para a pausa** (#538).
 
 ## CT-0014 — Sair durante o foco pausa e guarda o tempo
 
@@ -44,13 +44,14 @@ Para não esperar 25 minutos, use a menor duração que o preparo permite.
 ## CT-0017 — Pausas curta e longa, também em segundo plano
 
 - **Origem:** FL-0010 (pausa curta depois de cada ciclo e longa depois do quarto); #375.
-- **Pré-condições:** permissão de notificações concedida. Ciclo de foco concluído (CT-0013).
+- **Pré-condições:** permissão de notificações concedida. Uma sessão **nova** com o primeiro ciclo de foco concluído (como no CT-0013), para que a sessão ofereça **Iniciar pausa curta**.
 - **Passos:**
   1. Toque em **Iniciar pausa curta**. Durante a pausa, toque em **Encerrar**, leia a confirmação e cancele.
   2. Vá para a tela inicial do Android e espere o fim da pausa. Toque na notificação.
   3. Siga até concluir o **quarto** ciclo de foco. Confira que o botão passa a ser **Iniciar pausa longa** e inicie-a.
+  4. Vá para a tela inicial do Android e espere o fim da pausa longa. Toque na notificação.
 - **Resultado esperado:**
   - A tela identifica que é uma pausa e qual é (curta ou longa), e o texto da confirmação combina com a pausa.
-  - Em segundo plano, a pausa continua contando: a notificação avisa no fim, e o toque abre a sessão, que oferece o próximo foco.
+  - Em segundo plano, a pausa curta e a longa continuam contando: a notificação avisa no fim de cada uma, e o toque abre a sessão, que oferece o próximo foco.
   - Depois do quarto ciclo, a pausa é a longa.
   - Até a #375 ser resolvida, a identificação da pausa e o texto da confirmação são falhas conhecidas. Registre-as como **Falhou** com a referência à #375, sem abrir issue nova (README, Seção 4).

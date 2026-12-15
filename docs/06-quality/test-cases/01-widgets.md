@@ -25,15 +25,22 @@ Origem: #282 e o ADR-0007 (`docs/05-architecture/decisions/ADR-0007.md`), que en
   4. Abra o app e confira Tarefas e a Início.
 - **Resultado esperado:** o widget mostra a tarefa concluída e, depois, a reabertura. No app, a tarefa está no estado do último toque, e a sequência, a poeira estelar e as conquistas refletem a conclusão, como se ela tivesse sido feita no app. Anote quanto tempo o primeiro redesenho levou com o app fechado.
 
-## CT-0003 — Retomar e pausar o foco pelo widget
+## CT-0003 — Pausar e retomar pelo widget
 
-- **Origem:** #282; ADR-0007, item 6; #433 (sair durante o foco pausa a sessão).
-- **Pré-condições:** sessão de foco iniciada no app. Widget de Foco ou Completo na tela.
+- **Origem:** #282; ADR-0007, item 6; #433 (sair durante o foco pausa a sessão; as pausas curta e longa continuam em segundo plano).
+- **Pré-condições:** sessão com o primeiro ciclo de foco concluído e a **pausa curta** iniciada no app. Widget de Foco ou Completo na tela.
 - **Passos:**
-  1. Vá para a tela inicial do Android. Como a saída pausa o foco (#433), confira o widget pausado.
-  2. Toque em retomar no widget. Aguarde 1 minuto e toque em pausar.
-  3. Abra o app na sessão de foco.
-- **Resultado esperado:** pausado, o widget mostra o tempo restante. Ao retomar, mostra o horário de término do ciclo, sem contagem segundo a segundo. Ao pausar de novo, o tempo restante diminuiu cerca de 1 minuto. O app mostra o mesmo estado.
+  1. Vá para a tela inicial do Android e confira o widget.
+  2. Toque em **Pausar** no widget. Depois, toque em **Retomar**.
+  3. Abra o app na sessão.
+  4. Inicie o próximo ciclo de foco e volte à tela inicial do Android.
+- **Resultado esperado:**
+  - No passo 1, o widget mostra "Pausa curta", o horário de término e **Pausar**, sem contagem segundo a segundo.
+  - Pausado, mostra o tempo restante e **Retomar**.
+  - Ao retomar, o término é recalculado.
+  - O app mostra o mesmo estado.
+  - No passo 4, a saída pausa o foco (#433), e o widget mostra "Pausado" com **Retomar**.
+  - Não retome o foco pelo widget neste caso: retomar faria o foco contar fora da tela, o que a regra da #433 não prevê. O comportamento esperado aguarda decisão no PR #528. Se testar, registre o que aconteceu, sem marcar como falha.
 
 ## CT-0004 — Abrir o app pelo widget
 

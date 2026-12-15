@@ -685,6 +685,7 @@ A transição entre a base de desenvolvimento e a branch de produção estável 
 3. **Tratamento de alterações tardias na development:**
    - Caso qualquer alteração seja integrada à branch `development` após a abertura do Pull Request de publicação, o PR de release deve ser obrigatoriamente atualizado com a versão integrada da `development` (executando `git merge origin/development` na branch de trabalho da release).
    - Todo o checklist de escopo e validação automatizada deve ser reexecutado e documentado antes do merge final.
+   - Os casos do [roteiro manual](docs/06-quality/test-cases/README.md) afetados pela alteração são executados de novo na nova build candidata, com um registro novo em `docs/06-quality/test-cases/execucoes/` citado no PR de publicação.
 4. **Proibição de alterações diretas:**
    - Permanece terminantemente proibido qualquer commit ou push direto nas branches protegidas `development` e `main`.
    - O merge para a `main` deve ser realizado exclusivamente pela interface do GitHub após o cumprimento de todas as aprovações e status checks.
