@@ -13,7 +13,7 @@ function disableReleaseLint(contents) {
   }
   return contents.replace(
     androidBlock,
-    (match) => `${match}\n    ${LINT_MARKER}\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }`,
+    (match) => `${match}\n    ${LINT_MARKER}\n    lint {\n        checkReleaseBuilds = false\n    }`,
   );
 }
 
