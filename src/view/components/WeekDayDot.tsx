@@ -10,11 +10,10 @@ const DAY_SIZE = theme.space.lg + theme.space.sm;
  * pelo Detalhe da Rotina (#567). Cada estado tem mais de um indicador além da cor:
  * - `done`: preenchido em dourado com ✓;
  * - `pendingToday`: contorno dourado contínuo de 2 dp, com o rótulo "Hoje" em negrito;
- * - `upcoming`: dia da rotina ainda por vir, contorno dourado fino, depois de "Hoje" na faixa;
- * - `open`: dia sem registro, contorno neutro fino, nunca como falta;
- * - `off`: fora dos dias da rotina, sem círculo e com um traço no lugar.
+ * - `open`: dia sem estudo na Tela Inicial, contorno neutro fino, nunca como falta;
+ * - `unscheduled`: fora dos dias da rotina, só o contorno dourado fino, vazio.
  */
-export type WeekDayDotState = "done" | "pendingToday" | "upcoming" | "open" | "off";
+export type WeekDayDotState = "done" | "pendingToday" | "open" | "unscheduled";
 
 export type WeekDayDotProps = {
   state: WeekDayDotState;
@@ -29,13 +28,11 @@ export const WeekDayDot = ({ state, style }: WeekDayDotProps) => (
       styles.dot,
       state === "done" && styles.dotDone,
       state === "pendingToday" && styles.dotPendingToday,
-      state === "upcoming" && styles.dotUpcoming,
-      state === "off" && styles.dotOff,
+      state === "unscheduled" && styles.dotUnscheduled,
       style,
     ]}
   >
     {state === "done" ? <MaterialSymbol name="check" color={theme.color.surface} size={theme.space.md} /> : null}
-    {state === "off" ? <MaterialSymbol name="remove" color={cosmicColors.inactive} size={theme.space.md} /> : null}
   </Animated.View>
 );
 
@@ -77,6 +74,5 @@ const styles = StyleSheet.create({
   },
   dotDone: { backgroundColor: cosmicColors.streakFlame, borderColor: cosmicColors.streakFlame },
   dotPendingToday: { borderWidth: theme.focus.ringWidth, borderColor: cosmicColors.streakFlame },
-  dotUpcoming: { borderColor: cosmicColors.streakFlame },
-  dotOff: { borderColor: "transparent" },
+  dotUnscheduled: { borderColor: cosmicColors.streakFlame },
 });

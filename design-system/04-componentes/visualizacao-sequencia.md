@@ -16,13 +16,12 @@ Desde a 1.4, a Tela Inicial não usa mais o planeta: a sequência fica num card 
 
 ### Faixa "Esta semana" do Detalhe da Rotina (#567)
 
-A faixa da rotina usa o mesmo visual da semana acima (`WeekDayDot` e `WeekDayLabel`): círculo de 32 dp, abreviação em `cosmicColors.inactive` e "Hoje" em negrito, sem caixa em volta. Os dias ficam **fixos**: sem `motion.week.float` e sem o pulo de entrada. Como a rotina só vale em alguns dias, há dois estados a mais, cada um com mais de um indicador além da cor:
+A faixa da rotina usa o mesmo visual da semana acima (`WeekDayDot` e `WeekDayLabel`): círculo de 32 dp, abreviação em `cosmicColors.inactive` e "Hoje" em negrito, sem caixa em volta. Os dias ficam **fixos**: sem `motion.week.float` e sem o pulo de entrada. Todos os círculos têm o contorno dourado, e o preenchimento mostra quais dias fazem parte da rotina:
 
-- **Concluído:** preenchido em `cosmicColors.streakFlame` com ✓.
-- **Hoje pendente:** contorno contínuo de 2 dp em `cosmicColors.streakFlame` e rótulo "Hoje".
-- **Programado (futuro):** contorno de 1 dp em `cosmicColors.streakFlame`, depois de "Hoje" na faixa.
-- **Sem registro (passado):** contorno de 1 dp em `cosmicTokens.color.sheetBorder`, antes de "Hoje", nunca marcado como falta.
-- **Fora dos dias da rotina:** sem círculo, com um traço (`remove`) em `cosmicColors.inactive`.
+- **Dia da rotina:** preenchido em `cosmicColors.streakFlame` com ✓, como o dia estudado da Tela Inicial.
+- **Fora dos dias da rotina:** só o contorno de 1 dp em `cosmicColors.streakFlame`, vazio. Nunca marcado como falta.
+
+O dia de hoje é o que tem o rótulo "Hoje". A conclusão de cada dia fica no rótulo acessível ("Segunda-feira, concluída") e na lista de tarefas da rotina, não no círculo (pedido do operador em 15/12/2026).
 
 Cada dia continua com papel `checkbox` (desabilitado) e o rótulo completo ("Sexta-feira, programada").
 

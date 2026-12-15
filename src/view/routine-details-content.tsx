@@ -57,10 +57,8 @@ const InfoChip = ({ icon, label }: { icon: MaterialSymbolName; label: string }) 
 
 /** Estado visual de um dia da faixa "Esta semana" (#498, #567). */
 function routineWeekDayState(day: RoutineDetailsState["week"][number]): WeekDayDotState {
-  if (day.completed) return "done";
-  if (!day.scheduled) return "off";
-  if (day.isToday) return "pendingToday";
-  return day.isFuture ? "upcoming" : "open";
+  // Os dias da rotina ficam dourados com ✓, como os dias estudados da Início; os outros, só com o contorno (#567).
+  return day.scheduled || day.completed ? "done" : "unscheduled";
 }
 
 /** Detalhe da rotina e confirmação de exclusão (protótipo 3.2 e 3.3, padrão F8). */

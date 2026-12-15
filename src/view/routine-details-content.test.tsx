@@ -362,7 +362,7 @@ describe("RoutineDetailsScreenContent", () => {
       expect(column.transform).toBeUndefined();
     });
 
-    it("usa o dourado da sequência, com contorno contínuo para hoje pendente e traço fora da rotina", async () => {
+    it("preenche de dourado com ✓ os dias da rotina e deixa só o contorno dourado nos outros", async () => {
       await render(
         <SafeAreaProvider initialMetrics={metrics}>
           <RoutineDetailsScreenContent
@@ -371,13 +371,13 @@ describe("RoutineDetailsScreenContent", () => {
         </SafeAreaProvider>,
       );
 
-      expect(dotOf("Segunda-feira, concluída").backgroundColor).toBe(cosmicColors.streakFlame);
-      const today = dotOf("Quarta-feira, hoje, pendente");
-      expect(today.borderColor).toBe(cosmicColors.streakFlame);
-      expect(today.borderWidth).toBe(themes.cosmic.focus.ringWidth);
-      expect(today.borderStyle).toBe("solid");
-      expect(dotOf("Sexta-feira, programada").borderColor).toBe(cosmicColors.streakFlame);
-      expect(dotOf("Terça-feira, fora dos dias da rotina").borderColor).toBe("transparent");
+      for (const name of ["Segunda-feira, concluída", "Quarta-feira, hoje, pendente", "Sexta-feira, programada"]) {
+        expect(dotOf(name).backgroundColor).toBe(cosmicColors.streakFlame);
+      }
+      const off = dotOf("Terça-feira, fora dos dias da rotina");
+      expect(off.backgroundColor).toBeUndefined();
+      expect(off.borderColor).toBe(cosmicColors.streakFlame);
+      expect(off.borderStyle).toBe("solid");
     });
   });
 
