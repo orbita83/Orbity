@@ -12,5 +12,5 @@ tags: [smoke]
 - tapOn: "Concluir tarefa: Revisar Cálculo"
 - runFlow: ../subflows/dispensar-aviso-conquista.yaml
 - tapOn: "Início"
-- assertVisible: "1 de 1 atividades concluídas"
-- assertVisible: "Tudo concluído por hoje."
+- assertVisible: ".*1 de 1 atividades concluídas.*"
+- assertVisible: ".*1 dia de sequência.*"

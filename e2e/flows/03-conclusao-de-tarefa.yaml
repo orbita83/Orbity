@@ -13,9 +13,9 @@ tags: [tarefas]
 - runFlow: ../subflows/dispensar-aviso-conquista.yaml
 - assertVisible: "Tudo concluído por hoje"
 - tapOn: "Início"
-- assertVisible: "1 de 1 atividades concluídas"
+- assertVisible: ".*1 de 1 atividades concluídas.*"
 - tapOn: "Tarefas"
 - tapOn: "Desmarcar tarefa: Revisar Cálculo"
 - assertVisible: "1 tarefa pendente"
 - tapOn: "Início"
-- assertVisible: "0 de 1 atividades concluídas"
+- assertVisible: ".*0 de 1 atividades concluídas.*"
