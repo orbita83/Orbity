@@ -25,5 +25,6 @@ describe('estabilidade do build de release no Prebuild', () => {
       { type: 'property', key: 'org.gradle.workers.max', value: '3' },
     ]);
     expect(result.some((item) => item.key === 'kotlin.daemon.jvmargs')).toBe(true);
+    expect(result.find((item) => item.key === 'reactNativeArchitectures').value).toBe('armeabi-v7a,arm64-v8a');
   });
 });

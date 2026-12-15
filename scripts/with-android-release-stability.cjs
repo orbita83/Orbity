@@ -20,6 +20,8 @@ function disableReleaseLint(contents) {
 const PROPERTIES = {
   'org.gradle.workers.max': '3',
   'kotlin.daemon.jvmargs': '-Xmx2g',
+  // Sem x86/x86_64 (so emulador): metade da compilacao nativa, que sufocava o worker do EAS.
+  reactNativeArchitectures: 'armeabi-v7a,arm64-v8a',
 };
 
 function setProperties(properties) {
