@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import { cosmicColors, themes } from "../theme/tokens";
+import { cosmicColors, themes, type OrbityTheme } from "../theme/tokens";
 import { MaterialSymbol, type MaterialSymbolName } from "./MaterialSymbol";
 
-const theme = themes.cosmic;
 /** Linhas visíveis do campo de várias linhas antes de rolar. */
 const MULTILINE_ROWS = 3;
 
@@ -34,6 +33,8 @@ export type TextFieldProps = {
   trailingIcon?: MaterialSymbolName;
   trailingLabel?: string;
   onTrailingPress?: () => void;
+  /** Tema do campo; o padrão é o cósmico, o das telas do app. */
+  theme?: OrbityTheme;
 };
 
 const REQUIREMENT_LABEL = { required: "(obrigatório)", optional: "(opcional)" } as const;
@@ -60,7 +61,9 @@ export const TextField = ({
   trailingIcon,
   trailingLabel,
   onTrailingPress,
+  theme = themes.cosmic,
 }: TextFieldProps) => {
+  const styles = createStyles(theme);
   const [focused, setFocused] = useState(false);
   const accessibleLabel = requirement ? `${label}, ${REQUIREMENT_LABEL[requirement]}` : label;
   const hasTrailing = Boolean(trailingIcon && onTrailingPress);
@@ -134,7 +137,7 @@ export const TextField = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: OrbityTheme) => StyleSheet.create({
   group: { gap: theme.space.sm },
   label: { ...theme.font.label, color: theme.color["on-surface-variant"] },
   requirement: { color: theme.color["on-surface-variant"] },

@@ -43,6 +43,7 @@ export const RedeemCodeCard = ({
         helper="Tem um código? Digite aqui para liberar um recurso especial."
         error={error}
         maxLength={MAX_CODE_LENGTH}
+        theme={theme}
         autoCapitalize="characters"
         autoCorrect={false}
         onSubmitEditing={applying || empty ? undefined : onSubmit}
@@ -74,8 +75,10 @@ const createStyles = (theme: OrbityTheme) =>
       padding: theme.space.md,
       borderRadius: theme.radius.lg,
       borderWidth: theme.border.widthThin,
-      borderColor: cosmicBorders.card,
-      backgroundColor: cosmicColors.card,
+      // No tema cósmico (o das telas) mantém o cartão dos outros blocos do Perfil; nos demais, usa os
+      // papéis do próprio tema, para o texto e o fundo nunca vierem de temas diferentes (ACE-1).
+      borderColor: theme === themes.cosmic ? cosmicBorders.card : theme.color["border-subtle"],
+      backgroundColor: theme === themes.cosmic ? cosmicColors.card : theme.color["surface-variant"],
     },
     status: { flexDirection: "row", alignItems: "center", gap: theme.space.sm },
     statusText: { ...theme.font.body, flex: 1, color: theme.color["on-surface"] },

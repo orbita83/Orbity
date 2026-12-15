@@ -82,6 +82,51 @@ describe("useRedeemCodeViewModel", () => {
     expect(result.current[0].error).not.toBeNull();
   });
 
+  it("o aviso some quando a visualização acaba, com a tela ainda aberta", async () => {
+    jest.useFakeTimers({ now: Date.parse("2026-12-14T15:00:00Z") });
+    try {
+      const until = new Date(Date.now() + 40 * 60_000).toISOString();
+      const useCases = createUseCases({ redeemCode: jest.fn(async () => ({ previewUntil: until })) });
+      const { result } = await renderHook(() => useRedeemCodeViewModel(useCases));
+      await act(async () => result.current[1].setCode("orbity-astros"));
+      await act(async () => {
+        await result.current[1].submit();
+      });
+      expect(result.current[0].statusText).not.toBeNull();
+
+      await act(async () => {
+        jest.advanceTimersByTime(40 * 60_000 - 1);
+      });
+      expect(result.current[0].statusText).not.toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(2);
+      });
+      expect(result.current[0].statusText).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("não apaga o que o estudante digitou enquanto o código anterior era aplicado", async () => {
+    let finish: () => void = () => undefined;
+    const useCases = createUseCases({
+      redeemCode: jest.fn(
+        () =>
+          new Promise<{ previewUntil: string }>((resolve) => {
+            finish = () => resolve({ previewUntil: "2026-12-14T18:40:00.000Z" });
+          }),
+      ),
+    });
+    const { result } = await renderHook(() => useRedeemCodeViewModel(useCases));
+    await act(async () => result.current[1].setCode("orbity-astros"));
+    await act(async () => {
+      void result.current[1].submit();
+    });
+    await act(async () => result.current[1].setCode("outro"));
+    await act(async () => finish());
+    expect(result.current[0].code).toBe("outro");
+  });
+
   it("ignora o envio com o campo vazio e toques repetidos enquanto aplica", async () => {
     let finish: () => void = () => undefined;
     const useCases = createUseCases({

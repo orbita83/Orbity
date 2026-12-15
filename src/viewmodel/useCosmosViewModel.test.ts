@@ -10,6 +10,41 @@ jest.mock("expo-router", () => ({
 }));
 
 describe("useCosmosViewModel", () => {
+  it("relê o Cosmos quando a visualização liberada por código vence, sem o estudante sair da tela", async () => {
+    jest.useFakeTimers({ now: Date.parse("2026-12-14T15:00:00Z") });
+    try {
+      const until = new Date(Date.now() + 40 * 60_000).toISOString();
+      const load = jest
+        .fn()
+        .mockResolvedValueOnce({ balance: 0, lit: ["lyra-1"], equipped: "world-taurus", previewUntil: until })
+        .mockResolvedValue({ balance: 0, lit: [], equipped: "default-observatory" });
+      const useCases: ICosmosUseCases = {
+        load,
+        redeemCode: jest.fn(),
+        getPreviewUntil: jest.fn(async () => null),
+        purchase: jest.fn(),
+        equip: jest.fn(),
+        subscribeWorldUnlocked: jest.fn(() => () => undefined),
+      };
+      const { result } = await renderHook(() => useCosmosViewModel(useCases));
+      await act(async () => {});
+      expect(result.current[0].snapshot?.equipped).toBe("world-taurus");
+
+      await act(async () => {
+        jest.advanceTimersByTime(40 * 60_000 - 1000);
+      });
+      expect(load).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(result.current[0].snapshot?.equipped).toBe("default-observatory");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("limpa mensagem inline ao completar constelação e preserva feedback em compra intermediária", async () => {
     const load = jest.fn().mockResolvedValue({
       balance: 10,

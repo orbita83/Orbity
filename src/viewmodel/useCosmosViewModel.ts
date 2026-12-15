@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import {
   constellations,
@@ -9,6 +10,8 @@ import {
 import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
 
 const LOAD_ERROR = "Não foi possível carregar o Cosmos. Tente novamente.";
+/** Folga depois do vencimento, para a releitura já encontrar a visualização encerrada. */
+const EXPIRY_MARGIN_MS = 250;
 
 export type { FocusWorld } from "@/model/entities/cosmos";
 export type CosmosState = {
@@ -40,6 +43,20 @@ export function useCosmosViewModel(
       setMessage(LOAD_ERROR);
     }
   }, [cosmos]);
+  // Com a visualização liberada por código ativa, relê no vencimento e ao voltar do segundo plano:
+  // a tela aberta não pode continuar mostrando astros que o estudante ainda não conquistou.
+  const previewUntil = snapshot?.previewUntil ?? null;
+  useEffect(() => {
+    if (!previewUntil) return;
+    const timer = setTimeout(() => void reload(), Math.max(0, Date.parse(previewUntil) - Date.now()) + EXPIRY_MARGIN_MS);
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") void reload();
+    });
+    return () => {
+      clearTimeout(timer);
+      appState.remove();
+    };
+  }, [previewUntil, reload]);
   useFocusEffect(
     useCallback(() => {
       setVisible(true);

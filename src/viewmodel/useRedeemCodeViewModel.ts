@@ -1,5 +1,6 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { DomainError } from "@/model/errors";
 import type { ICosmosUseCases } from "@/usecase/iCosmosUseCases";
@@ -54,6 +55,23 @@ export const useRedeemCodeViewModel = (override?: ICosmosUseCases): [RedeemCodeS
     }, [cosmos]),
   );
 
+  // O aviso some quando a visualização acaba, mesmo com a tela aberta, e é conferido ao voltar do segundo plano.
+  useEffect(() => {
+    if (!previewUntil) return;
+    const timer = setTimeout(() => setPreviewUntil(null), Math.max(0, Date.parse(previewUntil) - Date.now()));
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      cosmos
+        .getPreviewUntil()
+        .then(setPreviewUntil)
+        .catch(() => undefined);
+    });
+    return () => {
+      clearTimeout(timer);
+      appState.remove();
+    };
+  }, [previewUntil, cosmos]);
+
   const setCode = useCallback((value: string) => {
     setCodeState(value);
     setError(null);
@@ -64,10 +82,12 @@ export const useRedeemCodeViewModel = (override?: ICosmosUseCases): [RedeemCodeS
     applyingRef.current = true;
     setApplying(true);
     setError(null);
+    const submitted = code;
     try {
-      const result = await cosmos.redeemCode(code);
+      const result = await cosmos.redeemCode(submitted);
       setPreviewUntil(result.previewUntil);
-      setCodeState("");
+      // Só limpa o que foi aplicado: se o estudante já digitou outra coisa durante o envio, o rascunho fica.
+      setCodeState((current) => (current === submitted ? "" : current));
     } catch (cause) {
       setError(cause instanceof DomainError ? cause.message : "Não foi possível aplicar o código. Tente novamente.");
     } finally {

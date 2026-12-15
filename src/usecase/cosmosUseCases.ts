@@ -29,8 +29,13 @@ export class CosmosUseCases implements ICosmosUseCases {
    */
   async load() {
     const snapshot = await this.store.load();
-    if (await this.getPreviewUntil()) {
-      return { ...snapshot, lit: constellations.flatMap((group) => group.stars.map((star) => star.id)) };
+    const previewUntil = await this.getPreviewUntil();
+    if (previewUntil) {
+      return {
+        ...snapshot,
+        lit: constellations.flatMap((group) => group.stars.map((star) => star.id)),
+        previewUntil,
+      };
     }
     return this.releaseLockedWorld(snapshot);
   }

@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { themes } from "../theme/tokens";
 import { RedeemCodeCard } from "./RedeemCodeCard";
 
 jest.mock("./MaterialSymbol", () => ({ MaterialSymbol: () => null }));
@@ -40,6 +42,14 @@ describe("RedeemCodeCard", () => {
     await setup({ code: "errado", error: "Código não reconhecido. Confira e tente de novo." });
     expect(screen.getByRole("alert")).toHaveTextContent(/Código não reconhecido/);
     expect(screen.getByLabelText("Código").props.value).toBe("errado");
+  });
+
+  it("usa o fundo e o texto do mesmo tema, também no claro", async () => {
+    await setup({ theme: themes.light, statusText: "Todos os astros estão liberados para visualização até 15:40." });
+    const card = StyleSheet.flatten(screen.getByText(/liberados para visualização/).parent?.parent?.props.style);
+    expect(card.backgroundColor).toBe(themes.light.color["surface-variant"]);
+    const text = StyleSheet.flatten(screen.getByText(/liberados para visualização/).props.style);
+    expect(text.color).toBe(themes.light.color["on-surface"]);
   });
 
   it("anuncia a visualização ativa e desabilita o botão enquanto aplica", async () => {

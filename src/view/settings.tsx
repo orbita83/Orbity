@@ -9,6 +9,7 @@ import { ProfileHeaderCard } from "./components/ProfileHeaderCard";
 import { ProfileMetricsCard } from "./components/ProfileMetricsCard";
 import { ProfileShortcutItem } from "./components/ProfileShortcutItem";
 import { RedeemCodeCard } from "./components/RedeemCodeCard";
+import { SafeInputArea } from "./components/SafeInputArea";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { themes } from "./theme/tokens";
 import { useProfileViewModel, type ProfileActions, type ProfileState } from "../viewmodel/useProfileViewModel";
@@ -36,7 +37,9 @@ const SettingsContent = ({
   <SafeAreaView style={styles.screen}>
     <OrbitBackground />
     <ScreenHeader title="Configurações" backLabel="Voltar ao início" onBack={viewModel.handleReturn} />
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    {/* O campo de código sobe junto com o teclado (WCAG 2.4.11), como nos outros formulários. */}
+    <SafeInputArea>
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <View style={styles.profileSection}>
         {profile.error ? (
           <View style={styles.errorContainer}>
@@ -128,6 +131,7 @@ const SettingsContent = ({
         ) : null}
       </View>
     </ScrollView>
+    </SafeInputArea>
 
     <EditProfileNameModal
       visible={profile.isEditingName}

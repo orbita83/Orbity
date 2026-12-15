@@ -52,6 +52,15 @@ describe("código que libera os astros para visualização", () => {
     expect((await store.load()).lit).toEqual([]);
   });
 
+  it("informa até quando vale enquanto a visualização está ativa e deixa de informar depois", async () => {
+    const { cosmos, advance } = setup();
+    expect((await cosmos.load()).previewUntil).toBeUndefined();
+    const { previewUntil } = await cosmos.redeemCode(COSMOS_PREVIEW_CODE);
+    expect((await cosmos.load()).previewUntil).toBe(previewUntil);
+    advance(COSMOS_PREVIEW_MINUTES);
+    expect((await cosmos.load()).previewUntil).toBeUndefined();
+  });
+
   it("permite equipar qualquer astro durante a visualização", async () => {
     const { cosmos } = setup();
     await cosmos.redeemCode(COSMOS_PREVIEW_CODE);
