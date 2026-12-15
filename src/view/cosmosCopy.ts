@@ -18,29 +18,29 @@ export const COSMOS_COPY = {
   skyCenter: "Centralizar",
   skyEmpty: "Complete uma constelação para vê-la aqui",
   shop: "Meus astros",
-  shopSubtitle: (done: number, total: number) => `${done} de ${total} planetas desbloqueados`,
+  shopSubtitle: (done: number, total: number) => `${done} de ${total} astros desbloqueados`,
   shopDone: "Desbloqueado",
   shopClose: "Fechar meus astros",
   revealHint: (missing: number, name: string) =>
     missing === 1
-      ? `Acenda a última estrela de ${name} para revelar o planeta`
-      : `Acenda as ${missing} estrelas que faltam em ${name} para revelar o planeta`,
-  unlocked: (planet: string) => `Planeta revelado: ${planet}!`,
+      ? `Acenda a última estrela de ${name} para revelar o astro`
+      : `Acenda as ${missing} estrelas que faltam em ${name} para revelar o astro`,
+  unlocked: (planet: string) => `Astro revelado: ${planet}!`,
   guideStarTitle: "Acenda sua primeira estrela",
   guideStarBody:
     "Conclua tarefas e sessões de foco para ganhar poeira estelar. Depois toque numa estrela do mapa e em Acender.",
-  guidePlanetTitle: "Planeta bloqueado",
+  guidePlanetTitle: "Astro bloqueado",
   guidePlanetBody: (name: string, missing: number) =>
-    `Acenda as estrelas de ${name}, logo abaixo, para revelar este planeta. Faltam ${stars(missing)}.`,
+    `Acenda as estrelas de ${name}, logo abaixo, para revelar este astro. Faltam ${stars(missing)}.`,
   guideCoinsTitle: "Falta poeira estelar",
   guideCoinsBody: "Conclua tarefas e sessões de foco para ganhar poeira estelar. Toque na nave para ver como funciona.",
-  ship: "Abrir tutorial: como revelar planetas",
-  tutorialTitle: "Como revelar planetas",
+  ship: "Abrir tutorial: como revelar astros",
+  tutorialTitle: "Como revelar astros",
   tutorialSteps: [
     { title: "Ganhe poeira estelar", body: "Conclua tarefas e sessões de foco." },
     { title: "Escolha uma estrela", body: "Toque nela para ver o preço." },
     { title: "Acenda", body: "Use sua poeira estelar no botão Acender." },
-    { title: "Revele o planeta", body: "Acenda todas as estrelas para revelar e equipar o planeta." },
+    { title: "Revele o astro", body: "Acenda todas as estrelas para revelar e equipar o astro." },
   ],
   tutorialStep: (step: number, total: number) => `Passo ${step} de ${total}`,
   tutorialPrev: "Anterior",
@@ -63,7 +63,7 @@ export const cosmosA11y = {
   missing: (name: string, missing: number) => `Faltam ${formatStardust(missing)} para acender ${name}`,
   bonus: (bonus: number) => `Bônus ao completar: ${formatStardust(bonus)}`,
   shopButton: (done: number, total: number) =>
-    `Abrir meus astros, ${done} de ${total} planetas desbloqueados`,
+    `Abrir meus astros, ${done} de ${total} astros desbloqueados`,
   shopCard: (name: string, planet: string, lit: number, total: number) =>
     lit === total
       ? `${planet}, constelação ${name}, desbloqueado`

@@ -34,7 +34,7 @@ describe("integração com SQLite: Cosmos e categorias", () => {
       expect(await cosmos.purchase(starId)).toEqual({ completed: false });
     }
     expect((await cosmos.load()).balance).toBe(21 - (3 + 3 + 4 + 4));
-    await expect(cosmos.equip("world-lyra")).rejects.toThrow("Complete a constelação para usar este planeta.");
+    await expect(cosmos.equip("world-lyra")).rejects.toThrow("Complete a constelação para usar este astro.");
 
     // A última estrela custa 5, mas o bônus de 4 da constelação volta ao saldo.
     expect(await cosmos.purchase("lyra-5")).toEqual({ completed: true });

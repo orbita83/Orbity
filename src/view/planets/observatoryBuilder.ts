@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { smoothstep } from './rigKit';
 
 /** Elevação do telescópio: nunca aponta para dentro do planeta nem por cima da fenda estreita do topo. */
 export const SCOPE_MIN_ELEVATION = 0.25;
@@ -69,11 +70,6 @@ export interface Observatory {
   /** Chamar depois de o planeta girar no quadro: o telescópio lê a orientação atual do prédio. */
   update: (progress: number, delta: number, elapsed: number) => void;
 }
-
-const smoothstep = (edge0: number, edge1: number, x: number): number => {
-  const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
-};
 
 /** Aproxima um ângulo do alvo pelo arco mais curto, com suavização e limite de velocidade. */
 function approachAngle(current: number, target: number, delta: number): number {

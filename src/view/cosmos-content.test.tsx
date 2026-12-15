@@ -276,7 +276,7 @@ describe("CosmosContent", () => {
   it("abre Meus astros pelo botão do topo, com os planetas numa grade que rola", async () => {
     await render(shopCosmos(withLit(lyraStars)));
     expect(
-      screen.getByRole("button", { name: "Abrir meus astros, 1 de 4 planetas desbloqueados" }),
+      screen.getByRole("button", { name: "Abrir meus astros, 1 de 8 astros desbloqueados" }),
     ).toBeTruthy();
     await openShop();
 
@@ -287,6 +287,10 @@ describe("CosmosContent", () => {
       "Jardim Orbital de Cygnus, constelação Cygnus, bloqueado, 0 de 5 estrelas acesas",
       "Farol de Orion, constelação Orion, bloqueado, 0 de 6 estrelas acesas",
       "Mar Sereno de Vela, constelação Vela, bloqueado, 0 de 4 estrelas acesas",
+      "Sistema Solar de Cassiopeia, constelação Cassiopeia, bloqueado, 0 de 5 estrelas acesas",
+      "Pulsar de Touro, constelação Touro, bloqueado, 0 de 6 estrelas acesas",
+      "Abismo de Sagitário, constelação Sagitário, bloqueado, 0 de 6 estrelas acesas",
+      "Hipernova de Carina, constelação Carina, bloqueado, 0 de 5 estrelas acesas",
     ]);
     expect(screen.getAllByRole("radio")[0].props.accessibilityState).toMatchObject({ checked: true });
 
@@ -304,10 +308,10 @@ describe("CosmosContent", () => {
     expect(screen.getByRole("header", { name: "Cygnus" })).toBeTruthy();
     expect(screen.getByTestId("preview-lock", HIDDEN)).toBeTruthy();
     expect(screen.getByLabelText("Jardim Orbital de Cygnus, bloqueado. Faltam 3 estrelas para revelar")).toBeTruthy();
-    expect(screen.getByText("Acenda as 3 estrelas que faltam em Cygnus para revelar o planeta")).toBeTruthy();
+    expect(screen.getByText("Acenda as 3 estrelas que faltam em Cygnus para revelar o astro")).toBeTruthy();
     // As estrelas da constelação continuam à venda logo abaixo.
     expect(screen.getByRole("button", { name: /^Gienah, apagada/ })).toBeTruthy();
-    expect(screen.getByLabelText(/^Planeta bloqueado\. Acenda as estrelas de Cygnus.*Faltam 3 estrelas/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Astro bloqueado\. Acenda as estrelas de Cygnus.*Faltam 3 estrelas/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Equipar no foco" })).toBeNull();
 
     // Um planeta já revelado não abre o guia nem tem cadeado.
@@ -327,12 +331,12 @@ describe("CosmosContent", () => {
 
     // Durante a ignição o cadeado continua fechado.
     expect(screen.getByTestId("preview-lock", HIDDEN)).toBeTruthy();
-    expect(screen.queryByText("Planeta revelado: Cristais de Lyra!")).toBeNull();
+    expect(screen.queryByText("Astro revelado: Cristais de Lyra!")).toBeNull();
 
     await act(async () => {
       jest.advanceTimersByTime(800);
     });
-    expect(screen.getByText("Planeta revelado: Cristais de Lyra!")).toBeTruthy();
+    expect(screen.getByText("Astro revelado: Cristais de Lyra!")).toBeTruthy();
     // O cadeado segue na árvore enquanto se abre.
     expect(screen.getByTestId("preview-lock", HIDDEN)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Equipar no foco" })).toBeTruthy();
@@ -347,37 +351,37 @@ describe("CosmosContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: /Acender 5 de poeira estelar em Sulafat/ }));
     await view.rerender(shopCosmos(withLit(lyraStars), purchase));
 
-    expect(screen.getByText("Planeta revelado: Cristais de Lyra!")).toBeTruthy();
+    expect(screen.getByText("Astro revelado: Cristais de Lyra!")).toBeTruthy();
     expect(screen.queryByTestId("preview-lock", HIDDEN)).toBeNull();
   });
 
   it("mostra o guia de moedas a cada toque no botão de acender sem saldo e chama a nave", async () => {
     // Saldo 3: dá para Vega (3), então ainda não está travado e a nave não aparece sozinha.
     await render(shopCosmos(withLit([], 3)));
-    expect(screen.queryByRole("button", { name: "Abrir tutorial: como revelar planetas" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Abrir tutorial: como revelar astros" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Fechar orientação" }));
 
     await fireEvent.press(screen.getByRole("button", { name: /^Sheliak, apagada/ }));
     await fireEvent.press(screen.getByRole("button", { name: /Faltam \d+ de poeira estelar para acender Sheliak/ }));
     expect(screen.getByTestId("cosmos-guide-demo-coins", HIDDEN)).toBeTruthy();
     expect(screen.getByLabelText(/^Falta poeira estelar\. Conclua tarefas.*Toque na nave/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Abrir tutorial: como revelar planetas" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Abrir tutorial: como revelar astros" })).toBeTruthy();
   });
 
   it("mostra a nave quando o saldo não dá para nenhuma estrela e a recolhe depois do tutorial", async () => {
     await render(shopCosmos(withLit([], 1)));
-    const ship = () => screen.queryByRole("button", { name: "Abrir tutorial: como revelar planetas" });
+    const ship = () => screen.queryByRole("button", { name: "Abrir tutorial: como revelar astros" });
     expect(ship()).toBeTruthy();
 
     await fireEvent.press(ship()!);
-    expect(screen.getByRole("header", { name: "Como revelar planetas" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Como revelar astros" })).toBeTruthy();
     expect(screen.getByLabelText(/^Passo 1 de 4\. Ganhe poeira estelar/)).toBeTruthy();
     expect(ship()).toBeNull();
     // A orientação some ao abrir o tutorial.
     expect(screen.queryByRole("button", { name: "Fechar orientação" })).toBeNull();
 
     await fireEvent.press(screen.getByRole("button", { name: "Fechar tutorial" }));
-    expect(screen.queryByRole("header", { name: "Como revelar planetas" })).toBeNull();
+    expect(screen.queryByRole("header", { name: "Como revelar astros" })).toBeNull();
     expect(ship()).toBeNull();
 
     // Travar de novo (tocar em "Faltam") traz a nave de volta.
@@ -388,9 +392,9 @@ describe("CosmosContent", () => {
 
   it("não mostra a nave enquanto o saldo carrega nem com saldo suficiente", async () => {
     const view = await render(shopCosmos(null));
-    expect(screen.queryByRole("button", { name: "Abrir tutorial: como revelar planetas" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Abrir tutorial: como revelar astros" })).toBeNull();
     await view.rerender(shopCosmos(withLit([], 10)));
-    expect(screen.queryByRole("button", { name: "Abrir tutorial: como revelar planetas" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Abrir tutorial: como revelar astros" })).toBeNull();
   });
 
   it("ensina a acender a primeira estrela ao abrir a aba, até ser fechado ou expirar", async () => {

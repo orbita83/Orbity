@@ -134,10 +134,10 @@ describe("AchievementToast", () => {
     );
 
     const toast = screen.getByRole("button", {
-      name: "Planeta desbloqueado! Cristais de Lyra. +4 de poeira estelar de bônus. Toque para fechar.",
+      name: "Astro desbloqueado! Cristais de Lyra. +4 de poeira estelar de bônus. Toque para fechar.",
     });
     expect(toast.props.accessibilityLiveRegion).toBe("polite");
-    expect(screen.getByText("Planeta desbloqueado!")).toBeTruthy();
+    expect(screen.getByText("Astro desbloqueado!")).toBeTruthy();
     expect(screen.getByText("Cristais de Lyra")).toBeTruthy();
     expect(screen.getByText("+4 de poeira estelar de bônus")).toBeTruthy();
     expect(findImageSource(screen.toJSON())).toBe(planetImages["world-lyra"]);

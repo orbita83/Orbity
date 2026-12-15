@@ -23,10 +23,15 @@ const SQLITE_EXECUTOR = "src/infra/database/expoSqlExecutor.ts";
 const NOTIFICATION_SERVICE = "src/infra/services/expoNotificationService.ts";
 const SOUND_SERVICE = "src/infra/services/expoAudioSoundService.ts";
 const PLANET_THREE_FILES = [
+  "src/view/planets/blackHoleBuilder.ts",
+  "src/view/planets/hypernovaBuilder.ts",
   "src/view/planets/mountPlanetCanvas.ts",
+  "src/view/planets/neutronStarBuilder.ts",
   "src/view/planets/observatoryBuilder.ts",
   "src/view/planets/planetBuilder.ts",
   "src/view/planets/planetTextures.ts",
+  "src/view/planets/rigKit.ts",
+  "src/view/planets/solarSystemBuilder.ts",
 ];
 const PLANET_WEBVIEW_FILE = "src/view/planets/planet-scene.tsx";
 const PLANET_WEBGL_TRY_FILES = [

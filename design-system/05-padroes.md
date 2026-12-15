@@ -230,7 +230,7 @@ No mobile, a tela rola e respeita as áreas seguras (inclusive as laterais em pa
 
 ## 7. Cosmos (F9)
 
-A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.md#meus-astros) (pop-up com a grade de planetas), o preview do planeta escolhido, coberto por um cadeado até a constelação ser completada, e o [mapa com estrelas acessíveis](04-componentes/grafo-constelacao.md). O [toast guia](04-componentes/toast-guia.md) ensina a acender a primeira estrela e a revelar um planeta. A seleção revela o detalhe e o preço antes de comprar. Compras e equipamento seguem o RF-0018.
+A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.md#meus-astros) (pop-up com a grade de astros), o preview do astro escolhido, coberto por um cadeado até a constelação ser completada, e o [mapa com estrelas acessíveis](04-componentes/grafo-constelacao.md). O [toast guia](04-componentes/toast-guia.md) ensina a acender a primeira estrela e a revelar um astro. A seleção revela o detalhe e o preço antes de comprar. Compras e equipamento seguem o RF-0018.
 
 ---
 
@@ -244,12 +244,14 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
   - **Seu cosmos** (`ProfileCosmosCard`): link para o Cosmos com o planeta com anel (`RingedPlanetIcon`), o planeta equipado (`font.card-title`) e a constelação em andamento, com um ponto por estrela (acesas em `cosmicColors.streakFlame`, apagadas só com o contorno `cosmicColors.inactive`) e a contagem em texto ("Lyra 3/5").
   - **Atalhos** (`ProfileShortcutItem`): Conquistas (troféu `emoji_events`, resumo "5 de 17") e Categorias (resumo com o total), com altura mínima `target.min-size`, `radius.lg`, título em `font.card-title`, resumo à direita em `font.body-sm` e seta `chevron_right`. A descrição de cada atalho vai para o leitor de tela (`accessibilityHint`).
   - **Ajuda e privacidade:** "Como funciona?" (`help_outline`) reabre a apresentação, e "Política de privacidade" (`shield`) é uma linha de link com o ícone de link externo (`open_in_new`) no lugar da seta, desabilitada e ocupada enquanto o navegador abre.
+  - **Código** (`RedeemCodeCard`): seção "Código" entre os atalhos e Ajuda e privacidade, num card (`radius.lg`; no tema cósmico `cosmicColors.card` e `cosmicBorders.card`, nos outros temas `surface-variant` e `border-subtle`, com o texto e o campo do mesmo tema) com o campo de texto do ODS (rótulo "Código" sempre visível, maiúsculas automáticas e sem autocorreção, ajuda "Tem um código? Digite aqui para liberar um recurso especial.") e o botão "Aplicar código", desabilitado com o campo vazio e "Aplicando..." enquanto envia. O código recusado aparece como erro do campo, com ícone e texto. Com a visualização dos astros ativa, uma linha com `check_circle` em `color.success` e o texto "Todos os astros estão liberados para visualização até HH:mm." (região viva `polite`) fica abaixo do botão. O aviso some sozinho quando os 40 minutos acabam, mesmo com a tela aberta, e a tela rola acima do teclado (`SafeInputArea`). A ação é sempre explícita (botão ou "enviar" do teclado); o código vale 40 minutos, só pode ser usado uma vez e não altera saldo nem estrelas (RF-0018, CA-09).
 - **Passos:**
   1. Estudante toca na engrenagem da Tela Inicial e abre **Configurações**, sem a navbar (tela por cima das abas). O perfil não tem aba própria (decisão do operador, 05/12/2026).
   2. Vê o cabeçalho com o nome e o planeta que explora, a seção **Sua jornada** e o cartão **Seu cosmos**. Tocar no cabeçalho abre a edição do nome (`EditProfileNameModal`); tocar em Seu cosmos abre o Cosmos.
   3. Em **Atalhos**, "Conquistas" abre a lista de conquistas (**1.3**) e "Categorias" o gerenciamento de categorias; o voltar retorna a Configurações.
   4. Em **Ajuda e privacidade**, "Como funciona?" reabre a apresentação (F0) no passo 1, sem a splash; concluir ou pular volta a Configurações. "Política de privacidade" abre o navegador; se falhar, a mensagem e o endereço selecionável aparecem logo abaixo.
-  5. O voltar de Configurações (botão da tela ou do Android) retorna ao Início.
+  5. Em **Código**, digita um código e toca em "Aplicar código". Se for o código dos astros, todos ficam liberados para visualização por 40 minutos e o aviso mostra até que horas; se não for reconhecido ou já tiver sido usado, o campo mostra o erro ("Código não reconhecido. Confira e tente de novo." ou "Este código já foi usado.") e mantém o que foi digitado.
+  6. O voltar de Configurações (botão da tela ou do Android) retorna ao Início.
 - **Estados:**
 
 | Situação | O que vê | Tokens |
@@ -279,7 +281,7 @@ A aba mostra o saldo, o botão ["Meus astros"](04-componentes/grafo-constelacao.
 - **F6 (Seleção Múltipla):** Long-press na tarefa → 2.3 Barra contextual (Fixar, Marcar todas, Excluir).
 - **F7 (Criar Rotina):** [Rotinas] → [Nova Rotina] (nome, dias, tarefas reordenáveis por botão `arrow_upward`).
 - **F8 (Executar Rotina):** [Detalhe Rotina] → marcar itens ou "Marcar como concluída" → reverter via "Desmarcar todos".
-- **F9 (Cosmos):** [Cosmos] → botão "Meus astros" → pop-up [Meus astros] → escolha do planeta → preview (bloqueado: cadeado e toast guia) → toque na estrela → barra [Detalhe da Estrela] → Acender; a última estrela revela o planeta, que pode ser equipado. Sem moedas, "Faltam N" mostra o toast guia e chama a [nave de ajuda](04-componentes/nave-ajuda.md), que abre o tutorial em 4 passos.
+- **F9 (Cosmos):** [Cosmos] → botão "Meus astros" → pop-up [Meus astros] → escolha do astro → preview (bloqueado: cadeado e toast guia) → toque na estrela → barra [Detalhe da Estrela] → Acender; a última estrela revela o astro, que pode ser equipado. Sem moedas, "Faltam N" mostra o toast guia e chama a [nave de ajuda](04-componentes/nave-ajuda.md), que abre o tutorial em 4 passos.
 - **F10 (Perfil):** Engrenagem do Início → [Configurações] com o cabeçalho, Sua jornada (sequência, conquistas, horas e estrelas acesas) e Seu cosmos → atalhos para Conquistas e Categorias → Ajuda e privacidade ("Como funciona?" e a política).
 
 ---

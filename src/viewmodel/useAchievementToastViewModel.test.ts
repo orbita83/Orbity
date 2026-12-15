@@ -39,6 +39,8 @@ const setup = () => {
   };
   const cosmosUseCases: ICosmosUseCases = {
     load: jest.fn(),
+    redeemCode: jest.fn(),
+    getPreviewUntil: jest.fn(async () => null),
     purchase: jest.fn(),
     equip: jest.fn(),
     subscribeWorldUnlocked: jest.fn((next: WorldUnlockedListener) => {

@@ -9,6 +9,10 @@ import {
   createOceanTextures,
   createRockyTextures,
 } from './planetTextures';
+import { buildBlackHoleRig } from './blackHoleBuilder';
+import { buildHypernovaRig } from './hypernovaBuilder';
+import { buildNeutronStarRig } from './neutronStarBuilder';
+import { buildSolarSystemRig } from './solarSystemBuilder';
 
 export interface PlanetRig {
   group: THREE.Group;
@@ -92,6 +96,22 @@ function createRadialRingGeometry(innerR: number, outerR: number, segments = 80)
   return geo;
 }
 
+/** Astros que não são planetas (buraco negro, pulsar, hipernova e sistema solar) têm construtores próprios. */
+function buildStellarRig(world: FocusWorld, isSoftwareGl: boolean): PlanetRig | null {
+  switch (world.archetype) {
+    case 'blackHole':
+      return buildBlackHoleRig(world, isSoftwareGl);
+    case 'neutronStar':
+      return buildNeutronStarRig(world, isSoftwareGl);
+    case 'hypernova':
+      return buildHypernovaRig(world, isSoftwareGl);
+    case 'solarSystem':
+      return buildSolarSystemRig(world, isSoftwareGl);
+    default:
+      return null;
+  }
+}
+
 /** Latão e índigo do observatório do planeta índigo (ilustração 3D; exceção de 02-tokens.md). */
 const OBSERVATORY_PALETTE: ObservatoryPalette = {
   brass: '#f5c451',
@@ -107,6 +127,9 @@ export function buildPlanetRig(
   maxAnisotropy: number,
   isSoftwareGl: boolean,
 ): PlanetRig {
+  const stellar = buildStellarRig(world, isSoftwareGl);
+  if (stellar) return stellar;
+
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(res: T): T => {
     disposables.push(res);

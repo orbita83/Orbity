@@ -7,7 +7,7 @@ const renderDialog = (onClose = jest.fn()) =>
 describe("CosmosTutorialDialog", () => {
   it("avança e volta pelos 4 passos com os botões, anunciando o passo atual", async () => {
     await renderDialog();
-    expect(screen.getByRole("header", { name: "Como revelar planetas" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Como revelar astros" })).toBeTruthy();
     expect(screen.getByLabelText(/^Passo 1 de 4\. Ganhe poeira estelar/)).toBeTruthy();
     // No primeiro passo não há Anterior.
     expect(screen.queryByRole("button", { name: "Anterior" })).toBeNull();
@@ -20,7 +20,7 @@ describe("CosmosTutorialDialog", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Próximo" }));
     await fireEvent.press(screen.getByRole("button", { name: "Próximo" }));
     await fireEvent.press(screen.getByRole("button", { name: "Próximo" }));
-    expect(screen.getByLabelText(/^Passo 4 de 4\. Revele o planeta/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Passo 4 de 4\. Revele o astro/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Próximo" })).toBeNull();
   });
 
