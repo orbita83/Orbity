@@ -21,6 +21,7 @@ const baseProps = (overrides: Partial<NewTaskScreenContentProps> = {}): NewTaskS
     category: undefined,
   },
   titleError: false,
+  rejectedSubmits: 0,
   formError: null,
   reminderPermissionNotice: null,
   exactReminderPrompt: false,

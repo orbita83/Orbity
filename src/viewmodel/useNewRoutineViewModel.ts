@@ -17,6 +17,8 @@ export type NewRoutineState = {
   draft: string;
   nameError: boolean;
   daysError: boolean;
+  /** Sobe a cada envio recusado: a tela rola até o erro, mesmo que ele já estivesse visível antes. */
+  rejectedSubmits: number;
   /** Falha ao carregar ou salvar, com o formulário preservado. */
   formError: string | null;
   submitting: boolean;
@@ -106,6 +108,7 @@ export const useNewRoutineViewModel = (
   const [baseline, setBaseline] = useState(() => snapshotOf(EMPTY_FIELDS));
   const [draft, setDraft] = useState("");
   const [showErrors, setShowErrors] = useState(false);
+  const [rejectedSubmits, setRejectedSubmits] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState(false);
@@ -123,6 +126,7 @@ export const useNewRoutineViewModel = (
     setBaseline(snapshotOf(EMPTY_FIELDS));
     setDraft("");
     setShowErrors(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setSubmitting(false);
     setCreated(false);
@@ -279,6 +283,7 @@ export const useNewRoutineViewModel = (
       if (submitting || loading) return;
       if (nameMissing || daysMissing) {
         setShowErrors(true);
+        setRejectedSubmits((count) => count + 1);
         return;
       }
       setFormError(null);
@@ -321,6 +326,7 @@ export const useNewRoutineViewModel = (
     setBaseline(snapshotOf(EMPTY_FIELDS));
     setDraft("");
     setShowErrors(false);
+    setRejectedSubmits(0);
     setFormError(null);
     setSubmitting(false);
     setCreated(false);
@@ -400,6 +406,7 @@ export const useNewRoutineViewModel = (
       draft,
       nameError: showErrors && nameMissing,
       daysError: showErrors && daysMissing,
+      rejectedSubmits,
       formError,
       submitting,
       created,

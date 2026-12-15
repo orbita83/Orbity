@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createDefaultCategories } from "@/model/entities/category";
 import { NewRoutineScreenContent, type NewRoutineScreenContentProps } from "@/view/new-routine-content";
@@ -18,6 +19,7 @@ const baseProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   draft: "",
   nameError: false,
   daysError: false,
+  rejectedSubmits: 0,
   formError: null,
   submitting: false,
   created: false,
@@ -155,5 +157,29 @@ describe("NewRoutineScreenContent", () => {
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.editSubmit"] }));
     expect(props.renameTask).toHaveBeenCalledWith(0, "Revisar exercícios");
     expect(props.submit).toHaveBeenCalledWith({ index: 0, title: "Revisar exercícios" });
+  });
+});
+
+describe("NewRoutineScreenContent: rolagem até o erro", () => {
+  const tree = (props: NewRoutineScreenContentProps) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <NewRoutineScreenContent {...props} />
+    </SafeAreaProvider>
+  );
+
+  it("volta ao topo a cada envio recusado pelo nome, e não rola sem um novo envio", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: (options: { y: number }) => void }, "scrollTo");
+    const view = await render(tree(baseProps()));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await view.rerender(tree(baseProps({ nameError: true, daysError: true, rejectedSubmits: 1 })));
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 0 }));
+
+    await view.rerender(tree(baseProps({ daysError: true, rejectedSubmits: 1 })));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    await view.rerender(tree(baseProps({ daysError: true, rejectedSubmits: 2 })));
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    scrollTo.mockRestore();
   });
 });

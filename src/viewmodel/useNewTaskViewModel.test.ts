@@ -77,6 +77,7 @@ describe("useNewTaskViewModel", () => {
 
     await act(async () => result.current[1].submit());
     await waitFor(() => expect(result.current[0].titleError).toBe(true));
+    expect(result.current[0].rejectedSubmits).toBe(1);
     expect(result.current[0].formError).toBeNull();
     expect(result.current[0].submitting).toBe(false);
     expect(result.current[0].created).toBe(false);

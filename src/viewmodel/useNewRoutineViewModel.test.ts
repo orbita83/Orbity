@@ -93,6 +93,7 @@ describe("useNewRoutineViewModel", () => {
     await act(async () => result.current[1].submit());
 
     expect(result.current[0].nameError).toBe(true);
+    expect(result.current[0].rejectedSubmits).toBe(1);
     expect(result.current[0].daysError).toBe(true);
     expect(result.current[0].description).toBe("Estudos diários");
     expect(create).not.toHaveBeenCalled();

@@ -246,6 +246,7 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   draft: "",
   nameError: false,
   daysError: false,
+  rejectedSubmits: 0,
   formError: null,
   submitting: false,
   created: false,

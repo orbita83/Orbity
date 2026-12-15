@@ -245,6 +245,7 @@ const scheduledForm = (overrides: Partial<NewTaskScreenContentProps> = {}): NewT
     category: "programming",
   },
   titleError: false,
+  rejectedSubmits: 0,
   formError: null,
   activePicker: null,
   dateOptions: buildDatePickerOptions(storyToday),

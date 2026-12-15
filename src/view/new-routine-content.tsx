@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NewRoutineActions, NewRoutineState } from "../viewmodel/useNewRoutineViewModel";
 import { ROUTINE_ICONS } from "../viewmodel/useRoutinesViewModel";
@@ -65,6 +65,7 @@ export const NewRoutineScreenContent = ({
   draft,
   nameError,
   daysError,
+  rejectedSubmits,
   formError,
   submitting,
   created,
@@ -96,6 +97,18 @@ export const NewRoutineScreenContent = ({
   const [focusDescription, setFocusDescription] = useState(false);
   const [editingStepIndex, setEditingStepIndex] = useState<number | null>(null);
   const [editingStepText, setEditingStepText] = useState("");
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const daysY = useRef(0);
+  const handledRejection = useRef(rejectedSubmits);
+
+  // O botão fica fixo no rodapé: sem rolar, o erro no topo passa despercebido. Só um envio recusado rola a
+  // tela; corrigir um campo enquanto digita não mexe nela.
+  useEffect(() => {
+    if (handledRejection.current === rejectedSubmits) return;
+    handledRejection.current = rejectedSubmits;
+    if (nameError) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    else if (daysError) scrollRef.current?.scrollTo({ y: daysY.current, animated: !reduceMotion });
+  }, [daysError, nameError, reduceMotion, rejectedSubmits]);
 
   const startEditingStep = (index: number, currentTitle: string) => {
     setEditingStepIndex(index);
@@ -166,6 +179,7 @@ export const NewRoutineScreenContent = ({
       />
       <SafeInputArea>
         <ScrollView
+          ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={[
             styles.form,
@@ -197,71 +211,73 @@ export const NewRoutineScreenContent = ({
                 />
               </View>
 
-              <FormCard style={styles.cardTight}>
-                <View style={styles.cardHeader}>
-                  <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
-                    {ROUTINES_COPY["form.when"]}
-                  </Text>
-                  {daysError ? (
-                    <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.daysError}>
-                      <MaterialSymbol name="error" filled color={theme.color.error} size={SMALL_ICON} />
-                      <Text allowFontScaling style={styles.daysErrorText}>
-                        {ROUTINES_COPY["form.days.error"]}
-                      </Text>
-                    </View>
-                  ) : (
-                    <Text
-                      accessibilityLiveRegion="polite"
-                      allowFontScaling
-                      style={[styles.summary, days.length > 0 && styles.summaryActive]}
-                    >
-                      {formatFormDays(days)}
+              <View onLayout={(event) => { daysY.current = event.nativeEvent.layout.y; }}>
+                <FormCard style={styles.cardTight}>
+                  <View style={styles.cardHeader}>
+                    <Text accessibilityRole="header" allowFontScaling style={styles.cardTitle}>
+                      {ROUTINES_COPY["form.when"]}
                     </Text>
-                  )}
-                </View>
-                <View style={styles.week}>
-                  {WEEK.map((day) => {
-                    const on = days.includes(day);
-                    return (
-                      <Pressable
-                        key={day}
-                        accessibilityRole="checkbox"
-                        accessibilityLabel={weekdayLong(day)}
-                        accessibilityState={{ checked: on }}
-                        onPress={() => toggleDay(day)}
-                        style={({ pressed }) => [styles.dayCell, ...pressedStyles(pressed)]}
+                    {daysError ? (
+                      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.daysError}>
+                        <MaterialSymbol name="error" filled color={theme.color.error} size={SMALL_ICON} />
+                        <Text allowFontScaling style={styles.daysErrorText}>
+                          {ROUTINES_COPY["form.days.error"]}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        allowFontScaling
+                        style={[styles.summary, days.length > 0 && styles.summaryActive]}
                       >
-                        <View style={[styles.dayCircle, on && styles.dayCircleOn]}>
-                          <Text allowFontScaling style={[styles.dayLetter, on && styles.dayLetterOn]}>
-                            {weekdayLetter(day)}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <View style={styles.chips}>
-                  {DAY_PRESETS.map((preset) => {
-                    const on = sameDays(days, preset.days);
-                    return (
-                      <Pressable
-                        key={preset.key}
-                        accessibilityRole="button"
-                        accessibilityLabel={preset.label}
-                        accessibilityState={{ selected: on }}
-                        onPress={() => setDays(preset.days)}
-                        style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
-                      >
-                        <View style={[styles.chip, on && styles.chipOn]}>
-                          <Text allowFontScaling style={styles.chipLabel}>
-                            {preset.label}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </FormCard>
+                        {formatFormDays(days)}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={styles.week}>
+                    {WEEK.map((day) => {
+                      const on = days.includes(day);
+                      return (
+                        <Pressable
+                          key={day}
+                          accessibilityRole="checkbox"
+                          accessibilityLabel={weekdayLong(day)}
+                          accessibilityState={{ checked: on }}
+                          onPress={() => toggleDay(day)}
+                          style={({ pressed }) => [styles.dayCell, ...pressedStyles(pressed)]}
+                        >
+                          <View style={[styles.dayCircle, on && styles.dayCircleOn]}>
+                            <Text allowFontScaling style={[styles.dayLetter, on && styles.dayLetterOn]}>
+                              {weekdayLetter(day)}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <View style={styles.chips}>
+                    {DAY_PRESETS.map((preset) => {
+                      const on = sameDays(days, preset.days);
+                      return (
+                        <Pressable
+                          key={preset.key}
+                          accessibilityRole="button"
+                          accessibilityLabel={preset.label}
+                          accessibilityState={{ selected: on }}
+                          onPress={() => setDays(preset.days)}
+                          style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
+                        >
+                          <View style={[styles.chip, on && styles.chipOn]}>
+                            <Text allowFontScaling style={styles.chipLabel}>
+                              {preset.label}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </FormCard>
+              </View>
 
               <FormCard style={styles.stepsCard}>
                 <View style={[styles.cardHeader, styles.stepsHeader]}>
