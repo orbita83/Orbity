@@ -161,6 +161,8 @@ Os temas exportam `divider.width` e `feedback.pressedOpacity`. Validar o contras
 | `motion.planet.rotation` | 24 s, linear, contínua       | Volta das crateras do planeta | Novo (1.2) |
 | `motion.planet.pulse`    | 4 s, `ease-in-out`, alternada | Pulso do brilho do planeta   | Novo (1.2) |
 | `motion.planet.ring-orbit` | 9 s, linear, contínua      | Volta dos aglomerados de poeira do anel do planeta procedural (#221) | Novo (1.4, proposta) |
+| `motion.planet.pulsar-sweep` | 3,6 s por volta, linear, contínua | Varredura dos feixes da estrela de nêutrons (nunca abaixo de 2 s, WCAG 2.3.1) | Novo (1.4, proposta) |
+| `motion.planet.disk-orbit` | ~4 s por volta no raio interno, mais lenta por fora, contínua | Giro do disco de acreção do buraco negro e do disco de poeira do sistema solar | Novo (1.4, proposta) |
 | `motion.ambient.star-cell` | 36 dp                      | Célula da grade do céu animado: no máximo uma estrela por célula (#286). Desde a #373, o céu animado fica só na sessão de foco, no splash e no onboarding | Novo (1.4, proposta) |
 | `motion.ambient.twinkle-min` / `twinkle-max` | 2,6 s a 7 s | Ritmo do cintilar de cada estrela, sorteado por estrela | Novo (1.4, proposta) |
 | `motion.ambient.shooting-every` | 7 s                   | Intervalo entre estrelas cadentes no fundo | Novo (1.4, proposta) |
