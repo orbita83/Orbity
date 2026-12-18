@@ -10,7 +10,7 @@ import type {
   RoutineWeekDay,
   RoutineDetails as RoutineDetailsEntity,
 } from "@/model/entities/routine";
-import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
+import { DayChangedError, RoutineTaskAddedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { INACTIVE_NOTICE_MS, requestRoutineDeletion, UNDO_WINDOW_MS, type InactiveRoutineNotice } from "./useRoutinesViewModel";
 
@@ -192,7 +192,8 @@ export const useRoutineDetailsViewModel = (
   const shownRoutine = useRef(routineId);
   const pendingActions = useRef(0);
   // Uma tarefa foi gravada, mas a resposta chegou depois de outra leitura: a lista na tela pode estar sem ela.
-  const rereadNeeded = useRef(false);
+  // Guarda o id da rotina gravada, para a releitura nunca trazer outra rotina para a tela (#515).
+  const rereadNeeded = useRef<string | null>(null);
   const mounted = useRef(true);
   const latestRequest = useRef(0);
   const latestAction = useRef(0);
@@ -343,7 +344,7 @@ export const useRoutineDetailsViewModel = (
     // Invalida a recuperação de uma ação da rotina anterior, que traria os dados dela para esta tela (#468).
     latestAction.current += 1;
     shownRoutine.current = routineId;
-    rereadNeeded.current = false;
+    rereadNeeded.current = null;
   }, [routineId]);
 
   useEffect(() => {
@@ -378,12 +379,14 @@ export const useRoutineDetailsViewModel = (
         const isCurrentAction = () => mounted.current && actionId === latestAction.current;
         pendingActions.current -= 1;
         if (rereadIfSuperseded && outcome === "ok" && shownRoutine.current === id && request !== latestRequest.current) {
-          rereadNeeded.current = true;
+          rereadNeeded.current = id;
         }
-        // Relê só depois da última ação pendente, para não desfazer na tela o que ainda está sendo gravado.
-        if (outcome === "ok" && rereadNeeded.current && pendingActions.current === 0 && mounted.current) {
-          rereadNeeded.current = false;
-          void loadRoutineDetails(id);
+        // Relê só depois da última ação pendente, para não desfazer na tela o que ainda está sendo gravado. A ação
+        // que termina por último pode ser de outra rotina: a releitura vale só para a rotina aberta (#515).
+        const reread = rereadNeeded.current;
+        if (outcome === "ok" && reread !== null && pendingActions.current === 0 && mounted.current) {
+          rereadNeeded.current = null;
+          if (reread === shownRoutine.current) void loadRoutineDetails(reread);
         }
         if (outcome === "ok") return true;
         if (!isCurrentAction()) return false;
@@ -526,18 +529,26 @@ export const useRoutineDetailsViewModel = (
     if (!currentDraft || title === "" || savingTask.current) return;
     const submitted = currentDraft;
     savingTask.current = true;
+    let saved = false;
     void act(
       // Só o protótipo mostra a tarefa na hora; no app, ela aparece quando o caso de uso confirma.
       (current) =>
         isPrototypeMode
           ? { ...current, tasks: [...current.tasks, { id: `new-${current.tasks.length + 1}`, title, done: false }] }
           : current,
-      (routineKey) => useCases.addRoutineTask(routineKey, title),
+      (routineKey) =>
+        useCases.addRoutineTask(routineKey, title).catch((error: unknown) => {
+          // Gravou, mas a leitura seguinte falhou: tenta ler de novo; se falhar outra vez, a tela oferece
+          // "Tentar novamente", e o campo é limpo assim mesmo, para um novo toque não duplicar a tarefa (#515).
+          if (!(error instanceof RoutineTaskAddedError)) throw error;
+          saved = true;
+          return useCases.getRoutine(routineKey).then(requireDetails);
+        }),
       false,
       true,
     ).then((added) => {
       savingTask.current = false;
-      if (!added) return;
+      if (!added && !saved) return;
       // O que foi digitado enquanto gravava, ou num campo reaberto, continua nele.
       setDraft((current) => {
         if (current?.routineId !== submitted.routineId) return current;
