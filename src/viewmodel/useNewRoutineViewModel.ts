@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
+import { formatMinutes } from "@/model/entities/displayDate";
 import { DEFAULT_ROUTINE_ICON, type RoutineIcon, type RoutineTaskDraft } from "@/model/entities/routine";
 import { ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
@@ -13,6 +14,10 @@ export type NewRoutineState = {
   description: string;
   /** Dias ativos, 0 = domingo, em ordem (RF-0012). */
   days: number[];
+  /** Horário opcional da rotina, "hh:mm"; `null` sem horário (#501). */
+  startTime: string | null;
+  /** Grade de horário aberta: primeiro a hora (`hour` nulo), depois os minutos. `null` com a grade fechada. */
+  timePicker: { hour: number | null } | null;
   tasks: string[];
   draft: string;
   nameError: boolean;
@@ -43,6 +48,15 @@ export type NewRoutineActions = {
   toggleDay: (day: number) => void;
   /** Atalho de dias (Todo dia, Seg a Sex, Fim de semana): troca os dias marcados pelos do atalho. */
   setDays: (days: readonly number[]) => void;
+  /** Abre a grade de horário, na escolha da hora (#501). */
+  openTimePicker: () => void;
+  pickHour: (hour: number) => void;
+  /** Escolhe os minutos e fecha a grade com o horário escolhido. */
+  pickQuarter: (minute: number) => void;
+  backToHours: () => void;
+  closeTimePicker: () => void;
+  /** "Sem horário": tira o horário da rotina. */
+  clearTime: () => void;
   setDraft: (value: string) => void;
   addTask: () => void;
   /** Adiciona um passo sugerido; um passo que já está na lista não se repete. */
@@ -69,11 +83,12 @@ type FormFields = {
   icon: RoutineIcon;
   description: string;
   days: number[];
+  startTime: string | null;
   /** Tarefas com `id` já existem; sem `id`, são novas (RoutineTaskDraft). */
   items: RoutineTaskDraft[];
 };
 
-const EMPTY_FIELDS: FormFields = { name: "", icon: DEFAULT_ROUTINE_ICON, description: "", days: [], items: [] };
+const EMPTY_FIELDS: FormFields = { name: "", icon: DEFAULT_ROUTINE_ICON, description: "", days: [], startTime: null, items: [] };
 const SAVE_FAILED = "Não foi possível salvar a rotina agora. Tente de novo.";
 const LOAD_FAILED = "Não foi possível carregar a rotina agora. Tente de novo.";
 const CATEGORIES_LOAD_FAILED = "Não foi possível carregar as categorias agora.";
@@ -115,6 +130,7 @@ export const useNewRoutineViewModel = (
   const [loading, setLoading] = useState(editing);
   const [discardVisible, setDiscardVisible] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  const [timePicker, setTimePicker] = useState<{ hour: number | null } | null>(null);
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   const mounted = useRef(true);
   const loadRequestRef = useRef(0);
@@ -133,6 +149,7 @@ export const useNewRoutineViewModel = (
     setLoading(Boolean(editingId));
     setDiscardVisible(false);
     setDescriptionExpanded(false);
+    setTimePicker(null);
   }
 
   useEffect(() => {
@@ -178,6 +195,7 @@ export const useNewRoutineViewModel = (
             icon: details.routine.icon,
             description: details.routine.description ?? "",
             days: [...details.routine.days],
+            startTime: details.routine.startTime ?? null,
             items: details.tasks.map(({ task }) => ({ id: task.id, title: task.title })),
           };
           setFields(loaded);
@@ -230,6 +248,22 @@ export const useNewRoutineViewModel = (
     (days: readonly number[]) => update((current) => ({ ...current, days: [...days].sort((a, b) => a - b) })),
     [update],
   );
+
+  // Horário em dois toques, a hora e depois os minutos, com a mesma grade de Tarefas (#501).
+  const openTimePicker = useCallback(() => setTimePicker({ hour: null }), []);
+  const pickHour = useCallback((hour: number) => setTimePicker((current) => (current ? { hour } : current)), []);
+  const backToHours = useCallback(() => setTimePicker((current) => (current ? { hour: null } : current)), []);
+  const closeTimePicker = useCallback(() => setTimePicker(null), []);
+  const pickQuarter = useCallback(
+    (minute: number) => {
+      const hour = timePicker?.hour;
+      if (hour === null || hour === undefined) return;
+      update((current) => ({ ...current, startTime: formatMinutes(hour * 60 + minute) }));
+      setTimePicker(null);
+    },
+    [timePicker, update],
+  );
+  const clearTime = useCallback(() => update((current) => ({ ...current, startTime: null })), [update]);
 
   const addSuggestedTask = useCallback(
     (title: string) =>
@@ -288,7 +322,7 @@ export const useNewRoutineViewModel = (
       }
       setFormError(null);
       setSubmitting(true);
-      const { name, description, icon, days, items } = fields;
+      const { name, description, icon, days, startTime, items } = fields;
       const renamedTrimmed = pendingRename?.title.trim() ?? "";
       const renamedItems =
         pendingRename && renamedTrimmed !== "" && pendingRename.index >= 0 && pendingRename.index < items.length
@@ -303,8 +337,8 @@ export const useNewRoutineViewModel = (
         setDraft("");
       }
       const saving = editingId
-        ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, tasks: itemsToSave })
-        : useCases.createRoutine({ title: name, description, icon, days, tasks: itemsToSave.map((item) => item.title) });
+        ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, startTime, tasks: itemsToSave })
+        : useCases.createRoutine({ title: name, description, icon, days, startTime, tasks: itemsToSave.map((item) => item.title) });
       saving.then(
         () => {
           if (!mounted.current) return;
@@ -332,6 +366,7 @@ export const useNewRoutineViewModel = (
     setCreated(false);
     setDiscardVisible(false);
     setDescriptionExpanded(false);
+    setTimePicker(null);
   }, []);
 
   const dirty = snapshotOf(fields) !== baseline || draft.trim() !== "";
@@ -402,6 +437,8 @@ export const useNewRoutineViewModel = (
       icon: fields.icon,
       description: fields.description,
       days: fields.days,
+      startTime: fields.startTime,
+      timePicker,
       tasks,
       draft,
       nameError: showErrors && nameMissing,
@@ -422,6 +459,12 @@ export const useNewRoutineViewModel = (
       setDescription,
       toggleDay,
       setDays,
+      openTimePicker,
+      pickHour,
+      pickQuarter,
+      backToHours,
+      closeTimePicker,
+      clearTime,
       setDraft,
       addTask,
       addSuggestedTask,
