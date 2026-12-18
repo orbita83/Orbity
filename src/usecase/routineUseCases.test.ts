@@ -447,6 +447,31 @@ describe("RoutineUseCases", () => {
     });
   });
 
+  describe("#501: horário da rotina", () => {
+    it("cria com horário, troca, tira e recusa horário inválido", async () => {
+      const { useCases } = setup();
+      const routine = await useCases.createRoutine({ title: "Inglês", days: [1], startTime: " 07:30 ", tasks: [] });
+      expect(routine.startTime).toBe("07:30");
+      expect((await useCases.getRoutine(routine.id))!.routine.startTime).toBe("07:30");
+
+      const base = { id: routine.id, title: "Inglês", days: [1], tasks: [] };
+      expect((await useCases.updateRoutine({ ...base, startTime: "19:15" })).routine.startTime).toBe("19:15");
+      const cleared = await useCases.updateRoutine({ ...base, startTime: null });
+      expect(cleared.routine).not.toHaveProperty("startTime");
+      expect((await useCases.listRoutines())[0].routine).not.toHaveProperty("startTime");
+
+      for (const startTime of ["24:00", "7:30", "12:60", "meio-dia"]) {
+        await expect(useCases.updateRoutine({ ...base, startTime })).rejects.toThrow(new ValidationError("Escolha um horário válido."));
+      }
+    });
+
+    it("a cópia leva o horário", async () => {
+      const { useCases } = setup();
+      const routine = await useCases.createRoutine({ title: "Inglês", days: [1], startTime: "07:30", tasks: [] });
+      expect((await useCases.duplicateRoutine(routine.id)).startTime).toBe("07:30");
+    });
+  });
+
   describe("#137: editar rotina (RF-0009, UC-0007)", () => {
     const draftsOf = (details: RoutineDetails) => details.tasks.map(({ task }) => ({ id: task.id, title: task.title }));
 

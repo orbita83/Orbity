@@ -44,6 +44,8 @@ export type RoutineListItem = {
   doneToday: boolean;
   /** Rotina fixada no topo do grupo dela na lista (#497). */
   pinned: boolean;
+  /** Horário da rotina, "hh:mm" (#501). */
+  startTime?: string;
   /** Próximo dia em que a rotina volta (issue #210). */
   nextActiveDay?: NextActiveDay;
   /** Dia ("aaaa-mm-dd") da ocorrência mostrada; concluir e reabrir valem para ele (#505). */
@@ -155,6 +157,7 @@ const toListItem = ({
   activeToday,
   doneToday,
   pinned: routine.pinned,
+  ...(routine.startTime ? { startTime: routine.startTime } : {}),
   ...(nextActiveDay ? { nextActiveDay } : {}),
   occurrenceDate,
 });

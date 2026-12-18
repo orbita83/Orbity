@@ -74,6 +74,7 @@ Concluir a rotina do dia registra o dia na sequência (RN-0002). As tarefas de u
 
 ### Ainda em aberto
 
+- **R15 — Horário da rotina (issue #501):** a rotina pode ter um horário opcional (`Routine.startTime`, "hh:mm"), escolhido no card "Quando" do formulário com a mesma grade de Tarefas (a hora e depois os quartos de hora, das 6h às 23h45). "Sem horário" tira o horário; sem ele, a rotina vale o dia todo, como antes. O horário aparece no fim da linha do card da lista ("3 tarefas · Seg a Sex · 07:30") e no chip com o ícone `schedule` do detalhe. A cópia (#496) leva o horário. Horário fora do formato é recusado com `ValidationError`. O lembrete nos dias da rotina é a segunda parte da #501.
 - **Q1 (resolvida na issue #159):** os ícones de rotina usam os mesmos ids das categorias de tarefa, mais "general". Os rótulos continuam separados (R8).
 - **Q2 (resolvida):** as pendências da RN-0007 foram decididas na issue #138 (opção A, ver R10). A RN-0007 e o ODS (F1/F2, `barra-progresso.md`) agora dizem a mesma coisa.
 
@@ -130,6 +131,7 @@ No detalhe, o estudante vê que "Resolvr lista" foi criada errada e toca no ✕ 
   - `tasks.routine_id` e `tasks.position`, com o índice `idx_tasks_routine`.
 - Migração v4 (issue #159): converte `routines.icon` e `tasks.category` para os ids em inglês (R8 e `tarefas.md`, T8).
 - Migração v12 (issue #497): acrescenta `routines.pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1))`.
+- Migração v13 (issue #501): acrescenta `routines.start_time TEXT`, nulo sem horário, com `CHECK (start_time IS NULL OR start_time GLOB '[0-2][0-9]:[0-5][0-9]')`.
 - `SqliteRoutineDataSource` e `MemoryRoutineDataSource` passam pela mesma suíte de contrato (`routineDataSource.contract.ts`). A versão em memória recebe o `MemoryTaskDataSource`, para criar as tarefas da rotina.
 - `TaskActivityDataSource(tasks, routines)`, conforme R9 e R10.
 

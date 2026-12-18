@@ -14,11 +14,12 @@ type RoutineRow = {
   icon: string;
   days: string;
   pinned: number;
+  start_time: string | null;
   created_at: string;
   updated_at: string;
 };
 
-const SELECT_COLUMNS = "id, title, description, icon, days, pinned, created_at, updated_at";
+const SELECT_COLUMNS = "id, title, description, icon, days, pinned, start_time, created_at, updated_at";
 
 /** Dias guardados como texto "1,3,5" (0 = domingo). */
 const serializeDays = (days: readonly Weekday[]): string => days.join(",");
@@ -37,6 +38,7 @@ const mapRowToRoutine = (row: RoutineRow): Routine =>
     icon: row.icon,
     days: Object.freeze(parseDays(row.days)),
     pinned: row.pinned === 1,
+    ...(row.start_time ? { startTime: row.start_time } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   });
@@ -75,7 +77,7 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
       const executor = await this.db.get();
       const statements: SqlStatement[] = [
         {
-          sql: `INSERT INTO routines (${SELECT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          sql: `INSERT INTO routines (${SELECT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           params: [
             routine.id,
             routine.title,
@@ -83,6 +85,7 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
             routine.icon,
             serializeDays(routine.days),
             routine.pinned ? 1 : 0,
+            routine.startTime ?? null,
             routine.createdAt,
             routine.updatedAt,
           ],
@@ -100,12 +103,13 @@ export class SqliteRoutineDataSource implements IRoutineDataSource {
       const executor = await this.db.get();
       const statements: SqlStatement[] = [
         {
-          sql: "UPDATE routines SET title = ?, description = ?, icon = ?, days = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL",
+          sql: "UPDATE routines SET title = ?, description = ?, icon = ?, days = ?, start_time = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL",
           params: [
             routine.title,
             routine.description ?? null,
             routine.icon,
             serializeDays(routine.days),
+            routine.startTime ?? null,
             routine.updatedAt,
             routine.id,
           ],

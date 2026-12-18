@@ -3,7 +3,7 @@ import type { RoutineListItem } from "@/viewmodel/useRoutinesViewModel";
 
 /** Rotinas do protótipo 3 (Claude Design), só para histórias e testes; o app começa sem rotinas. */
 export const PROTOTYPE_ROUTINES: readonly RoutineListItem[] = [
-  { id: "mat", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, completedTaskCount: 3, activeToday: true, doneToday: true, pinned: false },
+  { id: "mat", title: "Matemática", icon: "mathematics", days: [1, 2, 3, 4, 5], taskCount: 3, completedTaskCount: 3, activeToday: true, doneToday: true, pinned: false, startTime: "07:00" },
   { id: "ing", title: "Inglês", icon: "languages", days: [1, 3, 5], taskCount: 2, completedTaskCount: 1, activeToday: true, doneToday: false, pinned: false },
   {
     id: "leitura",
@@ -38,7 +38,7 @@ export const PROTOTYPE_ROUTINE_DETAILS: RoutineDetails = {
   description: "Minha rotina diária de estudos de matemática.",
   icon: "mathematics",
   days: [1, 2, 3, 4, 5],
-  timeLabel: "07:00–07:45",
+  timeLabel: "07:00",
   tasks: [
     { id: "a", title: "Revisar conteúdo de cálculo", done: true },
     { id: "b", title: "Resolver a lista de exercícios", done: false },

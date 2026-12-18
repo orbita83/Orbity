@@ -232,5 +232,22 @@ export function runRoutineDataSourceContractTests(createHarness: () => Promise<R
       await routines.restore(routine.id);
       expect((await routines.findById(routine.id))?.pinned).toBe(false);
     });
+
+    it("#501: grava, troca e tira o horário da rotina", async () => {
+      const { routines } = await createHarness();
+      const { startTime: _none, ...withoutTime } = createRoutineFixture();
+      const routine = { ...withoutTime, startTime: "07:30" };
+      await routines.create(routine, []);
+      expect(await routines.findById(routine.id)).toEqual(routine);
+
+      const changed = { ...routine, startTime: "18:45", updatedAt: "2026-11-16T10:00:00-03:00" };
+      await routines.update(changed, { created: [], updated: [], deletedIds: [] });
+      expect((await routines.findById(routine.id))?.startTime).toBe("18:45");
+
+      const cleared = { ...withoutTime, updatedAt: "2026-11-16T11:00:00-03:00" };
+      await routines.update(cleared, { created: [], updated: [], deletedIds: [] });
+      expect(await routines.findById(routine.id)).toEqual(cleared);
+      expect((await routines.listActive())[0]).not.toHaveProperty("startTime");
+    });
   });
 }
