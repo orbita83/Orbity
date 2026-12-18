@@ -54,6 +54,17 @@ export class RoutineTaskRemovalError extends DataSourceError {
   }
 }
 
+/**
+ * A tarefa nova foi gravada na rotina, mas a leitura seguinte falhou (#515). A ViewModel trata a inclusão como
+ * feita: limpa o campo, para um novo toque não gravar a tarefa duas vezes. Admite nova tentativa da leitura.
+ */
+export class RoutineTaskAddedError extends DataSourceError {
+  constructor() {
+    super("A tarefa foi adicionada, mas não foi possível ler a rotina de novo.");
+    this.name = "RoutineTaskAddedError";
+  }
+}
+
 /** Banco gravado por uma versão mais nova do app. Não admite nova tentativa (D14). */
 export class SchemaVersionError extends DomainError {
   constructor(message: string = "O banco está em uma versão mais nova que a do app.") {

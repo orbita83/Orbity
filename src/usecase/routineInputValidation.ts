@@ -56,5 +56,10 @@ export function validateUpdateRoutineInput(input: UpdateRoutineInput): Normalize
   const tasks = input.tasks
     .map((task) => ({ ...(task.id ? { id: task.id } : {}), title: task.title.trim() }))
     .filter((task) => task.title.length > 0);
-  return { ...validateRoutineFields(input), id: input.id, tasks };
+  return {
+    ...validateRoutineFields(input),
+    id: input.id,
+    tasks,
+    ...(input.knownTaskIds ? { knownTaskIds: [...input.knownTaskIds] } : {}),
+  };
 }
