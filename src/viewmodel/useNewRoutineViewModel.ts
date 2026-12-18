@@ -45,9 +45,9 @@ export type NewRoutineActions = {
   setDays: (days: readonly number[]) => void;
   setDraft: (value: string) => void;
   addTask: () => void;
-  /** Adiciona um passo sugerido; um passo que já está na lista não se repete. */
+  /** Adiciona uma tarefa sugerida; uma tarefa que já está na lista não se repete. */
   addSuggestedTask: (title: string) => void;
-  /** Renomeia um passo no lugar, preservando id e posição; texto vazio é ignorado (#495). */
+  /** Renomeia uma tarefa no lugar, preservando id e posição; texto vazio é ignorado (#495). */
   renameTask: (index: number, nextTitle: string) => void;
   removeTask: (index: number) => void;
   moveTaskUp: (index: number) => void;

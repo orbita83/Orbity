@@ -9,7 +9,7 @@ tags: [rotinas]
     file: ../subflows/criar-rotina.yaml
     env:
       NOME: "Rotina da manhã"
-      PASSO: "Revisar anotações"
+      TAREFA: "Revisar anotações"
 # Duplicar pelo menu de opções
 - tapOn: "Opções da rotina Rotina da manhã"
 - tapOn: "Duplicar"
