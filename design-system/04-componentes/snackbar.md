@@ -41,6 +41,7 @@ Origem no sistema base: Material 3, Snackbar. Situação: Novo (1.2). Motivo: co
 
 - Contraste: `#FAF9FF` sobre `#141332` = 17,16:1; `#D4A3FF` sobre `#141332` acima de 4,5:1.
 - O tempo na tela deve ser suficiente para ler e agir; quem usa o componente decide quando escondê-lo.
+- **Prazo do "Desfazer" (#588):** todo aviso com "Desfazer" fica **6 s** na tela, o mesmo prazo em Tarefas, em Rotinas e no detalhe da rotina (`UNDO_WINDOW_MS`, em `src/viewmodel/undoWindow.ts`). Avisos sem ação seguem o prazo da própria tela.
 
 ## Faça e evite
 
@@ -49,4 +50,4 @@ Origem no sistema base: Material 3, Snackbar. Situação: Novo (1.2). Motivo: co
 
 ## Código
 
-Implementado em [Snackbar.tsx](../../src/view/components/Snackbar.tsx). O posicionamento e o tempo de exibição ficam com a tela e a ViewModel.
+Implementado em [Snackbar.tsx](../../src/view/components/Snackbar.tsx). O posicionamento e o tempo de exibição ficam com a tela e a ViewModel; o prazo do "Desfazer" é o único compartilhado.

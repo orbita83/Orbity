@@ -11,6 +11,7 @@ import {
 } from "@/model/entities/task";
 import { DomainError } from "@/model/errors";
 import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
+import { UNDO_WINDOW_MS } from "./undoWindow";
 
 /** Tarefa como a lista a apresenta (view data preparada pela ViewModel). */
 export type TaskListItem = {
@@ -154,8 +155,6 @@ const resolveErrorKey = (caught: unknown, fallback: "error.load" | "error.save")
 };
 
 const DEFAULT_FALLBACK_CATEGORIES: readonly Category[] = createDefaultCategories();
-/** Janela em ms para desfazer a exclusão antes de confirmar no repositório (snackbar.md). */
-const UNDO_WINDOW_MS = 5000;
 
 /**
  * Estado da tela Tarefas. Usa `ITaskUseCases` em produção/testes e aceita uma lista inicial

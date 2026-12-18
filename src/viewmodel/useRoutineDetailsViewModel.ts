@@ -12,7 +12,8 @@ import type {
 } from "@/model/entities/routine";
 import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
-import { INACTIVE_NOTICE_MS, requestRoutineDeletion, UNDO_WINDOW_MS, type InactiveRoutineNotice } from "./useRoutinesViewModel";
+import { UNDO_WINDOW_MS } from "./undoWindow";
+import { INACTIVE_NOTICE_MS, requestRoutineDeletion, type InactiveRoutineNotice } from "./useRoutinesViewModel";
 
 export type RoutineTaskItem = { id: string; title: string; done: boolean };
 
