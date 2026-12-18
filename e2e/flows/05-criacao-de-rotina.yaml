@@ -1,4 +1,4 @@
-# FL-0005: criação de rotina com dias e passo; validação do nome vazio.
+# FL-0005: criação de rotina com dias e tarefa; validação do nome vazio.
 appId: io.github.orbita83.orbity
 tags: [rotinas]
 ---
@@ -14,5 +14,5 @@ tags: [rotinas]
     file: ../subflows/criar-rotina.yaml
     env:
       NOME: "Rotina da manhã"
-      PASSO: "Revisar anotações"
+      TAREFA: "Revisar anotações"
 - assertVisible: "1 tarefa"
