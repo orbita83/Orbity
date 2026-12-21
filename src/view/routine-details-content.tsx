@@ -209,6 +209,7 @@ export const RoutineDetailsScreenContent = ({
     inactive || (doneToday && routine.nextActiveDay !== undefined)
       ? formatRoutineReturn(routine.nextActiveDay)
       : null;
+  const showSuggestion = suggestCompleteRoutine && !doneToday && !inactive;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -467,28 +468,6 @@ export const RoutineDetailsScreenContent = ({
                   </Text>
                 </View>
               </EnterTransition>
-            ) : suggestCompleteRoutine ? (
-              <EnterTransition variant="fade">
-                <View style={styles.suggestBanner}>
-                  <View style={styles.suggestHeader}>
-                    <MaterialSymbol name="auto_awesome" filled color={cosmicColors.focus} size={theme.navbar.iconSize} />
-                    <Text accessibilityLiveRegion="polite" allowFontScaling style={styles.celebrationText}>
-                      {ROUTINES_COPY["details.suggestComplete.message"]}
-                    </Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={ROUTINES_COPY["details.suggestComplete.action"]}
-                    onPress={completeAll}
-                    style={({ pressed }) => [styles.suggestAction, pressed && styles.pressed]}
-                  >
-                    <MaterialSymbol name="check" color={theme.color["on-surface"]} size={theme.space.md} />
-                    <Text allowFontScaling style={styles.editLabel}>
-                      {ROUTINES_COPY["details.suggestComplete.action"]}
-                    </Text>
-                  </Pressable>
-                </View>
-              </EnterTransition>
             ) : null}
           </View>
 
@@ -553,6 +532,11 @@ export const RoutineDetailsScreenContent = ({
                 <Text allowFontScaling style={[styles.muted, styles.centered]}>
                   {returnText}
                 </Text>
+              ) : showSuggestion ? (
+                // A sugestão da #494 mora no rodapé, acima do único botão de concluir (#600).
+                <Text accessibilityLiveRegion="polite" allowFontScaling style={[styles.muted, styles.centered]}>
+                  {ROUTINES_COPY["details.suggestComplete.hint"]}
+                </Text>
               ) : null}
               {doneToday ? (
                 <Pressable
@@ -586,7 +570,8 @@ export const RoutineDetailsScreenContent = ({
                   onPress={completeAll}
                   inactive={inactive}
                   shine
-                  shineCalm
+                  // Com todas as tarefas marcadas, o reflexo sai do ritmo de formulário: é a hora de concluir.
+                  shineCalm={!showSuggestion}
                 />
               )}
             </View>
@@ -743,31 +728,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color["action-subtle"],
   },
   celebrationText: { ...theme.font.label, color: theme.color["on-surface"], flex: 1 },
-  suggestBanner: {
-    gap: theme.space.sm,
-    padding: theme.space.md,
-    borderRadius: theme.radius.lg,
-    borderWidth: theme.border.widthThin,
-    borderColor: theme.color.action,
-    backgroundColor: theme.color["action-subtle"],
-  },
-  suggestHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.space.md,
-  },
-  suggestAction: {
-    minHeight: theme.target.minSize,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.space.sm,
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius.md,
-    borderWidth: theme.border.widthThin,
-    borderColor: theme.color["border-control"],
-    backgroundColor: theme.navbar.bg,
-  },
   delete: {
     minHeight: theme.target.minSize,
     flexDirection: "row",
