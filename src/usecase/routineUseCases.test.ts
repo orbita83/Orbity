@@ -9,6 +9,7 @@ import type { RoutineDetails } from "@/model/entities/routine";
 import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
+import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
 
 const MONDAY = "2026-11-16";
 const TUESDAY = "2026-11-17";
@@ -752,5 +753,103 @@ describe("RoutineUseCases com categorias persistidas (issue #212)", () => {
     ]);
 
     await expect(useCases.duplicateRoutine("inexistente")).rejects.toThrow(new ValidationError("Rotina não encontrada."));
+  });
+});
+
+describe("lembrete da rotina (#501)", () => {
+  const setupWithNotifications = (status: "granted" | "denied" | "undetermined" = "granted") => {
+    const tasks = new MemoryTaskDataSource();
+    const routines = new MemoryRoutineDataSource(tasks);
+    const notifications = new FakeNotificationService(status);
+    const { clock, setDay } = createClock();
+    let seq = 0;
+    const useCases = new RoutineUseCases(
+      routines,
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      clock,
+      () => `id-${++seq}`,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      notifications,
+    );
+    return { useCases, notifications, setDay };
+  };
+  const scheduledIds = async (notifications: FakeNotificationService) =>
+    (await notifications.listScheduled()).map((item) => item.id).sort();
+
+  it("agenda os dias da semana seguinte ao criar com lembrete e leva ao detalhe da rotina", async () => {
+    const { useCases, notifications } = setupWithNotifications();
+    await useCases.createRoutine({ title: "Inglês", days: [1, 3], startTime: "19:30", reminder: true, tasks: [] });
+    await useCases.reconcileRoutineReminders();
+
+    expect(await scheduledIds(notifications)).toEqual([
+      "routine-reminder:id-1:2026-11-16",
+      "routine-reminder:id-1:2026-11-18",
+    ]);
+    const [first] = await notifications.listScheduled();
+    expect(first.triggerAt).toBe("2026-11-16T19:30:00-03:00");
+    expect(first.body).toBe("Inglês começa às 19:30. Bons estudos!");
+    expect(first.data).toEqual({ route: "/routine-details", routineId: "id-1" });
+  });
+
+  it("editar o horário troca o disparo; desligar o lembrete ou tirar o horário cancela", async () => {
+    const { useCases, notifications } = setupWithNotifications();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], startTime: "19:30", reminder: true, tasks: [] });
+    const base = { id: routine.id, title: "Inglês", days: [1], tasks: [] };
+
+    await useCases.updateRoutine({ ...base, startTime: "20:00", reminder: true });
+    await useCases.reconcileRoutineReminders();
+    expect((await notifications.listScheduled())[0].triggerAt).toBe("2026-11-16T20:00:00-03:00");
+
+    await useCases.updateRoutine({ ...base, startTime: "20:00", reminder: false });
+    await useCases.reconcileRoutineReminders();
+    expect(await scheduledIds(notifications)).toEqual([]);
+
+    await useCases.updateRoutine({ ...base, startTime: null, reminder: true });
+    expect((await useCases.getRoutine(routine.id))?.routine.reminder).toBeUndefined();
+  });
+
+  it("excluir cancela, desfazer agenda de novo; concluir hoje tira só o de hoje", async () => {
+    const { useCases, notifications } = setupWithNotifications();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1, 2], startTime: "19:30", reminder: true, tasks: [] });
+
+    await useCases.deleteRoutine(routine.id);
+    await useCases.reconcileRoutineReminders();
+    expect(await scheduledIds(notifications)).toEqual([]);
+
+    await useCases.restoreRoutine(routine.id);
+    await useCases.reconcileRoutineReminders();
+    expect(await scheduledIds(notifications)).toHaveLength(2);
+
+    await useCases.completeOccurrence(routine.id);
+    await useCases.reconcileRoutineReminders();
+    expect(await scheduledIds(notifications)).toEqual([`routine-reminder:${routine.id}:2026-11-17`]);
+
+    await useCases.reopenOccurrence(routine.id);
+    await useCases.reconcileRoutineReminders();
+    expect(await scheduledIds(notifications)).toHaveLength(2);
+  });
+
+  it("não mexe nos lembretes de tarefas nem agenda sem a permissão concedida", async () => {
+    const { useCases, notifications } = setupWithNotifications("denied");
+    await useCases.createRoutine({ title: "Inglês", days: [1], startTime: "19:30", reminder: true, tasks: [] });
+    await useCases.reconcileRoutineReminders();
+    expect(await scheduledIds(notifications)).toEqual([]);
+
+    notifications.setPermissionStatus("granted");
+    await notifications.schedule({ id: "task-reminder:t-1", title: "T", body: "B", triggerAt: "2026-11-16T10:00:00-03:00" });
+    await useCases.reconcileRoutineReminders();
+    expect(await scheduledIds(notifications)).toEqual(["routine-reminder:id-1:2026-11-16", "task-reminder:t-1"]);
+  });
+
+  it("ensureReminderPermission pede só quando ainda não foi decidida", async () => {
+    const undecided = setupWithNotifications("undetermined");
+    expect(await undecided.useCases.ensureReminderPermission()).toBe("granted");
+
+    const denied = setupWithNotifications("denied");
+    expect(await denied.useCases.ensureReminderPermission()).toBe("denied");
   });
 });

@@ -9,8 +9,12 @@ import {
   type RoutineTaskRemoval,
   type UpdateRoutineInput,
   DEFAULT_ROUTINE_ICON,
+  ROUTINE_REMINDER_ROUTE,
+  buildRoutineReminderId,
   buildRoutineWeek,
   isRoutineActiveOn,
+  isRoutineReminderId,
+  routineReminderTriggers,
   nextActiveDay,
   weekdayOf,
 } from "@/model/entities/routine";
@@ -27,7 +31,11 @@ import type { IStarDataSource } from "@/model/datasources/iStarDataSource";
 import type { ITaskDataSource } from "@/model/datasources/iTaskDataSource";
 import type { IClockService } from "@/model/services/iClockService";
 import type { DayChangeListener, IDayChangeService } from "@/model/services/iDayChangeService";
-import type { INotificationService } from "@/model/services/iNotificationService";
+import type {
+  INotificationService,
+  NotificationPermissionStatus,
+  ScheduleNotificationInput,
+} from "@/model/services/iNotificationService";
 import type { IAchievementUseCases } from "@/usecase/iAchievementUseCases";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { validateCreateRoutineInput, validateRoutineTaskTitle, validateUpdateRoutineInput } from "@/usecase/routineInputValidation";
@@ -38,6 +46,9 @@ const defaultGenerateId = (): string => {
   }
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 };
+
+/** Título do lembrete da rotina (#501): convite, sem cobrança (Princípio 1). */
+export const ROUTINE_REMINDER_NOTIFICATION_TITLE = "Hora da sua rotina";
 
 const NOT_FOUND = "Rotina não encontrada.";
 const NOT_TODAY = "Esta rotina não é de hoje.";
@@ -124,6 +135,83 @@ export class RoutineUseCases implements IRoutineUseCases {
     );
   }
 
+  /** Agendamentos em sequência: uma gravação nunca reconcilia em paralelo com a anterior (#501). */
+  private reminderSync: Promise<void> = Promise.resolve();
+
+  /**
+   * Deixa agendados os lembretes das rotinas para os próximos dias (#501): agenda o que falta, troca o que mudou
+   * e cancela o que não vale mais (rotina excluída, lembrete desligado, concluída hoje). Só age com a permissão
+   * de notificações concedida, sem pedir. Nunca lança: uma falha não impede usar as rotinas.
+   */
+  reconcileRoutineReminders(): Promise<void> {
+    this.reminderSync = this.reminderSync.then(() => this.reconcileRoutineRemindersOnce());
+    return this.reminderSync;
+  }
+
+  private async reconcileRoutineRemindersOnce(): Promise<void> {
+    const service = this.notificationService;
+    if (!service) return;
+    try {
+      if ((await service.getPermissionStatus()) !== "granted") return;
+      const today = this.clock.todayLocal();
+      const nowIso = this.clock.now();
+      const [routines, completedToday, scheduled] = await Promise.all([
+        this.routineDataSource.listActive(),
+        this.routineDataSource.listCompletedOn(today),
+        service.listScheduled(),
+      ]);
+      const done = new Set(completedToday);
+      const desired = new Map<string, ScheduleNotificationInput>();
+      for (const routine of routines) {
+        for (const { date, triggerAt } of routineReminderTriggers(routine, today, nowIso, done.has(routine.id))) {
+          const id = buildRoutineReminderId(routine.id, date);
+          desired.set(
+            id,
+            Object.freeze({
+              id,
+              title: ROUTINE_REMINDER_NOTIFICATION_TITLE,
+              body: `${routine.title} começa às ${routine.startTime}. Bons estudos!`,
+              triggerAt,
+              data: Object.freeze({ route: ROUTINE_REMINDER_ROUTE, routineId: routine.id }),
+            }),
+          );
+        }
+      }
+      const current = new Map(scheduled.map((item) => [item.id, item]));
+      for (const item of scheduled) {
+        if (isRoutineReminderId(item.id) && !desired.has(item.id)) {
+          await service.cancel(item.id).catch(() => undefined);
+        }
+      }
+      for (const reminder of desired.values()) {
+        const existing = current.get(reminder.id);
+        const aligned =
+          existing !== undefined &&
+          existing.title === reminder.title &&
+          existing.body === reminder.body &&
+          existing.triggerAt === reminder.triggerAt;
+        if (!aligned) await service.schedule(reminder).catch(() => undefined);
+      }
+    } catch {
+      // Sem o serviço nativo, as rotinas continuam funcionando; só o lembrete não chega.
+    }
+  }
+
+  /**
+   * Antes de ligar um lembrete: devolve a permissão de notificações, pedindo-a só se ainda não foi decidida
+   * (#501). Nunca lança; numa falha, responde `denied`.
+   */
+  async ensureReminderPermission(): Promise<NotificationPermissionStatus> {
+    if (!this.notificationService) return "granted";
+    try {
+      const current = await this.notificationService.getPermissionStatus();
+      if (current !== "undetermined") return current;
+      return await this.notificationService.requestPermission();
+    } catch {
+      return "denied";
+    }
+  }
+
   async getRoutine(id: string): Promise<RoutineDetails | null> {
     const routine = await this.routineDataSource.findById(id);
     return routine ? this.loadDetails(routine, this.clock.todayLocal()) : null;
@@ -141,12 +229,14 @@ export class RoutineUseCases implements IRoutineUseCases {
       days: Object.freeze([...normalized.days]),
       pinned: false,
       ...(normalized.startTime ? { startTime: normalized.startTime } : {}),
+      ...(normalized.reminder ? { reminder: true } : {}),
       createdAt: now,
       updatedAt: now,
     });
     // As tarefas da rotina são Task com routineId (R1); `completed` não é usado por elas (R2).
     const tasks = normalized.tasks.map((title, position) => this.newRoutineTask(routine.id, title, position, now));
     await this.routineDataSource.create(routine, tasks);
+    void this.reconcileRoutineReminders();
     return routine;
   }
 
@@ -159,6 +249,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       icon: current.icon,
       days: current.days,
       startTime: current.startTime,
+      reminder: current.reminder,
       tasks: tasks.map((task) => task.title),
     });
   }
@@ -192,7 +283,7 @@ export class RoutineUseCases implements IRoutineUseCases {
     const deletedIds = [...existing.keys()].filter((id) => !kept.has(id));
 
     // Sem horário no formulário, a rotina perde o que tinha (#501).
-    const { startTime: _previousTime, ...unchanged } = current;
+    const { startTime: _previousTime, reminder: _previousReminder, ...unchanged } = current;
     const routine: Routine = Object.freeze({
       ...unchanged,
       title: normalized.title,
@@ -200,9 +291,11 @@ export class RoutineUseCases implements IRoutineUseCases {
       icon: normalized.icon,
       days: Object.freeze([...normalized.days]),
       ...(normalized.startTime ? { startTime: normalized.startTime } : {}),
+      ...(normalized.reminder ? { reminder: true } : {}),
       updatedAt: now,
     });
     await this.routineDataSource.update(routine, { created, updated, deletedIds });
+    void this.reconcileRoutineReminders();
     return this.loadDetails(routine, this.clock.todayLocal());
   }
 
@@ -222,10 +315,12 @@ export class RoutineUseCases implements IRoutineUseCases {
         await this.notificationService.cancel(FOCUS_CYCLE_NOTIFICATION_ID).catch(() => undefined);
       }
     }
+    void this.reconcileRoutineReminders();
   }
 
   async restoreRoutine(id: string): Promise<void> {
     await this.routineDataSource.restore(id);
+    void this.reconcileRoutineReminders();
   }
 
   async completeOccurrence(id: string, occurrenceDate?: string): Promise<RoutineDetails> {
@@ -241,6 +336,8 @@ export class RoutineUseCases implements IRoutineUseCases {
       await this.dailyActivityDataSource.recordDay(today, now);
       await this.starDataSource?.awardIfNew(createStreakStar(today, now));
       await this.achievements?.checkAfterAction({ kind: "routine", at: now });
+      // Concluída hoje: o lembrete de hoje sai (#501).
+      void this.reconcileRoutineReminders();
     }
     return this.loadDetails(routine, today);
   }
@@ -250,6 +347,7 @@ export class RoutineUseCases implements IRoutineUseCases {
     const routine = await this.requireActiveToday(id, today);
     // O dia registrado continua valendo (RF-0014 CA-04).
     await this.routineDataSource.reopenOccurrence(id, today);
+    void this.reconcileRoutineReminders();
     return this.loadDetails(routine, today);
   }
 
