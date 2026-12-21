@@ -171,6 +171,7 @@ export const TasksScreenContent = ({
           count={selectedCount}
           countWord={selectedCount === 1 ? TASKS_COPY["selection.word.one"] : TASKS_COPY["selection.word.other"]}
           toggleAllLabel={allSelected ? TASKS_COPY["selection.clear"] : TASKS_COPY["selection.selectAll"]}
+          allSelected={allSelected}
           onToggleAll={toggleSelectAll}
           onCancel={cancelSelection}
           popKey={selectionKey}

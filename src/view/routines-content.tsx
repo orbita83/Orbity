@@ -347,6 +347,7 @@ export const RoutinesScreenContent = ({
           count={selectedCount}
           countWord={selectedCount === 1 ? ROUTINES_COPY["selection.word.one"] : ROUTINES_COPY["selection.word.other"]}
           toggleAllLabel={allSelected ? ROUTINES_COPY["selection.clear"] : ROUTINES_COPY["selection.selectAll"]}
+          allSelected={allSelected}
           onToggleAll={toggleSelectAll}
           onCancel={cancelSelection}
           popKey={selectionKey}

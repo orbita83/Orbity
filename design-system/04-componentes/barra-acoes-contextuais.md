@@ -19,7 +19,7 @@ Aprovada no protótipo do Claude Design (página 0.4, telas Tarefas e Rotinas) e
 1. **Cabeçalho da seleção:** sem fundo próprio (fica sobre o fundo da tela), com `space.lg` acima (somado à área segura). Da esquerda para a direita:
    - "✕" de 48 dp, nome "Sair da seleção";
    - o número de selecionadas em `font.count` (32/40, 700, algarismos tabulares) seguido de "selecionada" ou "selecionadas" em `font.body` e `color.on-surface-variant`, numa região ao vivo educada. O número dá um pulo (`motion.selection.pop`) a cada mudança na seleção;
-   - o botão de texto **Selecionar todas** (vira **Limpar** quando todas as visíveis estão marcadas), em `font.label` e `color.focus`, com alvo de 48 dp.
+   - o botão tonal **Selecionar todas** (vira **Limpar** quando todas as visíveis estão marcadas), no mesmo estilo do Fixar do dock (#601): fundo `color.action-subtle`, `radius.md`, altura visível de 40 dp dentro do alvo de 48 dp, ícone de 20 dp em `color.focus` antes do texto (`select_all` em Selecionar todas, `deselect` em Limpar, para a troca não depender só da palavra) e texto em `font.label` e `color.focus`.
    - Entra descendo 16 dp com `motion.selection.header`.
    - Some o título da tela, o resumo, os filtros e o botão de criar; a lista sobe para `space.sm` abaixo do cabeçalho. Não há texto de ajuda.
 2. **Barra flutuante (dock):** solta das bordas, a `space.md` das laterais e `space.lg` do rodapé (somado à área segura), com padding `space.sm`, cantos `radius.sheet`, fundo `color.surface-variant`, contorno `cosmicTokens.color.sheetBorder` e sombra `shadow.dock`. Entra subindo 32 dp com `motion.selection.dock`. A lista ganha espaço embaixo (`size.dock-clearance`, 112 dp) para o último card não ficar atrás dela.
@@ -51,7 +51,7 @@ Aprovada no protótipo do Claude Design (página 0.4, telas Tarefas e Rotinas) e
 
 ## Acessibilidade
 
-- **1.4:** o "✕" se chama "Sair da seleção". O número e a palavra formam a região ao vivo. Os botões do dock dizem a ação e a quantidade ("Fixar 2 tarefas", "Excluir 2 tarefas"), começando pelo texto visível. `color.focus` no Selecionar todas tem 10,14:1 sobre o fundo; o ícone do Fixar, 7,49:1 sobre `color.action-subtle`; o ícone do Excluir, 4,77:1 sobre o dock; o número do selo, 5,40:1.
+- **1.4:** o "✕" se chama "Sair da seleção". O número e a palavra formam a região ao vivo. Os botões do dock dizem a ação e a quantidade ("Fixar 2 tarefas", "Excluir 2 tarefas"), começando pelo texto visível. `color.focus` no Selecionar todas tem 7,49:1 sobre `color.action-subtle` (#601; antes, sem fundo, 10,14:1); o ícone do Fixar, 7,49:1 sobre `color.action-subtle`; o ícone do Excluir, 4,77:1 sobre o dock; o número do selo, 5,40:1.
 
 - "✕" tem nome "Cancelar seleção" e devolve o foco ao card de origem.
 - O contador é anunciado em região ao vivo educada.

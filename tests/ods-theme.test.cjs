@@ -105,6 +105,8 @@ for (const [foreground, background, minimum] of [
   // Perfil (#379): "Editar" em `color.focus` sobre a pílula `sheet` do cabeçalho.
   [cosmicColors.focus, cosmicColors.sheet, 4.5],
   [themes.cosmic.color['on-surface'], themes.cosmic.color['action-subtle'], 4.5],
+  // Issue #601: texto e ícone do Selecionar todas/Limpar em `color.focus` sobre o botão tonal `action-subtle`.
+  [themes.cosmic.color.focus, themes.cosmic.color['action-subtle'], 4.5],
   // Issue #262 (WCAG 1.4.11): contorno de controle ≥ 3:1 contra o campo e a superfície, nos três temas.
   ...['cosmic', 'dark', 'light'].flatMap((name) => [
     [themes[name].color['border-control'], themes[name].color['surface-variant'], 3],

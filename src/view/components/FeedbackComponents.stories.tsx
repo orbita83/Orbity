@@ -83,6 +83,23 @@ export const SelecaoMultipla: Story = {
   ),
 };
 
+export const SelecaoTodasMarcadas: Story = {
+  name: "ContextualHeader · todas marcadas, Limpar (#601)",
+  render: () => (
+    <View style={styles.selection}>
+      <ContextualHeader
+        count={5}
+        countWord="selecionadas"
+        toggleAllLabel="Limpar"
+        allSelected
+        onToggleAll={fn()}
+        onCancel={fn()}
+        popKey="a,b,c,d,e"
+      />
+    </View>
+  ),
+};
+
 const styles = StyleSheet.create({
   frame: { width: 390, height: 844, backgroundColor: theme.color.surface },
   note: {

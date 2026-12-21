@@ -12,6 +12,8 @@ const DOCK_EASING = Easing.bezier(...motion.sheetItemEasing);
 const POP_EASING = Easing.bezier(...motion.selectionPopEasing);
 /** Selo do Excluir: 24 dp de altura (`space.lg`). */
 const BADGE = theme.space.lg;
+/** Altura visível do botão Selecionar todas/Limpar (40 dp), dentro do alvo de 48 dp (#601). */
+const TOGGLE_ALL_HEIGHT = theme.primitive["space-32"] + theme.space.sm;
 
 /** Entrada de um elemento da seleção: vai de 0 a 1 uma vez, ao montar (sem animação com movimento reduzido). */
 const useEntrance = (duration: number, easing: (value: number) => number) => {
@@ -36,6 +38,8 @@ export type ContextualHeaderProps = {
   countWord: string;
   /** "Selecionar todas" ou "Limpar". */
   toggleAllLabel: string;
+  /** Todas já selecionadas: o botão vira "Limpar", com o ícone `deselect` (#601). */
+  allSelected?: boolean;
   onToggleAll: () => void;
   onCancel: () => void;
   /** Muda a cada mudança na seleção; o número pula (`motion.selection.pop`) quando ele muda. */
@@ -46,7 +50,15 @@ export type ContextualHeaderProps = {
  * Cabeçalho da seleção (barra-acoes-contextuais.md, 1.4): ✕ "Sair da seleção", número e palavra em
  * região ao vivo e Selecionar todas/Limpar. Desce 16 dp ao entrar.
  */
-export const ContextualHeader = ({ count, countWord, toggleAllLabel, onToggleAll, onCancel, popKey }: ContextualHeaderProps) => {
+export const ContextualHeader = ({
+  count,
+  countWord,
+  toggleAllLabel,
+  allSelected = false,
+  onToggleAll,
+  onCancel,
+  popKey,
+}: ContextualHeaderProps) => {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const entrance = useEntrance(motion.selectionHeader, STANDARD);
@@ -96,11 +108,15 @@ export const ContextualHeader = ({ count, countWord, toggleAllLabel, onToggleAll
         accessibilityRole="button"
         accessibilityLabel={toggleAllLabel}
         onPress={onToggleAll}
-        style={({ pressed }) => [styles.textButton, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
+        style={({ pressed }) => [styles.toggleAllTarget, pressed && styles.pressed, pressed && !reduceMotion && styles.pressedScale]}
       >
-        <Text allowFontScaling style={styles.textButtonLabel}>
-          {toggleAllLabel}
-        </Text>
+        {/* Botão tonal, como o "Fixar" do dock (#601): fundo e ícone dizem que é tocável; o ícone muda com o estado. */}
+        <View style={styles.toggleAll}>
+          <MaterialSymbol name={allSelected ? "deselect" : "select_all"} color={theme.color.focus} size={theme.navbar.iconSize} />
+          <Text allowFontScaling style={styles.toggleAllLabel}>
+            {toggleAllLabel}
+          </Text>
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -203,14 +219,21 @@ const styles = StyleSheet.create({
   countRow: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline", gap: theme.space.sm },
   count: { ...theme.font.count, color: theme.color["on-surface"] },
   countWord: { ...theme.font.body, color: theme.color["on-surface-variant"], flexShrink: 1 },
-  textButton: {
+  // Alvo de 48 dp com a pílula visível de 40 dp dentro (06-acessibilidade.md, "Expansão de toque").
+  toggleAllTarget: {
     minHeight: theme.target.minSize,
-    paddingHorizontal: theme.space.sm + theme.primitive["space-4"],
-    alignItems: "center",
     justifyContent: "center",
-    borderRadius: theme.radius.md,
   },
-  textButtonLabel: { ...theme.font.label, color: theme.color.focus },
+  toggleAll: {
+    minHeight: TOGGLE_ALL_HEIGHT,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.primitive["space-4"] + theme.primitive["space-4"] / 2,
+    paddingHorizontal: theme.space.sm + theme.primitive["space-4"],
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.color["action-subtle"],
+  },
+  toggleAllLabel: { ...theme.font.label, color: theme.color.focus },
   dock: {
     position: "absolute",
     flexDirection: "row",

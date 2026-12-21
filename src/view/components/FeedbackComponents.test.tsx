@@ -250,7 +250,7 @@ describe("Snackbar", () => {
 });
 
 describe("Barra de ações contextuais", () => {
-  it("o ✕ sai da seleção, o número aparece com a palavra e o botão de texto alterna", async () => {
+  it("o ✕ sai da seleção, o número aparece com a palavra e o botão Selecionar todas alterna", async () => {
     const onCancel = jest.fn();
     const onToggleAll = jest.fn();
     await render(
@@ -271,6 +271,30 @@ describe("Barra de ações contextuais", () => {
     expect(onToggleAll).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole("button", { name: "Sair da seleção" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("#601: Selecionar todas/Limpar é um botão tonal de 40 dp com ícone, dentro do alvo de 48 dp", async () => {
+    const { rerender } = await render(
+      <ContextualHeader count={1} countWord="selecionada" toggleAllLabel="Selecionar todas" onToggleAll={jest.fn()} onCancel={jest.fn()} popKey="a" />,
+    );
+    const target = screen.getByRole("button", { name: "Selecionar todas" });
+    expect(StyleSheet.flatten(target.props.style).minHeight).toBeGreaterThanOrEqual(themes.cosmic.target.minSize);
+    // A pílula é o ancestral do texto, dentro do alvo, que tem fundo.
+    let node = screen.getByText("Selecionar todas").parent;
+    while (node && node !== target && !StyleSheet.flatten(node.props.style)?.backgroundColor) node = node.parent;
+    const pill = StyleSheet.flatten(node?.props.style);
+    expect(pill).toMatchObject({ backgroundColor: themes.cosmic.color["action-subtle"], borderRadius: themes.cosmic.radius.md, minHeight: 40 });
+    const SELECT_ALL_INNER = "M7 17h10V7H7v10zm2-8h6v6H9V9z";
+    const DESELECT_STRIKE = "M2.81 2.81L1.39 4.22";
+    expect(JSON.stringify(screen.toJSON())).toContain(SELECT_ALL_INNER);
+
+    await rerender(
+      <ContextualHeader count={3} countWord="selecionadas" toggleAllLabel="Limpar" allSelected onToggleAll={jest.fn()} onCancel={jest.fn()} popKey="a,b,c" />,
+    );
+    expect(screen.getByRole("button", { name: "Limpar" })).toBeTruthy();
+    const cleared = JSON.stringify(screen.toJSON());
+    expect(cleared).toContain(DESELECT_STRIKE);
+    expect(cleared).not.toContain(SELECT_ALL_INNER);
   });
 
   it("cada ação tem rótulo, o Excluir mostra o selo, e a desabilitada não dispara", async () => {
