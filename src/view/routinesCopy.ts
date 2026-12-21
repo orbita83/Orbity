@@ -121,14 +121,14 @@ export const ROUTINES_COPY = {
   "timeGrid.back": "Voltar para as horas",
   "timeGrid.close": "Fechar",
   "timeGrid.hour": "{h} horas",
-  "form.steps": "Passos",
-  "form.steps.one": "1 passo",
-  "form.steps.other": "{n} passos",
-  "form.steps.add": "Adicionar passo",
-  "form.steps.draftLabel": "Novo passo",
-  "form.steps.edit": "Editar passo {name}",
-  "form.steps.editInput": "Nome do passo",
-  "form.steps.suggest": "Adicionar o passo {name}",
+  "form.steps": "Tarefas",
+  "form.steps.one": "1 tarefa",
+  "form.steps.other": "{n} tarefas",
+  "form.steps.add": "Adicionar tarefa",
+  "form.steps.draftLabel": "Nova tarefa",
+  "form.steps.edit": "Editar tarefa {name}",
+  "form.steps.editInput": "Nome da tarefa",
+  "form.steps.suggest": "Adicionar a tarefa {name}",
   "form.submit": "Criar rotina",
   "task.moveUp": "Mover {name} para cima",
   "task.first": "Reordenar {name}, já é a primeira",
@@ -264,13 +264,13 @@ const DAY_LETTER = ["D", "S", "T", "Q", "Q", "S", "S"] as const;
 /** Letra do dia (0 = domingo) nos círculos do formulário. */
 export const weekdayLetter = (day: number) => DAY_LETTER[day];
 
-/** Contagem de passos no formulário: "1 passo", "3 passos". */
+/** Contagem de tarefas no formulário: "1 tarefa", "3 tarefas" (#500). */
 export const stepCountLabel = (n: number) =>
   n === 1 ? ROUTINES_COPY["form.steps.one"] : formatRoutinesCopy("form.steps.other", { n });
 
 /**
- * Sugestões de passos pelo ícone da rotina (protótipo 0.4). Categorias criadas pelo estudante não têm
- * sugestões; o estudante sempre pode escrever o passo.
+ * Sugestões de tarefas pelo ícone da rotina (protótipo 0.4). Categorias criadas pelo estudante não têm
+ * sugestões; o estudante sempre pode escrever a tarefa.
  */
 export const ROUTINE_STEP_SUGGESTIONS: Readonly<Record<RoutineIcon, readonly string[]>> = {
   general: ["Revisar anotações", "Fazer exercícios", "Ler 10 páginas"],

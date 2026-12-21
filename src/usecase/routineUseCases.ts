@@ -21,7 +21,7 @@ import {
 import { createDefaultCategories, isDefaultCategoryId, type Category } from "@/model/entities/category";
 import { createStreakStar } from "@/model/entities/star";
 import type { Task } from "@/model/entities/task";
-import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
+import { DayChangedError, RoutineTaskAddedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { ICategoryDataSource } from "@/model/datasources/iCategoryDataSource";
 import type { IDataVersionDataSource } from "@/model/datasources/iDataVersionDataSource";
 import type { IDailyActivityDataSource } from "@/model/datasources/iDailyActivityDataSource";
@@ -280,7 +280,17 @@ export class RoutineUseCases implements IRoutineUseCases {
         updated.push(Object.freeze({ ...task, title: draft.title, position, updatedAt: now }));
       }
     });
-    const deletedIds = [...existing.keys()].filter((id) => !kept.has(id));
+    // Só sai o que o formulário conhecia e tirou; o que foi gravado depois de ele abrir vai para o fim (#515).
+    const known = normalized.knownTaskIds ? new Set(normalized.knownTaskIds) : undefined;
+    const outside = [...existing.values()].filter((task) => !kept.has(task.id));
+    const deletedIds = outside.filter((task) => !known || known.has(task.id)).map((task) => task.id);
+    outside
+      .filter((task) => known && !known.has(task.id))
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+      .forEach((task, offset) => {
+        const position = normalized.tasks.length + offset;
+        if (task.position !== position) updated.push(Object.freeze({ ...task, position, updatedAt: now }));
+      });
 
     // Sem horário no formulário, a rotina perde o que tinha (#501).
     const { startTime: _previousTime, reminder: _previousReminder, ...unchanged } = current;
@@ -377,7 +387,12 @@ export class RoutineUseCases implements IRoutineUseCases {
       updated: [],
       deletedIds: [],
     });
-    return this.loadDetails(updated, this.clock.todayLocal());
+    try {
+      return await this.loadDetails(updated, this.clock.todayLocal());
+    } catch {
+      // A tarefa já está gravada: a tela limpa o campo, para um novo toque não criá-la de novo (#515).
+      throw new RoutineTaskAddedError();
+    }
   }
 
   async removeRoutineTask(routineId: string, taskId: string): Promise<RoutineTaskRemoval> {

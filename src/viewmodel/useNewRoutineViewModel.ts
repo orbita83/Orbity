@@ -65,9 +65,9 @@ export type NewRoutineActions = {
   toggleReminder: () => void;
   setDraft: (value: string) => void;
   addTask: () => void;
-  /** Adiciona um passo sugerido; um passo que já está na lista não se repete. */
+  /** Adiciona uma tarefa sugerida; uma tarefa que já está na lista não se repete. */
   addSuggestedTask: (title: string) => void;
-  /** Renomeia um passo no lugar, preservando id e posição; texto vazio é ignorado (#495). */
+  /** Renomeia uma tarefa no lugar, preservando id e posição; texto vazio é ignorado (#495). */
   renameTask: (index: number, nextTitle: string) => void;
   removeTask: (index: number) => void;
   moveTaskUp: (index: number) => void;
@@ -142,6 +142,8 @@ export const useNewRoutineViewModel = (
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [timePicker, setTimePicker] = useState<{ hour: number | null } | null>(null);
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
+  // Tarefas da rotina quando o formulário abriu: salvar só remove as que o estudante tirou dele (#515).
+  const loadedTaskIds = useRef<readonly string[]>([]);
   const mounted = useRef(true);
   const loadRequestRef = useRef(0);
 
@@ -210,6 +212,7 @@ export const useNewRoutineViewModel = (
             reminder: Boolean(details.routine.startTime && details.routine.reminder),
             items: details.tasks.map(({ task }) => ({ id: task.id, title: task.title })),
           };
+          loadedTaskIds.current = details.tasks.map(({ task }) => task.id);
           setFields(loaded);
           setBaseline(snapshotOf(loaded));
           setDraft("");
@@ -360,7 +363,17 @@ export const useNewRoutineViewModel = (
       }
       const withReminder = reminder && startTime !== null;
       const saving = editingId
-        ? useCases.updateRoutine({ id: editingId, title: name, description, icon, days, startTime, reminder: withReminder, tasks: itemsToSave })
+        ? useCases.updateRoutine({
+            id: editingId,
+            title: name,
+            description,
+            icon,
+            days,
+            startTime,
+            reminder: withReminder,
+            tasks: itemsToSave,
+            knownTaskIds: loadedTaskIds.current,
+          })
         : useCases.createRoutine({
             title: name,
             description,
