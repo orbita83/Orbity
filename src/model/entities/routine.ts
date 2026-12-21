@@ -55,11 +55,18 @@ export type RoutineTaskDraft = {
 export type UpdateRoutineInput = Omit<CreateRoutineInput, "tasks"> & {
   readonly id: string;
   readonly tasks: readonly RoutineTaskDraft[];
+  /**
+   * Tarefas que o formulário conhecia ao abrir. Só elas podem sair da rotina: uma tarefa gravada depois, como a
+   * adicionada no detalhe enquanto a edição estava aberta, continua no fim da lista (#515). Sem a lista, toda
+   * tarefa fora de `tasks` sai.
+   */
+  readonly knownTaskIds?: readonly string[];
 };
 
 export type NormalizedUpdateRoutineInput = Omit<NormalizedCreateRoutineInput, "tasks"> & {
   readonly id: string;
   readonly tasks: readonly RoutineTaskDraft[];
+  readonly knownTaskIds?: readonly string[];
 };
 
 /** Próximo dia em que a rotina volta a acontecer após uma data de referência (RF-0012 CA-04 e CA-05). */
