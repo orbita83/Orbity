@@ -6,11 +6,10 @@ import { createDefaultCategories, type Category } from "@/model/entities/categor
 import { ROUTINE_ICONS, type NextActiveDay, type RoutineIcon, type RoutineOverview } from "@/model/entities/routine";
 import { DayChangedError, ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
+import { UNDO_WINDOW_MS } from "./undoWindow";
 
 export { ROUTINE_ICONS, type RoutineIcon };
 
-/** Tempo (ms) em que o "Desfazer" fica disponível depois de excluir. Regra de comportamento, não token visual. */
-export const UNDO_WINDOW_MS = 8000;
 
 /** Tempo (ms) em que o aviso de rotina fora do dia permanece visível para leitura confortável (issue #344). */
 export const INACTIVE_NOTICE_MS = 5000;

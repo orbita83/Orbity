@@ -12,7 +12,8 @@ import type { IClockService } from "@/model/services/iClockService";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINES } from "@/view/__fixtures__/routines.fixture";
-import { INACTIVE_NOTICE_MS, requestRoutineDeletion, UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
+import { UNDO_WINDOW_MS } from "@/viewmodel/undoWindow";
+import { INACTIVE_NOTICE_MS, requestRoutineDeletion, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -527,7 +528,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
       expect(result.current[0].lastDeleted?.id).toBe("mat");
 
       await act(async () => {
-        jest.advanceTimersByTime(1000);
+        jest.advanceTimersByTime(500);
       });
       await act(async () => result.current[1].toggleDoneToday(PROTOTYPE_INACTIVE_ROUTINE.id));
       expect(result.current[0].inactiveNotice).not.toBeNull();
@@ -539,9 +540,9 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
       expect(result.current[0].lastDeleted?.id).toBe("mat");
       expect(result.current[0].inactiveNotice).not.toBeNull();
 
-      // Quando "Desfazer" termina (mais 2 s), o aviso de inativa passa a aparecer e conta 5 s inteiros.
+      // Quando "Desfazer" termina, o aviso de inativa passa a aparecer e conta 5 s inteiros.
       await act(async () => {
-        jest.advanceTimersByTime(UNDO_WINDOW_MS - 1000 - INACTIVE_NOTICE_MS);
+        jest.advanceTimersByTime(UNDO_WINDOW_MS - 500 - INACTIVE_NOTICE_MS);
       });
       expect(result.current[0].lastDeleted).toBeNull();
       expect(result.current[0].inactiveNotice).not.toBeNull();

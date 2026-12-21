@@ -11,7 +11,8 @@ import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_ROUTINE_DETAILS } from "@/view/__fixtures__/routines.fixture";
 import { useRoutineDetailsViewModel } from "@/viewmodel/useRoutineDetailsViewModel";
-import { INACTIVE_NOTICE_MS, UNDO_WINDOW_MS } from "@/viewmodel/useRoutinesViewModel";
+import { UNDO_WINDOW_MS } from "@/viewmodel/undoWindow";
+import { INACTIVE_NOTICE_MS } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
