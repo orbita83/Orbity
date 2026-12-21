@@ -12,6 +12,7 @@ import type { ITaskUseCases } from "@/usecase/iTaskUseCases";
 import { TaskUseCases } from "@/usecase/taskUseCases";
 import { PROTOTYPE_TASKS } from "@/view/__fixtures__/taskList.fixture";
 import { formatTaskDueLabel, useTasksViewModel } from "@/viewmodel/useTasksViewModel";
+import { UNDO_WINDOW_MS } from "@/viewmodel/undoWindow";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
 const mockNavigate = jest.fn();
@@ -395,8 +396,15 @@ describe("useTasksViewModel", () => {
 
       await act(async () => result.current[1].requestDeleteTask("t1"));
       await act(async () => result.current[1].confirmDelete());
+      // Prazo único de 6 s para o "Desfazer" em todo o app (#588).
+      expect(UNDO_WINDOW_MS).toBe(6000);
       await act(async () => {
-        jest.advanceTimersByTime(5000);
+        jest.advanceTimersByTime(UNDO_WINDOW_MS - 1);
+      });
+      expect(result.current[0].deletedTasksNotice).not.toBeNull();
+      expect(deleteSpy).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
       });
       await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith(["t1"]));
       expect(result.current[0].deletedTasksNotice).toBeNull();
@@ -566,7 +574,7 @@ describe("useTasksViewModel", () => {
       await act(async () => result.current[1].confirmDelete());
       expect(result.current[0].totalCount).toBe(0);
       await act(async () => {
-        jest.advanceTimersByTime(5000);
+        jest.advanceTimersByTime(UNDO_WINDOW_MS);
       });
       await waitFor(() => expect(result.current[0].totalCount).toBe(1));
       await waitFor(() => expect(result.current[0].errorKey).toBe("error.save"));
