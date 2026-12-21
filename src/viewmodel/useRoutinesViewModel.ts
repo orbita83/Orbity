@@ -6,11 +6,10 @@ import { createDefaultCategories, type Category } from "@/model/entities/categor
 import { ROUTINE_ICONS, type NextActiveDay, type RoutineIcon, type RoutineOverview } from "@/model/entities/routine";
 import { DayChangedError, ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
+import { UNDO_WINDOW_MS } from "./undoWindow";
 
 export { ROUTINE_ICONS, type RoutineIcon };
 
-/** Tempo (ms) em que o "Desfazer" fica disponível depois de excluir. Regra de comportamento, não token visual. */
-export const UNDO_WINDOW_MS = 8000;
 
 /** Tempo (ms) em que o aviso de rotina fora do dia permanece visível para leitura confortável (issue #344). */
 export const INACTIVE_NOTICE_MS = 5000;
@@ -436,11 +435,14 @@ export const useRoutinesViewModel = (
         id,
         true,
         (reloaded) => {
+          if (startedIn !== visit.current) return;
           const saved = reloaded?.find((routine) => routine.id === id);
-          if (!saved || startedIn !== visit.current) return;
+          if (reloaded && !saved) return;
           // Vale o que ficou gravado: uma conclusão salva continua no lugar, mesmo que um passo seguinte falhe, e
-          // uma concluída cuja reabertura falhou volta ao grupo em que estava.
-          rememberCompletion(id, saved.doneToday && (!target.doneToday || wasJustCompleted));
+          // uma concluída cuja reabertura falhou volta ao grupo em que estava. Se a releitura também falhou, o
+          // estado gravado só chega com "Tentar novamente": guarda o lugar que ela teria se a releitura funcionasse,
+          // e uma rotina que acabar pendente fica no lugar de qualquer forma (#511).
+          rememberCompletion(id, (saved?.doneToday ?? true) && (!target.doneToday || wasJustCompleted));
         },
       );
     },
@@ -637,6 +639,20 @@ export const useRoutinesViewModel = (
     () => [...visibleRoutines, ...otherDaysRoutines, ...(completedExpanded ? completedRoutines : [])],
     [completedExpanded, completedRoutines, otherDaysRoutines, visibleRoutines],
   );
+  // A seleção contém só o que está à vista: uma rotina que sai da lista (falha ao reabrir, virada do dia, releitura)
+  // sai também da seleção e da confirmação aberta, para nada ser excluído sem aparecer (#511). O ajuste é feito
+  // durante a renderização, quando a lista à vista muda, em vez de num efeito.
+  const [selectionCheckedFor, setSelectionCheckedFor] = useState(selectableRoutines);
+  if (selectionCheckedFor !== selectableRoutines) {
+    setSelectionCheckedFor(selectableRoutines);
+    const visible = new Set(selectableRoutines.map((routine) => routine.id));
+    const hidden = (current: string[] | null) => current !== null && current.some((id) => !visible.has(id));
+    if (hidden(selectedIds)) setSelectedIds((selectedIds ?? []).filter((id) => visible.has(id)));
+    if (hidden(deleteIds)) {
+      const next = (deleteIds ?? []).filter((id) => visible.has(id));
+      setDeleteIds(next.length > 0 ? next : null);
+    }
+  }
   const allSelected = useMemo(
     () => selectableRoutines.length > 0 && selectableRoutines.every((routine) => (selectedIds ?? []).includes(routine.id)),
     [selectedIds, selectableRoutines],

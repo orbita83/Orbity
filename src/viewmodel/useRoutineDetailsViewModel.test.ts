@@ -6,12 +6,13 @@ import { MemoryRoutineDataSource } from "@/infra/datasources/memoryRoutineDataSo
 import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
-import { DataSourceError, DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
+import { DataSourceError, DayChangedError, RoutineTaskAddedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_ROUTINE_DETAILS } from "@/view/__fixtures__/routines.fixture";
 import { useRoutineDetailsViewModel } from "@/viewmodel/useRoutineDetailsViewModel";
-import { INACTIVE_NOTICE_MS, UNDO_WINDOW_MS } from "@/viewmodel/useRoutinesViewModel";
+import { UNDO_WINDOW_MS } from "@/viewmodel/undoWindow";
+import { INACTIVE_NOTICE_MS } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -599,6 +600,75 @@ describe("useRoutineDetailsViewModel (#504, adicionar tarefa)", () => {
     await act(async () => result.current[1].submitTaskDraft());
     await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
     expect(result.current[0].errorKey).toBeNull();
+  });
+
+  /** A inclusão grava, mas a leitura seguinte falha (#515). */
+  const addThenFailRead = (useCases: RoutineUseCases) => {
+    const add = useCases.addRoutineTask.bind(useCases);
+    jest.spyOn(useCases, "addRoutineTask").mockImplementationOnce(async (...args) => {
+      await add(...args);
+      throw new RoutineTaskAddedError();
+    });
+  };
+
+  it("#515: gravou e a leitura seguinte falhou: lê de novo, limpa o campo e não duplica num novo toque", async () => {
+    const { useCases, routine, titles, result } = await setup();
+    addThenFailRead(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+
+    await waitFor(() => expect(titles()).toEqual(["Ler", "Escrever"]));
+    expect(result.current[0].taskDraft).toBe("");
+    expect(result.current[0].addedTaskTitle).toBe("Escrever");
+    expect(result.current[0].errorKey).toBeNull();
+    await act(async () => result.current[1].submitTaskDraft());
+    expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(2);
+  });
+
+  it("#515: se a nova leitura também falhar, o campo é limpo e a tela oferece tentar novamente", async () => {
+    const { useCases, routine, titles, result } = await setup();
+    addThenFailRead(useCases);
+    jest.spyOn(useCases, "getRoutine").mockRejectedValueOnce(new DataSourceError()).mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Escrever"));
+    await act(async () => result.current[1].submitTaskDraft());
+
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+    expect(result.current[0].taskDraft).toBe("");
+    await act(async () => result.current[1].submitTaskDraft());
+    expect((await useCases.getRoutine(routine.id))!.tasks).toHaveLength(2);
+    await act(async () => result.current[1].reload());
+    expect(titles()).toEqual(["Ler", "Escrever"]);
+  });
+
+  it("#515: a inclusão numa rotina aberta depois de outra relê só a rotina aberta", async () => {
+    const { useCases, routine, result, rerender } = await setup();
+    const other = await useCases.createRoutine({ title: "Música", days: [1], tasks: ["Tocar"] });
+    const toggle = useCases.toggleRoutineTask.bind(useCases);
+    let releaseFirst: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (releaseFirst = resolve));
+    jest.spyOn(useCases, "toggleRoutineTask").mockImplementationOnce(async (...args) => {
+      await gate;
+      return toggle(...args);
+    });
+    const first = (await useCases.getRoutine(routine.id))!.tasks[0].task.id;
+    await act(async () => result.current[1].toggleTask(first));
+
+    await rerender({ id: other.id });
+    await waitFor(() => expect(result.current[0].routine?.id).toBe(other.id));
+    const releaseSecond = holdAdd(useCases);
+    await act(async () => result.current[1].openTaskDraft());
+    await act(async () => result.current[1].setTaskDraft("Afinar"));
+    await act(async () => result.current[1].submitTaskDraft());
+    await act(async () => result.current[1].reload());
+    await act(async () => releaseSecond());
+    await act(async () => releaseFirst());
+
+    await waitFor(() =>
+      expect(result.current[0].routine?.tasks.map((task) => task.title)).toEqual(["Tocar", "Afinar"]),
+    );
+    expect(result.current[0].routine?.id).toBe(other.id);
   });
 
   it("duas tarefas com o mesmo nome geram duas confirmações distintas", async () => {

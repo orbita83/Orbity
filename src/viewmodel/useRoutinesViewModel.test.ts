@@ -12,7 +12,8 @@ import type { IClockService } from "@/model/services/iClockService";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { PROTOTYPE_INACTIVE_ROUTINE, PROTOTYPE_ROUTINES } from "@/view/__fixtures__/routines.fixture";
-import { INACTIVE_NOTICE_MS, requestRoutineDeletion, UNDO_WINDOW_MS, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
+import { UNDO_WINDOW_MS } from "@/viewmodel/undoWindow";
+import { INACTIVE_NOTICE_MS, requestRoutineDeletion, useRoutinesViewModel } from "@/viewmodel/useRoutinesViewModel";
 import { FakeDayChangeService } from "../../tests/fixtures/fakeDayChangeService";
 
 // Navegação do Expo Router isolada: o foco é disparado pelo teste com `focusScreen()`.
@@ -527,7 +528,7 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
       expect(result.current[0].lastDeleted?.id).toBe("mat");
 
       await act(async () => {
-        jest.advanceTimersByTime(1000);
+        jest.advanceTimersByTime(500);
       });
       await act(async () => result.current[1].toggleDoneToday(PROTOTYPE_INACTIVE_ROUTINE.id));
       expect(result.current[0].inactiveNotice).not.toBeNull();
@@ -539,9 +540,9 @@ describe("useRoutinesViewModel (ODS 1.3, seleção e menu)", () => {
       expect(result.current[0].lastDeleted?.id).toBe("mat");
       expect(result.current[0].inactiveNotice).not.toBeNull();
 
-      // Quando "Desfazer" termina (mais 2 s), o aviso de inativa passa a aparecer e conta 5 s inteiros.
+      // Quando "Desfazer" termina, o aviso de inativa passa a aparecer e conta 5 s inteiros.
       await act(async () => {
-        jest.advanceTimersByTime(UNDO_WINDOW_MS - 1000 - INACTIVE_NOTICE_MS);
+        jest.advanceTimersByTime(UNDO_WINDOW_MS - 500 - INACTIVE_NOTICE_MS);
       });
       expect(result.current[0].lastDeleted).toBeNull();
       expect(result.current[0].inactiveNotice).not.toBeNull();
@@ -971,6 +972,83 @@ describe("useRoutinesViewModel (#467, lista como a de Tarefas)", () => {
     expect(result.current[0].selectedIds).toEqual(["ing", "leitura", "fds"]);
     await act(async () => result.current[1].requestDelete());
     expect(result.current[0].pendingDelete?.ids).toEqual(["ing", "leitura", "fds"]);
+  });
+
+  it("#511: se a reabertura falhar com o grupo recolhido, a rotina sai da seleção ao voltar para ele", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const other = await useCases.createRoutine({ title: "Leitura", days: [1], tasks: [] });
+    await useCases.completeOccurrence(routine.id);
+    let failReopen: (error: Error) => void = () => undefined;
+    jest.spyOn(useCases, "reopenOccurrence").mockImplementation(() => new Promise((_, reject) => (failReopen = reject)));
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]));
+
+    await act(async () => result.current[1].toggleCompletedGroup());
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await act(async () => result.current[1].toggleCompletedGroup());
+    await act(async () => result.current[1].startSelection(routine.id));
+    await act(async () => result.current[1].toggleSelected(other.id));
+    expect(result.current[0].selectedIds).toEqual([routine.id, other.id]);
+
+    await act(async () => failReopen(new DataSourceError()));
+    await waitFor(() => expect(ids(result.current[0].completedRoutines)).toEqual([routine.id]));
+    expect(result.current[0].selectedIds).toEqual([other.id]);
+    expect(result.current[0].selectionMode).toBe(true);
+    await act(async () => result.current[1].requestDelete());
+    expect(result.current[0].pendingDelete?.ids).toEqual([other.id]);
+  });
+
+  it("#511: na virada do dia, a rotina que deixa de ser de hoje sai da seleção em Pendentes", async () => {
+    const { useCases, dayChange, setDay } = createUseCases();
+    const mondayOnly = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const everyDay = await useCases.createRoutine({ title: "Leitura", days: [0, 1, 2, 3, 4, 5, 6], tasks: [] });
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await act(async () => result.current[1].selectFilter("pending"));
+    await act(async () => result.current[1].startSelection(mondayOnly.id));
+    await act(async () => result.current[1].toggleSelected(everyDay.id));
+
+    setDay("2026-11-17");
+    await act(async () => dayChange.emitDayChange(LocalDate.parse("2026-11-17")));
+    await waitFor(() => expect(ids(result.current[0].visibleRoutines)).toEqual([everyDay.id]));
+    expect(result.current[0].selectedIds).toEqual([everyDay.id]);
+  });
+
+  it("#511: a confirmação aberta perde a rotina que sai da vista e fecha se não sobrar nenhuma", async () => {
+    const { useCases, dayChange, setDay } = createUseCases();
+    const mondayOnly = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await act(async () => result.current[1].selectFilter("pending"));
+    await act(async () => result.current[1].startSelection(mondayOnly.id));
+    await act(async () => result.current[1].requestDelete());
+    expect(result.current[0].pendingDelete?.ids).toEqual([mondayOnly.id]);
+
+    setDay("2026-11-17");
+    await act(async () => dayChange.emitDayChange(LocalDate.parse("2026-11-17")));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toEqual([]));
+    expect(result.current[0].pendingDelete).toBeNull();
+    expect(result.current[0].selectedIds).toEqual([]);
+  });
+
+  it("#511: se a reabertura e a releitura falharem, a rotina continua riscada no lugar depois de Tentar novamente", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], tasks: [] });
+    const { result } = await renderHook(() => useRoutinesViewModel(useCases));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await waitFor(() => expect(result.current[0].visibleRoutines).toMatchObject([{ id: routine.id, doneToday: true }]));
+
+    jest.spyOn(useCases, "reopenOccurrence").mockRejectedValueOnce(new DataSourceError());
+    jest.spyOn(useCases, "listRoutines").mockRejectedValueOnce(new DataSourceError());
+    await act(async () => result.current[1].toggleDoneToday(routine.id));
+    await waitFor(() => expect(result.current[0].errorKey).toBe("error.load"));
+
+    await act(async () => result.current[1].reload());
+    expect(result.current[0].errorKey).toBeNull();
+    expect(result.current[0].visibleRoutines).toMatchObject([{ id: routine.id, doneToday: true }]);
+    expect(result.current[0].completedRoutines).toEqual([]);
   });
 
   it("Selecionar todas inclui outros dias e, com o grupo aberto, as concluídas", async () => {
