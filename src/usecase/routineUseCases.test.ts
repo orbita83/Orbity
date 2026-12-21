@@ -6,7 +6,7 @@ import { MemoryTaskDataSource } from "@/infra/datasources/memoryTaskDataSource";
 import { createCategoryFixture } from "@/model/__fixtures__/category.fixture";
 import { LocalDate } from "@/model/entities/localDate";
 import type { RoutineDetails } from "@/model/entities/routine";
-import { DayChangedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
+import { DataSourceError, DayChangedError, RoutineTaskAddedError, RoutineTaskRemovalError, ValidationError } from "@/model/errors";
 import type { IClockService } from "@/model/services/iClockService";
 import { RoutineUseCases } from "@/usecase/routineUseCases";
 
@@ -302,6 +302,22 @@ describe("RoutineUseCases", () => {
       expect(await days(dailyActivity)).toEqual([MONDAY]);
     });
 
+    it("#515: se a leitura depois da gravação falhar, avisa que a tarefa já foi gravada", async () => {
+      const { useCases, routines } = setup();
+      const routine = await createMath(useCases);
+      jest.spyOn(routines, "listTaskChecks").mockRejectedValueOnce(new DataSourceError());
+
+      const adding = useCases.addRoutineTask(routine.id, "Nova");
+      await expect(adding).rejects.toBeInstanceOf(RoutineTaskAddedError);
+      await expect(adding).rejects.toBeInstanceOf(DataSourceError);
+      expect((await useCases.getRoutine(routine.id))!.tasks.map(({ task }) => task.title)).toEqual([
+        "Revisar",
+        "Resolver",
+        "Anotar",
+        "Nova",
+      ]);
+    });
+
     it("recusa nome vazio e rotina que não existe", async () => {
       const { useCases } = setup();
       const routine = await createMath(useCases);
@@ -533,6 +549,28 @@ describe("RoutineUseCases", () => {
       const details = await useCases.updateRoutine({ id: routine.id, title: "Matemática", days: [6], tasks: draftsOf(before) });
 
       expect(details).toMatchObject({ activeToday: false, doneToday: true });
+    });
+
+    it("#515: só remove as tarefas que o formulário conhecia; a gravada depois vai para o fim", async () => {
+      const { useCases } = setup();
+      const routine = await createMath(useCases);
+      const opened = draftsOf((await useCases.getRoutine(routine.id))!);
+      await useCases.addRoutineTask(routine.id, "Adicionada no detalhe");
+      const [revisar, , anotar] = opened;
+
+      const details = await useCases.updateRoutine({
+        id: routine.id,
+        title: "Matemática",
+        days: [1, 2, 3, 4, 5],
+        tasks: [anotar, revisar],
+        knownTaskIds: opened.map((task) => task.id),
+      });
+
+      expect(details.tasks.map(({ task }) => [task.title, task.position])).toEqual([
+        ["Anotar", 0],
+        ["Revisar", 1],
+        ["Adicionada no detalhe", 2],
+      ]);
     });
 
     it("pode editar fora dos dias da rotina", async () => {

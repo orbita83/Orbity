@@ -289,8 +289,8 @@ export const NovaRotinaPreenchida: Story = {
   name: "Nova rotina · preenchida (1.4)",
   render: () => <NewRoutineScreenContent {...fixedForm()} />,
 };
-export const EditarPassoRotina: Story = {
-  name: "Nova rotina · editar passo no lugar (#495)",
+export const EditarTarefaRotina: Story = {
+  name: "Nova rotina · editar tarefa no lugar (#495)",
   render: () => <NewRoutineScreenContent {...fixedForm()} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

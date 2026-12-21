@@ -280,6 +280,25 @@ describe("useNewRoutineViewModel (edição, #137)", () => {
     expect((await useCases.getRoutine(routine.id))?.routine).not.toHaveProperty("startTime");
   });
 
+  it("#515: salvar a edição não apaga a tarefa adicionada no detalhe depois de o formulário abrir", async () => {
+    const { useCases } = createUseCases();
+    const id = await createMath(useCases);
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, id));
+    await waitFor(() => expect(result.current[0].loading).toBe(false));
+    await useCases.addRoutineTask(id, "Adicionada no detalhe");
+
+    await act(async () => result.current[1].setName("Cálculo"));
+    await act(async () => result.current[1].removeTask(0));
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+
+    const details = (await useCases.getRoutine(id))!;
+    const titles = details.tasks.map(({ task }) => task.title);
+    expect(titles).toContain("Adicionada no detalhe");
+    expect(titles[titles.length - 1]).toBe("Adicionada no detalhe");
+    expect(titles).toHaveLength(details.tasks.length);
+  });
+
   it("sair com alterações pede confirmação, e continuar editando mantém o que foi digitado", async () => {
     const { useCases } = createUseCases();
     const id = await createMath(useCases);

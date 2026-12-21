@@ -37,7 +37,7 @@ import { useReduceMotion } from "./theme/useReduceMotion";
 const theme = themes.cosmic;
 /** Semana de segunda a domingo (0 = domingo), como no protótipo. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
-/** Ícones de 20 dp (erro, ✕ do passo) e chips compactos de 32 dp, com área de toque de 48 dp. */
+/** Ícones de 20 dp (erro, ✕ da tarefa) e chips compactos de 32 dp, com área de toque de 48 dp. */
 const SMALL_ICON = theme.space.md + theme.primitive["space-4"];
 const CHIP_HEIGHT = theme.space.lg + theme.space.sm;
 const STEP_MARK = SMALL_ICON;

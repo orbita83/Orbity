@@ -490,7 +490,7 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
 });
 
 describe("NewRoutineScreenContent", () => {
-  it("ODS 1.4: nome em destaque, ícone em círculos, dias de segunda a domingo, atalhos e passos", async () => {
+  it("ODS 1.4: nome em destaque, ícone em círculos, dias de segunda a domingo, atalhos e tarefas", async () => {
     const props = formProps();
     await inSafeArea(<NewRoutineScreenContent {...props} />);
 
@@ -513,13 +513,13 @@ describe("NewRoutineScreenContent", () => {
     expect(props.setDays).toHaveBeenCalledWith([0, 6]);
 
     expect(screen.getByRole("header", { name: ROUTINES_COPY["form.steps"] })).toBeTruthy();
-    expect(screen.getByText("2 passos")).toBeTruthy();
+    expect(screen.getByText("2 tarefas")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mover Finalizar anotações da aula para cima" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Remover Revisar conteúdo de cálculo" }));
     expect(props.removeTask).toHaveBeenCalledWith(0);
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.steps.add"] }));
     expect(props.addTask).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole("button", { name: "Adicionar o passo Fazer exercícios" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Adicionar a tarefa Fazer exercícios" }));
     expect(props.addSuggestedTask).toHaveBeenCalledWith("Fazer exercícios");
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.description.add"] }));
@@ -541,9 +541,9 @@ describe("NewRoutineScreenContent", () => {
     expect(screen.getAllByText("Seg a Sex")).toHaveLength(2);
     expect(screen.getByRole("button", { name: ROUTINES_COPY["form.days.weekdays"] }).props.accessibilityState.selected).toBe(true);
     expect(screen.getByRole("checkbox", { name: "sábado" }).props.accessibilityState.checked).toBe(false);
-    expect(screen.getByText("1 passo")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Adicionar o passo Resolver exercícios" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Adicionar o passo Revisar fórmulas" })).toBeTruthy();
+    expect(screen.getByText("1 tarefa")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Adicionar a tarefa Resolver exercícios" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Adicionar a tarefa Revisar fórmulas" })).toBeTruthy();
     expect(screen.getByLabelText(ROUTINES_COPY["form.description"]).props.value).toBe("Cap. 2");
   });
 
