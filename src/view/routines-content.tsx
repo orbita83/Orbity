@@ -130,7 +130,8 @@ const RoutineCard = ({
     routine.activeToday && routine.taskCount > 0
       ? taskProgressLabel(routine.completedTaskCount, routine.taskCount)
       : taskCountLabel(routine.taskCount);
-  const detail = `${tasksSummary} · ${formatDays(routine.days)}`;
+  // O horário entra no fim da linha, quando a rotina tem um (#501).
+  const detail = [tasksSummary, formatDays(routine.days), routine.startTime].filter(Boolean).join(" · ");
   const inactive = !routine.activeToday;
   const returnText =
     inactive || (routine.doneToday && routine.nextActiveDay !== undefined)

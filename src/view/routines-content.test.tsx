@@ -285,7 +285,7 @@ describe("RoutinesScreenContent", () => {
 
     expect(screen.getByText("Volta amanhã")).toBeTruthy();
     expect(screen.getByText("Volta no sábado")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Abrir rotina Matemática, 3 de 3 tarefas · Seg a Sex, Volta amanhã" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir rotina Matemática, 3 de 3 tarefas · Seg a Sex · 07:00, Volta amanhã" })).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Abrir rotina Revisão de fim de semana, 2 tarefas · Dom e Sáb, Volta no sábado" }),
     ).toBeTruthy();
@@ -448,6 +448,10 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   icon: "general",
   description: "",
   days: [],
+  startTime: null,
+  timePicker: null,
+  reminder: false,
+  reminderPermissionNotice: null,
   tasks: ["Revisar conteúdo de cálculo", "Finalizar anotações da aula"],
   draft: "",
   nameError: false,
@@ -465,6 +469,13 @@ const formProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDescription: jest.fn(),
   toggleDay: jest.fn(),
   setDays: jest.fn(),
+  openTimePicker: jest.fn(),
+  pickHour: jest.fn(),
+  pickQuarter: jest.fn(),
+  backToHours: jest.fn(),
+  closeTimePicker: jest.fn(),
+  clearTime: jest.fn(),
+  toggleReminder: jest.fn(),
   setDraft: jest.fn(),
   addTask: jest.fn(),
   addSuggestedTask: jest.fn(),

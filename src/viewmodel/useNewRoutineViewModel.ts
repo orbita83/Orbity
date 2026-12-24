@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import { createDefaultCategories, type Category } from "@/model/entities/category";
+import { formatMinutes } from "@/model/entities/displayDate";
 import { DEFAULT_ROUTINE_ICON, type RoutineIcon, type RoutineTaskDraft } from "@/model/entities/routine";
 import { ValidationError } from "@/model/errors";
 import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
@@ -13,6 +14,14 @@ export type NewRoutineState = {
   description: string;
   /** Dias ativos, 0 = domingo, em ordem (RF-0012). */
   days: number[];
+  /** Horário opcional da rotina, "hh:mm"; `null` sem horário (#501). */
+  startTime: string | null;
+  /** Grade de horário aberta: primeiro a hora (`hour` nulo), depois os minutos. `null` com a grade fechada. */
+  timePicker: { hour: number | null } | null;
+  /** Lembrete nos dias da rotina, no horário dela (#501); só aparece com horário. */
+  reminder: boolean;
+  /** Salvou com lembrete, mas sem permissão de notificações: o aviso de sucesso explica como ativar. */
+  reminderPermissionNotice: string | null;
   tasks: string[];
   draft: string;
   nameError: boolean;
@@ -43,6 +52,17 @@ export type NewRoutineActions = {
   toggleDay: (day: number) => void;
   /** Atalho de dias (Todo dia, Seg a Sex, Fim de semana): troca os dias marcados pelos do atalho. */
   setDays: (days: readonly number[]) => void;
+  /** Abre a grade de horário, na escolha da hora (#501). */
+  openTimePicker: () => void;
+  pickHour: (hour: number) => void;
+  /** Escolhe os minutos e fecha a grade com o horário escolhido. */
+  pickQuarter: (minute: number) => void;
+  backToHours: () => void;
+  closeTimePicker: () => void;
+  /** "Sem horário": tira o horário da rotina. */
+  clearTime: () => void;
+  /** Liga ou desliga o lembrete da rotina (#501). */
+  toggleReminder: () => void;
   setDraft: (value: string) => void;
   addTask: () => void;
   /** Adiciona uma tarefa sugerida; uma tarefa que já está na lista não se repete. */
@@ -69,11 +89,15 @@ type FormFields = {
   icon: RoutineIcon;
   description: string;
   days: number[];
+  startTime: string | null;
+  reminder: boolean;
   /** Tarefas com `id` já existem; sem `id`, são novas (RoutineTaskDraft). */
   items: RoutineTaskDraft[];
 };
 
-const EMPTY_FIELDS: FormFields = { name: "", icon: DEFAULT_ROUTINE_ICON, description: "", days: [], items: [] };
+const EMPTY_FIELDS: FormFields = { name: "", icon: DEFAULT_ROUTINE_ICON, description: "", days: [], startTime: null, reminder: false, items: [] };
+const REMINDER_PERMISSION_NOTICE =
+  "Rotina salva! Para receber o lembrete no horário dela, ative as notificações nas configurações do aparelho.";
 const SAVE_FAILED = "Não foi possível salvar a rotina agora. Tente de novo.";
 const LOAD_FAILED = "Não foi possível carregar a rotina agora. Tente de novo.";
 const CATEGORIES_LOAD_FAILED = "Não foi possível carregar as categorias agora.";
@@ -112,9 +136,11 @@ export const useNewRoutineViewModel = (
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState(false);
+  const [reminderPermissionNotice, setReminderPermissionNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(editing);
   const [discardVisible, setDiscardVisible] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  const [timePicker, setTimePicker] = useState<{ hour: number | null } | null>(null);
   const [categories, setCategories] = useState<readonly Category[]>(DEFAULT_FALLBACK_CATEGORIES);
   // Tarefas da rotina quando o formulário abriu: salvar só remove as que o estudante tirou dele (#515).
   const loadedTaskIds = useRef<readonly string[]>([]);
@@ -132,9 +158,11 @@ export const useNewRoutineViewModel = (
     setFormError(null);
     setSubmitting(false);
     setCreated(false);
+    setReminderPermissionNotice(null);
     setLoading(Boolean(editingId));
     setDiscardVisible(false);
     setDescriptionExpanded(false);
+    setTimePicker(null);
   }
 
   useEffect(() => {
@@ -180,6 +208,8 @@ export const useNewRoutineViewModel = (
             icon: details.routine.icon,
             description: details.routine.description ?? "",
             days: [...details.routine.days],
+            startTime: details.routine.startTime ?? null,
+            reminder: Boolean(details.routine.startTime && details.routine.reminder),
             items: details.tasks.map(({ task }) => ({ id: task.id, title: task.title })),
           };
           loadedTaskIds.current = details.tasks.map(({ task }) => task.id);
@@ -231,6 +261,32 @@ export const useNewRoutineViewModel = (
 
   const setDays = useCallback(
     (days: readonly number[]) => update((current) => ({ ...current, days: [...days].sort((a, b) => a - b) })),
+    [update],
+  );
+
+  // Horário em dois toques, a hora e depois os minutos, com a mesma grade de Tarefas (#501).
+  const openTimePicker = useCallback(() => setTimePicker({ hour: null }), []);
+  const pickHour = useCallback((hour: number) => setTimePicker((current) => (current ? { hour } : current)), []);
+  const backToHours = useCallback(() => setTimePicker((current) => (current ? { hour: null } : current)), []);
+  const closeTimePicker = useCallback(() => setTimePicker(null), []);
+  const pickQuarter = useCallback(
+    (minute: number) => {
+      const hour = timePicker?.hour;
+      if (hour === null || hour === undefined) return;
+      // Escolher o primeiro horário já liga o lembrete, como em Tarefas; trocar o horário mantém a escolha.
+      update((current) => ({
+        ...current,
+        startTime: formatMinutes(hour * 60 + minute),
+        reminder: current.startTime === null ? true : current.reminder,
+      }));
+      setTimePicker(null);
+    },
+    [timePicker, update],
+  );
+  // Sem horário não há quando lembrar: o lembrete sai junto.
+  const clearTime = useCallback(() => update((current) => ({ ...current, startTime: null, reminder: false })), [update]);
+  const toggleReminder = useCallback(
+    () => update((current) => (current.startTime === null ? current : { ...current, reminder: !current.reminder })),
     [update],
   );
 
@@ -291,7 +347,7 @@ export const useNewRoutineViewModel = (
       }
       setFormError(null);
       setSubmitting(true);
-      const { name, description, icon, days, items } = fields;
+      const { name, description, icon, days, startTime, reminder, items } = fields;
       const renamedTrimmed = pendingRename?.title.trim() ?? "";
       const renamedItems =
         pendingRename && renamedTrimmed !== "" && pendingRename.index >= 0 && pendingRename.index < items.length
@@ -305,6 +361,7 @@ export const useNewRoutineViewModel = (
       if (pendingTitle !== "") {
         setDraft("");
       }
+      const withReminder = reminder && startTime !== null;
       const saving = editingId
         ? useCases.updateRoutine({
             id: editingId,
@@ -312,13 +369,30 @@ export const useNewRoutineViewModel = (
             description,
             icon,
             days,
+            startTime,
+            reminder: withReminder,
             tasks: itemsToSave,
             knownTaskIds: loadedTaskIds.current,
           })
-        : useCases.createRoutine({ title: name, description, icon, days, tasks: itemsToSave.map((item) => item.title) });
+        : useCases.createRoutine({
+            title: name,
+            description,
+            icon,
+            days,
+            startTime,
+            reminder: withReminder,
+            tasks: itemsToSave.map((item) => item.title),
+          });
       saving.then(
-        () => {
+        async () => {
+          // A rotina já está salva; a permissão só decide se o aviso de sucesso explica como ativar (#501).
+          const status = withReminder && useCases.ensureReminderPermission ? await useCases.ensureReminderPermission() : "granted";
+          if (status === "granted" && withReminder) {
+            // Permissão concedida agora: agenda os lembretes sem esperar a próxima abertura do app.
+            void useCases.reconcileRoutineReminders?.();
+          }
           if (!mounted.current) return;
+          setReminderPermissionNotice(status === "granted" ? null : REMINDER_PERMISSION_NOTICE);
           setSubmitting(false);
           setCreated(true);
         },
@@ -341,8 +415,10 @@ export const useNewRoutineViewModel = (
     setFormError(null);
     setSubmitting(false);
     setCreated(false);
+    setReminderPermissionNotice(null);
     setDiscardVisible(false);
     setDescriptionExpanded(false);
+    setTimePicker(null);
   }, []);
 
   const dirty = snapshotOf(fields) !== baseline || draft.trim() !== "";
@@ -413,6 +489,10 @@ export const useNewRoutineViewModel = (
       icon: fields.icon,
       description: fields.description,
       days: fields.days,
+      startTime: fields.startTime,
+      timePicker,
+      reminder: fields.reminder,
+      reminderPermissionNotice,
       tasks,
       draft,
       nameError: showErrors && nameMissing,
@@ -433,6 +513,13 @@ export const useNewRoutineViewModel = (
       setDescription,
       toggleDay,
       setDays,
+      openTimePicker,
+      pickHour,
+      pickQuarter,
+      backToHours,
+      closeTimePicker,
+      clearTime,
+      toggleReminder,
       setDraft,
       addTask,
       addSuggestedTask,

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 import { container, resolveUseCase } from "@/di/container";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
+import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 
 /** A raiz do app não tem estado próprio para apresentar (`RULES.md`, "Retorno da ViewModel"). */
 export type AppLifecycleState = Record<never, never>;
@@ -18,12 +19,16 @@ export type AppLifecycleActions = Record<never, never>;
  * sempre que o app volta ao primeiro plano, por exemplo depois de o estudante passar pela tela do sistema.
  * Por fim, redesenha os widgets da tela inicial (#282, ADR-0007) na abertura e sempre que o app vai para
  * o segundo plano, o que leva aos widgets tudo o que o estudante mudou com o app aberto.
+ * Os lembretes das rotinas (#501) são agendados alguns dias à frente; a janela anda na inicialização e sempre
+ * que o app volta ao primeiro plano, e o toque num deles abre o detalhe da rotina.
  */
 export function useAppLifecycleViewModel(
   notificationUseCases?: INotificationUseCases,
   refreshWidgets?: () => Promise<void>,
+  routineUseCases?: IRoutineUseCases,
 ): [AppLifecycleState, AppLifecycleActions] {
   const useCases = resolveUseCase(notificationUseCases, container.useCases.notifications);
+  const routines = resolveUseCase(routineUseCases, container.useCases.routines);
 
   useEffect(() => {
     if (!refreshWidgets) return;
@@ -51,22 +56,33 @@ export function useAppLifecycleViewModel(
 
   useEffect(() => {
     useCases.startForegroundPresentation();
-    return useCases.onTaskReminderPress(() => {
+    const stopTasks = useCases.onTaskReminderPress(() => {
       router.navigate("/tasks");
     });
+    const stopRoutines = useCases.onRoutineReminderPress?.((routineId) => {
+      router.navigate({ pathname: "/routine-details", params: { id: routineId } });
+    });
+    return () => {
+      stopTasks();
+      stopRoutines?.();
+    };
   }, [useCases]);
 
   useEffect(() => {
-    void useCases.refreshExactReminders();
+    const refresh = () => {
+      void useCases.refreshExactReminders();
+      void routines.reconcileRoutineReminders?.();
+    };
+    refresh();
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
-        void useCases.refreshExactReminders();
+        refresh();
       }
     });
     return () => {
       subscription.remove();
     };
-  }, [useCases]);
+  }, [useCases, routines]);
 
   return [{}, {}];
 }

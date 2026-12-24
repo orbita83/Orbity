@@ -9,6 +9,7 @@ import type {
   UpdateRoutineInput,
 } from "@/model/entities/routine";
 import type { DayChangeListener } from "@/model/services/iDayChangeService";
+import type { NotificationPermissionStatus } from "@/model/services/iNotificationService";
 
 /** Casos de uso de Rotinas (rotinas.md). O "hoje" é sempre a data local do relógio. */
 export interface IRoutineUseCases {
@@ -57,5 +58,9 @@ export interface IRoutineUseCases {
   /** Inscreve um ouvinte para recarregar as rotinas na virada do dia local (issue #210). */
   subscribeDayChange?(listener: DayChangeListener): () => void;
   /** Versão dos dados salvos e do dia local: igual à da última leitura, a lista não precisa ser relida (#467). */
+  /** Deixa agendados os lembretes das rotinas para os próximos dias (#501). Nunca lança. */
+  reconcileRoutineReminders?(): Promise<void>;
+  /** Permissão de notificações antes de ligar um lembrete; pede só se ainda não foi decidida (#501). */
+  ensureReminderPermission?(): Promise<NotificationPermissionStatus>;
   dataVersion?(): string | undefined;
 }

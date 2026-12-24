@@ -1,3 +1,4 @@
+import { ROUTINE_REMINDER_ROUTE } from "@/model/entities/routine";
 import { TASK_REMINDER_ROUTE } from "@/model/entities/task";
 import type { IClockService } from "@/model/services/iClockService";
 import type { ExactSchedulingStatus, INotificationService } from "@/model/services/iNotificationService";
@@ -31,6 +32,19 @@ export class NotificationUseCases implements INotificationUseCases {
         return false;
       }
       onPress(data.taskId);
+      return true;
+    });
+  }
+
+  onRoutineReminderPress(onPress: (routineId: string) => void): () => void {
+    if (!this.notificationService?.onNotificationResponse) {
+      return () => undefined;
+    }
+    return this.notificationService.onNotificationResponse((data) => {
+      if (data.route !== ROUTINE_REMINDER_ROUTE || !data.routineId) {
+        return false;
+      }
+      onPress(data.routineId);
       return true;
     });
   }

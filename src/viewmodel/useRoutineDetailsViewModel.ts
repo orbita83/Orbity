@@ -24,7 +24,7 @@ export type RoutineDetails = {
   description?: string;
   icon: RoutineIcon;
   days: number[];
-  /** Horário já formatado, como "07:00–07:45". Sem requisito de horário ainda, fica vazio (rotinas.md). */
+  /** Horário da rotina, como "07:30" (#501); sem horário, fica vazio. */
   timeLabel?: string;
   tasks: RoutineTaskItem[];
   /** Hoje é um dos dias da rotina; fora deles, a conclusão fica bloqueada (R6). */
@@ -111,6 +111,7 @@ const toDetails = (entity: RoutineDetailsEntity): RoutineDetails => ({
   description: entity.routine.description,
   icon: entity.routine.icon,
   days: [...entity.routine.days],
+  ...(entity.routine.startTime ? { timeLabel: entity.routine.startTime } : {}),
   tasks: entity.tasks.map(({ task, checkedToday }) => ({ id: task.id, title: task.title, done: checkedToday })),
   activeToday: entity.activeToday,
   doneToday: entity.doneToday,
