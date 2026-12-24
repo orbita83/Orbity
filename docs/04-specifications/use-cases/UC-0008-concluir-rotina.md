@@ -11,7 +11,7 @@
 
 ## 2. Contexto
 
-Permite ao estudante concluir uma rotina pelo botão **Marcar como concluída** no detalhe da rotina, o que marca automaticamente todas as tarefas associadas ([RN-0004](../../02-requirements/business-rules/RN-0004.md)). Após a conclusão, a ação **Desmarcar todos** permite desfazer a marcação das tarefas.
+Permite ao estudante concluir uma rotina pelo botão **Concluir rotina** no detalhe da rotina, o que marca automaticamente todas as tarefas associadas ([RN-0004](../../02-requirements/business-rules/RN-0004.md)). Após a conclusão, a ação **Desmarcar todos** permite desfazer a marcação das tarefas.
 
 ## 3. Pré-condições
 

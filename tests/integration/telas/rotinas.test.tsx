@@ -29,10 +29,10 @@ describe("telas integradas: Rotinas", () => {
     for (const name of ["Ler", "Revisar"]) {
       await fireEvent.press(screen.getByRole("checkbox", { name: formatRoutinesCopy("task.complete", { name }) }));
     }
-    expect(await screen.findByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeTruthy();
+    expect(await screen.findByText(ROUTINES_COPY["details.suggestComplete.hint"])).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.suggestComplete.action"] }));
-    await waitFor(() => expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull());
+    await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.completeAll"] }));
+    await waitFor(() => expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.hint"])).toBeNull());
 
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.back"] }));
     await waitFor(() => expect(screen).toHavePathname("/routines"));

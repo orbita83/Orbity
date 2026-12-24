@@ -699,7 +699,7 @@ describe("RoutineDetailsScreenContent", () => {
     jest.useRealTimers();
   });
 
-  it("3.2: resumo, progresso, tarefas e Marcar como concluída", async () => {
+  it("3.2: resumo, progresso, tarefas e Concluir rotina", async () => {
     const props = detailsProps();
     await inSafeArea(<RoutineDetailsScreenContent {...props} />);
 
@@ -739,7 +739,7 @@ describe("RoutineDetailsScreenContent", () => {
     expect(props.undoAll).toHaveBeenCalledTimes(1);
   });
 
-  it("R3: com todas as tarefas marcadas mas a rotina não concluída, o rodapé continua em Marcar como concluída", async () => {
+  it("R3: com todas as tarefas marcadas mas a rotina não concluída, o rodapé continua em Concluir rotina", async () => {
     await inSafeArea(<RoutineDetailsScreenContent {...detailsProps({ completedCount: 3, doneToday: false })} />);
     expect(screen.getByRole("button", { name: ROUTINES_COPY["details.completeAll"] })).toBeTruthy();
     expect(screen.queryByText(ROUTINES_COPY["details.allDone"])).toBeNull();

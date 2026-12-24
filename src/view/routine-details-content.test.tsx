@@ -281,8 +281,8 @@ describe("RoutineDetailsScreenContent", () => {
     });
   });
 
-  describe("#494: sugestão de concluir rotina quando todas as tarefas estão marcadas", () => {
-    it("exibe aviso acolhedor com liveRegion polite e botão que conclui a rotina", async () => {
+  describe("#494 e #600: sugestão de concluir no rodapé, com um único botão Concluir rotina", () => {
+    it("mostra a linha Todas as tarefas marcadas acima do único botão de concluir", async () => {
       const props = baseProps({ suggestCompleteRoutine: true, completedCount: 2 });
       await render(
         <SafeAreaProvider initialMetrics={metrics}>
@@ -290,27 +290,39 @@ describe("RoutineDetailsScreenContent", () => {
         </SafeAreaProvider>,
       );
 
-      const message = screen.getByText(ROUTINES_COPY["details.suggestComplete.message"]);
-      expect(message.props.accessibilityLiveRegion).toBe("polite");
+      const hint = screen.getByText(ROUTINES_COPY["details.suggestComplete.hint"]);
+      expect(hint.props.accessibilityLiveRegion).toBe("polite");
 
-      await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["details.suggestComplete.action"] }));
+      const buttons = screen.getAllByRole("button", { name: "Concluir rotina" });
+      expect(buttons).toHaveLength(1);
+      await fireEvent.press(buttons[0]);
       expect(props.completeAll).toHaveBeenCalledTimes(1);
     });
 
-    it("oculta a sugestão quando suggestCompleteRoutine é falso ou quando a rotina já está concluída", async () => {
+    it("oculta a sugestão quando suggestCompleteRoutine é falso, quando a rotina já está concluída ou fora do dia", async () => {
       const view = await render(
         <SafeAreaProvider initialMetrics={metrics}>
           <RoutineDetailsScreenContent {...baseProps({ suggestCompleteRoutine: false })} />
         </SafeAreaProvider>,
       );
-      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
+      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.hint"])).toBeNull();
 
       await view.rerender(
         <SafeAreaProvider initialMetrics={metrics}>
           <RoutineDetailsScreenContent {...baseProps({ suggestCompleteRoutine: true, doneToday: true })} />
         </SafeAreaProvider>,
       );
-      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.message"])).toBeNull();
+      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.hint"])).toBeNull();
+
+      await view.rerender(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <RoutineDetailsScreenContent {...baseProps({
+              suggestCompleteRoutine: true,
+              routine: { id: "r1", title: "Rotina da manhã", icon: "general", days: [1, 3, 5], tasks: [], activeToday: false, doneToday: false },
+            })} />
+        </SafeAreaProvider>,
+      );
+      expect(screen.queryByText(ROUTINES_COPY["details.suggestComplete.hint"])).toBeNull();
     });
   });
 

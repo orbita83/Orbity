@@ -359,7 +359,7 @@ export const DetalheSemanaConcluida: Story = {
   render: () => <InteractiveDetails allDone />,
 };
 export const DetalheCompleto: Story = { name: "3.2 · Detalhe com 100% concluído (#220)", render: () => <InteractiveDetails allDone /> };
-export const DetalheSugestaoConcluir: Story = { name: "3.2 · Sugestão de concluir rotina (#494)", render: () => <InteractiveDetails allDone /> };
+export const DetalheSugestaoConcluir: Story = { name: "3.2 · Sugestão de concluir rotina (#494, #600)", render: () => <InteractiveDetails allDone /> };
 export const DetalheForaDoDia: Story = { name: "3.2 · Detalhe fora do dia (R6)", render: () => <InteractiveDetails inactive /> };
 export const DetalheSemTarefas: Story = { name: "3.2 · Detalhe sem tarefas (#504)", render: () => <InteractiveDetails empty /> };
 export const DetalheAdicionandoTarefa: Story = {
