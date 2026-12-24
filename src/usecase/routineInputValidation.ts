@@ -33,7 +33,11 @@ function validateRoutineFields(input: RoutineFields): NormalizedRoutineFields {
   }
 
   const description = input.description?.trim() || undefined;
-  return { title, description, icon, days };
+  const startTime = input.startTime?.trim() || undefined;
+  if (startTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) {
+    throw new ValidationError("Escolha um horário válido.");
+  }
+  return { title, description, icon, days, ...(startTime ? { startTime } : {}) };
 }
 
 /** Nome de uma tarefa adicionada direto na rotina (#504): obrigatório, sem espaços nas pontas. */

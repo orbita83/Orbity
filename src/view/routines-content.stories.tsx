@@ -245,6 +245,8 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   icon: "mathematics",
   description: "",
   days: [1, 2, 3, 4, 5],
+  startTime: null,
+  timePicker: null,
   tasks: ["Revisar conteúdo de cálculo", "Resolver a lista de exercícios", "Revisar as anotações da aula"],
   draft: "",
   nameError: false,
@@ -262,6 +264,12 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   setDescription: fn(),
   toggleDay: fn(),
   setDays: fn(),
+  openTimePicker: fn(),
+  pickHour: fn(),
+  pickQuarter: fn(),
+  backToHours: fn(),
+  closeTimePicker: fn(),
+  clearTime: fn(),
   setDraft: fn(),
   addTask: fn(),
   addSuggestedTask: fn(),
@@ -300,6 +308,14 @@ export const NovaRotinaErros: Story = {
 export const NovaRotinaCriada: Story = {
   name: "Nova rotina · Rotina criada! (1.4)",
   render: () => <NewRoutineScreenContent {...fixedForm({ editing: false, created: true })} />,
+};
+export const NovaRotinaComHorario: Story = {
+  name: "Nova rotina · com horário (#501)",
+  render: () => <NewRoutineScreenContent {...fixedForm({ startTime: "07:30" })} />,
+};
+export const NovaRotinaGradeHorario: Story = {
+  name: "Nova rotina · grade de horário (#501)",
+  render: () => <NewRoutineScreenContent {...fixedForm({ startTime: "07:30", timePicker: { hour: null } })} />,
 };
 export const DescartarAlteracoes: Story = {
   name: "Editar rotina · Descartar alterações? (1.4)",

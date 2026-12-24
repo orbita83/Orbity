@@ -140,6 +140,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       icon: normalized.icon,
       days: Object.freeze([...normalized.days]),
       pinned: false,
+      ...(normalized.startTime ? { startTime: normalized.startTime } : {}),
       createdAt: now,
       updatedAt: now,
     });
@@ -157,6 +158,7 @@ export class RoutineUseCases implements IRoutineUseCases {
       description: current.description,
       icon: current.icon,
       days: current.days,
+      startTime: current.startTime,
       tasks: tasks.map((task) => task.title),
     });
   }
@@ -199,12 +201,15 @@ export class RoutineUseCases implements IRoutineUseCases {
         if (task.position !== position) updated.push(Object.freeze({ ...task, position, updatedAt: now }));
       });
 
+    // Sem horário no formulário, a rotina perde o que tinha (#501).
+    const { startTime: _previousTime, ...unchanged } = current;
     const routine: Routine = Object.freeze({
-      ...current,
+      ...unchanged,
       title: normalized.title,
       description: normalized.description,
       icon: normalized.icon,
       days: Object.freeze([...normalized.days]),
+      ...(normalized.startTime ? { startTime: normalized.startTime } : {}),
       updatedAt: now,
     });
     await this.routineDataSource.update(routine, { created, updated, deletedIds });

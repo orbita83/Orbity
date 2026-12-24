@@ -540,6 +540,21 @@ describe("useRoutineDetailsViewModel (navegação)", () => {
   });
 });
 
+describe("useRoutineDetailsViewModel (#501, horário)", () => {
+  it("mostra o horário da rotina e nada sem horário", async () => {
+    const { useCases } = createUseCases();
+    const timed = await useCases.createRoutine({ title: "Inglês", days: [1], startTime: "07:30", tasks: [] });
+    const untimed = await useCases.createRoutine({ title: "Música", days: [1], tasks: [] });
+    const view = await renderHook(({ id }: { id: string }) => useRoutineDetailsViewModel(id, useCases), {
+      initialProps: { id: timed.id },
+    });
+    await waitFor(() => expect(view.result.current[0].routine?.timeLabel).toBe("07:30"));
+    await view.rerender({ id: untimed.id });
+    await waitFor(() => expect(view.result.current[0].routine?.id).toBe(untimed.id));
+    expect(view.result.current[0].routine).not.toHaveProperty("timeLabel");
+  });
+});
+
 describe("useRoutineDetailsViewModel (#504, adicionar tarefa)", () => {
   const setup = async () => {
     const { useCases } = createUseCases();

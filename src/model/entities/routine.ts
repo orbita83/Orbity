@@ -24,6 +24,8 @@ export type Routine = {
   /** Dias ativos, sem repetição e em ordem crescente. */
   readonly days: readonly Weekday[];
   readonly pinned: boolean;
+  /** Horário em que a rotina acontece, "hh:mm" (#501); sem ele, a rotina vale o dia todo. */
+  readonly startTime?: string;
   readonly createdAt: string;
   readonly updatedAt: string;
 };
@@ -33,6 +35,8 @@ export type CreateRoutineInput = {
   readonly description?: string;
   readonly icon?: string;
   readonly days: readonly number[];
+  /** Horário opcional, "hh:mm" (#501). `null` ou ausente: sem horário. */
+  readonly startTime?: string | null;
   /** Títulos das tarefas, na ordem em que devem aparecer. */
   readonly tasks: readonly string[];
 };
@@ -42,6 +46,7 @@ export type NormalizedCreateRoutineInput = {
   readonly description?: string;
   readonly icon: RoutineIcon;
   readonly days: readonly Weekday[];
+  readonly startTime?: string;
   readonly tasks: readonly string[];
 };
 

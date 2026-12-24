@@ -120,6 +120,38 @@ describe("useNewRoutineViewModel", () => {
     expect(details?.tasks.map((item) => item.task.title)).toEqual(["Resolver", "Revisar"]);
   });
 
+  it("#501: escolhe o horário na grade (hora e depois minutos) e salva com a rotina", async () => {
+    const { useCases } = createUseCases();
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].setName("Inglês"));
+    await act(async () => result.current[1].toggleDay(1));
+    expect(result.current[0].startTime).toBeNull();
+
+    await act(async () => result.current[1].openTimePicker());
+    expect(result.current[0].timePicker).toEqual({ hour: null });
+    await act(async () => result.current[1].pickHour(7));
+    await act(async () => result.current[1].backToHours());
+    expect(result.current[0].timePicker).toEqual({ hour: null });
+    await act(async () => result.current[1].pickHour(7));
+    await act(async () => result.current[1].pickQuarter(30));
+    expect(result.current[0].timePicker).toBeNull();
+    expect(result.current[0].startTime).toBe("07:30");
+
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect((await useCases.getRoutine("id-1"))?.routine.startTime).toBe("07:30");
+  });
+
+  it("#501: fechar a grade não muda o horário", async () => {
+    const { useCases } = createUseCases();
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].openTimePicker());
+    await act(async () => result.current[1].pickHour(9));
+    await act(async () => result.current[1].closeTimePicker());
+    expect(result.current[0].timePicker).toBeNull();
+    expect(result.current[0].startTime).toBeNull();
+  });
+
   it("falha ao salvar mostra o aviso e preserva o formulário", async () => {
     const failing = {
       listCategories: () => Promise.resolve([]),
@@ -226,6 +258,26 @@ describe("useNewRoutineViewModel (edição, #137)", () => {
       ["Revisar", true],
     ]);
     expect(details.tasks[1].task.id).toBe(revisar.task.id);
+  });
+
+  it("#501: a edição abre com o horário, e Sem horário o tira ao salvar", async () => {
+    const { useCases } = createUseCases();
+    const routine = await useCases.createRoutine({ title: "Inglês", days: [1], startTime: "18:15", tasks: [] });
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases, routine.id));
+    await waitFor(() => expect(result.current[0].startTime).toBe("18:15"));
+    expect(result.current[1].requestLeave()).toBe(true);
+
+    await act(async () => result.current[1].clearTime());
+    expect(result.current[0].startTime).toBeNull();
+    let canLeave = true;
+    await act(async () => {
+      canLeave = result.current[1].requestLeave();
+    });
+    expect(canLeave).toBe(false);
+    await act(async () => result.current[1].cancelLeave());
+    await act(async () => result.current[1].submit());
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect((await useCases.getRoutine(routine.id))?.routine).not.toHaveProperty("startTime");
   });
 
   it("#515: salvar a edição não apaga a tarefa adicionada no detalhe depois de o formulário abrir", async () => {
