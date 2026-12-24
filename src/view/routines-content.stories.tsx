@@ -247,6 +247,8 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   days: [1, 2, 3, 4, 5],
   startTime: null,
   timePicker: null,
+  reminder: false,
+  reminderPermissionNotice: null,
   tasks: ["Revisar conteúdo de cálculo", "Resolver a lista de exercícios", "Revisar as anotações da aula"],
   draft: "",
   nameError: false,
@@ -270,6 +272,7 @@ const fixedForm = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   backToHours: fn(),
   closeTimePicker: fn(),
   clearTime: fn(),
+  toggleReminder: fn(),
   setDraft: fn(),
   addTask: fn(),
   addSuggestedTask: fn(),
@@ -312,6 +315,10 @@ export const NovaRotinaCriada: Story = {
 export const NovaRotinaComHorario: Story = {
   name: "Nova rotina · com horário (#501)",
   render: () => <NewRoutineScreenContent {...fixedForm({ startTime: "07:30" })} />,
+};
+export const NovaRotinaComLembrete: Story = {
+  name: "Nova rotina · com lembrete (#501)",
+  render: () => <NewRoutineScreenContent {...fixedForm({ startTime: "07:30", reminder: true })} />,
 };
 export const NovaRotinaGradeHorario: Story = {
   name: "Nova rotina · grade de horário (#501)",

@@ -18,6 +18,8 @@ const baseProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   days: [],
   startTime: null,
   timePicker: null,
+  reminder: false,
+  reminderPermissionNotice: null,
   tasks: [],
   draft: "",
   nameError: false,
@@ -42,6 +44,7 @@ const baseProps = (overrides: Partial<NewRoutineScreenContentProps> = {}): NewRo
   backToHours: jest.fn(),
   closeTimePicker: jest.fn(),
   clearTime: jest.fn(),
+  toggleReminder: jest.fn(),
   setDraft: jest.fn(),
   addTask: jest.fn(),
   addSuggestedTask: jest.fn(),
@@ -102,6 +105,46 @@ describe("NewRoutineScreenContent", () => {
     expect(screen.getByText("07:30")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: ROUTINES_COPY["form.time.clearLabel"] }));
     expect(withTime.clearTime).toHaveBeenCalledTimes(1);
+  });
+
+  it("#501: com horário, o lembrete é um interruptor com o estado no texto; sem horário, não aparece", async () => {
+    const props = baseProps();
+    const { rerender } = await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...props} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByRole("switch")).toBeNull();
+
+    const on = baseProps({ startTime: "19:00", reminder: true });
+    await rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...on} />
+      </SafeAreaProvider>,
+    );
+    const toggle = screen.getByRole("switch", { name: formatRoutinesCopy("form.reminder.label", { time: "19:00" }) });
+    expect(toggle.props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByText(ROUTINES_COPY["form.reminder.on"])).toBeTruthy();
+    await fireEvent.press(toggle);
+    expect(on.toggleReminder).toHaveBeenCalledTimes(1);
+
+    await rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...baseProps({ startTime: "19:00", reminder: false })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole("switch").props.accessibilityState).toMatchObject({ checked: false });
+    expect(screen.getByText(ROUTINES_COPY["form.reminder.off"])).toBeTruthy();
+  });
+
+  it("#501: sem permissão, o aviso de sucesso explica como ativar as notificações", async () => {
+    const notice = "Rotina salva! Para receber o lembrete no horário dela, ative as notificações nas configurações do aparelho.";
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <NewRoutineScreenContent {...baseProps({ name: "Inglês", created: true, reminderPermissionNotice: notice })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText(notice)).toBeTruthy();
   });
 
   it("#501: a grade mostra as horas e, depois da hora, os quartos de hora marcando o horário atual", async () => {

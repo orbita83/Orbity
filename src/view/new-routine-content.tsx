@@ -67,6 +67,8 @@ export const NewRoutineScreenContent = ({
   days,
   startTime,
   timePicker,
+  reminder,
+  reminderPermissionNotice,
   tasks,
   draft,
   nameError,
@@ -91,6 +93,7 @@ export const NewRoutineScreenContent = ({
   backToHours,
   closeTimePicker,
   clearTime,
+  toggleReminder,
   setDraft,
   addTask,
   addSuggestedTask,
@@ -337,6 +340,23 @@ export const NewRoutineScreenContent = ({
                       />
                     ) : null}
                   </View>
+                  {startTime ? (
+                    // Lembrete opcional (#501): o estado aparece no texto e no contorno, além da cor (ACE-6).
+                    <Pressable
+                      accessibilityRole="switch"
+                      accessibilityLabel={formatRoutinesCopy("form.reminder.label", { time: startTime })}
+                      accessibilityState={{ checked: reminder }}
+                      onPress={toggleReminder}
+                      style={({ pressed }) => [styles.chipTarget, styles.reminderChip, ...pressedStyles(pressed)]}
+                    >
+                      <View style={[styles.chip, reminder && styles.chipOn]}>
+                        <MaterialSymbol name="notifications" filled={reminder} color={cosmicColors.focus} size={SMALL_ICON} />
+                        <Text allowFontScaling style={styles.chipLabel}>
+                          {reminder ? ROUTINES_COPY["form.reminder.on"] : ROUTINES_COPY["form.reminder.off"]}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ) : null}
                 </FormCard>
               </View>
 
@@ -530,7 +550,10 @@ export const NewRoutineScreenContent = ({
       <SuccessDialog
         visible={created}
         title={editing ? ROUTINES_COPY["updated.title"] : ROUTINES_COPY["created.title"]}
-        message={editing ? ROUTINES_COPY["updated.message"] : formatRoutinesCopy("created.message", { name: successName })}
+        message={
+          reminderPermissionNotice ??
+          (editing ? ROUTINES_COPY["updated.message"] : formatRoutinesCopy("created.message", { name: successName }))
+        }
         actionLabel={editing ? ROUTINES_COPY["updated.action"] : ROUTINES_COPY["created.action"]}
         illustration={
           <EnterTransition variant="pop">
@@ -590,6 +613,7 @@ const styles = StyleSheet.create({
   timeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.sm },
   // Chip compacto de 32 dp com área de toque de 48 dp (06-acessibilidade.md, "Expansão de toque").
   chipTarget: { minHeight: theme.target.minSize, justifyContent: "center" },
+  reminderChip: { alignSelf: "flex-start" },
   chip: {
     minHeight: CHIP_HEIGHT,
     flexDirection: "row",

@@ -249,5 +249,16 @@ export function runRoutineDataSourceContractTests(createHarness: () => Promise<R
       expect(await routines.findById(routine.id)).toEqual(cleared);
       expect((await routines.listActive())[0]).not.toHaveProperty("startTime");
     });
+
+    it("#501: grava e desliga o lembrete da rotina", async () => {
+      const { routines } = await createHarness();
+      const routine = { ...createRoutineFixture(), startTime: "07:30", reminder: true };
+      await routines.create(routine, []);
+      expect(await routines.findById(routine.id)).toEqual(routine);
+
+      const { reminder: _on, ...off } = routine;
+      await routines.update(off, { created: [], updated: [], deletedIds: [] });
+      expect(await routines.findById(routine.id)).toEqual(off);
+    });
   });
 }

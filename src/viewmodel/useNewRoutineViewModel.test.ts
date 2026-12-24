@@ -13,6 +13,7 @@ import { RoutineUseCases } from "@/usecase/routineUseCases";
 import { useNewRoutineViewModel } from "@/viewmodel/useNewRoutineViewModel";
 
 // Navegação do Expo Router isolada.
+import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
 const mockNavigate = jest.fn();
 const mockSetParams = jest.fn();
 let mockParams: Record<string, string | undefined> = {};
@@ -140,6 +141,92 @@ describe("useNewRoutineViewModel", () => {
     await act(async () => result.current[1].submit());
     await waitFor(() => expect(result.current[0].created).toBe(true));
     expect((await useCases.getRoutine("id-1"))?.routine.startTime).toBe("07:30");
+  });
+
+  it("#501: o primeiro horário liga o lembrete, trocar o horário mantém a escolha e Sem horário desliga", async () => {
+    const { useCases } = createUseCases();
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    expect(result.current[0].reminder).toBe(false);
+    await act(async () => result.current[1].toggleReminder());
+    expect(result.current[0].reminder).toBe(false);
+
+    await act(async () => result.current[1].openTimePicker());
+    await act(async () => result.current[1].pickHour(19));
+    await act(async () => result.current[1].pickQuarter(0));
+    expect(result.current[0].reminder).toBe(true);
+
+    await act(async () => result.current[1].toggleReminder());
+    await act(async () => result.current[1].openTimePicker());
+    await act(async () => result.current[1].pickHour(20));
+    await act(async () => result.current[1].pickQuarter(15));
+    expect(result.current[0].reminder).toBe(false);
+
+    await act(async () => result.current[1].toggleReminder());
+    await act(async () => result.current[1].clearTime());
+    expect(result.current[0].reminder).toBe(false);
+  });
+
+  it("#501: salva com lembrete mesmo sem permissão e o aviso de sucesso explica como ativar", async () => {
+    const tasks = new MemoryTaskDataSource();
+    const routines = new MemoryRoutineDataSource(tasks);
+    const notifications = new FakeNotificationService("undetermined", "denied");
+    const useCases = new RoutineUseCases(
+      routines,
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      monday,
+      () => "r-1",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      notifications,
+    );
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].setName("Inglês"));
+    await act(async () => result.current[1].toggleDay(1));
+    await act(async () => result.current[1].openTimePicker());
+    await act(async () => result.current[1].pickHour(19));
+    await act(async () => result.current[1].pickQuarter(0));
+    await act(async () => result.current[1].submit());
+
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect(result.current[0].reminderPermissionNotice).toBe(
+      "Rotina salva! Para receber o lembrete no horário dela, ative as notificações nas configurações do aparelho.",
+    );
+    expect((await useCases.getRoutine("r-1"))?.routine).toMatchObject({ startTime: "19:00", reminder: true });
+    expect(await notifications.listScheduled()).toEqual([]);
+  });
+
+  it("#501: com a permissão concedida no salvar, agenda o lembrete e não mostra aviso", async () => {
+    const tasks = new MemoryTaskDataSource();
+    const routines = new MemoryRoutineDataSource(tasks);
+    const notifications = new FakeNotificationService("undetermined", "granted");
+    const useCases = new RoutineUseCases(
+      routines,
+      tasks,
+      new MemoryDailyActivityDataSource(),
+      monday,
+      () => "r-1",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      notifications,
+    );
+    const { result } = await renderHook(() => useNewRoutineViewModel(useCases));
+    await act(async () => result.current[1].setName("Inglês"));
+    await act(async () => result.current[1].toggleDay(1));
+    await act(async () => result.current[1].openTimePicker());
+    await act(async () => result.current[1].pickHour(19));
+    await act(async () => result.current[1].pickQuarter(0));
+    await act(async () => result.current[1].submit());
+
+    await waitFor(() => expect(result.current[0].created).toBe(true));
+    expect(result.current[0].reminderPermissionNotice).toBeNull();
+    await waitFor(async () =>
+      expect((await notifications.listScheduled()).map((item) => item.id)).toEqual(["routine-reminder:r-1:2026-11-16"]),
+    );
   });
 
   it("#501: fechar a grade não muda o horário", async () => {

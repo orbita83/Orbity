@@ -282,4 +282,13 @@ FROM daily_activity`,
       },
     ],
   },
+  {
+    // Issue #501, segunda parte: lembrete nos dias da rotina, no horário dela.
+    version: 14,
+    statements: [
+      {
+        sql: `ALTER TABLE routines ADD COLUMN reminder INTEGER NOT NULL DEFAULT 0 CHECK (reminder IN (0, 1))`,
+      },
+    ],
+  },
 ];
