@@ -24,6 +24,10 @@ export type Routine = {
   /** Dias ativos, sem repetição e em ordem crescente. */
   readonly days: readonly Weekday[];
   readonly pinned: boolean;
+  /** Horário em que a rotina acontece, "hh:mm" (#501); sem ele, a rotina vale o dia todo. */
+  readonly startTime?: string;
+  /** Lembrete nos dias da rotina, no horário dela (#501). Só vale com `startTime`. */
+  readonly reminder?: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 };
@@ -33,6 +37,10 @@ export type CreateRoutineInput = {
   readonly description?: string;
   readonly icon?: string;
   readonly days: readonly number[];
+  /** Horário opcional, "hh:mm" (#501). `null` ou ausente: sem horário. */
+  readonly startTime?: string | null;
+  /** Liga o lembrete nos dias da rotina (#501); sem horário, é ignorado. */
+  readonly reminder?: boolean;
   /** Títulos das tarefas, na ordem em que devem aparecer. */
   readonly tasks: readonly string[];
 };
@@ -42,6 +50,8 @@ export type NormalizedCreateRoutineInput = {
   readonly description?: string;
   readonly icon: RoutineIcon;
   readonly days: readonly Weekday[];
+  readonly startTime?: string;
+  readonly reminder?: boolean;
   readonly tasks: readonly string[];
 };
 
@@ -196,4 +206,49 @@ export function buildRoutineWeek(
       isFuture: date.compare(today) > 0,
     });
   });
+}
+
+/** Prefixo dos lembretes de rotina: `routine-reminder:<id da rotina>:<aaaa-mm-dd>` (#501). */
+export const ROUTINE_REMINDER_PREFIX = "routine-reminder:";
+
+/** Rota gravada nos metadados (`data.route`) do lembrete de rotina; o toque abre o detalhe dela. */
+export const ROUTINE_REMINDER_ROUTE = "/routine-details";
+
+/**
+ * Quantos dias à frente ficam agendados. O agendamento é refeito ao abrir o app e a cada gravação, então
+ * a janela anda sozinha; um app sem abrir por mais de uma semana só deixa de lembrar, sem cobrar nada.
+ */
+export const ROUTINE_REMINDER_WINDOW_DAYS = 7;
+
+export function buildRoutineReminderId(routineId: string, date: LocalDate): string {
+  return `${ROUTINE_REMINDER_PREFIX}${routineId}:${date.toString()}`;
+}
+
+export function isRoutineReminderId(id: string): boolean {
+  return id.startsWith(ROUTINE_REMINDER_PREFIX) && id.length > ROUTINE_REMINDER_PREFIX.length;
+}
+
+/**
+ * Disparos do lembrete da rotina nos próximos dias (#501): um por dia da rotina, no horário dela, estritamente
+ * depois de `nowIso`. Hoje fica de fora se a rotina já foi concluída. Sem horário ou sem lembrete, nenhum.
+ * `nowIso` é o instante local com deslocamento (IClockService.now), usado também no horário do disparo.
+ */
+export function routineReminderTriggers(
+  routine: Pick<Routine, "days" | "startTime" | "reminder">,
+  today: LocalDate,
+  nowIso: string,
+  doneToday: boolean,
+): { date: LocalDate; triggerAt: string }[] {
+  const time = routine.startTime ? /^(\d{2}):(\d{2})$/.exec(routine.startTime) : null;
+  if (!routine.reminder || !time) return [];
+  const offset = /([+-]\d{2}:\d{2}|Z)$/.exec(nowIso.trim())?.[1] ?? "";
+  const nowMs = Date.parse(nowIso);
+  const triggers: { date: LocalDate; triggerAt: string }[] = [];
+  for (let ahead = 0; ahead < ROUTINE_REMINDER_WINDOW_DAYS; ahead += 1) {
+    const date = today.addDays(ahead);
+    if (!isRoutineActiveOn(routine, date) || (ahead === 0 && doneToday)) continue;
+    const triggerAt = `${date.toString()}T${time[1]}:${time[2]}:00${offset}`;
+    if (Date.parse(triggerAt) > nowMs) triggers.push({ date, triggerAt });
+  }
+  return triggers;
 }

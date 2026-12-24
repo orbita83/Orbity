@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
+import type { IRoutineUseCases } from "@/usecase/iRoutineUseCases";
 import { NotificationUseCases } from "@/usecase/notificationUseCases";
 import { useAppLifecycleViewModel } from "@/viewmodel/useAppLifecycleViewModel";
 import { FakeNotificationService } from "../../tests/fixtures/fakeNotificationService";
@@ -214,5 +215,30 @@ describe("useAppLifecycleViewModel", () => {
     expect(await notifications.listScheduled()).toEqual([
       expect.objectContaining({ id: "task-reminder:t-1", data: { route: "/tasks", taskId: "t-1" } }),
     ]);
+  });
+
+  it("#501: abre o detalhe da rotina ao tocar no lembrete dela, também no início a frio", async () => {
+    const notifications = new FakeNotificationService();
+    notifications.setLaunchResponse({ route: "/routine-details", routineId: "r-1" });
+    const routines = { reconcileRoutineReminders: jest.fn(async () => undefined) } as unknown as IRoutineUseCases;
+
+    await renderHook(() => useAppLifecycleViewModel(new NotificationUseCases(notifications), undefined, routines));
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: "/routine-details", params: { id: "r-1" } });
+
+    notifications.emitNotificationResponse({ route: "/routine-details", routineId: "r-2" });
+    expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: "/routine-details", params: { id: "r-2" } });
+    expect(mockNavigate).not.toHaveBeenCalledWith("/tasks");
+  });
+
+  it("#501: reagenda os lembretes das rotinas ao abrir e ao voltar ao primeiro plano", async () => {
+    const appState = captureAppState();
+    const reconcileRoutineReminders = jest.fn(async () => undefined);
+    const routines = { reconcileRoutineReminders } as unknown as IRoutineUseCases;
+
+    await renderHook(() => useAppLifecycleViewModel(createNotificationUseCases(), undefined, routines));
+    expect(reconcileRoutineReminders).toHaveBeenCalledTimes(1);
+
+    await act(async () => appState.listener?.("active"));
+    expect(reconcileRoutineReminders).toHaveBeenCalledTimes(2);
   });
 });

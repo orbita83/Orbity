@@ -273,4 +273,22 @@ FROM daily_activity`,
       },
     ],
   },
+  {
+    // Issue #501: horário opcional da rotina ("hh:mm"), mostrado no card e no detalhe.
+    version: 13,
+    statements: [
+      {
+        sql: `ALTER TABLE routines ADD COLUMN start_time TEXT CHECK (start_time IS NULL OR start_time GLOB '[0-2][0-9]:[0-5][0-9]')`,
+      },
+    ],
+  },
+  {
+    // Issue #501, segunda parte: lembrete nos dias da rotina, no horário dela.
+    version: 14,
+    statements: [
+      {
+        sql: `ALTER TABLE routines ADD COLUMN reminder INTEGER NOT NULL DEFAULT 0 CHECK (reminder IN (0, 1))`,
+      },
+    ],
+  },
 ];

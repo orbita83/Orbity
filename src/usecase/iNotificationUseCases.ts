@@ -15,6 +15,11 @@ export interface INotificationUseCases {
    */
   onTaskReminderPress(onPress: (taskId?: string) => void): () => void;
   /**
+   * Escuta o toque num lembrete de rotina (#501) para a ViewModel raiz abrir o detalhe dela, inclusive no
+   * início a frio. Devolve a função que encerra a escuta.
+   */
+  onRoutineReminderPress?(onPress: (routineId: string) => void): () => void;
+  /**
    * Indica se vale convidar o estudante a permitir alarmes exatos (#293): as notificações estão permitidas,
    * mas o sistema pode adiar os lembretes por alguns minutos. Nunca lança; numa falha, responde `false`.
    */

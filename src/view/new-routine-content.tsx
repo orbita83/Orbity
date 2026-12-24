@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatMinutes, PICKER_FIRST_HOUR, QUARTERS } from "../viewmodel/useNewTaskViewModel";
 import type { NewRoutineActions, NewRoutineState } from "../viewmodel/useNewRoutineViewModel";
 import { ROUTINE_ICONS } from "../viewmodel/useRoutinesViewModel";
 import { getRoutineIconHue } from "./categoryCopy";
@@ -17,6 +18,7 @@ import { ScreenHeader } from "./components/ScreenHeader";
 import { SkeletonCards } from "./components/SkeletonCards";
 import { SuccessDialog } from "./components/SuccessDialog";
 import { TextButton } from "./components/TextButton";
+import { TimeGridDialog, type TimeGridOption } from "./components/TimeGridDialog";
 import {
   DAY_PRESETS,
   ROUTINES_COPY,
@@ -40,6 +42,8 @@ const SMALL_ICON = theme.space.md + theme.primitive["space-4"];
 const CHIP_HEIGHT = theme.space.lg + theme.space.sm;
 const STEP_MARK = SMALL_ICON;
 const ADD_BUTTON = theme.space.lg;
+/** Última hora da grade de horário, a mesma de Tarefas (#501). */
+const LAST_HOUR = 23;
 
 export type NewRoutineScreenContentProps = NewRoutineState &
   Omit<NewRoutineActions, "handleLeave" | "handleFinish"> & {
@@ -61,6 +65,10 @@ export const NewRoutineScreenContent = ({
   icon,
   description,
   days,
+  startTime,
+  timePicker,
+  reminder,
+  reminderPermissionNotice,
   tasks,
   draft,
   nameError,
@@ -79,6 +87,13 @@ export const NewRoutineScreenContent = ({
   setDescription,
   toggleDay,
   setDays,
+  openTimePicker,
+  pickHour,
+  pickQuarter,
+  backToHours,
+  closeTimePicker,
+  clearTime,
+  toggleReminder,
   setDraft,
   addTask,
   addSuggestedTask,
@@ -109,6 +124,26 @@ export const NewRoutineScreenContent = ({
     if (nameError) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
     else if (daysError) scrollRef.current?.scrollTo({ y: daysY.current, animated: !reduceMotion });
   }, [daysError, nameError, reduceMotion, rejectedSubmits]);
+
+  // Grade de horário igual à de Tarefas: a hora e depois os quartos de hora (#501).
+  const pickerHour = timePicker?.hour ?? null;
+  const [selectedHour, selectedMinute] = startTime ? startTime.split(":").map(Number) : [null, null];
+  const timeGridOptions: TimeGridOption[] =
+    pickerHour === null
+      ? Array.from({ length: LAST_HOUR - PICKER_FIRST_HOUR + 1 }, (_, index) => {
+          const hour = PICKER_FIRST_HOUR + index;
+          return {
+            value: hour,
+            label: String(hour),
+            accessibilityLabel: formatRoutinesCopy("timeGrid.hour", { h: hour }),
+            selected: selectedHour === hour,
+          };
+        })
+      : QUARTERS.map((minute) => ({
+          value: minute,
+          label: formatMinutes(pickerHour * 60 + minute),
+          selected: selectedHour === pickerHour && selectedMinute === minute,
+        }));
 
   const startEditingStep = (index: number, currentTitle: string) => {
     setEditingStepIndex(index);
@@ -276,6 +311,52 @@ export const NewRoutineScreenContent = ({
                       );
                     })}
                   </View>
+                  <View style={styles.timeRow}>
+                    <Text allowFontScaling style={styles.summary}>
+                      {ROUTINES_COPY["form.time"]}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        startTime
+                          ? formatRoutinesCopy("form.time.changeLabel", { time: startTime })
+                          : ROUTINES_COPY["form.time.addLabel"]
+                      }
+                      onPress={openTimePicker}
+                      style={({ pressed }) => [styles.chipTarget, ...pressedStyles(pressed)]}
+                    >
+                      <View style={[styles.chip, startTime !== null && styles.chipOn]}>
+                        <MaterialSymbol name="schedule" color={cosmicColors.focus} size={SMALL_ICON} />
+                        <Text allowFontScaling style={styles.chipLabel}>
+                          {startTime ?? ROUTINES_COPY["form.time.add"]}
+                        </Text>
+                      </View>
+                    </Pressable>
+                    {startTime ? (
+                      <TextButton
+                        label={ROUTINES_COPY["form.time.clear"]}
+                        accessibilityLabel={ROUTINES_COPY["form.time.clearLabel"]}
+                        onPress={clearTime}
+                      />
+                    ) : null}
+                  </View>
+                  {startTime ? (
+                    // Lembrete opcional (#501): o estado aparece no texto e no contorno, além da cor (ACE-6).
+                    <Pressable
+                      accessibilityRole="switch"
+                      accessibilityLabel={formatRoutinesCopy("form.reminder.label", { time: startTime })}
+                      accessibilityState={{ checked: reminder }}
+                      onPress={toggleReminder}
+                      style={({ pressed }) => [styles.chipTarget, styles.reminderChip, ...pressedStyles(pressed)]}
+                    >
+                      <View style={[styles.chip, reminder && styles.chipOn]}>
+                        <MaterialSymbol name="notifications" filled={reminder} color={cosmicColors.focus} size={SMALL_ICON} />
+                        <Text allowFontScaling style={styles.chipLabel}>
+                          {reminder ? ROUTINES_COPY["form.reminder.on"] : ROUTINES_COPY["form.reminder.off"]}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ) : null}
                 </FormCard>
               </View>
 
@@ -451,10 +532,28 @@ export const NewRoutineScreenContent = ({
           />
         </View>
       </SafeInputArea>
+      <TimeGridDialog
+        visible={timePicker !== null}
+        title={
+          pickerHour === null
+            ? ROUTINES_COPY["timeGrid.title"]
+            : formatRoutinesCopy("timeGrid.minutes", { hour: String(pickerHour).padStart(2, "0") })
+        }
+        mode={pickerHour === null ? "hour" : "minute"}
+        options={timeGridOptions}
+        onPick={pickerHour === null ? pickHour : pickQuarter}
+        backLabel={ROUTINES_COPY["timeGrid.back"]}
+        onBack={backToHours}
+        closeLabel={ROUTINES_COPY["timeGrid.close"]}
+        onClose={closeTimePicker}
+      />
       <SuccessDialog
         visible={created}
         title={editing ? ROUTINES_COPY["updated.title"] : ROUTINES_COPY["created.title"]}
-        message={editing ? ROUTINES_COPY["updated.message"] : formatRoutinesCopy("created.message", { name: successName })}
+        message={
+          reminderPermissionNotice ??
+          (editing ? ROUTINES_COPY["updated.message"] : formatRoutinesCopy("created.message", { name: successName }))
+        }
         actionLabel={editing ? ROUTINES_COPY["updated.action"] : ROUTINES_COPY["created.action"]}
         illustration={
           <EnterTransition variant="pop">
@@ -511,8 +610,10 @@ const styles = StyleSheet.create({
   dayLetter: { ...theme.font.label, color: theme.color["on-surface"] },
   dayLetterOn: { fontWeight: theme.font.title.fontWeight },
   chips: { flexDirection: "row", flexWrap: "wrap", columnGap: theme.space.sm },
+  timeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: theme.space.sm },
   // Chip compacto de 32 dp com área de toque de 48 dp (06-acessibilidade.md, "Expansão de toque").
   chipTarget: { minHeight: theme.target.minSize, justifyContent: "center" },
+  reminderChip: { alignSelf: "flex-start" },
   chip: {
     minHeight: CHIP_HEIGHT,
     flexDirection: "row",
