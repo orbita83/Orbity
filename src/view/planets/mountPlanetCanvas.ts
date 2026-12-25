@@ -48,8 +48,9 @@ const ELEVATION = 0.2;
 /** Raio que precisa caber no quadro: o maior entre anel, cristais e órbita das luas. */
 export const FRAME_RADIUS: Record<FocusWorld["archetype"], number> = {
   rocky: 2.02,
-  crystal: 2.02,
-  garden: 2.02,
+  // Anel largo e lua por fora dele (#612): o mesmo quadro do gigante gasoso.
+  crystal: 2.3,
+  garden: 2.3,
   gas: 2.3,
   ocean: 2.02,
   blackHole: 2.15,
