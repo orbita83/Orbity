@@ -24,7 +24,7 @@ export const worlds = [
       "Semente luminosa e fragmentos prismáticos",
       "Esfera safira com veios dourados",
       "Crescimento dos cristais e lua de quartzo",
-      "Anel astrolábio e halo cristalino pleno",
+      "Anel de faixas lilás e halo cristalino pleno",
     ],
   },
   {
@@ -38,7 +38,7 @@ export const worlds = [
       "Poeira mineral e rochas se aglutinando",
       "Solo estável com primeiros mares",
       "Bioma esmeralda, nuvens e lua lanterna",
-      "Luzes do jardim e anel orbital completo",
+      "Luzes do jardim e anel de faixas verdes",
     ],
   },
   {

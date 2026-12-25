@@ -121,6 +121,29 @@ const OBSERVATORY_PALETTE: ObservatoryPalette = {
   light: '#fde68a',
 };
 
+/** Anel largo em faixas (#612): mesma geometria e material nos dois planetas, só a textura muda. */
+function createBandedRing(
+  planetRadius: number,
+  map: THREE.Texture,
+  track: <T extends { dispose(): void }>(item: T) => T,
+): { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } {
+  const geometry = track(createRadialRingGeometry(planetRadius * 1.25, planetRadius * 1.7, 96));
+  const material = track(
+    new THREE.MeshBasicMaterial({
+      map,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      // Sem o tone mapping, as cores das faixas ficam vivas como no rascunho aprovado.
+      toneMapped: false,
+    }),
+  );
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = Math.PI / 2 + 0.2;
+  return { mesh, material };
+}
+
 /** Builds a composite 3D planet rig with archetype-specific 4-stage formation & orbiting moons */
 export function buildPlanetRig(
   world: FocusWorld,
@@ -321,22 +344,11 @@ export function buildPlanetRig(
       crystalSpires.push({ mesh, targetScale: scale });
     });
 
-    // Brass astrolabe ring (Stage 4)
-    const ringGeo = track(new THREE.TorusGeometry(planetRadius * 1.52, 0.032, 12, 96));
-    ringMat = track(
-      new THREE.MeshStandardMaterial({
-        color: '#f5c451',
-        emissive: '#f5c451',
-        emissiveIntensity: 0.22,
-        metalness: 0.92,
-        roughness: 0.18,
-        transparent: true,
-        opacity: 0,
-      }),
-    );
-    ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.rotation.x = Math.PI / 2 - 0.35;
-    ringMesh.rotation.y = 0.25;
+    // Anel em faixas azul e lilás (Stage 4, #612)
+    track(tex.ringMap);
+    const ring = createBandedRing(planetRadius, tex.ringMap, track);
+    ringMesh = ring.mesh;
+    ringMat = ring.material;
     axialTiltGroup.add(ringMesh);
 
     const atmoGeo = track(new THREE.SphereGeometry(planetRadius * 1.13, 64, 64));
@@ -386,19 +398,11 @@ export function buildPlanetRig(
     atmosphereMesh = new THREE.Mesh(atmoGeo, atmosphereMat);
     spinGroup.add(atmosphereMesh);
 
-    // Delicate brass pavilion halo ring (Stage 4)
-    const ringGeo = track(new THREE.TorusGeometry(planetRadius * 1.48, 0.028, 12, 96));
-    ringMat = track(
-      new THREE.MeshStandardMaterial({
-        color: '#f5c451',
-        metalness: 0.88,
-        roughness: 0.24,
-        transparent: true,
-        opacity: 0,
-      }),
-    );
-    ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.rotation.x = Math.PI / 2 - 0.1;
+    // Anel em faixas verdes (Stage 4, #612)
+    track(tex.ringMap);
+    const ring = createBandedRing(planetRadius, tex.ringMap, track);
+    ringMesh = ring.mesh;
+    ringMat = ring.material;
     axialTiltGroup.add(ringMesh);
   } else {
     // Ocean archetype (Mar Sereno de Vela)
@@ -555,7 +559,9 @@ export function buildPlanetRig(
     pivot.add(moonMesh);
 
     // Subtle orbital hairline path for the moon
-    const orbitR = m === 0 ? (world.archetype === 'gas' ? 1.98 : 1.7) : 1.86;
+    // Com anel largo (gás, cristal e jardim), a lua orbita por fora dele, sem atravessá-lo (#612).
+    const wideRing = world.archetype === 'gas' || world.archetype === 'crystal' || world.archetype === 'garden';
+    const orbitR = m === 0 ? (wideRing ? 1.98 : 1.7) : 1.86;
     moons.push({
       pivot,
       mesh: moonMesh,
