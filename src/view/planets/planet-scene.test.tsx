@@ -129,4 +129,30 @@ describe("PlanetScene (react-native-webview)", () => {
     expect(onUnavailable).toHaveBeenNthCalledWith(3, "http-500");
     expect(onUnavailable).toHaveBeenNthCalledWith(4, "render-process-gone");
   });
+
+  it("#610: envia a pausa à página e registra a medição da montagem sem tratá-la como pronta", async () => {
+    const onReady = jest.fn();
+    const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
+    const view = await render(
+      <PlanetScene world={worlds[0]} size={160} progress={1} running={false} onReady={onReady} onUnavailable={jest.fn()} />,
+    );
+    await act(async () => {
+      mockLatestWebViewProps?.onMessage?.({ nativeEvent: { data: JSON.stringify({ type: "boot" }) } });
+    });
+    expect(mockInjectJavaScript.mock.calls.at(-1)?.[0]).toContain('"paused":false');
+
+    await view.rerender(
+      <PlanetScene world={worlds[0]} size={160} progress={1} running={false} paused onReady={onReady} onUnavailable={jest.fn()} />,
+    );
+    expect(mockInjectJavaScript.mock.calls.at(-1)?.[0]).toContain('"paused":true');
+
+    await act(async () => {
+      mockLatestWebViewProps?.onMessage?.({
+        nativeEvent: { data: JSON.stringify({ type: "timing", cacheMs: 40, buildMs: 300, firstFrameMs: 650 }) },
+      });
+    });
+    expect(onReady).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("primeiro quadro 650 ms"));
+    log.mockRestore();
+  });
 });

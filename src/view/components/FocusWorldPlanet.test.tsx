@@ -7,15 +7,21 @@ type MockPlanetSceneProps = {
   size: number;
   progress: number;
   running: boolean;
+  paused?: boolean;
   onReady: () => void;
   onUnavailable: (reason?: string) => void;
 };
 
 let latestSceneProps: MockPlanetSceneProps | null = null;
+let mockSceneMounts = 0;
 
 jest.mock("../planets/planet-scene", () => {
+  const { useEffect } = jest.requireActual<typeof import("react")>("react");
   const MockPlanetScene = (props: MockPlanetSceneProps) => {
     latestSceneProps = props;
+    useEffect(() => {
+      mockSceneMounts += 1;
+    }, []);
     return null;
   };
   return {
@@ -27,6 +33,7 @@ jest.mock("../planets/planet-scene", () => {
 describe("FocusWorldPlanet", () => {
   beforeEach(() => {
     latestSceneProps = null;
+    mockSceneMounts = 0;
   });
 
   afterEach(() => {
@@ -126,5 +133,31 @@ describe("FocusWorldPlanet", () => {
 
     expect(screen.getByTestId("focus-world-planet-scene")).toBeTruthy();
     expect(screen.queryByTestId("focus-world-planet-poster")).toBeNull();
+  });
+
+  it("#610: sair e voltar à tela só pausa a cena, sem recriá-la nem mostrar a imagem parada de novo", async () => {
+    const view = await render(
+      <FocusWorldPlanet world={worlds[0]} size={144} progress={1} running={false} reduceMotion={false} />,
+    );
+    const firstScene = latestSceneProps;
+    await act(async () => {
+      latestSceneProps?.onReady();
+    });
+    expect(latestSceneProps?.paused).toBe(false);
+
+    await view.rerender(
+      <FocusWorldPlanet world={worlds[0]} size={144} progress={1} running={false} reduceMotion={false} paused />,
+    );
+    expect(latestSceneProps?.paused).toBe(true);
+    expect(latestSceneProps?.onReady).toBe(firstScene?.onReady);
+    expect(screen.getByTestId("focus-world-planet-scene")).toBeTruthy();
+    expect(screen.queryByTestId("focus-world-planet-poster")).toBeNull();
+
+    await view.rerender(
+      <FocusWorldPlanet world={worlds[0]} size={144} progress={1} running={false} reduceMotion={false} />,
+    );
+    expect(latestSceneProps?.paused).toBe(false);
+    expect(screen.queryByTestId("focus-world-planet-poster")).toBeNull();
+    expect(mockSceneMounts).toBe(1);
   });
 });

@@ -5,8 +5,12 @@ import { constellations, worlds, type CosmosSnapshot } from "@/model/entities/co
 import { CosmosContent } from "@/view/cosmos-content";
 import type { CosmosActions, CosmosState } from "@/viewmodel/useCosmosViewModel";
 
+const mockPlanetProps: { reduceMotion?: boolean; paused?: boolean }[] = [];
 jest.mock("@/view/components/FocusWorldPlanet", () => ({
-  FocusWorldPlanet: () => null,
+  FocusWorldPlanet: (props: { reduceMotion?: boolean; paused?: boolean }) => {
+    mockPlanetProps.push(props);
+    return null;
+  },
 }));
 
 const metrics = {
@@ -436,5 +440,21 @@ describe("CosmosContent", () => {
     expect(findOrientations(screen.toJSON())).toEqual(["portrait", "landscape"]);
     await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("header", { name: "Seu céu" })).toBeNull();
+  });
+});
+
+describe("CosmosContent · planeta 3D fora da aba (#610)", () => {
+  it("fora da aba, o planeta só pausa: a cena 3D não troca pela imagem parada", async () => {
+    mockPlanetProps.length = 0;
+    await renderCosmos(undefined, { visible: false });
+    const hidden = mockPlanetProps.at(-1);
+    expect(hidden?.paused).toBe(true);
+
+    mockPlanetProps.length = 0;
+    await renderCosmos(undefined, { visible: true });
+    const shown = mockPlanetProps.at(-1);
+    expect(shown?.paused).toBe(false);
+    // A visibilidade não liga mais a imagem parada: só a preferência de redução de movimento a liga.
+    expect(hidden?.reduceMotion).toBe(shown?.reduceMotion);
   });
 });

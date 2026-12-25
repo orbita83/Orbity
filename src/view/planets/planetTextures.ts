@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cachedLayers, rememberLayers } from './textureCache';
 
 /** Deterministic PRNG (Mulberry32) so planets always look intentional and consistent */
 function mulberry32(seed: number) {
@@ -100,15 +101,24 @@ const vein = (value: number, width: number) => 1 - step(0, width, Math.abs(value
 
 /**
  * Pinta mapas equirretangulares amostrando o ruído na própria esfera, sem emenda nem
- * distorção nos polos. Cada camada devolve [r, g, b, alfa].
+ * distorção nos polos. Cada camada devolve [r, g, b, alfa]. A `key` nomeia o mapa no cache (#610): uma
+ * chave já pintada nesta página ou guardada no IndexedDB não é calculada de novo.
  */
-function paintSphere(layers: number, shade: (dir: Vec3) => [Rgb, number?][]): HTMLCanvasElement[] {
+function paintSphere(key: string, layers: number, shade: (dir: Vec3) => [Rgb, number?][]): HTMLCanvasElement[] {
   const W = 768;
   const H = 384;
   const targets = Array.from({ length: layers }, () => {
     const [canvas, ctx] = makeCanvas(W, H);
     return { canvas, ctx, image: ctx.createImageData(W, H) };
   });
+  const cached = cachedLayers(key, layers, W * H * 4);
+  if (cached) {
+    return targets.map(({ canvas, ctx, image }, i) => {
+      image.data.set(cached[i]);
+      ctx.putImageData(image, 0, 0);
+      return canvas;
+    });
+  }
   for (let y = 0; y < H; y++) {
     const theta = ((y + 0.5) / H) * Math.PI;
     for (let x = 0; x < W; x++) {
@@ -125,6 +135,10 @@ function paintSphere(layers: number, shade: (dir: Vec3) => [Rgb, number?][]): HT
       }
     }
   }
+  rememberLayers(
+    key,
+    targets.map(({ image }) => new Uint8ClampedArray(image.data)),
+  );
   return targets.map(({ canvas, ctx, image }) => {
     ctx.putImageData(image, 0, 0);
     return canvas;
@@ -141,7 +155,7 @@ export function createRockyTextures(maxAnisotropy: number) {
     return { v, r: 0.05 + rand() * rand() * 0.24 };
   });
   const stone = ramp([[0.28, '#161d3d'], [0.45, '#2b3767'], [0.58, '#4a5796'], [0.72, '#8b93c9']]);
-  const [albedo, bump, magma] = paintSphere(3, (d) => {
+  const [albedo, bump, magma] = paintSphere('rocky', 3, (d) => {
     const n = fbm(d, 2.1, 11, 6);
     let height = n;
     for (const { v, r } of craters) {
@@ -165,7 +179,7 @@ export function createGasGiantTextures(maxAnisotropy: number) {
     [0, '#2c2f63'], [0.14, '#5a549a'], [0.24, '#c98a4b'], [0.34, '#f6d58e'], [0.42, '#a4552f'],
     [0.5, '#fff0c7'], [0.6, '#e3a04e'], [0.68, '#7d4a52'], [0.78, '#d9b27c'], [0.88, '#6b64a6'], [1, '#2c2f63'],
   ]);
-  const [albedo] = paintSphere(1, (d) => {
+  const [albedo] = paintSphere('gas', 1, (d) => {
     const warp = fbm([d[0], d[1] * 4, d[2]], 2.2, 5) - 0.5;
     const storm = Math.hypot((d[0] - 0.25) / 0.3, (d[1] + 0.28) / 0.13, (d[2] - 0.93) / 0.3);
     const swirl = storm < 1 ? (1 - storm) * 0.9 : 0;
@@ -202,7 +216,7 @@ export function createGasGiantTextures(maxAnisotropy: number) {
 /** 3. Crystal World (Cristais de Lyra) */
 export function createCrystalTextures(maxAnisotropy: number) {
   const sapphire = ramp([[0.3, '#0b1550'], [0.46, '#1b2f8c'], [0.58, '#3157c4'], [0.74, '#8fb4ff']]);
-  const [albedo, veins] = paintSphere(2, (d) => {
+  const [albedo, veins] = paintSphere('crystal', 2, (d) => {
     const warp = fbm(d, 1.8, 23);
     const n = fbm([d[0] + warp, d[1] + warp * 1.6, d[2]], 2.2, 31);
     const line = vein(fbm(d, 2.6, 71), 0.012);
@@ -218,7 +232,7 @@ export function createCrystalTextures(maxAnisotropy: number) {
 export function createGardenTextures(maxAnisotropy: number) {
   const sea = ramp([[0.3, '#0a1d42'], [0.5, '#17507a'], [0.53, '#2f8f98']]);
   const land = ramp([[0.53, '#d8c58a'], [0.56, '#3f9a62'], [0.66, '#1f6b48'], [0.74, '#7a8f62'], [0.82, '#e8efe2']]);
-  const [albedo, lanterns] = paintSphere(2, (d) => {
+  const [albedo, lanterns] = paintSphere('garden', 2, (d) => {
     const n = fbm(d, 1.9, 61, 6);
     const isLand = n > 0.53;
     const light = isLand && fbm(d, 14, 83, 2) > 0.7 && n < 0.62 ? 1 : 0;
@@ -234,7 +248,7 @@ export function createGardenTextures(maxAnisotropy: number) {
 /** 5. Serene Oceanic World (Mar Sereno de Vela) */
 export function createOceanTextures(maxAnisotropy: number) {
   const water = ramp([[0.3, '#06263f'], [0.48, '#0b5478'], [0.6, '#1793b0'], [0.74, '#8fe3e6']]);
-  const [albedo, currents] = paintSphere(2, (d) => {
+  const [albedo, currents] = paintSphere('ocean', 2, (d) => {
     const warp = fbm(d, 1.6, 91) * 1.8;
     const n = fbm([d[0] + warp, d[1] * 2.2 + warp * 0.4, d[2] - warp], 1.7, 97);
     const line = vein(n, 0.012) * 0.8;
@@ -259,7 +273,7 @@ export function createOceanTextures(maxAnisotropy: number) {
 }
 
 export function createCloudTexture(maxAnisotropy: number, seed: number): THREE.CanvasTexture {
-  const [canvas] = paintSphere(1, (d) => {
+  const [canvas] = paintSphere(`clouds-${seed}`, 1, (d) => {
     const warp = fbm(d, 2.4, seed) * 1.2;
     const n = fbm([d[0] + warp, d[1] * 2.4, d[2] + warp], 2, seed + 7);
     return [[[244, 248, 255], step(0.52, 0.74, n)]];

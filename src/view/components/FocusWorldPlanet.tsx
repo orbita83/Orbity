@@ -12,6 +12,11 @@ type FocusWorldPlanetProps = {
   progress: number;
   running: boolean;
   reduceMotion: boolean;
+  /**
+   * Tela fora de foco (#610): a cena 3D continua montada, mas para de desenhar. Ao voltar, o planeta
+   * segue de onde estava, sem recarregar nem mostrar a imagem parada de novo.
+   */
+  paused?: boolean;
 };
 
 type FocusWorldSceneProps = Omit<FocusWorldPlanetProps, "reduceMotion">;
@@ -21,6 +26,7 @@ const FocusWorldScene = ({
   size,
   progress,
   running,
+  paused,
 }: FocusWorldSceneProps) => {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -74,6 +80,7 @@ const FocusWorldScene = ({
             size={size}
             progress={progress}
             running={running}
+            paused={paused}
             onReady={handleReady}
             onUnavailable={handleUnavailable}
           />
@@ -103,6 +110,7 @@ export const FocusWorldPlanet = ({
   progress,
   running,
   reduceMotion,
+  paused = false,
 }: FocusWorldPlanetProps) => {
   const stage = Math.min(3, Math.floor(progress * 4));
 
@@ -130,6 +138,7 @@ export const FocusWorldPlanet = ({
           size={size}
           progress={progress}
           running={running}
+          paused={paused}
         />
       )}
     </View>
