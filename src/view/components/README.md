@@ -33,8 +33,6 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 - `Snackbar.tsx`: `Snackbar({ message, actionLabel?, onAction? })`, aviso curto com ação opcional.
 - `StrikeText.tsx`: `StrikeText({ text, struck, style?, theme?, accessibilityRole? })`, texto com o risco de tarefa ou rotina concluída desenhado pelo app (`theme.strike`, 3 dp), porque o tachado nativo não é redesenhado no Android quando só a decoração muda (#435). No Storybook (web), usa o tachado do navegador.
 - `TextField.tsx`: `TextField(props)`, campo de texto com rótulo visível, `requirement`, `helper`, `error` e `multiline`.
-- `PlaceholderScreen.tsx`
-  - `PlaceholderScreen({ title, message })`: tela de espera com `ScrollView`, título com `accessibilityRole="header"` e mensagem; usa fixamente `themes.cosmic`.
 - `TaskCard.tsx`
   - `TaskCard(props: TaskCardProps)`: cartão de tarefa com checkbox (`accessibilityRole="checkbox"`), título, `category` e `dueDate` opcionais e botão de opções opcional.
   - `TaskCardProps`: `title`, `dueDate?`, `category?` (`TaskCardCategory`: `{ label, symbol }`, mostrada como `CategoryTag`), `completed`, `onToggleCompleted`, `onOptionsPress?`, `onLongPress?`, `pinned?`, `selectionMode?`, `selected?`, `onToggleSelected?`, `theme?` (padrão `themes.cosmic`).
@@ -80,4 +78,4 @@ Os arquivos `*.stories.tsx` (`TaskCard`, `FilterChips`, `NavBar`, `PrimaryButton
 ## Verification
 
 - Run: `npm test`
-- Testes existentes nesta pasta: `MainTabBar.test.tsx`, `PlaceholderScreen.test.tsx`, `PrimaryButton.test.tsx`, `FormControls.test.tsx` e `FeedbackComponents.test.tsx`.
+- Testes existentes nesta pasta: `MainTabBar.test.tsx`, `PrimaryButton.test.tsx`, `FormControls.test.tsx` e `FeedbackComponents.test.tsx`.
