@@ -267,7 +267,9 @@ export const CosmosContent = ({
                 size={Math.min(previewWidth, PREVIEW_MAX_SIZE)}
                 progress={1}
                 running={false}
-                reduceMotion={reduceMotion || !visible}
+                reduceMotion={reduceMotion}
+                // Fora da aba, a cena fica montada e só pausa: voltar não recarrega o planeta (#610, #397).
+                paused={!visible}
               />
             </Animated.View>
             {showLock && (

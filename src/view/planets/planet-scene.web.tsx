@@ -10,6 +10,7 @@ export type PlanetSceneProps = {
   size: number;
   progress: number;
   running: boolean;
+  paused?: boolean;
   onReady: () => void;
   onUnavailable: (reason?: string) => void;
 };
@@ -19,12 +20,13 @@ const PlanetScene = ({
   world,
   progress,
   running,
+  paused = false,
   onReady,
   onUnavailable,
 }: PlanetSceneProps) => {
   const host = useRef<HTMLDivElement>(null);
   const handleRef = useRef<PlanetCanvasHandle | null>(null);
-  const latestPayloadRef = useRef({ world, progress, running });
+  const latestPayloadRef = useRef({ world, progress, running, paused });
   const callbacksRef = useRef({ onReady, onUnavailable });
 
   useEffect(() => {
@@ -32,9 +34,9 @@ const PlanetScene = ({
   }, [onReady, onUnavailable]);
 
   useEffect(() => {
-    latestPayloadRef.current = { world, progress, running };
+    latestPayloadRef.current = { world, progress, running, paused };
     handleRef.current?.update(latestPayloadRef.current);
-  }, [world, progress, running]);
+  }, [world, progress, running, paused]);
 
   useEffect(() => {
     const element = host.current;

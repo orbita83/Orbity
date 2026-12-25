@@ -44,6 +44,8 @@ export type FocusSessionStageProps = {
   readonly submitting: boolean;
   readonly world?: FocusWorld;
     readonly reduceMotion: boolean;
+  /** Tela fora de foco: o planeta 3D pausa sem desmontar (#610). */
+  readonly planetPaused?: boolean;
   readonly containerWidth: number;
   readonly containerHeight: number;
   readonly insets: EdgeInsets;
@@ -115,6 +117,7 @@ export const FocusSessionStage = ({
   errorKey,
   submitting,
   reduceMotion,
+  planetPaused = false,
   containerWidth,
   containerHeight,
   insets,
@@ -202,7 +205,7 @@ export const FocusSessionStage = ({
         </View>
 
         <View style={styles.planetHero}>
-          {heroWorldSize > 0 && world ? <FocusWorldPlanet world={world} size={heroWorldSize} progress={activeSession.phase === "focus" ? phaseProgress : 1} running={isRunning} reduceMotion={reduceMotion}/> : heroPlanetSize > 0 ? (
+          {heroWorldSize > 0 && world ? <FocusWorldPlanet world={world} size={heroWorldSize} progress={activeSession.phase === "focus" ? phaseProgress : 1} running={isRunning} reduceMotion={reduceMotion} paused={planetPaused} /> : heroPlanetSize > 0 ? (
             <PlanetStreakView
               days={streakDays}
               size={heroPlanetSize}

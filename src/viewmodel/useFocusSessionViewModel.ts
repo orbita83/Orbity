@@ -126,6 +126,8 @@ export type FocusSessionState = {
   /** Aviso de que sair da tela pausa o foco em andamento (RF-0019 CA-08). */
   readonly confirmLeaveVisible: boolean;
   readonly announcement: FocusAnnouncement | null;
+  /** Tela em foco e app em primeiro plano: fora disso, o planeta 3D pausa sem desmontar (#610, #397). */
+  readonly screenVisible?: boolean;
 };
 
 export type FocusSessionActions = {
@@ -932,6 +934,7 @@ export const useFocusSessionViewModel = (
       confirmEndVisible,
       confirmLeaveVisible,
       announcement,
+      screenVisible: screenFocused && appActive,
     },
     {
       reload,
