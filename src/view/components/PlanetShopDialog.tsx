@@ -17,6 +17,8 @@ export type PlanetShopItem = {
   /** Estrelas acesas e total da constelação: o planeta é revelado quando estão todas acesas. */
   lit: number;
   total: number;
+  /** Astro inicial (Observatório de Índigo): sem constelação nem cadeado, sempre disponível (#611). */
+  alwaysAvailable?: boolean;
 };
 
 type ShopButtonProps = {
@@ -26,7 +28,19 @@ type ShopButtonProps = {
   onPress: () => void;
 };
 
-const isDone = (item: PlanetShopItem) => item.lit === item.total;
+const isDone = (item: PlanetShopItem) => item.alwaysAvailable === true || item.lit === item.total;
+
+const cardLabel = (item: PlanetShopItem) =>
+  item.alwaysAvailable
+    ? cosmosA11y.shopCardAlwaysAvailable(item.worldName)
+    : cosmosA11y.shopCard(item.name, item.worldName, item.lit, item.total);
+
+const statusCaption = (item: PlanetShopItem) =>
+  item.alwaysAvailable
+    ? COSMOS_COPY.shopAlwaysAvailable
+    : isDone(item)
+      ? COSMOS_COPY.shopDone
+      : `${item.name} · ${item.lit}/${item.total}`;
 
 const LockBadge = () => (
   <View style={styles.lockLayer}>
@@ -78,6 +92,17 @@ type PlanetShopDialogProps = {
   reduceMotion: boolean;
   onSelect: (index: number) => void;
   onClose: () => void;
+  /** Título do pop-up; "Meus astros" no Cosmos. */
+  title?: string;
+  /** Rótulo do "✕". */
+  closeLabel?: string;
+  /**
+   * Astros bloqueados ficam visíveis, mas não podem ser escolhidos (Modo Foco, #611). No Cosmos, escolher
+   * um bloqueado leva ao preview dele, para revelá-lo.
+   */
+  lockedDisabled?: boolean;
+  /** Dica lida pelo leitor de tela num astro bloqueado e desabilitado. */
+  lockedHint?: string;
 };
 
 /**
@@ -92,6 +117,10 @@ export const PlanetShopDialog = ({
   reduceMotion,
   onSelect,
   onClose,
+  title = COSMOS_COPY.shop,
+  closeLabel = COSMOS_COPY.shopClose,
+  lockedDisabled = false,
+  lockedHint,
 }: PlanetShopDialogProps) => (
   <Modal
     visible={visible}
@@ -115,11 +144,11 @@ export const PlanetShopDialog = ({
         <View style={styles.header}>
           <RingedPlanetIcon size={theme.navbar.iconSize + theme.space.sm} />
           <Text accessibilityRole="header" allowFontScaling style={styles.title}>
-            {COSMOS_COPY.shop}
+            {title}
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={COSMOS_COPY.shopClose}
+            accessibilityLabel={closeLabel}
             onPress={onClose}
             style={({ pressed }) => [styles.close, pressed && styles.pressed]}
           >
@@ -130,17 +159,21 @@ export const PlanetShopDialog = ({
           testID="planet-shop-scroll"
           contentContainerStyle={styles.grid}
           accessibilityRole="radiogroup"
-          accessibilityLabel={COSMOS_COPY.shop}
+          accessibilityLabel={title}
         >
           {items.map((item, index) => {
             const done = isDone(item);
             const selected = index === selectedIndex;
+            const disabled = lockedDisabled && !done;
             return (
               <Pressable
                 key={item.id}
+                testID={`planet-shop-card-${item.worldId}`}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={cosmosA11y.shopCard(item.name, item.worldName, item.lit, item.total)}
+                accessibilityState={{ checked: selected, disabled }}
+                accessibilityLabel={cardLabel(item)}
+                accessibilityHint={disabled ? lockedHint : undefined}
+                disabled={disabled}
                 onPress={() => onSelect(index)}
                 style={({ pressed }) => [styles.card, selected && styles.selected, pressed && styles.pressed]}
               >
@@ -165,7 +198,7 @@ export const PlanetShopDialog = ({
                     size={theme.space.md}
                   />
                   <Text allowFontScaling style={styles.caption}>
-                    {done ? COSMOS_COPY.shopDone : `${item.name} · ${item.lit}/${item.total}`}
+                    {statusCaption(item)}
                   </Text>
                 </View>
               </Pressable>

@@ -9,6 +9,8 @@ import {
   type FocusSessionScreenContentProps,
 } from "@/view/focus-session-content";
 import { cosmicColors, themes } from "@/view/theme/tokens";
+import { constellations, worlds } from "@/model/entities/cosmos";
+import { focusWorldChoices } from "@/view/focusWorldChoices";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -470,3 +472,69 @@ describe("FocusSessionScreenContent (issue #217)", () => {
     expect(stageAlert.props.accessibilityLiveRegion).toBe("polite");
   });
 });
+
+describe("FocusSessionScreenContent · escolha do astro (#611)", () => {
+  const lyra = constellations.find((group) => group.worldId === "world-lyra")!;
+  // Lyra completa, Cygnus com uma estrela, o resto apagado.
+  const lit = [...lyra.stars.map((star) => star.id), constellations[1].stars[0].id];
+  const choices = focusWorldChoices(worlds, constellations, lit);
+
+  it("abre o seletor pela pílula do astro, com o Observatório primeiro, sem cadeado e sempre disponível", async () => {
+    await renderScreen(propsWith({ world: worlds[0], worldChoices: choices, onSelectWorld: jest.fn() }));
+
+    const chip = screen.getByRole("button", { name: formatFocusCopy("world.a11y", { name: worlds[0].name }) });
+    expect(chip.props.accessibilityState.disabled).toBe(false);
+    await fireEvent.press(chip);
+
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(constellations.length + 1);
+    expect(radios[0].props.accessibilityLabel).toBe(`${worlds[0].name}, sempre disponível`);
+    expect(radios[0].props.accessibilityState).toEqual({ checked: true, disabled: false });
+    expect(screen.getByText("Sempre disponível")).toBeTruthy();
+  });
+
+  it("só deixa escolher astros com a constelação completa; bloqueados mostram cadeado e estrelas, sem equipar", async () => {
+    const onSelectWorld = jest.fn();
+    await renderScreen(propsWith({ world: worlds[0], worldChoices: choices, onSelectWorld }));
+    await fireEvent.press(screen.getByTestId("focus-world-chip"));
+
+    const cygnus = screen.getByTestId(`planet-shop-card-${constellations[1].worldId}`);
+    expect(cygnus.props.accessibilityState).toEqual({ checked: false, disabled: true });
+    expect(cygnus.props.accessibilityHint).toBe(FOCUS_COPY["world.lockedHint"]);
+    expect(screen.getByText(`${constellations[1].name} · 1/${constellations[1].stars.length}`)).toBeTruthy();
+    await fireEvent.press(cygnus);
+    expect(onSelectWorld).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("planet-shop-card-world-lyra"));
+    expect(onSelectWorld).toHaveBeenCalledWith("world-lyra");
+  });
+
+  it("escolher o astro já equipado só fecha o seletor; sem a lista carregada, a pílula fica desabilitada", async () => {
+    const onSelectWorld = jest.fn();
+    const view = await renderScreen(propsWith({ world: worlds[0], worldChoices: choices, onSelectWorld }));
+    await fireEvent.press(screen.getByTestId("focus-world-chip"));
+    await fireEvent.press(screen.getByTestId("planet-shop-card-default-observatory"));
+    expect(onSelectWorld).not.toHaveBeenCalled();
+    expect(screen.queryByRole("radio")).toBeNull();
+
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FocusSessionScreenContent {...propsWith({ world: worlds[0], worldChoices: [], onSelectWorld })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId("focus-world-chip").props.accessibilityState.disabled).toBe(true);
+  });
+
+  it("durante a sessão não há troca de astro", async () => {
+    await renderScreen(
+      propsWith({
+        world: worlds[0],
+        worldChoices: choices,
+        onSelectWorld: jest.fn(),
+        activeSession: createFocusSessionFixture(),
+      }),
+    );
+    expect(screen.queryByTestId("focus-world-chip")).toBeNull();
+  });
+});
+

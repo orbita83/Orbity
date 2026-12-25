@@ -29,3 +29,26 @@ export const Botao: StoryObj<typeof meta> = {
     </View>
   ),
 };
+
+/** Variante do Modo Foco (#611): Observatório sempre disponível e bloqueados sem poder ser escolhidos. */
+export const EscolhaNoFoco: StoryObj<typeof meta> = {
+  args: {
+    items: [
+      {
+        id: "default-observatory",
+        name: "",
+        worldId: "default-observatory",
+        worldName: "Observatório de Índigo",
+        lit: 0,
+        total: 0,
+        alwaysAvailable: true,
+      },
+      ...items,
+    ],
+    selectedIndex: 0,
+    title: "Astro do foco",
+    closeLabel: "Fechar a escolha do astro",
+    lockedDisabled: true,
+    lockedHint: "Complete a constelação no Cosmos para usar este astro no foco",
+  },
+};

@@ -26,6 +26,7 @@ import { CosmicSky } from "./components/CosmicSky";
 import { FocusSessionStage } from "./components/FocusSessionStage";
 import { GradientSurface } from "./components/GradientSurface";
 import { MaterialSymbol } from "./components/MaterialSymbol";
+import { PlanetShopDialog, type PlanetShopItem } from "./components/PlanetShopDialog";
 import { PlanetStreakView } from "./components/PlanetStreakView";
 import { PrimaryButton } from "./components/PrimaryButton";
 import { ScreenHeader } from "./components/ScreenHeader";
@@ -50,6 +51,9 @@ export type FocusSessionScreenContentProps = FocusSessionState &
     readonly world?: FocusWorld;
     readonly reduceMotion: boolean;
     readonly onBack: () => void;
+    /** Astros para escolher na preparação (#611); sem eles (Cosmos carregando), a troca fica desabilitada. */
+    readonly worldChoices?: readonly PlanetShopItem[];
+    readonly onSelectWorld?: (worldId: string) => void;
   };
 
 const kindLabelOf = (target: FocusTarget): string =>
@@ -84,6 +88,8 @@ export const FocusSessionScreenContent = ({
   confirmLeaveVisible,
   announcement,
   reduceMotion,
+  worldChoices = [],
+  onSelectWorld,
   onBack,
   reload,
   selectTarget,
@@ -104,6 +110,9 @@ export const FocusSessionScreenContent = ({
   const window = useWindowDimensions();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [worldPickerVisible, setWorldPickerVisible] = useState(false);
+  const worldIndex = worldChoices.findIndex((choice) => choice.worldId === world?.id);
+  const canChooseWorld = !!world && worldChoices.length > 0 && !!onSelectWorld;
   const durationIndex = FOCUS_DURATIONS.indexOf(selectedDuration);
   const stepDuration = (delta: number) => {
     const next = FOCUS_DURATIONS[durationIndex + delta];
@@ -245,6 +254,29 @@ export const FocusSessionScreenContent = ({
               ) : (
                 <PlanetStreakView days={streakDays} size={planetSize} focusActive={false} focusStage={0} reduceMotion={reduceMotion} />
               )
+            ) : null}
+
+            {world ? (
+              <Pressable
+                testID="focus-world-chip"
+                accessibilityRole="button"
+                accessibilityLabel={formatFocusCopy("world.a11y", { name: world.name })}
+                accessibilityState={{ disabled: !canChooseWorld }}
+                disabled={!canChooseWorld}
+                onPress={() => setWorldPickerVisible(true)}
+                style={({ pressed }) => [
+                  styles.worldChip,
+                  !canChooseWorld && styles.stepDisabled,
+                  pressed && styles.pressed,
+                  pressed && !reduceMotion && styles.pressedScale,
+                ]}
+              >
+                <MaterialSymbol name="public" color={cosmicColors.focus} size={theme.navbar.iconSize} />
+                <Text allowFontScaling style={styles.worldChipText} numberOfLines={2}>
+                  {world.name}
+                </Text>
+                <MaterialSymbol name="expand_more" color={cosmicColors.inactive} size={theme.navbar.iconSize} />
+              </Pressable>
             ) : null}
 
             {targets.length === 0 ? (
@@ -396,6 +428,22 @@ export const FocusSessionScreenContent = ({
         </>
       )}
 
+      <PlanetShopDialog
+        visible={worldPickerVisible}
+        items={worldChoices}
+        selectedIndex={worldIndex}
+        reduceMotion={reduceMotion}
+        title={FOCUS_COPY["world.picker"]}
+        closeLabel={FOCUS_COPY["world.pickerClose"]}
+        lockedDisabled
+        lockedHint={FOCUS_COPY["world.lockedHint"]}
+        onSelect={(index) => {
+          setWorldPickerVisible(false);
+          const choice = worldChoices[index];
+          if (choice && choice.worldId !== world?.id) onSelectWorld?.(choice.worldId);
+        }}
+        onClose={() => setWorldPickerVisible(false)}
+      />
       <TaskPickerModal
         visible={pickerVisible}
         title={FOCUS_COPY["targets.picker"]}
@@ -496,6 +544,24 @@ const styles = StyleSheet.create({
     ...theme.font.body,
     color: theme.color["on-surface"],
     flex: 1,
+  },
+  // Troca do astro (#611): pílula abaixo do planeta, com alvo de 48 dp.
+  worldChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.sm,
+    minHeight: theme.target.minSize,
+    maxWidth: "100%",
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.target.minSize / 2,
+    borderWidth: theme.border.widthThin,
+    borderColor: theme.color["border-control"],
+    backgroundColor: cosmicColors.sheet,
+  },
+  worldChipText: {
+    ...theme.font.label,
+    color: theme.color["on-surface"],
+    flexShrink: 1,
   },
   targetButton: {
     alignSelf: "stretch",

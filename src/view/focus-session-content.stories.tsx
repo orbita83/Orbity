@@ -3,6 +3,8 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { fn } from "storybook/test";
 import { createFocusSessionFixture } from "../model/__fixtures__/focusSession.fixture";
+import { constellations, worlds } from "../model/entities/cosmos";
+import { focusWorldChoices } from "./focusWorldChoices";
 import { useFocusSessionViewModel, type FocusTarget } from "../viewmodel/useFocusSessionViewModel";
 import {
   FocusSessionScreenContent,
@@ -84,6 +86,19 @@ type Story = StoryObj<FocusSessionScreenContentProps>;
 
 export const ConfigurarSessao: Story = {
   name: "1.3 · Configurar sessão (15 min padrão)",
+};
+
+export const EscolherAstro: Story = {
+  name: "1.3 · Escolher o astro do foco (#611)",
+  args: {
+    world: worlds[0],
+    // Lyra completa; os demais com cadeado e as estrelas acesas.
+    worldChoices: focusWorldChoices(worlds, constellations, [
+      ...constellations[0].stars.map((star) => star.id),
+      constellations[1].stars[0].id,
+    ]),
+    onSelectWorld: fn(),
+  },
 };
 
 export const SemAtividades: Story = {
