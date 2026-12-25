@@ -1,11 +1,13 @@
 import {
   mountPlanetCanvas,
+  type PlanetBootTiming,
   type PlanetCanvasHandle,
   type PlanetScenePayload,
 } from "./mountPlanetCanvas";
 
 type PlanetBridgeMessage =
   | { type: "boot" | "ready" }
+  | ({ type: "timing" } & PlanetBootTiming)
   | { type: "error"; message: string };
 
 declare global {
@@ -56,6 +58,7 @@ window.__orbityPlanetUpdate = (payload: PlanetScenePayload) => {
     }
     handle = mountPlanetCanvas(root, payload, {
       onReady: () => post({ type: "ready" }),
+      onTiming: (timing) => post({ type: "timing", ...timing }),
       onError: (message) => post({ type: "error", message }),
     });
   } catch (error) {

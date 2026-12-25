@@ -2,11 +2,24 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { FocusWorld } from "@/model/entities/cosmos";
 import { buildPlanetRig, type PlanetRig } from "./planetBuilder";
+import { loadTextureCache, persistTextureCache } from "./textureCache";
 
 export type PlanetScenePayload = {
   world: FocusWorld;
   progress: number;
   running: boolean;
+  /** Tela fora de foco: a cena continua montada, mas não desenha quadros novos (#397, #610). */
+  paused?: boolean;
+};
+
+/** Tempos da montagem, em ms desde a chamada, para medir a espera no aparelho (#610). */
+export type PlanetBootTiming = {
+  /** Leitura do cache de texturas. */
+  cacheMs: number;
+  /** Iluminação, texturas e malhas prontas. */
+  buildMs: number;
+  /** Primeiro quadro desenhado (o planeta aparece). */
+  firstFrameMs: number;
 };
 
 export type PlanetCanvasHandle = {
@@ -17,7 +30,11 @@ export type PlanetCanvasHandle = {
 type PlanetCanvasCallbacks = {
   onReady?: () => void;
   onError?: (reason: string) => void;
+  onTiming?: (timing: PlanetBootTiming) => void;
 };
+
+/** Espera máxima pelo IndexedDB antes de gerar as texturas do zero. */
+const TEXTURE_CACHE_WAIT_MS = 400;
 
 const NOOP_HANDLE: PlanetCanvasHandle = {
   update: () => {},
@@ -107,12 +124,17 @@ export function renderPlanetPoster(world: FocusWorld, size: number): string {
   return data;
 }
 
-/** Monta e controla a cena WebGL2 de um planeta procedural dentro de um container HTML. */
+/**
+ * Monta e controla a cena WebGL2 de um planeta procedural dentro de um container HTML.
+ * Antes de gerar as texturas, lê o cache delas (#610); `update` e `dispose` valem desde já, mesmo com a
+ * montagem ainda em curso. Com `paused`, o laço de animação para e volta do mesmo ponto, sem salto.
+ */
 export function mountPlanetCanvas(
   element: HTMLElement,
   initial: PlanetScenePayload,
   callbacks: PlanetCanvasCallbacks = {},
 ): PlanetCanvasHandle {
+  const startedAt = performance.now();
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", {
     alpha: true,
@@ -131,11 +153,30 @@ export function mountPlanetCanvas(
   let resizeObserver: ResizeObserver | null = null;
   let onContextLost: ((event: Event) => void) | null = null;
   let onWindowResize: (() => void) | null = null;
+  const state: PlanetScenePayload = { ...initial };
+  // Preenchidos quando a cena termina de montar.
+  let scene: Live | null = null;
+  let cacheMs = 0;
+  let buildMs = 0;
+
+  type Live = {
+    renderer: THREE.WebGLRenderer;
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    rig: PlanetRig;
+    sized: boolean;
+    applySize: () => boolean;
+    loop: ((now: number) => void) | null;
+    last: number;
+    elapsed: number;
+  };
 
   const readyOnce = () => {
     if (disposed || readyReported) return;
     readyReported = true;
     callbacks.onReady?.();
+    callbacks.onTiming?.({ cacheMs, buildMs, firstFrameMs: Math.round(performance.now() - startedAt) });
+    persistTextureCache();
   };
 
   const cleanup = () => {
@@ -158,7 +199,51 @@ export function mountPlanetCanvas(
     }
   };
 
-  try {
+  const fail = (error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    cleanup();
+    callbacks.onError?.(message);
+  };
+
+  const drawStill = (live: Live) => {
+    if (!live.sized) return;
+    live.rig.update(state.progress, 0, live.elapsed, state.running);
+    live.renderer.render(live.scene, live.camera);
+    readyOnce();
+  };
+
+  /** Liga ou desliga o laço conforme `paused`; ao voltar, conta o tempo a partir de agora (sem salto). */
+  const syncLoop = (live: Live) => {
+    if (state.paused) {
+      if (live.loop) {
+        live.loop = null;
+        live.renderer.setAnimationLoop(null);
+      }
+      return;
+    }
+    if (live.loop) return;
+    live.last = performance.now();
+    live.loop = (now: number) => {
+      if (disposed) return;
+      try {
+        if (!live.sized) {
+          live.sized = live.applySize();
+          if (!live.sized) return;
+        }
+        const delta = Math.min(0.1, Math.max(0, (now - live.last) / 1000));
+        live.last = now;
+        live.elapsed += delta;
+        live.rig.update(state.progress, delta, live.elapsed, state.running);
+        live.renderer.render(live.scene, live.camera);
+        readyOnce();
+      } catch (error) {
+        fail(error);
+      }
+    };
+    live.renderer.setAnimationLoop(live.loop);
+  };
+
+  const build = () => {
     const activeRenderer = new THREE.WebGLRenderer({ canvas, context });
     renderer = activeRenderer;
     activeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -170,44 +255,55 @@ export function mountPlanetCanvas(
     activeRenderer.domElement.style.height = "100%";
     element.appendChild(activeRenderer.domElement);
 
-    const scene = new THREE.Scene();
+    const threeScene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 100);
+    environment = addStageLighting(activeRenderer, threeScene);
 
-    environment = addStageLighting(activeRenderer, scene);
-
-    const state: PlanetScenePayload = { ...initial };
-    let activeRig = buildPlanetRig(
-      state.world,
-      activeRenderer.capabilities.getMaxAnisotropy(),
-      true,
-    );
+    const activeRig = buildPlanetRig(state.world, activeRenderer.capabilities.getMaxAnisotropy(), true);
     rig = activeRig;
-    scene.add(activeRig.group);
+    threeScene.add(activeRig.group);
+    buildMs = Math.round(performance.now() - startedAt);
 
     let lastRenderedWidth = 0;
     let lastRenderedHeight = 0;
-    const applySize = () => {
-      const rect = element.getBoundingClientRect();
-      const width = rect.width || element.clientWidth || window.innerWidth;
-      const height = rect.height || element.clientHeight || window.innerHeight;
-      if (width <= 0 || height <= 0) return false;
-      if (width !== lastRenderedWidth || height !== lastRenderedHeight) {
-        lastRenderedWidth = width;
-        lastRenderedHeight = height;
-        framePlanet(camera, state.world, width / height);
-        activeRenderer.setSize(width, height, false);
-      }
-      return true;
+    const live: Live = {
+      renderer: activeRenderer,
+      scene: threeScene,
+      camera,
+      rig: activeRig,
+      sized: false,
+      applySize: () => {
+        const rect = element.getBoundingClientRect();
+        const width = rect.width || element.clientWidth || window.innerWidth;
+        const height = rect.height || element.clientHeight || window.innerHeight;
+        if (width <= 0 || height <= 0) return false;
+        if (width !== lastRenderedWidth || height !== lastRenderedHeight) {
+          lastRenderedWidth = width;
+          lastRenderedHeight = height;
+          framePlanet(camera, state.world, width / height);
+          activeRenderer.setSize(width, height, false);
+          // Pausada, a cena não tem laço: redesenha o quadro parado no tamanho novo.
+          if (state.paused && live.sized) {
+            live.rig.update(state.progress, 0, live.elapsed, state.running);
+            activeRenderer.render(threeScene, camera);
+          }
+        }
+        return true;
+      },
+      loop: null,
+      last: performance.now(),
+      elapsed: 0,
     };
+    scene = live;
 
-    let sized = applySize();
+    live.sized = live.applySize();
     onWindowResize = () => {
-      applySize();
+      live.sized = live.applySize() || live.sized;
     };
     window.addEventListener("resize", onWindowResize);
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
-        applySize();
+        live.sized = live.applySize() || live.sized;
       });
       resizeObserver.observe(element);
     }
@@ -219,67 +315,47 @@ export function mountPlanetCanvas(
     };
     activeRenderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
-    if (sized) {
-      activeRig.update(state.progress, 0, 0, state.running);
-      activeRenderer.render(scene, camera);
-      readyOnce();
+    drawStill(live);
+    syncLoop(live);
+  };
+
+  loadTextureCache(TEXTURE_CACHE_WAIT_MS).then(() => {
+    if (disposed) return;
+    cacheMs = Math.round(performance.now() - startedAt);
+    try {
+      build();
+    } catch (error) {
+      fail(error);
     }
+  });
 
-    let last = performance.now();
-    let elapsed = 0;
-    activeRenderer.setAnimationLoop((now: number) => {
+  return {
+    update: (next) => {
       if (disposed) return;
-      try {
-        if (!sized) {
-          sized = applySize();
-          if (!sized) return;
-        }
-        const delta = Math.min(0.1, Math.max(0, (now - last) / 1000));
-        last = now;
-        elapsed += delta;
-        activeRig.update(state.progress, delta, elapsed, state.running);
-        activeRenderer.render(scene, camera);
-        readyOnce();
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        cleanup();
-        callbacks.onError?.(message);
+      state.progress = next.progress;
+      state.running = next.running;
+      state.paused = next.paused;
+      const live = scene;
+      if (next.world.id === state.world.id) {
+        if (live) syncLoop(live);
+        return;
       }
-    });
-
-    return {
-      update: (next) => {
-        if (disposed) return;
-        state.progress = next.progress;
-        state.running = next.running;
-        if (next.world.id === state.world.id) return;
-        try {
-          scene.remove(activeRig.group);
-          activeRig.dispose();
-          activeRig = buildPlanetRig(
-            next.world,
-            activeRenderer.capabilities.getMaxAnisotropy(),
-            true,
-          );
-          rig = activeRig;
-          scene.add(activeRig.group);
-          state.world = next.world;
-          if (sized) framePlanet(camera, state.world, camera.aspect);
-          if (sized) {
-            activeRig.update(state.progress, 0, 0, state.running);
-            activeRenderer.render(scene, camera);
-          }
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          cleanup();
-          callbacks.onError?.(message);
-        }
-      },
-      dispose: cleanup,
-    };
-  } catch (error) {
-    cleanup();
-    callbacks.onError?.(error instanceof Error ? error.message : String(error));
-    return NOOP_HANDLE;
-  }
+      state.world = next.world;
+      if (!live) return;
+      try {
+        live.scene.remove(live.rig.group);
+        live.rig.dispose();
+        live.rig = buildPlanetRig(next.world, live.renderer.capabilities.getMaxAnisotropy(), true);
+        rig = live.rig;
+        live.scene.add(live.rig.group);
+        if (live.sized) framePlanet(live.camera, state.world, live.camera.aspect);
+        drawStill(live);
+        syncLoop(live);
+        persistTextureCache();
+      } catch (error) {
+        fail(error);
+      }
+    },
+    dispose: cleanup,
+  };
 }

@@ -88,6 +88,7 @@ export const FocusSessionScreenContent = ({
   confirmLeaveVisible,
   announcement,
   reduceMotion,
+  screenVisible = true,
   worldChoices = [],
   onSelectWorld,
   onBack,
@@ -207,6 +208,7 @@ export const FocusSessionScreenContent = ({
           errorKey={errorKey}
           submitting={submitting}
           reduceMotion={reduceMotion}
+          planetPaused={!screenVisible}
           containerWidth={width}
           containerHeight={height}
           insets={insets}
@@ -250,7 +252,14 @@ export const FocusSessionScreenContent = ({
           >
             {planetSize > 0 ? (
               world ? (
-                <FocusWorldPlanet world={world} size={planetSize} progress={1} running={false} reduceMotion={reduceMotion} />
+                <FocusWorldPlanet
+                  world={world}
+                  size={planetSize}
+                  progress={1}
+                  running={false}
+                  reduceMotion={reduceMotion}
+                  paused={!screenVisible}
+                />
               ) : (
                 <PlanetStreakView days={streakDays} size={planetSize} focusActive={false} focusStage={0} reduceMotion={reduceMotion} />
               )
