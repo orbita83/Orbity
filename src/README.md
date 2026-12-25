@@ -10,13 +10,13 @@ Código-fonte do Orbity (React Native + Expo + Expo Router + TypeScript), organi
 
 As camadas `viewmodel/`, `usecase/`, `model/` (`entities/`, `errors.ts`, `datasources/`, `services/`) e `infra/` (`datasources/`, `services/`) contêm apenas `.gitkeep`. Por isso não têm contrato próprio nesta execução.
 
-Fluxo atual: `app/<rota>.tsx` re-exporta uma tela de `view/` (`HomeScreen`, `TasksScreen`, `RoutinesScreen`, `CosmosScreen`, `SettingsScreen`). Cada tela delega para `PlaceholderScreen`. Nenhuma tela consome ViewModels, Use Cases ou o container de DI ainda.
+Fluxo atual: `app/<rota>.tsx` re-exporta uma tela de `view/` (`HomeScreen`, `TasksScreen`, `RoutinesScreen`, `CosmosScreen`, `SettingsScreen`, entre outras).
 
 ## Subdirectories & System Boundaries
 
 - `app`: [./app/README.md](./app/README.md) — módulos de rota sem lógica. O `RootLayout` define as quatro abas (Início, Tarefas, Rotinas, Cosmos), a rota inicial `index`, `headerShown: false` e a `StatusBar` `light`.
-- `view`: [./view/README.md](./view/README.md) — as cinco telas placeholder, mais:
-  - `components`: [./view/components/README.md](./view/components/README.md) — `MainTabBar`, `NavBar`, `TaskCard`, `FilterChips`/`FilterChipItem`, `PrimaryButton`, `MaterialSymbol` e `PlaceholderScreen`.
+- `view`: [./view/README.md](./view/README.md) — telas e componentes de apresentação, mais:
+  - `components`: [./view/components/README.md](./view/components/README.md) — `MainTabBar`, `NavBar`, `TaskCard`, `FilterChips`/`FilterChipItem`, `PrimaryButton`, `MaterialSymbol`, entre outros.
   - `theme`: [./view/theme/README.md](./view/theme/README.md) — `tokens.ts`, com `primitives`, `cosmicColors`, `accessibilityTokens`, `sharedTokens` e `themes` (`light`, `dark`, `cosmic`).
 - `di`: [./di/README.md](./di/README.md) — `createContainer`, `createAppContainer`, `composeUseCase`, `resolveUseCase`, `appContainerDefinition` e o singleton `container`.
 

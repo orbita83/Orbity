@@ -49,8 +49,6 @@ src/
 │   ├── components/
 │   │   ├── MainTabBar.tsx
 │   │   ├── MainTabBar.test.tsx
-│   │   ├── PlaceholderScreen.tsx
-│   │   ├── PlaceholderScreen.test.tsx
 │   │   ├── PrimaryButton.tsx
 │   │   └── PrimaryButton.test.tsx
 │   └── ...                                   # Testes *Screen.test.tsx junto das telas
