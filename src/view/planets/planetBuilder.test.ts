@@ -83,3 +83,53 @@ describe("buildPlanetRig (#436)", () => {
     },
   );
 });
+
+describe("buildPlanetRig · anéis (#612)", () => {
+  /** Anéis em volta do planeta (raio maior que 1,3 vez o do planeta); ignora toros pequenos de enfeite. */
+  const ringsOf = (rig: PlanetRig) => {
+    const rings: THREE.Mesh[] = [];
+    rig.group.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      const geometry = node.geometry;
+      const radius =
+        geometry instanceof THREE.TorusGeometry
+          ? geometry.parameters.radius
+          : geometry instanceof THREE.RingGeometry
+            ? geometry.parameters.outerRadius
+            : 0;
+      if (radius > 1.05 * 1.3) rings.push(node);
+    });
+    return rings;
+  };
+
+  it("Lyra e o Jardim Orbital têm anel largo em faixas; o aro dourado fino fica só com o Observatório", () => {
+    const byId = (id: string) => worlds.find((world) => world.id === id)!;
+    const observatory = buildPlanetRig(byId("default-observatory"), 1, true);
+    expect(ringsOf(observatory).map((ring) => ring.geometry.type)).toEqual(["TorusGeometry"]);
+    observatory.dispose();
+
+    for (const id of ["world-lyra", "world-cygnus"]) {
+      const rig = buildPlanetRig(byId(id), 1, true);
+      const rings = ringsOf(rig);
+      expect(rings.map((ring) => ring.geometry.type)).toEqual(["RingGeometry"]);
+      const material = rings[0].material as THREE.MeshBasicMaterial;
+      expect(material).toBeInstanceOf(THREE.MeshBasicMaterial);
+      expect(material.toneMapped).toBe(false);
+      expect(material.map).toBeInstanceOf(THREE.Texture);
+
+      // Na última etapa, o anel aparece e a lua orbita por fora da borda externa dele.
+      rig.update(1, 0, 0, false);
+      expect(rings[0].visible).toBe(true);
+      const outer = (rings[0].geometry as THREE.RingGeometry).parameters.outerRadius;
+      let moonDistance = 0;
+      rig.group.traverse((node) => {
+        if (node instanceof THREE.Mesh && node.parent !== null && node.parent.parent === rig.group && node.position.length() > 0) {
+          moonDistance = Math.max(moonDistance, node.position.length());
+        }
+      });
+      expect(moonDistance).toBeGreaterThan(outer);
+      rig.dispose();
+    }
+  });
+});
+

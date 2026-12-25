@@ -213,6 +213,26 @@ export function createGasGiantTextures(maxAnisotropy: number) {
   };
 }
 
+/**
+ * Anel largo em faixas translúcidas, no estilo do Farol de Orion, com um vão marcado entre 56% e 65% da
+ * largura (#612). `colors` vai de dentro para fora; U = 0 no raio interno e U = 1 no externo.
+ */
+function createBandedRingTexture(colors: readonly string[], seed: number, maxAnisotropy: number) {
+  const [canvas, ctx] = makeCanvas(512, 4);
+  const tint = ramp(colors.map((color, index) => [index / (colors.length - 1), color] as [number, string]));
+  for (let x = 0; x < 512; x++) {
+    const t = x / 511;
+    const gap = t > 0.56 && t < 0.65 ? 0.05 : 1;
+    // Faixas finas dentro de cada banda: o ruído dá os sulcos sem apagar a cor.
+    const grooves = 0.45 + noise(t * 52, seed, 3) * 0.55;
+    const alpha = step(0, 0.07, t) * (1 - step(0.93, 1, t)) * grooves * gap;
+    const [r, g, b] = tint(t);
+    ctx.fillStyle = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha.toFixed(3)})`;
+    ctx.fillRect(x, 0, 1, 4);
+  }
+  return finalizeTexture(canvas, true, maxAnisotropy, false);
+}
+
 /** 3. Crystal World (Cristais de Lyra) */
 export function createCrystalTextures(maxAnisotropy: number) {
   const sapphire = ramp([[0.3, '#0b1550'], [0.46, '#1b2f8c'], [0.58, '#3157c4'], [0.74, '#8fb4ff']]);
@@ -225,6 +245,8 @@ export function createCrystalTextures(maxAnisotropy: number) {
   return {
     albedo: finalizeTexture(albedo, true, maxAnisotropy),
     veinEmissive: finalizeTexture(veins, true, maxAnisotropy),
+    // Anel em faixas azul e lilás, que distingue Lyra do aro dourado do Observatório (#612).
+    ringMap: createBandedRingTexture(['#8b7bf0', '#a5e3ff', '#5f8dff', '#e6f4ff', '#b79cff'], 3.1, maxAnisotropy),
   };
 }
 
@@ -242,6 +264,8 @@ export function createGardenTextures(maxAnisotropy: number) {
     albedo: finalizeTexture(albedo, true, maxAnisotropy),
     lanternEmissive: finalizeTexture(lanterns, true, maxAnisotropy),
     clouds: createCloudTexture(maxAnisotropy, 444),
+    // Anel em faixas verdes, com tons claros, no lugar do aro dourado (#612).
+    ringMap: createBandedRingTexture(['#1f9d63', '#a7f3c8', '#46c98a', '#f3fbd8', '#3ecf8e'], 7.4, maxAnisotropy),
   };
 }
 
