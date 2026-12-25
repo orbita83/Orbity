@@ -20,6 +20,7 @@ export const COSMOS_COPY = {
   shop: "Meus astros",
   shopSubtitle: (done: number, total: number) => `${done} de ${total} astros desbloqueados`,
   shopDone: "Desbloqueado",
+  shopAlwaysAvailable: "Sempre disponível",
   shopClose: "Fechar meus astros",
   revealHint: (missing: number, name: string) =>
     missing === 1
@@ -68,6 +69,7 @@ export const cosmosA11y = {
     lit === total
       ? `${planet}, constelação ${name}, desbloqueado`
       : `${planet}, constelação ${name}, bloqueado, ${lit} de ${total} estrelas acesas`,
+  shopCardAlwaysAvailable: (planet: string) => `${planet}, sempre disponível`,
   previewLocked: (planet: string, missing: number) =>
     `${planet}, bloqueado. Faltam ${stars(missing)} para revelar`,
   skyConstellation: (name: string, planet: string | undefined) => `${name}, ${planet}, completa`,

@@ -16,6 +16,10 @@ export const FOCUS_COPY = {
   "notice.keepAwake":
     "Não conseguimos manter a tela acesa agora, então ela pode apagar sozinha. Se isso acontecer, seu foco pausa e o tempo que falta fica guardado.",
   "notice.dismiss": "Entendi",
+  "world.a11y": "{name}, astro do foco. Trocar astro",
+  "world.picker": "Astro do foco",
+  "world.pickerClose": "Fechar a escolha do astro",
+  "world.lockedHint": "Complete a constelação no Cosmos para usar este astro no foco",
   "targets.title": "Atividade",
   "targets.choose": "Escolher atividade",
   "targets.a11y": "Atividade: {title}, {kind}. Trocar atividade",
